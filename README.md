@@ -13,9 +13,11 @@ when two of them are the same model. The repository is called `fuzz-tienda` for 
   typing. Labels can be replaced, unassigned, lost, found and retired.
 - Storage units with ordered stacks and limits, suggested places with reasons, confirmed moves and the
   history of where each cymbal has been.
+- Photos, inspection pictures and recordings, uploaded straight to private S3 storage. Pictures get
+  three WebP versions in the background; originals stay untouched.
 - Search and filters, a cymbal profile, and a dashboard with collection counts.
 
-Media, acquisitions, AI ingestion and valuation are **not built yet**. See the
+Acquisitions, AI ingestion and valuation are **not built yet**. See the
 [roadmap](docs/roadmap.md).
 
 ## Run it locally
@@ -23,7 +25,7 @@ Media, acquisitions, AI ingestion and valuation are **not built yet**. See the
 You need JDK 25 or newer, Node 24 and Docker.
 
 ```sh
-docker compose up -d --wait                                            # PostgreSQL on port 5432
+docker compose up -d --wait                                            # PostgreSQL, S3 stand-in, libvips
 
 cd backend && ./mvnw spring-boot:run -Dspring-boot.run.profiles=dev    # http://localhost:8080
 cd frontend && npm ci && npm start                                     # http://localhost:4200
@@ -51,7 +53,7 @@ which is `http://localhost:4200` in development, so don't stick development labe
 | Build | `./mvnw package` | `npm run build` |
 
 `./mvnw spotless:apply` and `npm run format` fix formatting. The integration tests start their own
-PostgreSQL with Testcontainers. With Colima, tell it where Docker is:
+PostgreSQL, S3 stand-in and libvips with Testcontainers. With Colima, tell it where Docker is:
 
 ```sh
 export DOCKER_HOST="unix://$HOME/.colima/default/docker.sock"
@@ -66,5 +68,6 @@ Outside the `dev` profile everything comes from environment variables, listed in
 ## Documentation
 
 - [Architecture](docs/architecture.md)
+- [Media storage and AWS setup](docs/media-storage.md)
 - [Roadmap and open decisions](docs/roadmap.md)
 - [Decision records](docs/adr)

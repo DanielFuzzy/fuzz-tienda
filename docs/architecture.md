@@ -5,11 +5,14 @@ into bounded contexts that could be extracted later. The Angular frontend talks 
 
 ```
 Browser ── Angular ── /api ── Spring Boot ── PostgreSQL
+   │                           │
+   └── signed links ── S3 ─────┤
                                ├─ access       sign-in, session, CSRF
                                ├─ collection   manufacturers, models, cymbals, condition
                                ├─ identity     QR labels
                                ├─ storage      units, stacks, moves
-                               └─ shared       kernel: events, errors, clock, API problems
+                               ├─ media        photos, recordings, picture processing
+                               └─ shared       kernel: events, outbox, errors, clock, API problems
 ```
 
 ## Bounded contexts
@@ -19,7 +22,7 @@ Browser ── Angular ── /api ── Spring Boot ── PostgreSQL
 | Collection | `collection` | Manufacturer, CymbalModel, CymbalAsset, ConditionAssessment | Built |
 | Identity and QR | `identity` | QrLabel, its origin, lifecycle and assignment | Built |
 | Storage | `storage` | StorageUnit, Stack, placements, recommendations | Built |
-| Media | `media` | MediaAsset, variants, upload sessions, processing jobs | Planned |
+| Media | `media` | MediaAsset, its variants, uploads and processing | Built |
 | Acquisition | `acquisition` | Purchases, sellers, evidence, original currency | Planned |
 | AI ingestion | `aiingestion` | Proposals, evidence, review and confirmation | Planned |
 | Valuation | `valuation` | Dated estimates, realized sales | Planned |
@@ -45,9 +48,8 @@ Packages for planned contexts do not exist yet. Each arrives with its first work
 - `presentation` never reaches `infrastructure`.
 - A module uses another one only through its `api` package, without cycles.
 
-In the database each context owns a schema (`collection`, `identity`,
-`storage`). Foreign keys never cross schemas;
-other contexts keep the plain UUID.
+In the database each context owns a schema (`collection`, `identity`, `storage`, `media`), and the
+outbox lives in `messaging`. Foreign keys never cross schemas; other contexts keep the plain UUID.
 
 ## The collection model
 
@@ -87,6 +89,19 @@ See [ADR 0006](adr/0006-qr-labels.md).
 
 See [ADR 0007](adr/0007-storage.md).
 
+## Media
+
+1. The browser asks for permission to upload, and sends the file straight to S3.
+2. The backend checks size and content, copies the file to its final place and marks it uploaded. In
+   the same transaction it puts the picture into the outbox. Recordings are ready at once.
+3. The worker makes the three WebP versions, reads each one back, stores them and marks the picture
+   ready. If the picture is damaged it is marked failed, with its original safe.
+
+Photos, inspection pictures and recordings are kept apart. The main photo is the one chosen last, or
+the first one, and never an inspection picture. Signed links are secrets: they are never logged.
+
+See [ADR 0008](adr/0008-media.md) and [Media storage](media-storage.md).
+
 ## Reads, writes and errors
 
 Commands load an aggregate through its repository port, apply a business method, save, and publish
@@ -101,10 +116,13 @@ per field), 404 for a missing resource, 409 for conflicts and 422 for broken bus
 ## Events
 
 Published today: `CymbalRegistered`, `CymbalDetailsUpdated`, `ConditionAssessed`, `CymbalArchived`,
-`CymbalRestored`, `QrLabelRegistered`, `QrLabelAssigned`, `QrLabelReleased` and `CymbalMoved`. They
-are dispatched in-process inside the transaction. Storage listens to `CymbalArchived` to free the
-place; the others have no subscriber yet. The transactional
-outbox comes with the first durable job, see [ADR 0004](adr/0004-events.md).
+`CymbalRestored`, `QrLabelRegistered`, `QrLabelAssigned`, `QrLabelReleased`, `CymbalMoved`,
+`MediaUploaded`, `MediaProcessingCompleted` and `MediaProcessingFailed`. They are dispatched
+in-process inside the transaction. Storage listens to `CymbalArchived` to free the place; the others
+have no subscriber yet.
+
+Work that must survive a restart goes through the transactional outbox: a use case calls
+`Outbox.add` in its transaction, and an `OutboxHandler` for that topic does the work later.
 
 ## Frontend
 

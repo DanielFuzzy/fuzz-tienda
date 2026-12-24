@@ -5,6 +5,8 @@ import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { describeError } from '../../core/api/problem';
 import { Disc } from '../../shared/disc';
+import { CymbalMedia } from '../media/cymbal-media';
+import { MediaItem } from '../media/media.api';
 import { CymbalLabel } from '../qr/cymbal-label';
 import { CymbalStorage } from '../storage/cymbal-storage';
 import {
@@ -30,6 +32,7 @@ import {
   imports: [
     AssessmentFields,
     CymbalLabel,
+    CymbalMedia,
     CymbalStorage,
     DatePipe,
     DecimalPipe,
@@ -60,6 +63,7 @@ export class CymbalPage {
   /** The new assessment being written, if any. */
   protected readonly draft = signal<AssessmentGroup | null>(null);
   protected readonly archiving = signal(false);
+  protected readonly cover = signal<MediaItem | null>(null);
   protected readonly reason = new FormControl<ArchiveReason>('SOLD', { nonNullable: true });
   protected readonly error = signal<string | null>(null);
   protected readonly busy = signal(false);

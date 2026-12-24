@@ -1,7 +1,9 @@
 import { DecimalPipe } from '@angular/common';
-import { Component, input } from '@angular/core';
+import { httpResource } from '@angular/common/http';
+import { Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Disc } from '../../shared/disc';
+import { Cover } from '../media/media.api';
 import { CYMBAL_TYPES, CymbalSummary, GRADES } from './collection.api';
 
 @Component({
@@ -12,7 +14,11 @@ import { CYMBAL_TYPES, CymbalSummary, GRADES } from './collection.api';
       @for (cymbal of cymbals(); track cymbal.id) {
         <li>
           <a [routerLink]="['/cymbals', cymbal.id]">
-            <cv-disc [inches]="cymbal.diameterInches" />
+            @if (photos().get(cymbal.id); as photo) {
+              <img [src]="photo" alt="" />
+            } @else {
+              <cv-disc [inches]="cymbal.diameterInches" />
+            }
             <span class="text">
               <strong>
                 {{ cymbal.manufacturerName }} {{ cymbal.productLine }} {{ cymbal.modelName }}
@@ -51,6 +57,13 @@ import { CYMBAL_TYPES, CymbalSummary, GRADES } from './collection.api';
       color: inherit;
       text-decoration: none;
     }
+    img {
+      flex: none;
+      width: 4.5rem;
+      height: 4.5rem;
+      border-radius: var(--radius);
+      object-fit: cover;
+    }
     a:hover {
       border-color: var(--bronze);
     }
@@ -66,6 +79,17 @@ import { CYMBAL_TYPES, CymbalSummary, GRADES } from './collection.api';
 })
 export class CymbalList {
   readonly cymbals = input.required<CymbalSummary[]>();
+  private readonly covers = httpResource<Cover[]>(() => {
+    const ids = this.cymbals().map((cymbal) => cymbal.id);
+    return ids.length ? `/api/media/covers?cymbalIds=${ids.join(',')}` : undefined;
+  });
+  /** Thumbnails by cymbal. While they load, or if they can't, the discs stay. */
+  protected readonly photos = computed(
+    () =>
+      new Map(
+        this.covers.hasValue() ? this.covers.value().map((c) => [c.cymbalId, c.thumbnail]) : [],
+      ),
+  );
   protected readonly types = CYMBAL_TYPES;
   protected readonly grades = GRADES;
 }
