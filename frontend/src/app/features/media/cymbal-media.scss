@@ -1,0 +1,174 @@
+:host {
+  display: grid;
+  gap: 1.25rem;
+  margin-bottom: 1.25rem;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.add {
+  cursor: pointer;
+
+  &:focus-within {
+    outline: 3px solid var(--bronze-bright);
+    outline-offset: 2px;
+  }
+}
+
+.panel > p {
+  margin: 0.75rem 0 0;
+}
+
+ul {
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.text-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 0.25rem;
+}
+
+.pictures {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(45%, 11rem), 1fr));
+  gap: 0.75rem;
+
+  li {
+    position: relative;
+  }
+}
+
+.picture {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--ground);
+
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  &.waiting,
+  &.failed {
+    display: flex;
+    flex-direction: column;
+    align-items: start;
+    justify-content: center;
+    padding: 0.75rem;
+    overflow-wrap: anywhere;
+    color: var(--ink-muted);
+  }
+
+  &.failed {
+    height: auto;
+    min-height: 100%;
+    aspect-ratio: auto;
+    background: var(--danger-wash);
+    color: var(--danger);
+  }
+}
+
+.cover {
+  position: absolute;
+  bottom: 0.5rem;
+  left: 0.5rem;
+  padding: 0.1rem 0.5rem;
+  border-radius: var(--radius);
+  background: var(--vault);
+  color: var(--on-vault);
+  font-size: 0.875rem;
+  pointer-events: none;
+}
+
+.recordings li {
+  padding: 0.9rem 0;
+  border-top: 1px solid var(--line);
+
+  h3 {
+    overflow-wrap: anywhere;
+  }
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.25rem;
+  margin: 0.25rem 0 0.6rem;
+}
+
+audio {
+  display: block;
+  width: 100%;
+  max-width: 36rem;
+}
+
+dialog {
+  width: min(72rem, 100vw - 1.5rem);
+  max-width: none;
+  max-height: calc(100dvh - 1.5rem);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  color: inherit;
+
+  &::backdrop {
+    background: rgb(8 22 24 / 80%);
+  }
+}
+
+.stage {
+  display: flex;
+  justify-content: center;
+  background: var(--vault);
+
+  img {
+    width: auto;
+    max-width: 100%;
+    height: auto;
+    max-height: 68dvh;
+    object-fit: contain;
+  }
+}
+
+.info {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1rem clamp(1rem, 3vw, 1.5rem);
+
+  p {
+    margin: 0;
+  }
+
+  .actions {
+    gap: 0.5rem 1rem;
+  }
+}
+
+.caption {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+
+  .muted {
+    font-weight: 400;
+  }
+}

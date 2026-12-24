@@ -57,7 +57,8 @@ class JpaCymbalAssetRepository implements CymbalAssetRepository {
     entity.registeredAt = cymbal.registeredAt();
     entity.archiveReason = cymbal.archiveReason();
     entity.archivedAt = cymbal.archivedAt();
-    jpa.save(entity);
+    // Written at once, because other modules read it over JDBC in the same transaction.
+    jpa.saveAndFlush(entity);
   }
 
   @Override

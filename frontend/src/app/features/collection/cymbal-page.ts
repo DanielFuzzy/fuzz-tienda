@@ -5,6 +5,11 @@ import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { describeError } from '../../core/api/problem';
 import { Disc } from '../../shared/disc';
+import { CymbalAcquisition } from '../acquisitions/cymbal-acquisition';
+import { CymbalMedia } from '../media/cymbal-media';
+import { MediaItem } from '../media/media.api';
+import { CymbalLabel } from '../qr/cymbal-label';
+import { CymbalStorage } from '../storage/cymbal-storage';
 import {
   AssessmentFields,
   AssessmentGroup,
@@ -25,7 +30,18 @@ import {
 
 @Component({
   selector: 'cv-cymbal-page',
-  imports: [AssessmentFields, DatePipe, DecimalPipe, Disc, ReactiveFormsModule, RouterLink],
+  imports: [
+    AssessmentFields,
+    CymbalAcquisition,
+    CymbalLabel,
+    CymbalMedia,
+    CymbalStorage,
+    DatePipe,
+    DecimalPipe,
+    Disc,
+    ReactiveFormsModule,
+    RouterLink,
+  ],
   templateUrl: './cymbal-page.html',
   styleUrl: './cymbal-page.scss',
 })
@@ -49,6 +65,7 @@ export class CymbalPage {
   /** The new assessment being written, if any. */
   protected readonly draft = signal<AssessmentGroup | null>(null);
   protected readonly archiving = signal(false);
+  protected readonly cover = signal<MediaItem | null>(null);
   protected readonly reason = new FormControl<ArchiveReason>('SOLD', { nonNullable: true });
   protected readonly error = signal<string | null>(null);
   protected readonly busy = signal(false);

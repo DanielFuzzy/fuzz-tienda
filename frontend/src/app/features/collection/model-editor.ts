@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, input, output, signal } from '@angular/core';
+import { Component, OnInit, effect, inject, input, output, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { describeError } from '../../core/api/problem';
 import {
@@ -11,6 +11,20 @@ import {
 } from './collection.api';
 
 const NEW = 'new';
+
+/** Values to begin with. Only what is known is present. */
+export interface ModelSuggestion {
+  manufacturer?: string;
+  productLine?: string;
+  name?: string;
+  type?: CymbalType;
+  diameterInches?: number;
+  alloy?: string;
+}
+
+export function sameText(one: string, other: string): boolean {
+  return one.trim().toLowerCase() === other.trim().toLowerCase();
+}
 
 /** Creates or edits a catalog model, and its manufacturer when that is new as well. */
 @Component({
@@ -94,6 +108,7 @@ export class ModelEditor implements OnInit {
   readonly manufacturers = input.required<Manufacturer[]>();
   /** The model to edit, or nothing to create one. */
   readonly model = input<CymbalModel>();
+  readonly suggestion = input<ModelSuggestion>();
   /** Emits the id of the stored model. */
   readonly saved = output<string>();
   readonly cancelled = output<void>();
@@ -117,6 +132,24 @@ export class ModelEditor implements OnInit {
 
   /** A manufacturer stored by an attempt whose model was then rejected. */
   private createdManufacturer: { name: string; id: string } | null = null;
+
+  constructor() {
+    effect(() => {
+      const suggestion = this.suggestion();
+      if (suggestion) {
+        const { manufacturer, ...others } = suggestion;
+        this.form.patchValue(others);
+        if (manufacturer) {
+          const known = this.manufacturers().find((each) => sameText(each.name, manufacturer));
+          this.form.patchValue(
+            known
+              ? { manufacturerId: known.id }
+              : { manufacturerId: NEW, newManufacturer: manufacturer },
+          );
+        }
+      }
+    });
+  }
 
   ngOnInit(): void {
     const model = this.model();

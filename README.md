@@ -9,9 +9,19 @@ when two of them are the same model. The repository is called `fuzz-tienda` for 
 - Catalog of manufacturers and cymbal models.
 - Registering, editing, archiving and restoring individual cymbals.
 - Dated, append-only condition assessments with recorded damage.
-- Search and filters, a cymbal profile, and a dashboard with collection counts.
+- QR labels: generate and print them, or link preprinted ones by scanning with the camera, a photo or
+  typing. Labels can be replaced, unassigned, lost, found and retired.
+- Storage units with ordered stacks and limits, suggested places with reasons, confirmed moves and the
+  history of where each cymbal has been.
+- Photos, inspection pictures and recordings, uploaded straight to private S3 storage. Pictures get
+  three WebP versions in the background; originals stay untouched.
+- Acquisitions with the original currency, receipts and screenshots, and totals in a currency you choose,
+  converted at the rate of the day of purchase.
+- Registration from photos, receipts and listing text. With an API key, Claude suggests the details; you
+  review each one, and nothing is saved until you confirm.
+- Search and filters, a cymbal profile, and a dashboard with counts and cost.
 
-QR codes, storage, media, acquisitions, AI ingestion and valuation are **not built yet**. See the
+Valuation is **not built yet**, and the app has not been deployed. See the
 [roadmap](docs/roadmap.md).
 
 ## Run it locally
@@ -19,7 +29,7 @@ QR codes, storage, media, acquisitions, AI ingestion and valuation are **not bui
 You need JDK 25 or newer, Node 24 and Docker.
 
 ```sh
-docker compose up -d --wait                                            # PostgreSQL on port 5432
+docker compose up -d --wait                                            # PostgreSQL, S3 stand-in, libvips
 
 cd backend && ./mvnw spring-boot:run -Dspring-boot.run.profiles=dev    # http://localhost:8080
 cd frontend && npm ci && npm start                                     # http://localhost:4200
@@ -31,6 +41,12 @@ the `dev` profile.
 - Health: http://localhost:8080/actuator/health (also `/liveness` and `/readiness`)
 - API documentation, once signed in: http://localhost:8080/swagger-ui/index.html
 
+### Trying the camera
+
+Browsers offer the camera only on `localhost` and on https addresses. A phone therefore needs the app
+behind https; a photo of the code works everywhere. Generated labels contain `CYMBAL_PUBLIC_URL`,
+which is `http://localhost:4200` in development, so don't stick development labels on cymbals.
+
 ## Check it
 
 | | Backend (`backend/`) | Frontend (`frontend/`) |
@@ -41,7 +57,7 @@ the `dev` profile.
 | Build | `./mvnw package` | `npm run build` |
 
 `./mvnw spotless:apply` and `npm run format` fix formatting. The integration tests start their own
-PostgreSQL with Testcontainers. With Colima, tell it where Docker is:
+PostgreSQL, S3 stand-in and libvips with Testcontainers. With Colima, tell it where Docker is:
 
 ```sh
 export DOCKER_HOST="unix://$HOME/.colima/default/docker.sock"
@@ -53,8 +69,16 @@ export TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE=/var/run/docker.sock
 Outside the `dev` profile everything comes from environment variables, listed in
 [.env.example](.env.example). The backend stops at startup if a required one is missing.
 
+The accounts and keys there are placeholders. These issues track replacing them:
+[AI key](https://github.com/DanielFuzzy/fuzz-tienda/issues/6), [S3 bucket](https://github.com/DanielFuzzy/fuzz-tienda/issues/7), [database](https://github.com/DanielFuzzy/fuzz-tienda/issues/8), [owner account](https://github.com/DanielFuzzy/fuzz-tienda/issues/9) and
+[public address](https://github.com/DanielFuzzy/fuzz-tienda/issues/10). Only the AI key is optional.
+[Hosting](https://github.com/DanielFuzzy/fuzz-tienda/issues/11) and the
+[exchange rate service](https://github.com/DanielFuzzy/fuzz-tienda/issues/12) have issues too. In development, set `CYMBAL_AI_API_KEY` in your
+shell to try real suggestions.
+
 ## Documentation
 
 - [Architecture](docs/architecture.md)
+- [Media storage and AWS setup](docs/media-storage.md)
 - [Roadmap and open decisions](docs/roadmap.md)
 - [Decision records](docs/adr)

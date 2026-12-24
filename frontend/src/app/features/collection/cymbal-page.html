@@ -6,7 +6,11 @@
   @let archived = item.status === 'ARCHIVED';
 
   <header>
-    <cv-disc [inches]="item.model.diameterInches" />
+    @if (cover()?.links?.standard; as photo) {
+      <img class="portrait" [src]="photo" [alt]="cover()?.details?.caption || 'Main photo'" />
+    } @else {
+      <cv-disc [inches]="item.model.diameterInches" />
+    }
     <div>
       <h1>{{ item.model.manufacturerName }} {{ item.model.productLine }} {{ item.model.name }}</h1>
       <p>
@@ -64,67 +68,78 @@
     </section>
   }
 
-  <div class="columns">
-    <section class="panel" aria-labelledby="specs-heading">
-      <h2 id="specs-heading">Specifications</h2>
-      <dl>
-        @for (row of specifications(); track row.label) {
-          <div>
-            <dt>{{ row.label }}</dt>
-            <dd>{{ row.value }}</dd>
-          </div>
-        }
-      </dl>
-      @if (item.notes) {
-        <h3>Notes</h3>
-        <p class="notes">{{ item.notes }}</p>
-      }
-    </section>
+  <cv-cymbal-media [cymbalId]="item.id" [readOnly]="archived" (coverChanged)="cover.set($event)" />
 
-    <section class="panel" aria-labelledby="history-heading">
-      <div class="history-head">
-        <h2 id="history-heading">Condition history</h2>
-        @if (!archived && !draft()) {
-          <button type="button" class="button" (click)="startAssessment()">Assess condition</button>
-        }
-      </div>
-      @if (draft(); as group) {
-        <form (submit)="$event.preventDefault(); saveAssessment(group)">
-          <cv-assessment-fields [group]="group" />
-          <div class="actions">
-            <button class="button primary" [disabled]="busy()">Save assessment</button>
-            <button type="button" class="button" (click)="draft.set(null)">Cancel</button>
-          </div>
-        </form>
-      }
-      @if (history.error(); as problem) {
-        <p class="notice error" role="alert">{{ describeError(problem) }}</p>
-      } @else if (history.hasValue()) {
-        <ol>
-          @for (entry of history.value(); track entry.id) {
-            <li>
-              <h3>{{ grades[entry.grade] }}</h3>
-              <p class="muted">{{ entry.assessedOn | date: 'longDate' }}</p>
-              @if (entry.defects.length) {
-                <ul>
-                  @for (defect of entry.defects; track $index) {
-                    <li>
-                      {{ defects[defect.type]
-                      }}{{ defect.description ? ': ' + defect.description : '' }}
-                    </li>
-                  }
-                </ul>
-              }
-              @if (entry.notes) {
-                <p class="notes">{{ entry.notes }}</p>
-              }
-            </li>
-          } @empty {
-            <li class="muted">Not assessed yet.</li>
+  <div class="columns">
+    <div class="side">
+      <section class="panel" aria-labelledby="specs-heading">
+        <h2 id="specs-heading">Specifications</h2>
+        <dl>
+          @for (row of specifications(); track row.label) {
+            <div>
+              <dt>{{ row.label }}</dt>
+              <dd>{{ row.value }}</dd>
+            </div>
           }
-        </ol>
-      }
-    </section>
+        </dl>
+        @if (item.notes) {
+          <h3>Notes</h3>
+          <p class="notes">{{ item.notes }}</p>
+        }
+      </section>
+      <cv-cymbal-label [cymbalId]="item.id" [readOnly]="archived" />
+    </div>
+
+    <div class="side">
+      <cv-cymbal-storage [cymbalId]="item.id" [readOnly]="archived" />
+      <section class="panel" aria-labelledby="history-heading">
+        <div class="history-head">
+          <h2 id="history-heading">Condition history</h2>
+          @if (!archived && !draft()) {
+            <button type="button" class="button" (click)="startAssessment()">
+              Assess condition
+            </button>
+          }
+        </div>
+        @if (draft(); as group) {
+          <form (submit)="$event.preventDefault(); saveAssessment(group)">
+            <cv-assessment-fields [group]="group" />
+            <div class="actions">
+              <button class="button primary" [disabled]="busy()">Save assessment</button>
+              <button type="button" class="button" (click)="draft.set(null)">Cancel</button>
+            </div>
+          </form>
+        }
+        @if (history.error(); as problem) {
+          <p class="notice error" role="alert">{{ describeError(problem) }}</p>
+        } @else if (history.hasValue()) {
+          <ol>
+            @for (entry of history.value(); track entry.id) {
+              <li>
+                <h3>{{ grades[entry.grade] }}</h3>
+                <p class="muted">{{ entry.assessedOn | date: 'longDate' }}</p>
+                @if (entry.defects.length) {
+                  <ul>
+                    @for (defect of entry.defects; track $index) {
+                      <li>
+                        {{ defects[defect.type]
+                        }}{{ defect.description ? ': ' + defect.description : '' }}
+                      </li>
+                    }
+                  </ul>
+                }
+                @if (entry.notes) {
+                  <p class="notes">{{ entry.notes }}</p>
+                }
+              </li>
+            } @empty {
+              <li class="muted">Not assessed yet.</li>
+            }
+          </ol>
+        }
+      </section>
+      <cv-cymbal-acquisition [cymbalId]="item.id" [readOnly]="archived" />
+    </div>
   </div>
 } @else {
   <p class="muted" role="status">Loading…</p>

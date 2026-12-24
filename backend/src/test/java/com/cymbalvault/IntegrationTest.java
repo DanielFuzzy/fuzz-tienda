@@ -10,12 +10,23 @@ import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.event.RecordApplicationEvents;
 
-/** The whole application over a real PostgreSQL. Tests share one context and one container. */
+/**
+ * The whole application over a real PostgreSQL, S3 gateway and libvips. Tests share one context and
+ * its containers, and run background work themselves.
+ */
 @Target(ElementType.TYPE)
 @Retention(RetentionPolicy.RUNTIME)
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@SpringBootTest(
+    webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+    properties = "cymbal-vault.background-work=false")
 @AutoConfigureMockMvc
 @RecordApplicationEvents
 @ActiveProfiles("dev")
-@Import(PostgresContainerConfiguration.class)
+@Import({
+  PostgresContainerConfiguration.class,
+  MediaContainersConfiguration.class,
+  OutboxProbe.class,
+  RateServiceStub.Configuration.class,
+  AiServiceStub.Configuration.class
+})
 public @interface IntegrationTest {}

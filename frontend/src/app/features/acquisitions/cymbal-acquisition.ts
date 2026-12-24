@@ -1,0 +1,127 @@
+import { DatePipe } from '@angular/common';
+import { httpResource } from '@angular/common/http';
+import { Component, effect, inject, input, signal } from '@angular/core';
+import { describeError } from '../../core/api/problem';
+import { formatMoney } from '../../shared/money';
+import { AcquisitionEvidence } from '../media/acquisition-evidence';
+import { AcquisitionForm } from './acquisition-form';
+import {
+  Acquisition,
+  AcquisitionInput,
+  AcquisitionsApi,
+  Currencies,
+  sourceLabel,
+} from './acquisitions.api';
+
+const POLL_MILLISECONDS = 2500;
+
+/** How one cymbal came into the collection, what it cost, and the proof. */
+@Component({
+  selector: 'cv-cymbal-acquisition',
+  imports: [AcquisitionEvidence, AcquisitionForm, DatePipe],
+  templateUrl: './cymbal-acquisition.html',
+  styleUrl: './cymbal-acquisition.scss',
+})
+export class CymbalAcquisition {
+  private readonly api = inject(AcquisitionsApi);
+
+  readonly cymbalId = input.required<string>();
+  readonly readOnly = input(false);
+
+  protected readonly describeError = describeError;
+  protected readonly money = formatMoney;
+  protected readonly sourceLabel = sourceLabel;
+  protected readonly acquisitions = httpResource<Acquisition[]>(
+    () => `/api/cymbals/${this.cymbalId()}/acquisitions`,
+  );
+  protected readonly currencies = httpResource<Currencies>(() => '/api/currencies');
+
+  /** The id of the acquisition being edited, or "new". */
+  protected readonly editing = signal<string | null>(null);
+  protected readonly removing = signal<string | null>(null);
+  protected readonly error = signal<string | null>(null);
+  protected readonly busy = signal(false);
+
+  constructor() {
+    effect((onCleanup) => {
+      const waiting =
+        this.acquisitions.hasValue() &&
+        this.acquisitions.value().some((each) => each.reporting.state === 'WAITING');
+      if (waiting) {
+        const timer = setInterval(() => this.acquisitions.reload(), POLL_MILLISECONDS);
+        onCleanup(() => clearInterval(timer));
+      }
+    });
+  }
+
+  protected costs(acquisition: Acquisition): { label: string; value: string }[] {
+    const { currency, price, shipping, feesAndTaxes, total } = acquisition;
+    const extras = shipping !== null || feesAndTaxes !== null;
+    const rows: [string, number | null][] = [
+      ['Price', price],
+      ['Shipping', shipping],
+      ['Fees and taxes', feesAndTaxes],
+      ['Total', extras ? (total?.amount ?? null) : null],
+    ];
+    return rows
+      .filter((row): row is [string, number] => row[1] !== null)
+      .map(([label, amount]) => ({ label, value: formatMoney({ amount, currency: currency! }) }));
+  }
+
+  protected reportingCurrency(): string | null {
+    return this.currencies.hasValue() ? this.currencies.value().reporting : null;
+  }
+
+  /** Large and tiny rates both keep their meaningful digits. */
+  protected rate(value: number): string {
+    return new Intl.NumberFormat('en', { maximumSignificantDigits: 6 }).format(value);
+  }
+
+  protected edit(key: string | null): void {
+    this.error.set(null);
+    this.removing.set(null);
+    this.editing.set(key);
+  }
+
+  protected record(details: AcquisitionInput): Promise<void> {
+    return this.run(() => this.api.record(this.cymbalId(), details));
+  }
+
+  protected correct(acquisition: Acquisition, details: AcquisitionInput): Promise<void> {
+    return this.run(() => this.api.correct(acquisition.id, acquisition.version, details));
+  }
+
+  protected remove(acquisition: Acquisition): Promise<void> {
+    return this.run(() => this.api.remove(acquisition.id));
+  }
+
+  protected convertAgain(acquisition: Acquisition): Promise<void> {
+    return this.run(() => this.api.convertAgain(acquisition.id));
+  }
+
+  protected convertByHand(acquisition: Acquisition, value: string): Promise<void> {
+    const rate = Number(value);
+    if (!(rate > 0)) {
+      this.error.set('Enter a rate above zero.');
+      return Promise.resolve();
+    }
+    return this.run(() => this.api.convertByHand(acquisition.id, this.reportingCurrency()!, rate));
+  }
+
+  private async run(action: () => Promise<unknown>): Promise<void> {
+    if (this.busy()) {
+      return;
+    }
+    this.busy.set(true);
+    this.error.set(null);
+    try {
+      await action();
+      this.edit(null);
+      this.acquisitions.reload();
+    } catch (error) {
+      this.error.set(describeError(error));
+    } finally {
+      this.busy.set(false);
+    }
+  }
+}

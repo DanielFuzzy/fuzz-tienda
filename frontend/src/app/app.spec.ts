@@ -41,7 +41,15 @@ describe('access to the application', () => {
     const harness = await open('/catalog', true);
     const page = harness.routeNativeElement!;
     const links = [...page.querySelectorAll('nav a')].map((a) => a.textContent.trim());
-    expect(links).toEqual(['Dashboard', 'Collection', 'Register', 'Catalog']);
+    expect(links).toEqual([
+      'Dashboard',
+      'Collection',
+      'Storage',
+      'QR labels',
+      'Register',
+      'Acquisitions',
+      'Catalog',
+    ]);
     expect(page.querySelector('nav a[aria-current="page"]')?.textContent.trim()).toBe('Catalog');
   });
 

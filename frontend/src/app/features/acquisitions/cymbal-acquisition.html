@@ -1,0 +1,159 @@
+<section class="panel" id="acquisition" aria-labelledby="acquisition-heading">
+  <div class="head">
+    <h2 id="acquisition-heading">Acquisition</h2>
+    @if (!readOnly() && editing() === null && acquisitions.hasValue()) {
+      <button type="button" class="button" (click)="edit('new')">
+        {{ acquisitions.value().length ? 'Record another' : 'Record how you got it' }}
+      </button>
+    }
+  </div>
+
+  @if (error(); as message) {
+    <p class="notice error" role="alert">{{ message }}</p>
+  }
+
+  @if (editing() === 'new') {
+    <cv-acquisition-form [busy]="busy()" (saved)="record($event)" (cancelled)="edit(null)" />
+  }
+
+  @if (acquisitions.error(); as problem) {
+    <p class="notice error" role="alert">{{ describeError(problem) }}</p>
+  } @else if (acquisitions.hasValue()) {
+    @for (item of acquisitions.value(); track item.id) {
+      <article>
+        @if (editing() === item.id) {
+          <cv-acquisition-form
+            [acquisition]="item"
+            [busy]="busy()"
+            (saved)="correct(item, $event)"
+            (cancelled)="edit(null)"
+          />
+        } @else {
+          <h3>{{ sourceLabel(item) }}</h3>
+          <p class="muted">
+            {{ item.acquiredOn ? (item.acquiredOn | date: 'longDate') : 'Date unknown'
+            }}{{ item.seller ? ', from ' + item.seller : '' }}
+          </p>
+
+          <dl>
+            @for (row of costs(item); track row.label) {
+              <div>
+                <dt>{{ row.label }}</dt>
+                <dd>{{ row.value }}</dd>
+              </div>
+            } @empty {
+              <div>
+                <dt>Price</dt>
+                <dd>Unknown</dd>
+              </div>
+            }
+            @if (item.reporting.state === 'CONVERTED') {
+              <div>
+                <dt>
+                  In {{ item.reporting.amount!.currency }}
+                  <small>
+                    1 {{ item.currency }} = {{ rate(item.reporting.rate!) }}
+                    {{ item.reporting.amount!.currency
+                    }}{{
+                      item.reporting.rateDate
+                        ? ' on ' + (item.reporting.rateDate | date: 'mediumDate')
+                        : ''
+                    }}. {{ item.reporting.rateSource }}.
+                  </small>
+                </dt>
+                <dd>{{ money(item.reporting.amount!) }}</dd>
+              </div>
+            }
+          </dl>
+
+          @if (item.reporting.state === 'WAITING') {
+            <p class="muted" role="status">Looking up the exchange rate…</p>
+          }
+          @if (item.reporting.state === 'UNAVAILABLE' && reportingCurrency(); as target) {
+            <div class="notice">
+              <p>{{ item.reporting.problem }}.</p>
+              @if (!readOnly()) {
+                <div class="rate">
+                  <label [for]="'rate-' + item.id">1 {{ item.currency }} =</label>
+                  <input
+                    #rateField
+                    [id]="'rate-' + item.id"
+                    type="number"
+                    inputmode="decimal"
+                    step="any"
+                    min="0"
+                  />
+                  <span>{{ target }}</span>
+                  <button
+                    type="button"
+                    class="button"
+                    [disabled]="busy()"
+                    (click)="convertByHand(item, rateField.value)"
+                  >
+                    Use this rate
+                  </button>
+                  <button
+                    type="button"
+                    class="text-button"
+                    [disabled]="busy()"
+                    (click)="convertAgain(item)"
+                  >
+                    Look it up again
+                  </button>
+                </div>
+              }
+            </div>
+          }
+
+          @if (item.advertisedCondition) {
+            <h4>Condition as advertised</h4>
+            <p class="long">{{ item.advertisedCondition }}</p>
+          }
+          @if (item.notes) {
+            <h4>Notes</h4>
+            <p class="long">{{ item.notes }}</p>
+          }
+          @if (item.listingUrl) {
+            <p class="long">
+              <a [href]="item.listingUrl" target="_blank" rel="noopener noreferrer"
+                >Open the original listing</a
+              >
+            </p>
+          }
+
+          <cv-acquisition-evidence [acquisitionId]="item.id" [readOnly]="readOnly()" />
+
+          @if (!readOnly()) {
+            <div class="actions">
+              @if (removing() === item.id) {
+                <span>Remove this acquisition and its files from the record?</span>
+                <button
+                  type="button"
+                  class="button danger"
+                  [disabled]="busy()"
+                  (click)="remove(item)"
+                >
+                  Remove acquisition
+                </button>
+                <button type="button" class="button" (click)="removing.set(null)">Keep it</button>
+              } @else {
+                <button type="button" class="text-button" (click)="edit(item.id)">
+                  Edit acquisition
+                </button>
+                <button type="button" class="text-button" (click)="removing.set(item.id)">
+                  Remove
+                </button>
+              }
+            </div>
+          }
+        }
+      </article>
+    } @empty {
+      @if (editing() !== 'new') {
+        <p class="muted">Not recorded yet.</p>
+      }
+    }
+  } @else {
+    <p class="muted" role="status">Loading…</p>
+  }
+</section>

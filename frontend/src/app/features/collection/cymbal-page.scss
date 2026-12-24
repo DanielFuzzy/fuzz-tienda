@@ -9,6 +9,13 @@ header {
     width: clamp(8rem, 24vw, 13rem);
   }
 
+  .portrait {
+    width: clamp(9rem, 30vw, 17rem);
+    aspect-ratio: 1;
+    border-radius: var(--radius);
+    object-fit: cover;
+  }
+
   > div {
     flex: 1 1 16rem;
     min-width: 0;
@@ -34,6 +41,12 @@ header {
 
 .panel {
   margin-bottom: 1.25rem;
+}
+
+.side {
+  display: grid;
+  gap: 1.25rem;
+  min-width: 0;
 }
 
 .reason {
