@@ -11,6 +11,7 @@ cymbals/{cymbalId}/images/{mediaId}/standard.webp     up to 1600 px, quality 82
 cymbals/{cymbalId}/images/{mediaId}/detail.webp       up to 2560 px, quality 90
 cymbals/{cymbalId}/audio/{mediaId}/original.{ext}     never changed or deleted
 acquisitions/{acquisitionId}/evidence/{mediaId}/…     receipts and screenshots, same file names
+intake/{draftId}/{mediaId}/…                          uploaded before the cymbal was registered
 ```
 
 ## Local development

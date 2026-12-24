@@ -14,6 +14,7 @@ Browser ── Angular ── /api ── Spring Boot ── PostgreSQL
                                ├─ media        photos, recordings, evidence, picture processing
                                ├─ acquisition  purchases, conversions, listing pages
                                ├─ currency     reporting currency, exchange rates
+                               ├─ aiingestion  drafts, suggestions, review
                                └─ shared       kernel: events, outbox, errors, clock, API problems
 ```
 
@@ -27,7 +28,7 @@ Browser ── Angular ── /api ── Spring Boot ── PostgreSQL
 | Media | `media` | MediaAsset, its variants, uploads and processing | Built |
 | Acquisition | `acquisition` | Purchases in their original currency, conversions | Built |
 | Currency | `currency` | Reporting currency, archive of exchange rates | Built |
-| AI ingestion | `aiingestion` | Proposals, evidence, review and confirmation | Planned |
+| AI ingestion | `aiingestion` | IngestionSession with its proposals and their review | Built |
 | Valuation | `valuation` | Dated estimates, realized sales | Planned |
 
 Packages for planned contexts do not exist yet. Each arrives with its first working feature.
@@ -52,7 +53,7 @@ Packages for planned contexts do not exist yet. Each arrives with its first work
 - A module uses another one only through its `api` package, without cycles.
 
 In the database each context owns a schema (`collection`, `identity`, `storage`, `media`,
-`acquisition`, `currency`), and the outbox lives in `messaging`. Foreign keys never cross schemas; other contexts keep the plain UUID.
+`acquisition`, `currency`, `aiingestion`), and the outbox lives in `messaging`. Foreign keys never cross schemas; other contexts keep the plain UUID.
 
 ## The collection model
 
@@ -118,6 +119,17 @@ See [ADR 0008](adr/0008-media.md) and [Media storage](media-storage.md).
 
 See [ADR 0009](adr/0009-acquisitions-and-currencies.md).
 
+## AI ingestion
+
+- An **IngestionSession** is a draft: files, pasted text and proposals. Its files wait in a `media`
+  intake until a cymbal exists.
+- `CymbalAnalyst` is the port to the AI provider. An analysis runs through the outbox and stores
+  proposals, nothing else.
+- The owner's confirmation registers the cymbal, its purchase and the files in one transaction,
+  through the `api` packages of the modules that own them.
+
+See [ADR 0010](adr/0010-ai-ingestion.md).
+
 ## Reads, writes and errors
 
 Commands load an aggregate through its repository port, apply a business method, save, and publish
@@ -134,7 +146,8 @@ per field), 404 for a missing resource, 409 for conflicts and 422 for broken bus
 Published today: `CymbalRegistered`, `CymbalDetailsUpdated`, `ConditionAssessed`, `CymbalArchived`,
 `CymbalRestored`, `QrLabelRegistered`, `QrLabelAssigned`, `QrLabelReleased`, `CymbalMoved`,
 `MediaUploaded`, `MediaProcessingCompleted`, `MediaProcessingFailed`, `AcquisitionRecorded`,
-`AcquisitionCorrected` and `ReportingCurrencyChanged`. They are dispatched in-process inside the
+`AcquisitionCorrected`, `ReportingCurrencyChanged`, `IngestionAnalysisCompleted` and
+`IngestionConfirmed`. They are dispatched in-process inside the
 transaction. Storage listens to `CymbalArchived` to free the place, and acquisition listens to
 `ReportingCurrencyChanged` to convert totals. The others have no subscriber yet.
 

@@ -17,9 +17,11 @@ when two of them are the same model. The repository is called `fuzz-tienda` for 
   three WebP versions in the background; originals stay untouched.
 - Acquisitions with the original currency, receipts and screenshots, and totals in a currency you choose,
   converted at the rate of the day of purchase.
+- Registration from photos, receipts and listing text. With an API key, Claude suggests the details; you
+  review each one, and nothing is saved until you confirm.
 - Search and filters, a cymbal profile, and a dashboard with counts and cost.
 
-AI ingestion and valuation are **not built yet**. See the
+Valuation is **not built yet**, and the app has not been deployed. See the
 [roadmap](docs/roadmap.md).
 
 ## Run it locally
@@ -66,6 +68,13 @@ export TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE=/var/run/docker.sock
 
 Outside the `dev` profile everything comes from environment variables, listed in
 [.env.example](.env.example). The backend stops at startup if a required one is missing.
+
+The accounts and keys there are placeholders. These issues track replacing them:
+[AI key](https://github.com/DanielFuzzy/fuzz-tienda/issues/6), [S3 bucket](https://github.com/DanielFuzzy/fuzz-tienda/issues/7), [database](https://github.com/DanielFuzzy/fuzz-tienda/issues/8), [owner account](https://github.com/DanielFuzzy/fuzz-tienda/issues/9) and
+[public address](https://github.com/DanielFuzzy/fuzz-tienda/issues/10). Only the AI key is optional.
+[Hosting](https://github.com/DanielFuzzy/fuzz-tienda/issues/11) and the
+[exchange rate service](https://github.com/DanielFuzzy/fuzz-tienda/issues/12) have issues too. In development, set `CYMBAL_AI_API_KEY` in your
+shell to try real suggestions.
 
 ## Documentation
 
