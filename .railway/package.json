@@ -1,0 +1,12 @@
+{
+  "name": "cymbal-vault-railway",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "tsc --noEmit --strict --module nodenext --target es2024 --skipLibCheck railway.ts"
+  },
+  "devDependencies": {
+    "railway": "3.26.0",
+    "typescript": "~6.0.2"
+  }
+}

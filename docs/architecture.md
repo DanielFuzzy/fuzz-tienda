@@ -7,7 +7,8 @@ into bounded contexts that could be extracted later. The Angular frontend talks 
 Browser ── Angular ── /api ── Spring Boot ── PostgreSQL
    │                           │
    └── signed links ── S3 ─────┤
-                               ├─ access       sign-in, session, CSRF
+                               ├─ access       sign-in, sessions, CSRF, browser policy
+                               ├─ webapp       serves the built frontend in production
                                ├─ collection   manufacturers, models, cymbals, condition
                                ├─ identity     QR labels
                                ├─ storage      units, stacks, moves
@@ -33,7 +34,8 @@ Browser ── Angular ── /api ── Spring Boot ── PostgreSQL
 | Valuation | `valuation` | Dated estimates with their evidence, conversions | Built, without realized sales |
 
 Packages for planned contexts do not exist yet. Each arrives with its first working feature.
-`access` is technical, not a business context.
+`access` and `webapp` are technical, not business contexts. In production one image holds everything,
+see [ADR 0012](adr/0012-deployment.md).
 
 ## Inside a module
 
@@ -54,7 +56,8 @@ Packages for planned contexts do not exist yet. Each arrives with its first work
 - A module uses another one only through its `api` package, without cycles.
 
 In the database each context owns a schema (`collection`, `identity`, `storage`, `media`,
-`acquisition`, `currency`, `aiingestion`, `valuation`), and the outbox lives in `messaging`. Foreign keys never cross schemas; other contexts keep the plain UUID.
+`acquisition`, `currency`, `aiingestion`, `valuation`), the outbox lives in `messaging` and sessions in
+`access`. Foreign keys never cross schemas; other contexts keep the plain UUID.
 
 ## The collection model
 

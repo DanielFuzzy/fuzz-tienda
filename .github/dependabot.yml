@@ -1,0 +1,20 @@
+# One collected update per area and month. Security fixes also need "Dependabot security updates",
+# a switch in the repository settings.
+version: 2
+updates:
+  - package-ecosystem: maven
+    directory: /backend
+    schedule: { interval: monthly }
+    groups: { backend: { patterns: ["*"] } }
+  - package-ecosystem: npm
+    directories: [/frontend, /e2e, /.railway]
+    schedule: { interval: monthly }
+    groups: { npm: { patterns: ["*"] } }
+  - package-ecosystem: docker
+    directories: [/, /backend/imaging]
+    schedule: { interval: monthly }
+    groups: { images: { patterns: ["*"] } }
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }
+    groups: { actions: { patterns: ["*"] } }

@@ -1,6 +1,7 @@
 # 3. Single-owner session access
 
-Status: accepted, 2026-12-24
+Status: accepted, 2026-12-24. [ADR 0012](0012-deployment.md) adds stored sessions and a limit on sign-in
+attempts.
 
 ## Context
 
@@ -16,7 +17,5 @@ configuration the application does not start.
 ## Consequences
 
 There are no tokens in browser storage and no external provider. The frontend must share an origin
-with the API. Sessions live in memory, so a restart signs the owner out and only one instance can
-run. Changing the password means changing the environment. Repeated sign-in attempts are not limited
-yet; that must be added before production. The `access` module can be replaced by an OpenID Connect
+with the API. Changing the password means changing the environment. The `access` module can be replaced by an OpenID Connect
 login without touching business modules.

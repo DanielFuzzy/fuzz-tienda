@@ -83,4 +83,24 @@ describe('AcquisitionForm', () => {
       expect(page.textContent).toContain('Enter the details yourself');
     });
   });
+
+  it('keeps a currency that was chosen before the list has loaded', async () => {
+    fixture = TestBed.createComponent(AcquisitionForm);
+    fixture.componentInstance.saved.subscribe(saved);
+    page = fixture.nativeElement;
+    fixture.detectChanges();
+    const late = http.expectOne('/api/currencies');
+    for (const [id, value] of [
+      ['acq-price', '180'],
+      ['acq-currency', 'EUR'],
+    ]) {
+      const field = page.querySelector<HTMLInputElement>('#' + id)!;
+      field.value = value;
+      field.dispatchEvent(new Event(field instanceof HTMLSelectElement ? 'change' : 'input'));
+    }
+    late.flush({ reporting: 'USD', known: ['EUR', 'USD'] });
+    await fixture.whenStable();
+    await click('Save acquisition');
+    expect(saved.mock.calls[0][0]).toMatchObject({ price: 180, currency: 'EUR' });
+  });
 });

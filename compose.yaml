@@ -25,7 +25,7 @@ services:
     command:
       - >-
         mkdir -p /data/cymbal-vault-dev &&
-        exec versitygw --cors-allow-origin http://localhost:4200 --health /health posix /data
+        exec versitygw --cors-allow-origin '*' --health /health posix /data
     environment:
       ROOT_ACCESS_KEY: dev-access
       ROOT_SECRET_KEY: dev-secret-key
@@ -33,6 +33,10 @@ services:
       - "127.0.0.1:${CYMBAL_S3_PORT:-7070}:7070"
     volumes:
       - media-data:/data
+    networks:
+      default:
+        # Browsers resolve this name to the own computer, containers to this service.
+        aliases: [files.localhost]
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:7070/health"]
       interval: 2s
@@ -43,6 +47,38 @@ services:
   imaging:
     build: backend/imaging
     init: true
+
+  # The production image with production settings: docker compose --profile app up --build
+  # Open http://localhost:8080 in Chrome or Firefox and sign in as owner / vault-dev.
+  app:
+    build: .
+    profiles: [app]
+    environment:
+      CYMBAL_DB_URL: jdbc:postgresql://postgres:5432/cymbal_vault
+      CYMBAL_DB_USERNAME: cymbal_vault
+      CYMBAL_DB_PASSWORD: cymbal_vault
+      CYMBAL_OWNER_USERNAME: owner
+      CYMBAL_OWNER_PASSWORD_HASH: "$$2y$$10$$CpEmh8W.49phnxaxf7QqxubGSlgUmYz4ziXB80U6E/BTSVlmNRa0S"
+      CYMBAL_PUBLIC_URL: http://localhost:8080
+      CYMBAL_CLIENT_ADDRESS_HEADER: X-Real-IP
+      CYMBAL_MEDIA_BUCKET: cymbal-vault-dev
+      CYMBAL_MEDIA_REGION: us-east-1
+      # The stand-in instead of AWS.
+      CYMBAL_VAULT_MEDIA_ENDPOINT: http://files.localhost:7070
+      CYMBAL_VAULT_FILE_ORIGINS: http://files.localhost:7070
+      AWS_ACCESS_KEY_ID: dev-access
+      AWS_SECRET_ACCESS_KEY: dev-secret-key
+    ports:
+      - "127.0.0.1:${CYMBAL_APP_PORT:-8080}:8080"
+    depends_on:
+      postgres: { condition: service_healthy }
+      s3: { condition: service_healthy }
+    healthcheck:
+      # The image has no curl.
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /actuator/health/readiness HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q UP <&3"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
 
 volumes:
   postgres-data:

@@ -9,6 +9,8 @@ import org.springframework.boot.context.properties.ConfigurationPropertiesScan;
 public class CymbalVaultApplication {
 
   public static void main(String[] args) {
-    SpringApplication.run(CymbalVaultApplication.class, args);
+    SpringApplication application = new SpringApplication(CymbalVaultApplication.class);
+    application.addInitializers(new RequiredSettings());
+    application.run(args);
   }
 }
