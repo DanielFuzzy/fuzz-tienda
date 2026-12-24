@@ -1,0 +1,128 @@
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: clamp(1.25rem, 4vw, 2.5rem);
+  margin-bottom: 1.75rem;
+
+  cv-disc {
+    width: clamp(8rem, 24vw, 13rem);
+  }
+
+  > div {
+    flex: 1 1 16rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  p {
+    margin: 0.35rem 0 0;
+  }
+
+  .actions {
+    margin-top: 1rem;
+  }
+}
+
+.archived {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.panel {
+  margin-bottom: 1.25rem;
+}
+
+.reason {
+  max-width: 18rem;
+  margin-bottom: 1rem;
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  align-items: start;
+  gap: 1.25rem;
+
+  .panel {
+    margin: 0;
+  }
+}
+
+dl {
+  margin: 1rem 0 0;
+
+  div {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.55rem 0;
+    border-top: 1px solid var(--line);
+  }
+}
+
+dt {
+  color: var(--ink-muted);
+}
+
+dd {
+  margin: 0;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+h3 {
+  margin-top: 1rem;
+}
+
+.notes {
+  margin: 0.35rem 0 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.history-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+form {
+  margin-top: 1.25rem;
+
+  .actions {
+    margin: 1.25rem 0;
+  }
+}
+
+ol {
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+
+  > li {
+    padding: 0.9rem 0;
+    border-top: 1px solid var(--line);
+  }
+
+  h3,
+  p.muted {
+    margin: 0;
+  }
+
+  ul {
+    margin: 0.4rem 0 0;
+    padding-left: 1.2rem;
+  }
+}
+
+@media (max-width: 52rem) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

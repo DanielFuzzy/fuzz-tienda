@@ -1,0 +1,38 @@
+.page-head p {
+  margin: 0.4rem 0 0;
+}
+
+.panel {
+  margin-bottom: 1.25rem;
+}
+
+.section-head,
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+}
+
+ul {
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+li {
+  padding: 0.6rem 0;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+cv-model-editor,
+form {
+  display: block;
+  margin: 1rem 0;
+}
+
+form .actions {
+  margin-top: 1.25rem;
+}

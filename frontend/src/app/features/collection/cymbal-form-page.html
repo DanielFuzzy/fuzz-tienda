@@ -1,0 +1,110 @@
+<div class="page-head">
+  <h1>{{ id() ? 'Edit cymbal' : 'Register a cymbal' }}</h1>
+</div>
+
+@if (loadError(); as error) {
+  <p class="notice error" role="alert">{{ describeError(error) }}</p>
+} @else if (ready()) {
+  <section class="panel" aria-labelledby="model-heading">
+    <h2 id="model-heading">Model</h2>
+    @if (addingModel()) {
+      <cv-model-editor
+        [manufacturers]="manufacturers.value()!"
+        (saved)="modelSaved($event)"
+        (cancelled)="addingModel.set(false)"
+      />
+    } @else {
+      <div class="model">
+        <div class="field">
+          <label for="model">Which model is it?</label>
+          <select id="model" [formControl]="form.controls.modelId">
+            <option value="" disabled>
+              {{ models.value()!.length ? 'Choose a model' : 'The catalog is empty' }}
+            </option>
+            @for (model of models.value(); track model.id) {
+              <option [value]="model.id">
+                {{ model.manufacturerName }} {{ model.productLine }} {{ model.name }},
+                {{ model.diameterInches | number }}″ {{ types[model.type] }}
+              </option>
+            }
+          </select>
+        </div>
+        <button type="button" class="button" (click)="addingModel.set(true)">
+          Add a model that isn't listed
+        </button>
+      </div>
+    }
+  </section>
+
+  <form [formGroup]="form" (ngSubmit)="save()">
+    <section class="panel" aria-labelledby="details-heading">
+      <h2 id="details-heading">This cymbal</h2>
+      <p class="muted">Everything here is optional and can be changed later.</p>
+      <div class="fields">
+        <div class="field">
+          <label for="nickname">Nickname</label>
+          <input id="nickname" formControlName="nickname" maxlength="120" />
+        </div>
+        <div class="field">
+          <label for="serial">Serial number</label>
+          <input id="serial" formControlName="serialNumber" maxlength="120" />
+        </div>
+        <div class="field">
+          <label for="weight">Weight (grams)</label>
+          <input id="weight" type="number" inputmode="numeric" formControlName="weightGrams" />
+          @if (form.controls.weightGrams.touched && form.controls.weightGrams.invalid) {
+            <small class="invalid">Enter whole grams, up to 100000.</small>
+          }
+        </div>
+        <div class="field">
+          <label for="year">Production year</label>
+          <input id="year" type="number" inputmode="numeric" formControlName="productionYear" />
+          @if (form.controls.productionYear.touched && form.controls.productionYear.invalid) {
+            <small class="invalid">Enter a year with four digits.</small>
+          }
+        </div>
+        <div class="field">
+          <label for="finish">Finish</label>
+          <input id="finish" formControlName="finish" maxlength="80" placeholder="Brilliant" />
+        </div>
+        <div class="field">
+          <label for="markings">Logos and markings</label>
+          <input id="markings" formControlName="markings" maxlength="500" />
+        </div>
+        <div class="field wide">
+          <label for="notes">Notes</label>
+          <textarea id="notes" formControlName="notes" maxlength="4000"></textarea>
+        </div>
+      </div>
+    </section>
+
+    @if (!id()) {
+      <section class="panel" aria-labelledby="condition-heading">
+        <h2 id="condition-heading">Condition</h2>
+        @if (assessing()) {
+          <cv-assessment-fields [group]="assessment" />
+          <button type="button" class="text-button" (click)="assessing.set(false)">
+            Skip the assessment
+          </button>
+        } @else {
+          <p class="muted">Record it now, or later from the cymbal's page.</p>
+          <button type="button" class="button" (click)="assessing.set(true)">
+            Assess the condition now
+          </button>
+        }
+      </section>
+    }
+
+    @if (error(); as message) {
+      <p class="notice error" role="alert">{{ message }}</p>
+    }
+    <div class="actions">
+      <button class="button primary" [disabled]="busy() || addingModel()">
+        {{ id() ? 'Save changes' : 'Register cymbal' }}
+      </button>
+      <a class="button" [routerLink]="id() ? ['/cymbals', id()] : ['/collection']">Cancel</a>
+    </div>
+  </form>
+} @else {
+  <p class="muted" role="status">Loading…</p>
+}
