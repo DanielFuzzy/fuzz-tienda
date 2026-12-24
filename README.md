@@ -19,9 +19,11 @@ when two of them are the same model. The repository is called `fuzz-tienda` for 
   converted at the rate of the day of purchase.
 - Registration from photos, receipts and listing text. With an API key, Claude suggests the details; you
   review each one, and nothing is saved until you confirm.
+- Dated estimates of what each cymbal is worth, with comparable listings, their history, and a
+  comparison with what you paid.
 - Search and filters, a cymbal profile, and a dashboard with counts and cost.
 
-Valuation is **not built yet**, and the app has not been deployed. See the
+The app has **not been deployed** yet. See the
 [roadmap](docs/roadmap.md).
 
 ## Run it locally
@@ -73,7 +75,8 @@ The accounts and keys there are placeholders. These issues track replacing them:
 [AI key](https://github.com/DanielFuzzy/fuzz-tienda/issues/6), [S3 bucket](https://github.com/DanielFuzzy/fuzz-tienda/issues/7), [database](https://github.com/DanielFuzzy/fuzz-tienda/issues/8), [owner account](https://github.com/DanielFuzzy/fuzz-tienda/issues/9) and
 [public address](https://github.com/DanielFuzzy/fuzz-tienda/issues/10). Only the AI key is optional.
 [Hosting](https://github.com/DanielFuzzy/fuzz-tienda/issues/11) and the
-[exchange rate service](https://github.com/DanielFuzzy/fuzz-tienda/issues/12) have issues too. In development, set `CYMBAL_AI_API_KEY` in your
+[exchange rate service](https://github.com/DanielFuzzy/fuzz-tienda/issues/12) have issues too, as does a
+[source of market prices](https://github.com/DanielFuzzy/fuzz-tienda/issues/15). In development, set `CYMBAL_AI_API_KEY` in your
 shell to try real suggestions.
 
 ## Documentation

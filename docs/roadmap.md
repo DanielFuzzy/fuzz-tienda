@@ -10,12 +10,12 @@
 | 5 Media and S3 | Done, not yet tried on AWS |
 | 6 Acquisitions and currencies | Done |
 | 7 AI ingestion | Done, not yet tried with a real key |
-| 8 Valuation | **Next** |
-| 9 Quality and deployment | Planned |
+| 8 Valuation | Done, with estimates by hand |
+| 9 Quality and deployment | **Next** |
 
 ## Next increments
 
-1. **Valuation.** Manual, dated estimates first.
+1. **Quality and deployment.** A security and performance review, then what is listed below.
 
 Left out of media so far: duration, codec, sample rate and channels of recordings, resumable uploads,
 and a library page across all cymbals.
@@ -23,7 +23,8 @@ and a library page across all cymbals.
 Left out of acquisitions so far: splitting one purchase over several cymbals, and mixed currencies in one
 purchase.
 
-The dashboard gains value figures when valuation delivers real data.
+Left out of valuation so far: what a sale brought in, the value of the whole collection over time, and
+automatic market prices (issue 15).
 
 Left out of AI ingestion so far: suggestions for cymbals that are already registered, and keeping what
 was typed into the form of an unfinished draft.
@@ -52,7 +53,7 @@ and 11 and 12 the hosting and the exchange rate service.
 | Reporting currency | A setting on the Acquisitions page, empty until chosen |
 | Storage case dimensions | Entered as data, never hardcoded |
 | Retention of original images | Kept until a policy is approved, also after removal in the app |
-| Valuation data source | Manual estimates first |
+| Valuation data source | None yet. Estimates by hand, see [ADR 0011](adr/0011-valuation.md) |
 
 ## Later ideas
 
