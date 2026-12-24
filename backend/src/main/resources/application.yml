@@ -48,6 +48,9 @@ springdoc:
 
 cymbal-vault:
   public-url: ${CYMBAL_PUBLIC_URL}
+  media:
+    bucket: ${CYMBAL_MEDIA_BUCKET}
+    region: ${CYMBAL_MEDIA_REGION}
   owner:
     username: ${CYMBAL_OWNER_USERNAME}
     password-hash: ${CYMBAL_OWNER_PASSWORD_HASH}
