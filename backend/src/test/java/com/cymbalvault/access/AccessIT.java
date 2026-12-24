@@ -2,27 +2,43 @@ package com.cymbalvault.access;
 
 import static com.cymbalvault.CsrfCookie.csrfCookie;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.cymbalvault.IntegrationTest;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.ObjectOutputStream;
 import java.net.CookieManager;
 import java.net.HttpCookie;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.util.HexFormat;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.web.servlet.mvc.method.RequestMappingInfo;
+import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 
 @IntegrationTest
 class AccessIT {
 
   @Autowired MockMvc mvc;
+  @Autowired JdbcTemplate jdbc;
+
+  @Autowired
+  @Qualifier("requestMappingHandlerMapping")
+  RequestMappingHandlerMapping mappings;
+
   @LocalServerPort int port;
 
   @Test
@@ -60,6 +76,51 @@ class AccessIT {
       assertThat(call(client, cookies, "POST", "/api/auth/logout", "").statusCode()).isEqualTo(204);
       assertThat(call(client, cookies, "GET", "/api/cymbals", "").statusCode()).isEqualTo(401);
     }
+  }
+
+  @Test
+  void sessionIsStoredWithoutTheCredentials() throws Exception {
+    CookieManager cookies = new CookieManager();
+    try (HttpClient client = HttpClient.newBuilder().cookieHandler(cookies).build()) {
+      call(client, cookies, "GET", "/api/auth/session", "");
+      call(client, cookies, "POST", "/api/auth/login", "username=owner&password=vault-dev");
+      assertThat(call(client, cookies, "GET", "/api/cymbals", "").statusCode()).isEqualTo(200);
+
+      // As if it had been made with an earlier password.
+      jdbc.update(
+          "update access.session_attributes set attribute_bytes = decode(?, 'hex')", text("old"));
+      assertThat(call(client, cookies, "GET", "/api/cymbals", "").statusCode()).isEqualTo(401);
+    }
+  }
+
+  private static String text(String value) throws IOException {
+    ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+    new ObjectOutputStream(bytes).writeObject(value);
+    return HexFormat.of().formatHex(bytes.toByteArray());
+  }
+
+  @Test
+  void browserIsToldWhatThePageMayDo() throws Exception {
+    mvc.perform(get("/api/auth/session"))
+        .andExpect(header().string("Content-Security-Policy", containsString("default-src 'none'")))
+        .andExpect(
+            header()
+                .string(
+                    "Content-Security-Policy",
+                    containsString("connect-src 'self' http://localhost:7070")))
+        .andExpect(header().string("X-Content-Type-Options", "nosniff"))
+        .andExpect(header().string("X-Frame-Options", "DENY"));
+  }
+
+  /** Everything outside these paths counts as a public file of the web application. */
+  @Test
+  void noDataIsServedOutsideTheProtectedPaths() {
+    assertThat(mappings.getHandlerMethods().keySet())
+        .flatExtracting(RequestMappingInfo::getPatternValues)
+        .isNotEmpty()
+        .allMatch(path ->
+            path.matches(
+                "/(api|actuator|v3|swagger-ui)/.*|/error|/swagger-ui.html|/v3/api-docs.*"));
   }
 
   private HttpResponse<String> call(

@@ -9,6 +9,11 @@ spring:
     open-in-view: false
     hibernate:
       ddl-auto: validate
+  session:
+    timeout: 7d
+    jdbc:
+      table-name: access.session
+      initialize-schema: never
   mvc:
     problemdetails:
       enabled: true
@@ -16,11 +21,14 @@ spring:
 server:
   port: ${PORT:8080}
   shutdown: graceful
+  compression:
+    enabled: true
   forward-headers-strategy: framework
   servlet:
     session:
-      timeout: 12h
       cookie:
+        # Browsers accept this prefix only over https and only for exactly this host.
+        name: __Host-session
         http-only: true
         same-site: lax
         secure: true
@@ -48,6 +56,11 @@ springdoc:
 
 cymbal-vault:
   public-url: ${CYMBAL_PUBLIC_URL}
+  # Where the proxy in front of the application puts the address of the client.
+  client-address-header: ${CYMBAL_CLIENT_ADDRESS_HEADER:}
+  # The browser may load files from here and nowhere else. AWS uses both forms.
+  file-origins: "https://${CYMBAL_MEDIA_BUCKET}.s3.${CYMBAL_MEDIA_REGION}.amazonaws.com,\
+    https://${CYMBAL_MEDIA_BUCKET}.s3.amazonaws.com"
   media:
     bucket: ${CYMBAL_MEDIA_BUCKET}
     region: ${CYMBAL_MEDIA_REGION}
