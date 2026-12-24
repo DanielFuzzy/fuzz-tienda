@@ -1,0 +1,192 @@
+<section class="panel" aria-labelledby="files-heading">
+  <h2 id="files-heading">Photos and receipts</h2>
+  @if (error() ?? (files.error() && describeError(files.error())); as message) {
+    <p class="notice error" role="alert">{{ message }}</p>
+  }
+
+  @if (items().length) {
+    <ul class="files">
+      @for (item of items(); track item.id) {
+        <li>
+          @if (item.links.thumbnail) {
+            <img [src]="item.links.thumbnail" alt="" (error)="refreshLinks()" />
+          } @else {
+            <span class="blank" aria-hidden="true"></span>
+          }
+          <span class="text">
+            <a [href]="linkOf(item)" target="_blank" rel="noopener">{{ item.fileName }}</a>
+            <span class="muted">
+              {{ item.kind === 'EVIDENCE' ? 'Receipt or screenshot' : 'Photo' }}
+              @if (item.status === 'PROCESSING') {
+                , preparing…
+              }
+              @if (item.status === 'FAILED') {
+                , no preview, but the original is safe
+              }
+            </span>
+          </span>
+          <button
+            type="button"
+            class="text-button"
+            [attr.aria-label]="'Remove ' + item.fileName"
+            [disabled]="busy() || analyzing()"
+            (click)="remove(item)"
+          >
+            Remove
+          </button>
+        </li>
+      }
+    </ul>
+  }
+  @if (queue.uploads().length) {
+    <cv-upload-list
+      [uploads]="queue.uploads()"
+      (again)="queue.again($event, send)"
+      (dismissed)="queue.dismiss($event)"
+    />
+  }
+
+  @if (!analyzing()) {
+    <div class="actions">
+      <label class="button">
+        Add photos of the cymbal
+        <input
+          #photos
+          type="file"
+          multiple
+          class="visually-hidden"
+          [accept]="pictureFiles"
+          (change)="queue.add('PHOTO', photos, send)"
+        />
+      </label>
+      <label class="button">
+        Add a receipt or screenshot
+        <input
+          #evidence
+          type="file"
+          multiple
+          class="visually-hidden"
+          [accept]="evidenceFiles"
+          (change)="queue.add('EVIDENCE', evidence, send)"
+        />
+      </label>
+    </div>
+  }
+
+  @if (draft().analyst.available) {
+    <div class="analysis">
+      <div class="field">
+        <label for="listing-text">Text of the listing (optional)</label>
+        <textarea
+          id="listing-text"
+          #listing
+          maxlength="10000"
+          [value]="draft().text ?? ''"
+          [disabled]="analyzing()"
+        ></textarea>
+      </div>
+      <div role="status">
+        @if (analyzing()) {
+          <p>
+            Looking at your files. This can take a minute, and you can keep filling in the form.
+          </p>
+        } @else if (draft().failure) {
+          <p class="notice error">{{ draft().failure }}.</p>
+        }
+      </div>
+      @if (!analyzing()) {
+        <button
+          type="button"
+          class="button primary"
+          [disabled]="busy() || uploading() || preparing()"
+          (click)="analyze(listing.value)"
+        >
+          {{ draft().status === 'ANALYZED' ? 'Suggest details again' : 'Suggest details' }}
+        </button>
+        <p class="muted">Sends these files and the text to {{ draft().analyst.name }}.</p>
+      }
+    </div>
+  } @else {
+    <p class="muted">
+      Suggestions from AI are not set up. Fill in the details below; the files are saved with the
+      cymbal.
+    </p>
+  }
+
+  <div class="discard">
+    @if (discarding()) {
+      <span>Discard this draft and its files?</span>
+      <button type="button" class="button danger" [disabled]="busy()" (click)="discard()">
+        Discard draft
+      </button>
+      <button type="button" class="button" (click)="discarding.set(false)">Keep it</button>
+    } @else {
+      <button type="button" class="text-button" (click)="discarding.set(true)">
+        Discard this draft
+      </button>
+    }
+  </div>
+</section>
+
+@if (draft().status === 'ANALYZED') {
+  <section class="panel" aria-labelledby="suggestions-heading">
+    <h2 id="suggestions-heading">Suggestions</h2>
+    @if (suggestions().length) {
+      <p class="muted">
+        {{ draft().analyst.name }} can be wrong. Nothing enters the form until you choose it, and
+        you can change it there.
+      </p>
+      <ul class="suggestions">
+        @for (suggestion of suggestions(); track suggestion.parts[0].id) {
+          @let state = stateOf(suggestion);
+          <li [class.ignored]="state === 'ignored'">
+            <div class="text">
+              <span class="muted">{{ suggestion.label }}</span>
+              <strong>{{ suggestion.value }}</strong>
+              @for (part of suggestion.parts; track part.id) {
+                <span class="reason">
+                  @if (suggestion.parts.length > 1) {
+                    {{ fields[part.field] }}:
+                  }
+                  <span class="confidence" [class.low]="part.confidence === 'LOW'">{{
+                    confidences[part.confidence]
+                  }}</span>
+                  {{ part.evidence }}
+                  <span class="muted">({{ sourceOf(part) }})</span>
+                </span>
+              }
+            </div>
+            <div class="decision">
+              @if (state === 'used') {
+                <span role="status">In the form</span>
+              } @else {
+                <button
+                  type="button"
+                  class="button"
+                  [attr.aria-label]="'Use ' + suggestion.label + ' ' + suggestion.value"
+                  (click)="use(suggestion)"
+                >
+                  Use
+                </button>
+                @if (state === 'ignored') {
+                  <span role="status">Ignored</span>
+                } @else {
+                  <button
+                    type="button"
+                    class="text-button"
+                    [attr.aria-label]="'Ignore ' + suggestion.label + ' ' + suggestion.value"
+                    (click)="ignore(suggestion)"
+                  >
+                    Ignore
+                  </button>
+                }
+              }
+            </div>
+          </li>
+        }
+      </ul>
+    } @else {
+      <p>Nothing could be read from these files. Fill in the details yourself.</p>
+    }
+  </section>
+}

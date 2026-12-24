@@ -32,6 +32,12 @@ export const routes: Routes = [
           import('./features/collection/cymbal-form-page').then((m) => m.CymbalFormPage),
       },
       {
+        path: 'register/:draft',
+        title: 'Register a cymbal · Cymbal Vault',
+        loadComponent: () =>
+          import('./features/collection/cymbal-form-page').then((m) => m.CymbalFormPage),
+      },
+      {
         path: 'cymbals/:id',
         title: 'Cymbal · Cymbal Vault',
         loadComponent: () => import('./features/collection/cymbal-page').then((m) => m.CymbalPage),

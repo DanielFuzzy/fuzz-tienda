@@ -36,6 +36,10 @@ describe('CymbalFormPage', () => {
     fixture.detectChanges();
     http.expectOne('/api/cymbal-models').flush(models);
     http.expectOne('/api/manufacturers').flush([{ id: 'f1', name: 'Paiste' }]);
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      http.expectOne('/api/ingestions').flush({ analyst: { available: false }, drafts: [] });
+    });
     await fixture.whenStable();
   }
 
@@ -105,5 +109,112 @@ describe('CymbalFormPage', () => {
     http.expectNone({ method: 'POST', url: '/api/manufacturers' });
     const retry = await vi.waitFor(() => http.expectOne('/api/cymbal-models'));
     expect(retry.request.body).toMatchObject({ manufacturerId: 'f2', diameterInches: 20 });
+  });
+
+  describe('with a draft', () => {
+    const suggestion = (id: string, field: string, value: string) => ({
+      id,
+      field,
+      value,
+      confidence: 'HIGH',
+      mediaId: null,
+      evidence: `Seen ${value}`,
+    });
+
+    async function loadDraft(available: boolean, proposals: unknown[]): Promise<void> {
+      fixture.componentRef.setInput('draft', 'd1');
+      fixture.detectChanges();
+      http.expectOne('/api/cymbal-models').flush([MODEL]);
+      http.expectOne('/api/manufacturers').flush([{ id: 'f1', name: 'Paiste' }]);
+      http.expectOne('/api/ingestions/d1').flush({
+        id: 'd1',
+        status: proposals.length ? 'ANALYZED' : 'OPEN',
+        text: null,
+        failure: null,
+        cymbalId: null,
+        analyst: { available, name: 'Claude (Anthropic)' },
+        proposals,
+      });
+      await vi.waitFor(() => {
+        fixture.detectChanges();
+        http.expectOne('/api/ingestions/d1/files').flush([]);
+      });
+      await fixture.whenStable();
+    }
+
+    async function choose(label: string): Promise<void> {
+      page.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)!.click();
+      await vi.waitFor(() => {
+        fixture.detectChanges();
+        http
+          .match('/api/currencies')
+          .forEach((request) => request.flush({ reporting: null, known: ['EUR'] }));
+      });
+      await fixture.whenStable();
+    }
+
+    it('says when suggestions are not set up, and works without them', async () => {
+      await loadDraft(false, []);
+      expect(page.textContent).toContain('Suggestions from AI are not set up');
+      expect(page.textContent).not.toContain('Suggest details');
+      fill('#model', 'm1');
+      await click('Register cymbal');
+      expect(http.expectOne('/api/ingestions/d1/confirmation').request.body).toMatchObject({
+        details: { modelId: 'm1' },
+        acquisition: null,
+        decisions: [],
+      });
+    });
+
+    it('fills in only what was chosen and reports every decision', async () => {
+      await loadDraft(true, [
+        suggestion('p1', 'MANUFACTURER', 'paiste'),
+        suggestion('p2', 'PRODUCT_LINE', '2002'),
+        suggestion('p3', 'MODEL_NAME', 'Crash'),
+        suggestion('p4', 'DIAMETER_INCHES', '18'),
+        suggestion('p5', 'FINISH', 'Brilliant'),
+        suggestion('p6', 'DEFECT', 'CRACK'),
+        suggestion('p7', 'PRICE', '250'),
+        suggestion('p8', 'CURRENCY', 'EUR'),
+        suggestion('p9', 'NOTES', 'Never looked at'),
+      ]);
+      const finish = page.querySelector<HTMLInputElement>('#finish')!;
+      expect(finish.value).toBe('');
+
+      await choose('Use Model paiste 2002 Crash 18″');
+      await choose('Use Finish Brilliant');
+      fill('#finish', 'Traditional');
+      await choose('Ignore Possible damage Crack');
+      await choose('Use Price 250');
+      await choose('Use Currency EUR');
+      await click('Register cymbal');
+
+      expect(http.expectOne('/api/ingestions/d1/confirmation').request.body).toMatchObject({
+        details: { modelId: 'm1', finish: 'Traditional', notes: null },
+        initialAssessment: null,
+        acquisition: { price: 250, currency: 'EUR' },
+        decisions: [
+          { proposalId: 'p1', finalValue: 'Paiste' },
+          { proposalId: 'p2', finalValue: '2002' },
+          { proposalId: 'p3', finalValue: 'Crash' },
+          { proposalId: 'p4', finalValue: '18' },
+          { proposalId: 'p5', finalValue: 'Traditional' },
+          { proposalId: 'p6', finalValue: null },
+          { proposalId: 'p7', finalValue: '250' },
+          { proposalId: 'p8', finalValue: 'EUR' },
+        ],
+      });
+    });
+
+    it('offers to add a model that the catalog does not have', async () => {
+      await loadDraft(true, [
+        suggestion('p1', 'MANUFACTURER', 'Sabian'),
+        suggestion('p2', 'PRODUCT_LINE', 'HHX'),
+      ]);
+      await choose('Use Model Sabian HHX');
+      expect(page.querySelector<HTMLInputElement>('#model-new-manufacturer')?.value).toBe('Sabian');
+      expect(page.querySelector<HTMLInputElement>('#model-line')?.value).toBe('HHX');
+      http.expectNone({ method: 'POST', url: '/api/cymbal-models' });
+    });
   });
 });

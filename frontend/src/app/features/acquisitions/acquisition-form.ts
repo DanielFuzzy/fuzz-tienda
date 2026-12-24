@@ -1,5 +1,14 @@
 import { httpResource } from '@angular/common/http';
-import { Component, OnInit, inject, input, linkedSignal, output, signal } from '@angular/core';
+import {
+  Component,
+  OnInit,
+  effect,
+  inject,
+  input,
+  linkedSignal,
+  output,
+  signal,
+} from '@angular/core';
 import {
   AbstractControl,
   FormControl,
@@ -38,6 +47,10 @@ export class AcquisitionForm implements OnInit {
 
   readonly acquisition = input<Acquisition>();
   readonly busy = input(false);
+  /** Part of a larger page, which saves everything together through {@link read}. */
+  readonly embedded = input(false);
+  /** Values to put into the form. Everything else stays as it is. */
+  readonly suggestion = input<Partial<AcquisitionInput>>();
   readonly saved = output<AcquisitionInput>();
   readonly cancelled = output<void>();
 
@@ -68,6 +81,19 @@ export class AcquisitionForm implements OnInit {
     advertisedCondition: new FormControl<string | null>(null),
     notes: new FormControl<string | null>(null),
   });
+
+  constructor() {
+    effect(() => {
+      const suggestion = this.suggestion();
+      if (suggestion) {
+        const { currency, ...others } = suggestion;
+        this.form.patchValue(others);
+        if (currency) {
+          this.currency.set(currency);
+        }
+      }
+    });
+  }
 
   ngOnInit(): void {
     const acquisition = this.acquisition();
@@ -116,19 +142,27 @@ export class AcquisitionForm implements OnInit {
   }
 
   protected submit(): void {
+    const details = this.read();
+    if (details) {
+      this.saved.emit(details);
+    }
+  }
+
+  /** What was entered, or null after marking what is wrong with it. */
+  read(): AcquisitionInput | null {
     this.form.markAllAsTouched();
     const value = this.form.getRawValue();
     const other = value.source === 'OTHER';
     const hasAmount = [value.price, value.shipping, value.feesAndTaxes].some((v) => v !== null);
     this.currencyMissing.set(hasAmount && !this.currency());
     if (this.form.invalid || this.currencyMissing() || (other && !value.sourceName?.trim())) {
-      return;
+      return null;
     }
-    this.saved.emit({
+    return {
       ...value,
       sourceName: other ? value.sourceName : null,
       acquiredOn: value.acquiredOn || null,
       currency: hasAmount ? this.currency() : null,
-    });
+    };
   }
 }

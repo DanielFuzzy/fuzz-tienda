@@ -4,12 +4,26 @@
 
 @if (loadError(); as error) {
   <p class="notice error" role="alert">{{ describeError(error) }}</p>
+} @else if (ready() && session.value()?.status === 'CONFIRMED') {
+  <p>
+    This cymbal is already registered.
+    <a [routerLink]="['/cymbals', session.value()!.cymbalId]">Open its page</a>
+  </p>
+} @else if (ready() && session.value()?.status === 'DISCARDED') {
+  <p>This draft was discarded. <a routerLink="/register">Register a cymbal</a></p>
 } @else if (ready()) {
+  @if (session.value(); as current) {
+    <cv-draft-panel [draft]="current" (used)="fill($event)" (changed)="session.reload()" />
+  } @else if (!id()) {
+    <cv-draft-starter />
+  }
+
   <section class="panel" aria-labelledby="model-heading">
     <h2 id="model-heading">Model</h2>
     @if (addingModel()) {
       <cv-model-editor
         [manufacturers]="manufacturers.value()!"
+        [suggestion]="suggestedModel()"
         (saved)="modelSaved($event)"
         (cancelled)="addingModel.set(false)"
       />
@@ -29,14 +43,18 @@
             }
           </select>
         </div>
-        <button type="button" class="button" (click)="addingModel.set(true)">
+        <button
+          type="button"
+          class="button"
+          (click)="suggestedModel.set(undefined); addingModel.set(true)"
+        >
           Add a model that isn't listed
         </button>
       </div>
     }
   </section>
 
-  <form [formGroup]="form" (ngSubmit)="save()">
+  <form id="registration" [formGroup]="form" (ngSubmit)="save()">
     <section class="panel" aria-labelledby="details-heading">
       <h2 id="details-heading">This cymbal</h2>
       <p class="muted">Everything here is optional and can be changed later.</p>
@@ -94,17 +112,34 @@
         }
       </section>
     }
-
-    @if (error(); as message) {
-      <p class="notice error" role="alert">{{ message }}</p>
-    }
-    <div class="actions">
-      <button class="button primary" [disabled]="busy() || addingModel()">
-        {{ id() ? 'Save changes' : 'Register cymbal' }}
-      </button>
-      <a class="button" [routerLink]="id() ? ['/cymbals', id()] : ['/collection']">Cancel</a>
-    </div>
   </form>
+
+  @if (draft()) {
+    <section class="panel" aria-labelledby="purchase-heading">
+      <h2 id="purchase-heading">Purchase</h2>
+      @if (purchasing()) {
+        <cv-acquisition-form [embedded]="true" [suggestion]="suggestedPurchase()" />
+        <button type="button" class="text-button" (click)="purchasing.set(false)">
+          Skip the purchase
+        </button>
+      } @else {
+        <p class="muted">Record it now, or later from the cymbal's page.</p>
+        <button type="button" class="button" (click)="purchasing.set(true)">
+          Record the purchase now
+        </button>
+      }
+    </section>
+  }
+
+  @if (error(); as message) {
+    <p class="notice error" role="alert">{{ message }}</p>
+  }
+  <div class="actions">
+    <button form="registration" class="button primary" [disabled]="busy() || addingModel()">
+      {{ id() ? 'Save changes' : 'Register cymbal' }}
+    </button>
+    <a class="button" [routerLink]="id() ? ['/cymbals', id()] : ['/collection']">Cancel</a>
+  </div>
 } @else {
   <p class="muted" role="status">Loading…</p>
 }

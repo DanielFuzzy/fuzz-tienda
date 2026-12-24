@@ -1,0 +1,152 @@
+import { HttpClient } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
+import { AcquisitionInput, SOURCES } from '../acquisitions/acquisitions.api';
+import {
+  AssessmentInput,
+  CYMBAL_TYPES,
+  CymbalDetails,
+  DEFECTS,
+  GRADES,
+} from '../collection/collection.api';
+
+export const FIELDS = {
+  MANUFACTURER: 'Manufacturer',
+  PRODUCT_LINE: 'Product line',
+  MODEL_NAME: 'Model name',
+  TYPE: 'Type',
+  DIAMETER_INCHES: 'Diameter',
+  ALLOY: 'Alloy',
+  FINISH: 'Finish',
+  MARKINGS: 'Logos and markings',
+  SERIAL_NUMBER: 'Serial number',
+  WEIGHT_GRAMS: 'Weight',
+  PRODUCTION_YEAR: 'Production year',
+  NOTES: 'Notes',
+  CONDITION_GRADE: 'Overall condition',
+  DEFECT: 'Possible damage',
+  SOURCE: 'Where it came from',
+  ACQUIRED_ON: 'Date of purchase',
+  CURRENCY: 'Currency',
+  PRICE: 'Price',
+  SHIPPING: 'Shipping',
+  FEES_AND_TAXES: 'Fees and taxes',
+  SELLER: 'Seller',
+  ADVERTISED_CONDITION: 'Condition as advertised',
+} as const;
+export type ProposedField = keyof typeof FIELDS;
+
+/** Together they name one entry of the catalog, so they are used together. */
+export const MODEL_FIELDS: readonly ProposedField[] = [
+  'MANUFACTURER',
+  'PRODUCT_LINE',
+  'MODEL_NAME',
+  'TYPE',
+  'DIAMETER_INCHES',
+  'ALLOY',
+];
+
+export const PURCHASE_FIELDS: readonly ProposedField[] = [
+  'SOURCE',
+  'ACQUIRED_ON',
+  'CURRENCY',
+  'PRICE',
+  'SHIPPING',
+  'FEES_AND_TAXES',
+  'SELLER',
+  'ADVERTISED_CONDITION',
+];
+
+export const CONFIDENCES = {
+  HIGH: 'Clear',
+  MEDIUM: 'Likely',
+  LOW: 'Uncertain',
+} as const;
+
+export interface Proposal {
+  id: string;
+  field: ProposedField;
+  value: string;
+  confidence: keyof typeof CONFIDENCES;
+  /** The file it was read from, or null for the pasted text. */
+  mediaId: string | null;
+  evidence: string;
+}
+
+/** Who would look at the files, and whether that has been set up. */
+export interface Analyst {
+  available: boolean;
+  name: string;
+}
+
+export interface Draft {
+  id: string;
+  status: 'OPEN' | 'ANALYZING' | 'ANALYZED' | 'CONFIRMED' | 'DISCARDED';
+  text: string | null;
+  failure: string | null;
+  cymbalId: string | null;
+  analyst: Analyst;
+  proposals: Proposal[];
+}
+
+export interface DraftOverview {
+  analyst: Analyst;
+  drafts: { id: string; createdAt: string; files: number }[];
+}
+
+/** The value the owner ended up with, or null when the suggestion was not used. */
+export interface Decision {
+  proposalId: string;
+  finalValue: string | null;
+}
+
+export interface Confirmation {
+  details: CymbalDetails;
+  initialAssessment: AssessmentInput | null;
+  acquisition: AcquisitionInput | null;
+  decisions: Decision[];
+}
+
+export function describeValue({ field, value }: Pick<Proposal, 'field' | 'value'>): string {
+  switch (field) {
+    case 'TYPE':
+      return CYMBAL_TYPES[value as keyof typeof CYMBAL_TYPES];
+    case 'CONDITION_GRADE':
+      return GRADES[value as keyof typeof GRADES];
+    case 'DEFECT':
+      return DEFECTS[value as keyof typeof DEFECTS];
+    case 'SOURCE':
+      return SOURCES[value as keyof typeof SOURCES];
+    case 'DIAMETER_INCHES':
+      return `${value}″`;
+    case 'WEIGHT_GRAMS':
+      return `${value} g`;
+    default:
+      return value;
+  }
+}
+
+@Injectable({ providedIn: 'root' })
+export class IngestionApi {
+  private readonly http = inject(HttpClient);
+
+  async start(): Promise<string> {
+    return (await firstValueFrom(this.http.post<{ id: string }>('/api/ingestions', null))).id;
+  }
+
+  analyze(id: string, text: string | null): Promise<unknown> {
+    return firstValueFrom(this.http.post(`/api/ingestions/${id}/analysis`, { text }));
+  }
+
+  async confirm(id: string, confirmation: Confirmation): Promise<string> {
+    const response = this.http.post<{ cymbalId: string }>(
+      `/api/ingestions/${id}/confirmation`,
+      confirmation,
+    );
+    return (await firstValueFrom(response)).cymbalId;
+  }
+
+  discard(id: string): Promise<unknown> {
+    return firstValueFrom(this.http.delete(`/api/ingestions/${id}`));
+  }
+}

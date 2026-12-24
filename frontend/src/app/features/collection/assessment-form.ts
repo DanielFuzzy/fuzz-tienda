@@ -24,6 +24,13 @@ export function assessmentGroup() {
   });
 }
 
+export function defectGroup(type: DefectType, description: string): DefectGroup {
+  return new FormGroup({
+    type: new FormControl(type, { nonNullable: true }),
+    description: new FormControl(description, { nonNullable: true }),
+  });
+}
+
 /** Reads a valid group. */
 export function assessmentInput(group: AssessmentGroup): AssessmentInput {
   const value = group.getRawValue();
@@ -123,11 +130,6 @@ export class AssessmentFields {
   protected readonly latest = today();
 
   protected addDefect(): void {
-    this.defects().push(
-      new FormGroup({
-        type: new FormControl<DefectType>('CRACK', { nonNullable: true }),
-        description: new FormControl('', { nonNullable: true }),
-      }),
-    );
+    this.defects().push(defectGroup('CRACK', ''));
   }
 }
