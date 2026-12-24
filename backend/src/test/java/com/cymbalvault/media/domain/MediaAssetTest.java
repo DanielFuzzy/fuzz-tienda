@@ -82,7 +82,7 @@ class MediaAssetTest {
   }
 
   private static MediaAsset request(MediaKind kind, FileFormat format, long size) {
-    return MediaAsset.request(UUID.randomUUID(), kind, "file", format, size, NOW);
+    return MediaAsset.request(UUID.randomUUID(), null, kind, "file", format, size, NOW);
   }
 
   private static Map<Variant, VariantFacts> allVariants() {

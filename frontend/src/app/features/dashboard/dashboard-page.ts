@@ -4,6 +4,8 @@ import { Component, computed } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { describeError } from '../../core/api/problem';
 import { CYMBAL_TYPES, CollectionSummary, CymbalSummary, Page } from '../collection/collection.api';
+import { formatMoney } from '../../shared/money';
+import { Acquisition, AcquisitionSummary, sourceLabel } from '../acquisitions/acquisitions.api';
 import { StorageSummary } from '../storage/storage.api';
 import { CymbalList } from '../collection/cymbal-list';
 import { Distribution } from './distribution';
@@ -55,6 +57,12 @@ import { Distribution } from './distribution';
               </div>
             }
           }
+          @if (cost(); as paid) {
+            <div>
+              <dt>Paid for {{ paid.known }} of {{ paid.cymbals }} cymbals</dt>
+              <dd>{{ paid.amount }}</dd>
+            </div>
+          }
         </dl>
         <section aria-labelledby="recent-heading">
           <div class="section-head">
@@ -70,6 +78,22 @@ import { Distribution } from './distribution';
         <div class="columns">
           <cv-distribution heading="By manufacturer" [rows]="figures.byManufacturer" />
           <cv-distribution heading="By type" [rows]="byType()" />
+          @if (bought().length) {
+            <section class="panel" aria-labelledby="bought-heading">
+              <h2 id="bought-heading">Latest acquisitions</h2>
+              <ul>
+                @for (item of bought(); track item.id) {
+                  <li>
+                    <a [routerLink]="['/cymbals', item.cymbal.id]">{{ item.cymbal.displayName }}</a>
+                    <div class="muted">
+                      {{ item.acquiredOn | date: 'mediumDate' }}, {{ sourceLabel(item)
+                      }}{{ item.total ? ', ' + money(item.total) : '' }}
+                    </div>
+                  </li>
+                }
+              </ul>
+            </section>
+          }
           @if (storage.hasValue() && storage.value().recentlyPlaced.length) {
             <section class="panel" aria-labelledby="moved-heading">
               <h2 id="moved-heading">Recently stored</h2>
@@ -143,6 +167,28 @@ export class DashboardPage {
   protected readonly describeError = describeError;
   protected readonly summary = httpResource<CollectionSummary>(() => '/api/collection/summary');
   protected readonly storage = httpResource<StorageSummary>(() => '/api/storage/summary');
+  protected readonly money = formatMoney;
+  protected readonly sourceLabel = sourceLabel;
+  private readonly spending = httpResource<AcquisitionSummary>(() => '/api/acquisitions/summary');
+  private readonly acquisitions = httpResource<Acquisition[]>(() => '/api/acquisitions');
+  protected readonly cost = computed(() => {
+    const summary = this.spending.hasValue() ? this.spending.value() : null;
+    return summary?.reportingCurrency && summary.costKnown
+      ? {
+          amount: formatMoney({
+            amount: summary.collectionCost!,
+            currency: summary.reportingCurrency,
+          }),
+          known: summary.costKnown,
+          cymbals: summary.cymbals,
+        }
+      : null;
+  });
+  protected readonly bought = computed(() =>
+    (this.acquisitions.hasValue() ? this.acquisitions.value() : [])
+      .filter((each) => each.acquiredOn)
+      .slice(0, 5),
+  );
   protected readonly recent = httpResource<Page<CymbalSummary>>(() => '/api/cymbals?size=6');
   protected readonly byType = computed(() =>
     this.summary.hasValue()

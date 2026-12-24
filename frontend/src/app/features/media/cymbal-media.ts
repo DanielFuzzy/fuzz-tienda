@@ -14,16 +14,11 @@ import {
 } from '@angular/core';
 import { describeError } from '../../core/api/problem';
 import { MediaDetailsForm } from './media-details-form';
-import { MediaApi, MediaDetails, MediaItem, MediaKind } from './media.api';
+import { MediaApi, MediaDetails, MediaItem, MediaKind, PICTURE_FILES } from './media.api';
+import { UploadList } from './upload-list';
+import { Upload, UploadQueue } from './upload-queue';
+import { watchProcessing } from './watch-processing';
 
-interface Upload {
-  file: File;
-  kind: MediaKind;
-  percent: number;
-  error: string | null;
-}
-
-const PICTURES = 'image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif';
 const SOUNDS = 'audio/*,.wav,.flac,.aif,.aiff,.mp3,.m4a,.ogg,.opus';
 const SECTIONS: { kind: MediaKind; title: string; add: string; empty: string; accept: string }[] = [
   {
@@ -31,14 +26,14 @@ const SECTIONS: { kind: MediaKind; title: string; add: string; empty: string; ac
     title: 'Photos',
     add: 'Add photos',
     empty: 'No photos yet. The first one also represents the cymbal in your collection.',
-    accept: PICTURES,
+    accept: PICTURE_FILES,
   },
   {
     kind: 'INSPECTION',
     title: 'Inspection photos',
     add: 'Add inspection photos',
     empty: 'Close-ups of the logo, keyhole, edge or damage go here.',
-    accept: PICTURES,
+    accept: PICTURE_FILES,
   },
   {
     kind: 'RECORDING',
@@ -48,12 +43,11 @@ const SECTIONS: { kind: MediaKind; title: string; add: string; empty: string; ac
     accept: SOUNDS,
   },
 ];
-const POLL_MILLISECONDS = 1500;
 
 /** The photos and recordings of one cymbal: adding, viewing, describing and removing them. */
 @Component({
   selector: 'cv-cymbal-media',
-  imports: [DatePipe, DecimalPipe, MediaDetailsForm],
+  imports: [DatePipe, DecimalPipe, MediaDetailsForm, UploadList],
   templateUrl: './cymbal-media.html',
   styleUrl: './cymbal-media.scss',
 })
@@ -77,7 +71,7 @@ export class CymbalMedia {
     computation: (fresh, previous) => fresh ?? previous?.value ?? [],
   });
 
-  protected readonly uploads = signal<Upload[]>([]);
+  protected readonly queue = new UploadQueue(() => this.media.reload());
   protected readonly editing = signal<string | null>(null);
   protected readonly removing = signal<string | null>(null);
   protected readonly error = signal<string | null>(null);
@@ -105,22 +99,7 @@ export class CymbalMedia {
         this.coverChanged.emit(this.media.value().find((item) => item.cover) ?? null);
       }
     });
-    // Asks only for the state, because every new list has new links and reloads all pictures.
-    effect((onCleanup) => {
-      const waiting = this.items().filter((item) => item.status === 'PROCESSING');
-      if (!waiting.length) {
-        return;
-      }
-      const timer = setInterval(async () => {
-        const states = await Promise.all(
-          waiting.map((item) => this.api.status(item.id).catch(() => null)),
-        );
-        if (states.some((state) => state && state.status !== 'PROCESSING')) {
-          this.media.reload();
-        }
-      }, POLL_MILLISECONDS);
-      onCleanup(() => clearInterval(timer));
-    });
+    watchProcessing(this.items, () => this.media.reload());
     effect(() => {
       const dialog = this.viewer()?.nativeElement;
       if (dialog && this.open() && !dialog.open) {
@@ -136,24 +115,11 @@ export class CymbalMedia {
   }
 
   protected uploadsOf(kind: MediaKind): Upload[] {
-    return this.uploads().filter((upload) => upload.kind === kind);
+    return this.queue.uploads().filter((upload) => upload.kind === kind);
   }
 
-  protected add(kind: MediaKind, field: HTMLInputElement): void {
-    const added = [...(field.files ?? [])].map((file) => ({ file, kind, percent: 0, error: null }));
-    field.value = '';
-    this.uploads.update((all) => [...all, ...added]);
-    void this.uploadInTurn(added);
-  }
-
-  protected again(upload: Upload): void {
-    this.patch(upload.file, { percent: 0, error: null });
-    void this.uploadInTurn([upload]);
-  }
-
-  protected dismiss(upload: Upload): void {
-    this.uploads.update((all) => all.filter((other) => other.file !== upload.file));
-  }
+  protected readonly send = (upload: Upload, progress: (percent: number) => void) =>
+    this.api.upload(this.cymbalId(), upload.kind, upload.file, progress);
 
   protected show(item: MediaItem): void {
     this.stopEditing();
@@ -209,28 +175,6 @@ export class CymbalMedia {
     this.error.set(null);
     this.editing.set(null);
     this.removing.set(null);
-  }
-
-  /** One at a time, which is kinder to a phone connection than all at once. */
-  private async uploadInTurn(uploads: Upload[]): Promise<void> {
-    const cymbalId = this.cymbalId();
-    for (const upload of uploads) {
-      try {
-        await this.api.upload(cymbalId, upload.kind, upload.file, (percent) =>
-          this.patch(upload.file, { percent }),
-        );
-        this.dismiss(upload);
-        this.media.reload();
-      } catch (error) {
-        this.patch(upload.file, { error: describeError(error) });
-      }
-    }
-  }
-
-  private patch(file: File, change: Partial<Upload>): void {
-    this.uploads.update((all) =>
-      all.map((upload) => (upload.file === file ? { ...upload, ...change } : upload)),
-    );
   }
 
   private async run(action: () => Promise<unknown>): Promise<void> {

@@ -21,6 +21,7 @@ public final class MediaAsset extends AggregateRoot {
 
   private final UUID id;
   private final UUID cymbalId;
+  private final UUID acquisitionId;
   private final MediaKind kind;
   private final String fileName;
   private final long sizeBytes;
@@ -40,6 +41,7 @@ public final class MediaAsset extends AggregateRoot {
   public MediaAsset(
       UUID id,
       UUID cymbalId,
+      UUID acquisitionId,
       MediaKind kind,
       MediaStatus status,
       String fileName,
@@ -55,6 +57,7 @@ public final class MediaAsset extends AggregateRoot {
       long version) {
     this.id = id;
     this.cymbalId = cymbalId;
+    this.acquisitionId = acquisitionId;
     this.kind = kind;
     this.status = status;
     this.fileName = fileName;
@@ -70,13 +73,19 @@ public final class MediaAsset extends AggregateRoot {
     this.version = version;
   }
 
+  /** The acquisition is given for evidence and null for everything else. */
   public static MediaAsset request(
       UUID cymbalId,
+      UUID acquisitionId,
       MediaKind kind,
       String fileName,
       FileFormat claimed,
       long sizeBytes,
       Instant now) {
+    if ((kind == MediaKind.EVIDENCE) != (acquisitionId != null)) {
+      throw new RuleViolationException(
+          "evidence_needs_acquisition", "Evidence belongs to an acquisition");
+    }
     requireAccepted(kind, claimed);
     if (sizeBytes < 1) {
       throw new RuleViolationException("media_empty", "This file is empty");
@@ -88,6 +97,7 @@ public final class MediaAsset extends AggregateRoot {
     return new MediaAsset(
         UUID.randomUUID(),
         cymbalId,
+        acquisitionId,
         kind,
         MediaStatus.PENDING,
         Text.required(fileName, "File name", 255),
@@ -107,9 +117,11 @@ public final class MediaAsset extends AggregateRoot {
     if (format == null || !kind.accepts(format)) {
       throw new RuleViolationException(
           "media_type_unsupported",
-          kind.isImage()
-              ? "Use a JPEG, PNG, HEIC or WebP picture"
-              : "Use a WAV, FLAC, AIFF, MP3, M4A or Ogg recording");
+          switch (kind) {
+            case PHOTO, INSPECTION -> "Use a JPEG, PNG, HEIC or WebP picture";
+            case RECORDING -> "Use a WAV, FLAC, AIFF, MP3, M4A or Ogg recording";
+            case EVIDENCE -> "Use a PDF, or a JPEG, PNG, HEIC or WebP picture";
+          });
     }
   }
 
@@ -119,7 +131,7 @@ public final class MediaAsset extends AggregateRoot {
     requireAccepted(kind, actual);
     format = actual;
     uploadedAt = now;
-    status = kind.isImage() ? MediaStatus.PROCESSING : MediaStatus.READY;
+    status = actual.isImage() ? MediaStatus.PROCESSING : MediaStatus.READY;
     raise(new MediaUploaded(UUID.randomUUID(), now, id, cymbalId));
   }
 
@@ -153,7 +165,7 @@ public final class MediaAsset extends AggregateRoot {
 
   public void describe(MediaDetails newDetails) {
     requireArrived();
-    if (kind.isImage() && newDetails.describesRecording()) {
+    if (kind != MediaKind.RECORDING && newDetails.describesRecording()) {
       throw new RuleViolationException(
           "not_a_recording", "Only recordings have a microphone, distance, room and technique");
     }
@@ -195,7 +207,11 @@ public final class MediaAsset extends AggregateRoot {
   }
 
   private String folder() {
-    return "cymbals/" + cymbalId + (kind.isImage() ? "/images/" : "/audio/") + id + "/";
+    return switch (kind) {
+      case PHOTO, INSPECTION -> "cymbals/" + cymbalId + "/images/" + id + "/";
+      case RECORDING -> "cymbals/" + cymbalId + "/audio/" + id + "/";
+      case EVIDENCE -> "acquisitions/" + acquisitionId + "/evidence/" + id + "/";
+    };
   }
 
   private void requireArrived() {
@@ -217,6 +233,10 @@ public final class MediaAsset extends AggregateRoot {
 
   public UUID cymbalId() {
     return cymbalId;
+  }
+
+  public UUID acquisitionId() {
+    return acquisitionId;
   }
 
   public MediaKind kind() {

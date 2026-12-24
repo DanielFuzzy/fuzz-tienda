@@ -42,6 +42,10 @@ public class MediaQueries {
     return all.stream().map(asset -> view(asset, asset.id().equals(cover))).toList();
   }
 
+  public List<MediaView> evidenceFor(UUID acquisitionId) {
+    return assets.findEvidence(acquisitionId).stream().map(asset -> view(asset, false)).toList();
+  }
+
   public MediaStatus statusOf(UUID mediaId) {
     return assets
         .findById(mediaId)
@@ -85,7 +89,7 @@ public class MediaQueries {
             variantLink(asset, Variant.THUMBNAIL),
             variantLink(asset, Variant.STANDARD),
             variantLink(asset, Variant.DETAIL),
-            asset.kind().isImage() ? null : store.link(asset.originalKey()),
+            asset.format().isImage() ? null : store.link(asset.originalKey()),
             store.downloadLink(asset.originalKey(), asset.fileName())),
         asset.version());
   }

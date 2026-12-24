@@ -184,7 +184,7 @@ class MediaApiIT {
             list()
                 .andExpect(jsonPath("$[0].status").value("READY"))
                 .andExpect(jsonPath("$[0].details.microphone").value("SM81")));
-    HttpResponse<byte[]> played = fetch(JsonPath.read(view, "$[0].links.play"));
+    HttpResponse<byte[]> played = fetch(JsonPath.read(view, "$[0].links.original"));
     assertThat(played.body()).isEqualTo(wav);
     assertThat(played.headers().firstValue("Content-Type")).contains("audio/wav");
     assertCode(send(post("/api/media/" + id + "/cover"), ""), 422, "cover_not_possible");

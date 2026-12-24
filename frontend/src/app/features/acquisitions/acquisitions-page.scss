@@ -1,0 +1,86 @@
+.page-head .field {
+  flex: 0 1 17rem;
+}
+
+dl {
+  margin: 0 0 1.75rem;
+
+  div {
+    display: flex;
+    flex-direction: column-reverse;
+  }
+}
+
+dt {
+  color: var(--ink-muted);
+}
+
+dd {
+  margin: 0;
+  font-size: clamp(2.25rem, 6vw, 3.25rem);
+  font-weight: 700;
+  line-height: 1.05;
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  align-items: start;
+  gap: 1.25rem;
+}
+
+.columns,
+.panel {
+  margin-bottom: 1.25rem;
+}
+
+.columns .panel {
+  margin-bottom: 0;
+}
+
+.plain {
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.plain li {
+  padding: 0.65rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.plain .muted {
+  display: block;
+}
+
+.spread {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 1.25rem;
+
+  > :first-child {
+    flex: 1 1 12rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+strong {
+  font-variant-numeric: tabular-nums;
+}
+
+.amount {
+  text-align: right;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+  gap: 0 1.5rem;
+
+  li {
+    border: 0;
+    padding: 0.4rem 0;
+  }
+}

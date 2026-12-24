@@ -55,6 +55,11 @@ class MediaController {
       @Size(max = 200) String room,
       @Size(max = 200) String technique) {}
 
+  record EvidenceRequest(
+      @NotBlank @Size(max = 255) String fileName,
+      @NotNull @Size(max = 100) String contentType,
+      @NotNull Long sizeBytes) {}
+
   record StatusResponse(MediaStatus status) {}
 
   private final MediaService media;
@@ -74,13 +79,30 @@ class MediaController {
   @ResponseStatus(HttpStatus.CREATED)
   UploadResponse requestUpload(
       @PathVariable UUID cymbalId, @Valid @RequestBody UploadRequest request) {
-    Upload upload =
+    return permission(
         media.requestUpload(
             cymbalId,
             request.kind(),
             request.fileName(),
             request.contentType(),
-            request.sizeBytes());
+            request.sizeBytes()));
+  }
+
+  @GetMapping("/acquisitions/{acquisitionId}/evidence")
+  List<MediaView> evidenceFor(@PathVariable UUID acquisitionId) {
+    return queries.evidenceFor(acquisitionId);
+  }
+
+  @PostMapping("/acquisitions/{acquisitionId}/evidence")
+  @ResponseStatus(HttpStatus.CREATED)
+  UploadResponse requestEvidence(
+      @PathVariable UUID acquisitionId, @Valid @RequestBody EvidenceRequest request) {
+    return permission(
+        media.requestEvidence(
+            acquisitionId, request.fileName(), request.contentType(), request.sizeBytes()));
+  }
+
+  private static UploadResponse permission(Upload upload) {
     return new UploadResponse(
         upload.mediaId(),
         upload.permission().url(),

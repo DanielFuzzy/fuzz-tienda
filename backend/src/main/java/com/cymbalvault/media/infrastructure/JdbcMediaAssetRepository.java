@@ -39,11 +39,12 @@ class JdbcMediaAssetRepository implements MediaAssetRepository {
     jdbc.sql(
             """
             insert into media.asset
-                (id, cymbal_id, kind, status, file_name, size_bytes, requested_at, version)
-            values (:id, :cymbal, :kind, :status, :fileName, :size, :requestedAt, 0)
+                (id, cymbal_id, acquisition_id, kind, status, file_name, size_bytes, requested_at, version)
+            values (:id, :cymbal, :acquisition, :kind, :status, :fileName, :size, :requestedAt, 0)
             """)
         .param("id", asset.id())
         .param("cymbal", asset.cymbalId())
+        .param("acquisition", asset.acquisitionId())
         .param("kind", asset.kind().name())
         .param("status", asset.status().name())
         .param("fileName", asset.fileName())
@@ -112,7 +113,12 @@ class JdbcMediaAssetRepository implements MediaAssetRepository {
   public List<MediaAsset> findUploaded(Collection<UUID> cymbalIds) {
     return cymbalIds.isEmpty()
         ? List.of()
-        : load("cymbal_id in (:ids) and status <> 'PENDING'", cymbalIds);
+        : load("cymbal_id in (:ids) and status <> 'PENDING' and acquisition_id is null", cymbalIds);
+  }
+
+  @Override
+  public List<MediaAsset> findEvidence(UUID acquisitionId) {
+    return load("acquisition_id in (:ids) and status <> 'PENDING'", List.of(acquisitionId));
   }
 
   @Override
@@ -153,6 +159,7 @@ class JdbcMediaAssetRepository implements MediaAssetRepository {
     return new MediaAsset(
         id,
         rs.getObject("cymbal_id", UUID.class),
+        rs.getObject("acquisition_id", UUID.class),
         MediaKind.valueOf(rs.getString("kind")),
         MediaStatus.valueOf(rs.getString("status")),
         rs.getString("file_name"),

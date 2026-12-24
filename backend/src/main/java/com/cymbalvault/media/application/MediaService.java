@@ -1,5 +1,6 @@
 package com.cymbalvault.media.application;
 
+import com.cymbalvault.acquisition.api.AcquisitionDirectory;
 import com.cymbalvault.collection.api.CymbalDirectory;
 import com.cymbalvault.collection.api.CymbalDirectory.CymbalReference;
 import com.cymbalvault.media.application.MediaStore.StoredFile;
@@ -37,6 +38,7 @@ public class MediaService {
   private final MediaAssetRepository assets;
   private final MediaStore store;
   private final CymbalDirectory cymbals;
+  private final AcquisitionDirectory acquisitions;
   private final Outbox outbox;
   private final DomainEventPublisher events;
   private final TransactionTemplate transaction;
@@ -46,6 +48,7 @@ public class MediaService {
       MediaAssetRepository assets,
       MediaStore store,
       CymbalDirectory cymbals,
+      AcquisitionDirectory acquisitions,
       Outbox outbox,
       DomainEventPublisher events,
       PlatformTransactionManager transactions,
@@ -53,6 +56,7 @@ public class MediaService {
     this.assets = assets;
     this.store = store;
     this.cymbals = cymbals;
+    this.acquisitions = acquisitions;
     this.outbox = outbox;
     this.events = events;
     this.transaction = new TransactionTemplate(transactions);
@@ -62,6 +66,28 @@ public class MediaService {
   /** Allows one upload. The claimed type is only a first check; see {@link #completeUpload}. */
   public Upload requestUpload(
       UUID cymbalId, MediaKind kind, String fileName, String contentType, long sizeBytes) {
+    return requestUpload(cymbalId, null, kind, fileName, contentType, sizeBytes);
+  }
+
+  /** Allows one receipt, screenshot or similar to be uploaded for an acquisition. */
+  public Upload requestEvidence(
+      UUID acquisitionId, String fileName, String contentType, long sizeBytes) {
+    UUID cymbalId =
+        acquisitions
+            .cymbalOf(acquisitionId)
+            .orElseThrow(
+                () -> new NotFoundException("acquisition_not_found", "Acquisition not found"));
+    return requestUpload(
+        cymbalId, acquisitionId, MediaKind.EVIDENCE, fileName, contentType, sizeBytes);
+  }
+
+  private Upload requestUpload(
+      UUID cymbalId,
+      UUID acquisitionId,
+      MediaKind kind,
+      String fileName,
+      String contentType,
+      long sizeBytes) {
     CymbalReference cymbal =
         cymbals
             .find(cymbalId)
@@ -72,7 +98,8 @@ public class MediaService {
     }
     FileFormat claimed = FileFormat.claimedBy(contentType).orElse(null);
     MediaAsset asset =
-        MediaAsset.request(cymbalId, kind, fileName, claimed, sizeBytes, clock.instant());
+        MediaAsset.request(
+            cymbalId, acquisitionId, kind, fileName, claimed, sizeBytes, clock.instant());
     transaction.executeWithoutResult(_ -> assets.add(asset));
     return new Upload(
         asset.id(), store.allowUpload(asset.temporaryKey(), claimed.contentType(), sizeBytes));

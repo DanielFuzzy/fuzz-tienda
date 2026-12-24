@@ -17,7 +17,8 @@ public enum FileFormat {
   AIFF("aiff", "audio/aiff", "audio/x-aiff"),
   MP3("mp3", "audio/mpeg", "audio/mp3"),
   M4A("m4a", "audio/mp4", "audio/x-m4a", "audio/m4a"),
-  OGG("ogg", "audio/ogg", "audio/opus");
+  OGG("ogg", "audio/ogg", "audio/opus"),
+  PDF("pdf", "application/pdf");
 
   /** Enough of the start of a file for {@link #detect}. */
   public static final int SIGNATURE_BYTES = 16;
@@ -45,6 +46,10 @@ public enum FileFormat {
 
   public boolean isImage() {
     return contentType().startsWith("image/");
+  }
+
+  public boolean isAudio() {
+    return contentType().startsWith("audio/");
   }
 
   /** Finds the format a client claims. Only the content decides what the file really is. */
@@ -76,6 +81,8 @@ public enum FileFormat {
       format = FLAC;
     } else if (head.startsWith("FORM") && (brand.equals("AIFF") || brand.equals("AIFC"))) {
       format = AIFF;
+    } else if (head.startsWith("%PDF-")) {
+      format = PDF;
     } else if (head.startsWith("OggS")) {
       format = OGG;
     } else if (head.startsWith("ID3") || isMpegAudioFrame(start)) {

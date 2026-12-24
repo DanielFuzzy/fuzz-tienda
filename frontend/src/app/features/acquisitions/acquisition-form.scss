@@ -1,0 +1,34 @@
+.with-button {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+
+  input {
+    flex: 1 1 12rem;
+    width: auto;
+  }
+}
+
+.notice {
+  margin: 0.6rem 0 0;
+}
+
+fieldset {
+  min-width: 0;
+  margin: 1.5rem 0;
+  padding: 0;
+  border: 0;
+
+  p {
+    margin: 0.15rem 0 0.9rem;
+  }
+}
+
+legend {
+  padding: 0;
+  font-weight: 700;
+}
+
+.actions {
+  margin-top: 1.25rem;
+}

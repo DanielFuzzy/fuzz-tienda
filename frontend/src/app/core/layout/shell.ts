@@ -8,6 +8,7 @@ import { AuthService } from '../auth/auth.service';
   imports: [RouterLink, RouterLinkActive, RouterOutlet],
   templateUrl: './shell.html',
   styleUrl: './shell.scss',
+  host: { '(document:keydown.escape)': 'menuOpen.set(false)' },
 })
 export class Shell {
   private readonly router = inject(Router);
@@ -17,11 +18,16 @@ export class Shell {
   protected readonly links = [
     { path: '/', label: 'Dashboard', exact: true },
     { path: '/collection', label: 'Collection', exact: false },
-    { path: '/register', label: 'Register', exact: false },
     { path: '/storage', label: 'Storage', exact: false },
     { path: '/qr', label: 'QR labels', exact: false },
+  ];
+  /** On phones these wait behind a button. */
+  protected readonly moreLinks = [
+    { path: '/register', label: 'Register', exact: false },
+    { path: '/acquisitions', label: 'Acquisitions', exact: false },
     { path: '/catalog', label: 'Catalog', exact: false },
   ];
+  protected readonly menuOpen = signal(false);
 
   protected async signOut(): Promise<void> {
     try {

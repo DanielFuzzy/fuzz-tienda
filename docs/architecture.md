@@ -11,7 +11,9 @@ Browser ── Angular ── /api ── Spring Boot ── PostgreSQL
                                ├─ collection   manufacturers, models, cymbals, condition
                                ├─ identity     QR labels
                                ├─ storage      units, stacks, moves
-                               ├─ media        photos, recordings, picture processing
+                               ├─ media        photos, recordings, evidence, picture processing
+                               ├─ acquisition  purchases, conversions, listing pages
+                               ├─ currency     reporting currency, exchange rates
                                └─ shared       kernel: events, outbox, errors, clock, API problems
 ```
 
@@ -23,7 +25,8 @@ Browser ── Angular ── /api ── Spring Boot ── PostgreSQL
 | Identity and QR | `identity` | QrLabel, its origin, lifecycle and assignment | Built |
 | Storage | `storage` | StorageUnit, Stack, placements, recommendations | Built |
 | Media | `media` | MediaAsset, its variants, uploads and processing | Built |
-| Acquisition | `acquisition` | Purchases, sellers, evidence, original currency | Planned |
+| Acquisition | `acquisition` | Purchases in their original currency, conversions | Built |
+| Currency | `currency` | Reporting currency, archive of exchange rates | Built |
 | AI ingestion | `aiingestion` | Proposals, evidence, review and confirmation | Planned |
 | Valuation | `valuation` | Dated estimates, realized sales | Planned |
 
@@ -48,8 +51,8 @@ Packages for planned contexts do not exist yet. Each arrives with its first work
 - `presentation` never reaches `infrastructure`.
 - A module uses another one only through its `api` package, without cycles.
 
-In the database each context owns a schema (`collection`, `identity`, `storage`, `media`), and the
-outbox lives in `messaging`. Foreign keys never cross schemas; other contexts keep the plain UUID.
+In the database each context owns a schema (`collection`, `identity`, `storage`, `media`,
+`acquisition`, `currency`), and the outbox lives in `messaging`. Foreign keys never cross schemas; other contexts keep the plain UUID.
 
 ## The collection model
 
@@ -102,6 +105,19 @@ the first one, and never an inspection picture. Signed links are secrets: they a
 
 See [ADR 0008](adr/0008-media.md) and [Media storage](media-storage.md).
 
+## Acquisitions and currencies
+
+- An **Acquisition** keeps what was paid, in the currency it was paid in. Unknown is not zero.
+- A **Conversion** is kept beside it for each reporting currency, with rate, rate date and source. It
+  never changes the acquisition, and counts only while it matches its total and date.
+- `currency` finds the rate of a day through the `RateProvider` port and archives it. A new reporting
+  currency or a corrected purchase puts conversions into the outbox.
+- `media` stores receipts and screenshots, and checks through `AcquisitionDirectory` that the
+  acquisition exists.
+- Reading a listing page only suggests values, and never reaches private addresses.
+
+See [ADR 0009](adr/0009-acquisitions-and-currencies.md).
+
 ## Reads, writes and errors
 
 Commands load an aggregate through its repository port, apply a business method, save, and publish
@@ -117,9 +133,10 @@ per field), 404 for a missing resource, 409 for conflicts and 422 for broken bus
 
 Published today: `CymbalRegistered`, `CymbalDetailsUpdated`, `ConditionAssessed`, `CymbalArchived`,
 `CymbalRestored`, `QrLabelRegistered`, `QrLabelAssigned`, `QrLabelReleased`, `CymbalMoved`,
-`MediaUploaded`, `MediaProcessingCompleted` and `MediaProcessingFailed`. They are dispatched
-in-process inside the transaction. Storage listens to `CymbalArchived` to free the place; the others
-have no subscriber yet.
+`MediaUploaded`, `MediaProcessingCompleted`, `MediaProcessingFailed`, `AcquisitionRecorded`,
+`AcquisitionCorrected` and `ReportingCurrencyChanged`. They are dispatched in-process inside the
+transaction. Storage listens to `CymbalArchived` to free the place, and acquisition listens to
+`ReportingCurrencyChanged` to convert totals. The others have no subscriber yet.
 
 Work that must survive a restart goes through the transactional outbox: a use case calls
 `Outbox.add` in its transaction, and an `OutboxHandler` for that topic does the work later.

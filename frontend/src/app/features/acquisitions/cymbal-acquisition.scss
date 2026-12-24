@@ -1,0 +1,85 @@
+section {
+  scroll-margin-top: 1rem;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+p {
+  margin: 0;
+}
+
+article {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1rem 0 0.5rem;
+  border-top: 1px solid var(--line);
+
+  > h3 + p {
+    margin-top: -0.6rem;
+  }
+
+  h4 {
+    margin: 0 0 -0.6rem;
+  }
+}
+
+dl {
+  margin: 0;
+
+  div {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.45rem 0;
+    border-top: 1px solid var(--line);
+  }
+}
+
+dt {
+  color: var(--ink-muted);
+
+  small {
+    display: block;
+    font-size: 0.875rem;
+  }
+}
+
+dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.long {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.notice {
+  margin: 0;
+}
+
+.rate {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.6rem;
+
+  input {
+    width: 8rem;
+    min-height: 2.75rem;
+    padding: 0.5rem 0.7rem;
+    border: 1px solid var(--field-line);
+    border-radius: var(--radius);
+    background: var(--surface);
+  }
+}

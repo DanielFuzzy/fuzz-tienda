@@ -8,21 +8,24 @@
 | 3 QR management | Done |
 | 4 Storage management | Done |
 | 5 Media and S3 | Done, not yet tried on AWS |
-| 6 Acquisitions and currencies | **Next** |
-| 7 AI ingestion | Planned |
+| 6 Acquisitions and currencies | Done |
+| 7 AI ingestion | **Next** |
 | 8 Valuation | Planned |
 | 9 Quality and deployment | Planned |
 
 ## Next increments
 
-1. **Acquisitions.** Manual entry first, with the original currency kept; then evidence files, which
-   reuse the media uploads.
-2. **AI ingestion.** The provider port and the review screen; needs a provider.
+1. **AI ingestion.** The provider port and the review screen, reading the receipts and screenshots
+   that acquisitions already keep; needs a provider.
+2. **Valuation.** Manual, dated estimates first.
 
 Left out of media so far: duration, codec, sample rate and channels of recordings, resumable uploads,
 and a library page across all cymbals.
 
-The dashboard gains cost and value figures as those phases deliver real data.
+Left out of acquisitions so far: splitting one purchase over several cymbals, and mixed currencies in one
+purchase.
+
+The dashboard gains value figures when valuation delivers real data.
 
 ## Before the first production deployment
 
@@ -42,7 +45,7 @@ The dashboard gains cost and value figures as those phases deliver real data.
 | Account model | One owner, see [ADR 0003](adr/0003-single-owner-access.md) |
 | One or several collectors | One. Several would add an owner id to every aggregate |
 | AI provider | None chosen; it will sit behind a port |
-| Reporting currency | None chosen; it will be a setting |
+| Reporting currency | A setting on the Acquisitions page, empty until chosen |
 | Storage case dimensions | Entered as data, never hardcoded |
 | Retention of original images | Kept until a policy is approved, also after removal in the app |
 | Valuation data source | Manual estimates first |

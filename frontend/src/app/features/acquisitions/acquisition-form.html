@@ -1,0 +1,151 @@
+<form [formGroup]="form" (ngSubmit)="submit()">
+  <div class="fields">
+    <div class="field wide">
+      <label for="acq-url">Listing address (optional)</label>
+      <div class="with-button">
+        <input
+          id="acq-url"
+          type="url"
+          inputmode="url"
+          formControlName="listingUrl"
+          maxlength="2000"
+          placeholder="https://"
+        />
+        <button type="button" class="button" [disabled]="reading()" (click)="readPage()">
+          {{ reading() ? 'Reading…' : 'Read the page' }}
+        </button>
+      </div>
+      @if (invalid('listingUrl')) {
+        <small class="invalid">The address must start with https:// or http://.</small>
+      } @else {
+        <small
+          >Works only for shops that allow it. Many sites refuse, including eBay and
+          Facebook.</small
+        >
+      }
+      <div role="status">
+        @if (readProblem(); as problem) {
+          <p class="notice error">{{ problem }}</p>
+        }
+        @if (listing(); as found) {
+          <p class="notice">
+            Read from the page{{ found.title ? ': “' + found.title + '”' : '' }}. Check the values
+            below.
+            @if (found.price !== null) {
+              The price is today's, not necessarily what you paid.
+            } @else {
+              It doesn't state a price.
+            }
+          </p>
+        }
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="acq-source">Where did it come from?</label>
+      <select id="acq-source" formControlName="source">
+        @for (option of sources; track option.value) {
+          <option [value]="option.value">{{ option.label }}</option>
+        }
+      </select>
+    </div>
+    @if (form.controls.source.value === 'OTHER') {
+      <div class="field">
+        <label for="acq-source-name">Name of the source</label>
+        <input id="acq-source-name" formControlName="sourceName" maxlength="200" />
+        @if (form.controls.sourceName.touched && !form.controls.sourceName.value?.trim()) {
+          <small class="invalid">Say where it came from.</small>
+        }
+      </div>
+    }
+    <div class="field">
+      <label for="acq-date">Date</label>
+      <input id="acq-date" type="date" formControlName="acquiredOn" [max]="today" />
+      @if (invalid('acquiredOn')) {
+        <small class="invalid">The date can't be in the future.</small>
+      } @else {
+        <small>Leave it empty if you don't remember.</small>
+      }
+    </div>
+    <div class="field">
+      <label for="acq-seller">Seller</label>
+      <input id="acq-seller" formControlName="seller" maxlength="300" />
+    </div>
+  </div>
+
+  <fieldset>
+    <legend>What it cost</legend>
+    <p class="muted">
+      Use the currency you paid in. Leave unknown amounts empty, and enter 0 for a gift.
+    </p>
+    <div class="fields">
+      <div class="field">
+        <label for="acq-currency">Currency</label>
+        <cv-currency-select
+          controlId="acq-currency"
+          [known]="currencies.hasValue() ? currencies.value().known : []"
+          [(value)]="currency"
+        />
+        @if (currencyMissing() && !currency()) {
+          <small class="invalid">Choose the currency of the amounts.</small>
+        }
+      </div>
+      <div class="field">
+        <label for="acq-price">Price</label>
+        <input
+          id="acq-price"
+          type="number"
+          inputmode="decimal"
+          step="any"
+          formControlName="price"
+        />
+        @if (invalid('price')) {
+          <small class="invalid">Enter 0 or more.</small>
+        }
+      </div>
+      <div class="field">
+        <label for="acq-shipping">Shipping</label>
+        <input
+          id="acq-shipping"
+          type="number"
+          inputmode="decimal"
+          step="any"
+          formControlName="shipping"
+        />
+        @if (invalid('shipping')) {
+          <small class="invalid">Enter 0 or more.</small>
+        }
+      </div>
+      <div class="field">
+        <label for="acq-fees">Fees and taxes</label>
+        <input
+          id="acq-fees"
+          type="number"
+          inputmode="decimal"
+          step="any"
+          formControlName="feesAndTaxes"
+        />
+        @if (invalid('feesAndTaxes')) {
+          <small class="invalid">Enter 0 or more.</small>
+        }
+      </div>
+    </div>
+  </fieldset>
+
+  <div class="fields">
+    <div class="field wide">
+      <label for="acq-advertised">Condition as advertised</label>
+      <input id="acq-advertised" formControlName="advertisedCondition" maxlength="1000" />
+      <small>What the seller claimed. Record what you see yourself under Condition history.</small>
+    </div>
+    <div class="field wide">
+      <label for="acq-notes">Notes</label>
+      <textarea id="acq-notes" formControlName="notes" maxlength="2000"></textarea>
+    </div>
+  </div>
+
+  <div class="actions">
+    <button class="button primary" [disabled]="busy()">Save acquisition</button>
+    <button type="button" class="button" (click)="cancelled.emit()">Cancel</button>
+  </div>
+</form>
