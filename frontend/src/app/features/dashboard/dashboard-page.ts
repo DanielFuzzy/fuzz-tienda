@@ -7,6 +7,7 @@ import { CYMBAL_TYPES, CollectionSummary, CymbalSummary, Page } from '../collect
 import { formatMoney } from '../../shared/money';
 import { Acquisition, AcquisitionSummary, sourceLabel } from '../acquisitions/acquisitions.api';
 import { StorageSummary } from '../storage/storage.api';
+import { ValuationSummary } from '../valuation/valuation.api';
 import { CymbalList } from '../collection/cymbal-list';
 import { Distribution } from './distribution';
 
@@ -57,10 +58,18 @@ import { Distribution } from './distribution';
               </div>
             }
           }
+        </dl>
+        <dl>
           @if (cost(); as paid) {
             <div>
               <dt>Paid for {{ paid.known }} of {{ paid.cymbals }} cymbals</dt>
               <dd>{{ paid.amount }}</dd>
+            </div>
+          }
+          @if (value(); as worth) {
+            <div>
+              <dt>Estimated value of {{ worth.known }} of {{ worth.cymbals }} cymbals</dt>
+              <dd>{{ worth.amount }}</dd>
             </div>
           }
         </dl>
@@ -123,6 +132,12 @@ import { Distribution } from './distribution';
       gap: 1rem clamp(2rem, 6vw, 4.5rem);
       margin: 0 0 2.25rem;
     }
+    dl + dl {
+      margin-top: -1.25rem;
+    }
+    dl:empty {
+      display: none;
+    }
     dl div {
       display: flex;
       flex-direction: column-reverse;
@@ -180,6 +195,20 @@ export class DashboardPage {
             currency: summary.reportingCurrency,
           }),
           known: summary.costKnown,
+          cymbals: summary.cymbals,
+        }
+      : null;
+  });
+  private readonly valuation = httpResource<ValuationSummary>(() => '/api/valuations/summary');
+  protected readonly value = computed(() => {
+    const summary = this.valuation.hasValue() ? this.valuation.value() : null;
+    return summary?.reportingCurrency && summary.estimated
+      ? {
+          amount: formatMoney({
+            amount: summary.collectionValue!,
+            currency: summary.reportingCurrency,
+          }),
+          known: summary.estimated,
           cymbals: summary.cymbals,
         }
       : null;

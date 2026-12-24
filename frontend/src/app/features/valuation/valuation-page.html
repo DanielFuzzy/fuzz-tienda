@@ -1,0 +1,107 @@
+<div class="page-head">
+  <h1>Valuation</h1>
+</div>
+
+@if (summary.error(); as problem) {
+  <p class="notice error" role="alert">{{ describeError(problem) }}</p>
+} @else if (summary.hasValue()) {
+  @let figures = summary.value();
+  @if (figures.values.length === 0) {
+    <section class="panel">
+      <h2>Nothing estimated yet</h2>
+      <p>
+        Open a cymbal and estimate what it is worth, from your own judgement or from similar cymbals
+        on the market.
+      </p>
+    </section>
+  } @else {
+    @if (figures.reportingCurrency) {
+      <dl>
+        <div>
+          <dt>
+            Estimated for {{ figures.estimated }} of {{ figures.cymbals }} cymbals in the collection
+          </dt>
+          <dd>{{ amount(figures.collectionValue!) }}</dd>
+        </div>
+      </dl>
+      @if (figures.comparison; as both) {
+        @if (both.cymbals) {
+          <p>
+            You paid {{ amount(both.paid) }} for the
+            {{ both.cymbals === 1 ? 'one' : both.cymbals }} with a known cost, now estimated at
+            {{ amount(both.estimated) }}. Difference:
+            <strong>{{ difference(both.paid, both.estimated) }}</strong>.
+          </p>
+        }
+      }
+      @if (figures.incomplete) {
+        <p class="notice">
+          {{ figures.incomplete === 1 ? '1 estimate is' : figures.incomplete + ' estimates are' }}
+          not in the total, because the exchange rate is still missing.
+        </p>
+      }
+    } @else {
+      <p class="notice">
+        To see a total, choose a currency on the
+        <a routerLink="/acquisitions">Acquisitions page</a>.
+      </p>
+    }
+    <p class="muted">These are estimates, not prices that anyone has offered to pay.</p>
+
+    <div class="columns">
+      @if (compared().length) {
+        <cv-paid-and-estimated [rows]="compared()" [currency]="figures.reportingCurrency!" />
+      }
+      <section class="panel" aria-labelledby="values-heading">
+        <h2 id="values-heading">Latest estimates</h2>
+        <ul class="plain">
+          @for (item of figures.values; track item.cymbal.id) {
+            <li class="spread">
+              <span>
+                <a [routerLink]="['/cymbals', item.cymbal.id]" fragment="valuation">{{
+                  item.cymbal.displayName
+                }}</a>
+                <span class="muted">
+                  {{ item.latest.valuedOn | date: 'mediumDate' }},
+                  {{ confidences[item.latest.confidence].toLowerCase()
+                  }}{{ outdated(item) ? ', over a year old' : '' }}
+                </span>
+              </span>
+              <span class="amount">
+                <strong>{{ money(item.latest.amount) }}</strong>
+                @switch (item.latest.reporting.state) {
+                  @case ('CONVERTED') {
+                    <span class="muted">{{ money(item.latest.reporting.amount!) }}</span>
+                  }
+                  @case ('WAITING') {
+                    <span class="muted">Converting…</span>
+                  }
+                  @case ('UNAVAILABLE') {
+                    <span class="muted">Rate missing</span>
+                  }
+                }
+              </span>
+            </li>
+          }
+        </ul>
+      </section>
+    </div>
+  }
+
+  @if (figures.notEstimated.length) {
+    <section class="panel" aria-labelledby="missing-heading">
+      <h2 id="missing-heading">Not estimated ({{ figures.notEstimated.length }})</h2>
+      <ul class="plain grid">
+        @for (cymbal of figures.notEstimated; track cymbal.id) {
+          <li>
+            <a [routerLink]="['/cymbals', cymbal.id]" fragment="valuation">{{
+              cymbal.displayName
+            }}</a>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+} @else {
+  <p class="muted" role="status">Loading…</p>
+}

@@ -10,6 +10,7 @@ import { CymbalMedia } from '../media/cymbal-media';
 import { MediaItem } from '../media/media.api';
 import { CymbalLabel } from '../qr/cymbal-label';
 import { CymbalStorage } from '../storage/cymbal-storage';
+import { CymbalValuation } from '../valuation/cymbal-valuation';
 import {
   AssessmentFields,
   AssessmentGroup,
@@ -36,6 +37,7 @@ import {
     CymbalLabel,
     CymbalMedia,
     CymbalStorage,
+    CymbalValuation,
     DatePipe,
     DecimalPipe,
     Disc,

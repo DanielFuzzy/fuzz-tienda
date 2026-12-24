@@ -1,0 +1,125 @@
+<section class="panel" id="valuation" aria-labelledby="valuation-heading">
+  <div class="head">
+    <h2 id="valuation-heading">Estimated value</h2>
+    @if (!readOnly() && !adding() && valuations.hasValue()) {
+      <button type="button" class="button" (click)="add()">
+        {{ valuations.value().length ? 'Estimate again' : 'Estimate its value' }}
+      </button>
+    }
+  </div>
+
+  @if (error(); as message) {
+    <p class="notice error" role="alert">{{ message }}</p>
+  }
+  @if (adding()) {
+    <cv-valuation-form [busy]="busy()" (saved)="record($event)" (cancelled)="adding.set(false)" />
+  }
+
+  @if (valuations.error(); as problem) {
+    <p class="notice error" role="alert">{{ describeError(problem) }}</p>
+  } @else if (valuations.hasValue()) {
+    @if (valuations.value().length) {
+      <p class="muted">Estimates, not prices that anyone has offered to pay.</p>
+      <cv-value-history [valuations]="valuations.value()" />
+    } @else if (!adding()) {
+      <p class="muted">Not estimated yet.</p>
+    }
+    <ol>
+      @for (item of valuations.value(); track item.id) {
+        <li>
+          <div class="spread">
+            <h3>{{ money(item.amount) }}</h3>
+            @switch (item.reporting.state) {
+              @case ('CONVERTED') {
+                <span>{{ money(item.reporting.amount!) }}</span>
+              }
+              @case ('WAITING') {
+                <span class="muted" role="status">Converting…</span>
+              }
+            }
+          </div>
+          <p class="muted">
+            {{ item.valuedOn | date: 'longDate' }}. {{ methods[item.method] }},
+            {{ confidences[item.confidence].toLowerCase() }}.
+          </p>
+          @if (item.reporting.state === 'CONVERTED') {
+            <p class="muted small">
+              1 {{ item.amount.currency }} = {{ rate(item.reporting.rate!) }}
+              {{ item.reporting.amount!.currency }} on
+              {{ item.reporting.rateDate | date: 'mediumDate' }}. {{ item.reporting.rateSource }}.
+            </p>
+          }
+          @if (item.reporting.state === 'UNAVAILABLE') {
+            <p class="notice">
+              {{ item.reporting.problem }}.
+              @if (!readOnly()) {
+                <button
+                  type="button"
+                  class="text-button"
+                  [disabled]="busy()"
+                  (click)="convertAgain(item)"
+                >
+                  Look it up again
+                </button>
+              }
+            </p>
+          }
+          @if (item.notes) {
+            <p class="long">{{ item.notes }}</p>
+          }
+          @if (item.listings.length) {
+            <details>
+              <summary>
+                {{ item.listings.length === 1 ? '1 listing' : item.listings.length + ' listings' }}
+              </summary>
+              <ul>
+                @for (listing of item.listings; track $index) {
+                  <li class="long">
+                    @if (listing.url) {
+                      <a [href]="listing.url" target="_blank" rel="noopener noreferrer">{{
+                        listing.title
+                      }}</a>
+                    } @else {
+                      {{ listing.title }}
+                    }
+                    <div class="muted">
+                      {{ kinds[listing.kind] }} {{ money(listing.price) }},
+                      {{ listing.seenOn | date: 'mediumDate' }}
+                    </div>
+                  </li>
+                }
+              </ul>
+            </details>
+          }
+          @if (!readOnly()) {
+            <div class="actions">
+              @if (removing() === item.id) {
+                <span>Remove this estimate? Do this only if it was a mistake.</span>
+                <button
+                  type="button"
+                  class="button danger"
+                  [disabled]="busy()"
+                  (click)="remove(item)"
+                >
+                  Remove estimate
+                </button>
+                <button type="button" class="button" (click)="removing.set(null)">Keep it</button>
+              } @else {
+                <button
+                  type="button"
+                  class="text-button"
+                  [attr.aria-label]="'Remove the estimate of ' + (item.valuedOn | date: 'longDate')"
+                  (click)="removing.set(item.id)"
+                >
+                  Remove
+                </button>
+              }
+            </div>
+          }
+        </li>
+      }
+    </ol>
+  } @else {
+    <p class="muted" role="status">Loading…</p>
+  }
+</section>
