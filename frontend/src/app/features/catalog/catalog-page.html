@@ -1,0 +1,145 @@
+<div class="page-head">
+  <div>
+    <h1>Catalog</h1>
+    <p class="muted">Models describe a product. Your own cymbals are in the collection.</p>
+  </div>
+</div>
+
+@if (error(); as message) {
+  <p class="notice error" role="alert">{{ message }}</p>
+}
+
+@if (loadError(); as problem) {
+  <p class="notice error" role="alert">{{ describeError(problem) }}</p>
+} @else if (manufacturers.hasValue() && models.hasValue()) {
+  <section class="panel" aria-labelledby="models-heading">
+    <div class="section-head">
+      <h2 id="models-heading">Models</h2>
+      @if (editingModel() !== 'new') {
+        <button type="button" class="button" (click)="editingModel.set('new')">Add model</button>
+      }
+    </div>
+    @if (editingModel() === 'new') {
+      <cv-model-editor
+        [manufacturers]="manufacturers.value()"
+        (saved)="modelSaved()"
+        (cancelled)="editingModel.set(null)"
+      />
+    }
+    <ul>
+      @for (model of models.value(); track model.id) {
+        <li>
+          @if (editingModel() === model.id) {
+            <cv-model-editor
+              [manufacturers]="manufacturers.value()"
+              [model]="model"
+              (saved)="modelSaved()"
+              (cancelled)="editingModel.set(null)"
+            />
+          } @else {
+            <div class="row">
+              <div>
+                <strong
+                  >{{ model.manufacturerName }} {{ model.productLine }} {{ model.name }}</strong
+                >
+                <div class="muted">
+                  {{ model.diameterInches | number }}″ {{ types[model.type]
+                  }}{{ model.alloy ? ', ' + model.alloy : '' }}. {{ model.cymbalCount }} in
+                  collection
+                </div>
+              </div>
+              <div class="actions">
+                <button
+                  type="button"
+                  class="text-button"
+                  [attr.aria-label]="'Edit ' + model.productLine + ' ' + model.name"
+                  (click)="editingModel.set(model.id)"
+                >
+                  Edit
+                </button>
+                <button
+                  type="button"
+                  class="text-button"
+                  [disabled]="busy()"
+                  [attr.aria-label]="'Delete ' + model.productLine + ' ' + model.name"
+                  (click)="deleteModel(model.id)"
+                >
+                  Delete
+                </button>
+              </div>
+            </div>
+          }
+        </li>
+      } @empty {
+        <li class="muted">No models yet.</li>
+      }
+    </ul>
+  </section>
+
+  <section class="panel" aria-labelledby="manufacturers-heading">
+    <div class="section-head">
+      <h2 id="manufacturers-heading">Manufacturers</h2>
+      @if (!editingManufacturer()) {
+        <button type="button" class="button" (click)="editManufacturer(null)">
+          Add manufacturer
+        </button>
+      }
+    </div>
+    @if (editingManufacturer()) {
+      <form [formGroup]="manufacturerForm" (ngSubmit)="saveManufacturer()">
+        <div class="fields">
+          <div class="field">
+            <label for="manufacturer-name">Name</label>
+            <input id="manufacturer-name" formControlName="name" maxlength="120" />
+          </div>
+          <div class="field">
+            <label for="manufacturer-country">Country (optional)</label>
+            <input id="manufacturer-country" formControlName="country" maxlength="80" />
+          </div>
+        </div>
+        <div class="actions">
+          <button class="button primary" [disabled]="busy()">Save manufacturer</button>
+          <button type="button" class="button" (click)="editingManufacturer.set(null)">
+            Cancel
+          </button>
+        </div>
+      </form>
+    }
+    <ul>
+      @for (item of manufacturers.value(); track item.id) {
+        <li class="row">
+          <div>
+            <strong>{{ item.name }}</strong>
+            <div class="muted">
+              {{ item.country ? item.country + '. ' : '' }}{{ item.modelCount }}
+              {{ item.modelCount === 1 ? 'model' : 'models' }}
+            </div>
+          </div>
+          <div class="actions">
+            <button
+              type="button"
+              class="text-button"
+              [attr.aria-label]="'Edit ' + item.name"
+              (click)="editManufacturer(item)"
+            >
+              Edit
+            </button>
+            <button
+              type="button"
+              class="text-button"
+              [disabled]="busy()"
+              [attr.aria-label]="'Delete ' + item.name"
+              (click)="deleteManufacturer(item.id)"
+            >
+              Delete
+            </button>
+          </div>
+        </li>
+      } @empty {
+        <li class="muted">No manufacturers yet.</li>
+      }
+    </ul>
+  </section>
+} @else {
+  <p class="muted" role="status">Loading…</p>
+}

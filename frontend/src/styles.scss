@@ -1,0 +1,224 @@
+@use '@fontsource-variable/archivo/wdth.css';
+
+/* Cymbal Vault: bronze on deep petrol, after a cymbal lying in its case. */
+:root {
+  --vault: #10282b;
+  --on-vault: #f3f6f5;
+  --on-vault-muted: #a9bdbd;
+  --ground: #eef2f1;
+  --surface: #ffffff;
+  --ink: #14292b;
+  --ink-muted: #526769;
+  --line: #cfdad9;
+  --field-line: #7d9192;
+  --bronze: #96600f;
+  --bronze-bright: #d99a35;
+  --bronze-wash: #f6ead5;
+  --danger: #a62b20;
+  --danger-wash: #fbe9e6;
+  --radius: 6px;
+
+  color-scheme: light;
+  font-family: 'Archivo Variable', system-ui, sans-serif;
+  font-size: 100%;
+  line-height: 1.5;
+  color: var(--ink);
+  background: var(--ground);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  line-height: 1.15;
+  text-wrap: balance;
+  font-stretch: 112%;
+}
+
+h1 {
+  font-size: clamp(1.75rem, 4vw, 2.5rem);
+  font-weight: 750;
+}
+
+h2 {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+h3 {
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+a {
+  color: var(--bronze);
+  text-underline-offset: 0.2em;
+}
+
+:focus-visible {
+  outline: 3px solid var(--bronze-bright);
+  outline-offset: 2px;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.6;
+  }
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: 0 1.1rem;
+  border: 1px solid var(--field-line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+
+  &:hover:not(:disabled) {
+    border-color: var(--ink);
+  }
+
+  &.primary {
+    border-color: var(--vault);
+    background: var(--vault);
+    color: var(--on-vault);
+
+    &:hover:not(:disabled) {
+      background: #1d4247;
+    }
+  }
+
+  &.danger {
+    border-color: var(--danger);
+    color: var(--danger);
+  }
+}
+
+.text-button {
+  min-height: 2.75rem;
+  padding: 0 0.25rem;
+  border: 0;
+  background: none;
+  color: var(--bronze);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.panel {
+  padding: clamp(1rem, 3vw, 1.75rem);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.75rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.muted {
+  color: var(--ink-muted);
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 1.1rem;
+
+  .wide {
+    grid-column: 1 / -1;
+  }
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-width: 0;
+
+  label {
+    font-weight: 600;
+    font-size: 0.9375rem;
+  }
+
+  small {
+    color: var(--ink-muted);
+  }
+
+  small.invalid {
+    color: var(--danger);
+  }
+
+  input,
+  select,
+  textarea {
+    width: 100%;
+    min-height: 2.75rem;
+    padding: 0.5rem 0.7rem;
+    border: 1px solid var(--field-line);
+    border-radius: var(--radius);
+    background: var(--surface);
+  }
+
+  textarea {
+    min-height: 6rem;
+    resize: vertical;
+  }
+}
+
+.notice {
+  margin: 0 0 1.25rem;
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius);
+  background: var(--bronze-wash);
+
+  &.error {
+    background: var(--danger-wash);
+    color: var(--danger);
+  }
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

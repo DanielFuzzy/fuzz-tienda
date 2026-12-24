@@ -1,0 +1,111 @@
+import { httpResource } from '@angular/common/http';
+import { Component, computed } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { describeError } from '../../core/api/problem';
+import { CYMBAL_TYPES, CollectionSummary, CymbalSummary, Page } from '../collection/collection.api';
+import { CymbalList } from '../collection/cymbal-list';
+import { Distribution } from './distribution';
+
+@Component({
+  selector: 'cv-dashboard-page',
+  imports: [CymbalList, Distribution, RouterLink],
+  template: `
+    <div class="page-head">
+      <h1>Dashboard</h1>
+      <a class="button primary" routerLink="/register">Register a cymbal</a>
+    </div>
+    @if (summary.error(); as error) {
+      <p class="notice error" role="alert">
+        {{ describeError(error) }}
+        <button type="button" class="text-button" (click)="summary.reload()">Try again</button>
+      </p>
+    } @else if (summary.hasValue()) {
+      @let figures = summary.value();
+      @if (figures.cymbals === 0) {
+        <section class="panel">
+          <h2>The vault is empty</h2>
+          <p>Register a cymbal and it gets its own record, with specifications and history.</p>
+          <a class="button primary" routerLink="/register">Register your first cymbal</a>
+        </section>
+      } @else {
+        <dl>
+          <div>
+            <dt>{{ figures.cymbals === 1 ? 'Cymbal' : 'Cymbals' }}</dt>
+            <dd>{{ figures.cymbals }}</dd>
+          </div>
+          <div>
+            <dt>{{ figures.manufacturers === 1 ? 'Manufacturer' : 'Manufacturers' }}</dt>
+            <dd>{{ figures.manufacturers }}</dd>
+          </div>
+          <div>
+            <dt>Condition not assessed</dt>
+            <dd>{{ figures.withoutAssessment }}</dd>
+          </div>
+        </dl>
+        <section aria-labelledby="recent-heading">
+          <div class="section-head">
+            <h2 id="recent-heading">Recently added</h2>
+            <a routerLink="/collection">See the whole collection</a>
+          </div>
+          @if (recent.hasValue()) {
+            <cv-cymbal-list [cymbals]="recent.value().items" />
+          } @else if (recent.error()) {
+            <p class="notice error" role="alert">{{ describeError(recent.error()) }}</p>
+          }
+        </section>
+        <div class="columns">
+          <cv-distribution heading="By manufacturer" [rows]="figures.byManufacturer" />
+          <cv-distribution heading="By type" [rows]="byType()" />
+        </div>
+      }
+    } @else {
+      <p class="muted" role="status">Loading…</p>
+    }
+  `,
+  styles: `
+    dl {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem clamp(2rem, 6vw, 4.5rem);
+      margin: 0 0 2.25rem;
+    }
+    dl div {
+      display: flex;
+      flex-direction: column-reverse;
+    }
+    dt {
+      color: var(--ink-muted);
+    }
+    dd {
+      margin: 0;
+      font-size: clamp(2.25rem, 6vw, 3.25rem);
+      font-weight: 700;
+      line-height: 1.05;
+    }
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0.5rem 1rem;
+      margin-bottom: 0.9rem;
+    }
+    .columns {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+      align-items: start;
+      gap: 1.25rem;
+      margin-top: 2.25rem;
+    }
+  `,
+})
+export class DashboardPage {
+  protected readonly describeError = describeError;
+  protected readonly summary = httpResource<CollectionSummary>(() => '/api/collection/summary');
+  protected readonly recent = httpResource<Page<CymbalSummary>>(() => '/api/cymbals?size=6');
+  protected readonly byType = computed(() =>
+    this.summary.hasValue()
+      ? this.summary.value().byType.map((row) => ({ ...row, label: CYMBAL_TYPES[row.label] }))
+      : [],
+  );
+}

@@ -1,0 +1,120 @@
+<div class="page-head">
+  <h1>Collection</h1>
+  <a class="button primary" routerLink="/register">Register a cymbal</a>
+</div>
+
+<form [formGroup]="filters" role="search">
+  <div class="field search">
+    <label for="q">Search</label>
+    <input id="q" type="search" formControlName="q" placeholder="Paiste 2002 18, or a serial" />
+  </div>
+  <button
+    type="button"
+    class="button toggle"
+    [attr.aria-expanded]="filtersOpen()"
+    aria-controls="filters"
+    (click)="filtersOpen.set(!filtersOpen())"
+  >
+    Filters
+  </button>
+  <div class="fields" id="filters" [class.open]="filtersOpen()">
+    <div class="field">
+      <label for="manufacturer">Manufacturer</label>
+      <select id="manufacturer" formControlName="manufacturerId">
+        <option value="">Any</option>
+        @if (manufacturers.hasValue()) {
+          @for (item of manufacturers.value(); track item.id) {
+            <option [value]="item.id">{{ item.name }}</option>
+          }
+        }
+      </select>
+    </div>
+    <div class="field">
+      <label for="type">Type</label>
+      <select id="type" formControlName="type">
+        <option value="">Any</option>
+        @for (item of types; track item.value) {
+          <option [value]="item.value">{{ item.label }}</option>
+        }
+      </select>
+    </div>
+    <div class="field">
+      <label for="grade">Condition</label>
+      <select id="grade" formControlName="grade">
+        <option value="">Any</option>
+        @for (item of grades; track item.value) {
+          <option [value]="item.value">{{ item.label }}</option>
+        }
+      </select>
+    </div>
+    <div class="field">
+      <label for="min">From (inches)</label>
+      <input id="min" type="number" inputmode="decimal" formControlName="minDiameter" />
+    </div>
+    <div class="field">
+      <label for="max">To (inches)</label>
+      <input id="max" type="number" inputmode="decimal" formControlName="maxDiameter" />
+    </div>
+    <div class="field">
+      <label for="status">Show</label>
+      <select id="status" formControlName="status">
+        <option value="IN_COLLECTION">In collection</option>
+        <option value="ARCHIVED">Archived</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="sort">Sort by</label>
+      <select id="sort" formControlName="sort">
+        <option value="NEWEST">Newest first</option>
+        <option value="NAME">Name</option>
+        <option value="DIAMETER">Largest first</option>
+      </select>
+    </div>
+  </div>
+</form>
+
+@if (results.error(); as error) {
+  <p class="notice error" role="alert">
+    {{ describeError(error) }}
+    <button type="button" class="text-button" (click)="results.reload()">Try again</button>
+  </p>
+} @else if (shown(); as found) {
+  @if (found.items.length) {
+    <p class="muted" role="status">
+      {{ found.total }} {{ found.total === 1 ? 'cymbal' : 'cymbals' }}
+    </p>
+    <cv-cymbal-list [cymbals]="found.items" />
+    @if (pageCount() > 1) {
+      <nav class="actions pages" aria-label="Pages">
+        <button
+          type="button"
+          class="button"
+          [disabled]="page() === 0"
+          (click)="page.set(page() - 1)"
+        >
+          Previous
+        </button>
+        <span>Page {{ page() + 1 }} of {{ pageCount() }}</span>
+        <button
+          type="button"
+          class="button"
+          [disabled]="page() + 1 >= pageCount()"
+          (click)="page.set(page() + 1)"
+        >
+          Next
+        </button>
+      </nav>
+    }
+  } @else if (filtered()) {
+    <p role="status">
+      No cymbals match these filters.
+      <button type="button" class="text-button" (click)="clear()">Clear filters</button>
+    </p>
+  } @else {
+    <p role="status">
+      The vault is empty. <a routerLink="/register">Register your first cymbal</a>
+    </p>
+  }
+} @else {
+  <p class="muted" role="status">Loading the collection…</p>
+}

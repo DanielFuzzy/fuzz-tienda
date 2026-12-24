@@ -1,0 +1,115 @@
+import { DatePipe, DecimalPipe } from '@angular/common';
+import { httpResource } from '@angular/common/http';
+import { Component, computed, inject, input, signal } from '@angular/core';
+import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { describeError } from '../../core/api/problem';
+import { Disc } from '../../shared/disc';
+import {
+  AssessmentFields,
+  AssessmentGroup,
+  assessmentGroup,
+  assessmentInput,
+} from './assessment-form';
+import {
+  ARCHIVE_REASONS,
+  ArchiveReason,
+  Assessment,
+  CYMBAL_TYPES,
+  CollectionApi,
+  Cymbal,
+  DEFECTS,
+  GRADES,
+  options,
+} from './collection.api';
+
+@Component({
+  selector: 'cv-cymbal-page',
+  imports: [AssessmentFields, DatePipe, DecimalPipe, Disc, ReactiveFormsModule, RouterLink],
+  templateUrl: './cymbal-page.html',
+  styleUrl: './cymbal-page.scss',
+})
+export class CymbalPage {
+  private readonly api = inject(CollectionApi);
+
+  readonly id = input.required<string>();
+
+  protected readonly types = CYMBAL_TYPES;
+  protected readonly grades = GRADES;
+  protected readonly defects = DEFECTS;
+  protected readonly reasons = ARCHIVE_REASONS;
+  protected readonly reasonOptions = options(ARCHIVE_REASONS);
+  protected readonly describeError = describeError;
+
+  protected readonly cymbal = httpResource<Cymbal>(() => `/api/cymbals/${this.id()}`);
+  protected readonly history = httpResource<Assessment[]>(
+    () => `/api/cymbals/${this.id()}/condition-assessments`,
+  );
+
+  /** The new assessment being written, if any. */
+  protected readonly draft = signal<AssessmentGroup | null>(null);
+  protected readonly archiving = signal(false);
+  protected readonly reason = new FormControl<ArchiveReason>('SOLD', { nonNullable: true });
+  protected readonly error = signal<string | null>(null);
+  protected readonly busy = signal(false);
+
+  protected readonly specifications = computed(() => {
+    if (!this.cymbal.hasValue()) {
+      return [];
+    }
+    const cymbal = this.cymbal.value();
+    return [
+      { label: 'Type', value: CYMBAL_TYPES[cymbal.model.type] },
+      { label: 'Diameter', value: `${cymbal.model.diameterInches}″` },
+      { label: 'Alloy', value: cymbal.model.alloy },
+      { label: 'Finish', value: cymbal.finish },
+      { label: 'Weight', value: cymbal.weightGrams && `${cymbal.weightGrams} g` },
+      { label: 'Production year', value: cymbal.productionYear },
+      { label: 'Serial number', value: cymbal.serialNumber },
+      { label: 'Logos and markings', value: cymbal.markings },
+    ].filter((row) => row.value);
+  });
+
+  protected startAssessment(): void {
+    this.draft.set(assessmentGroup());
+  }
+
+  protected async saveAssessment(draft: AssessmentGroup): Promise<void> {
+    draft.markAllAsTouched();
+    if (draft.invalid) {
+      return;
+    }
+    if (await this.run(() => this.api.assess(this.id(), assessmentInput(draft)))) {
+      this.draft.set(null);
+      this.history.reload();
+    }
+  }
+
+  protected async archive(): Promise<void> {
+    if (await this.run(() => this.api.archive(this.id(), this.reason.value))) {
+      this.archiving.set(false);
+      this.draft.set(null);
+      this.cymbal.reload();
+    }
+  }
+
+  protected async restore(): Promise<void> {
+    if (await this.run(() => this.api.restore(this.id()))) {
+      this.cymbal.reload();
+    }
+  }
+
+  private async run(action: () => Promise<unknown>): Promise<boolean> {
+    this.busy.set(true);
+    this.error.set(null);
+    try {
+      await action();
+      return true;
+    } catch (error) {
+      this.error.set(describeError(error));
+      return false;
+    } finally {
+      this.busy.set(false);
+    }
+  }
+}

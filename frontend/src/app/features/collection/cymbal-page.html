@@ -1,0 +1,131 @@
+@if (cymbal.error(); as problem) {
+  <p class="notice error" role="alert">{{ describeError(problem) }}</p>
+  <a routerLink="/collection">Back to the collection</a>
+} @else if (cymbal.hasValue()) {
+  @let item = cymbal.value();
+  @let archived = item.status === 'ARCHIVED';
+
+  <header>
+    <cv-disc [inches]="item.model.diameterInches" />
+    <div>
+      <h1>{{ item.model.manufacturerName }} {{ item.model.productLine }} {{ item.model.name }}</h1>
+      <p>
+        {{ item.model.diameterInches | number }}″ {{ types[item.model.type]
+        }}{{ item.nickname ? ', “' + item.nickname + '”' : '' }}
+      </p>
+      <p class="muted">Registered {{ item.registeredAt | date: 'longDate' }}</p>
+      @if (!archived) {
+        <div class="actions">
+          <a class="button" [routerLink]="['/cymbals', item.id, 'edit']">Edit</a>
+          <button
+            type="button"
+            class="button"
+            [attr.aria-expanded]="archiving()"
+            (click)="archiving.set(!archiving())"
+          >
+            Archive
+          </button>
+        </div>
+      }
+    </div>
+  </header>
+
+  @if (error(); as message) {
+    <p class="notice error" role="alert">{{ message }}</p>
+  }
+
+  @if (archived) {
+    <div class="notice archived">
+      <span>
+        Archived {{ item.archivedAt | date: 'longDate' }}: {{ reasons[item.archiveReason!] }}.
+      </span>
+      <button type="button" class="button" [disabled]="busy()" (click)="restore()">
+        Restore to collection
+      </button>
+    </div>
+  } @else if (archiving()) {
+    <section class="panel" aria-labelledby="archive-heading">
+      <h2 id="archive-heading">Archive this cymbal</h2>
+      <p>It leaves the active collection. Its record and history stay, and you can restore it.</p>
+      <div class="field reason">
+        <label for="reason">Reason</label>
+        <select id="reason" [formControl]="reason">
+          @for (option of reasonOptions; track option.value) {
+            <option [value]="option.value">{{ option.label }}</option>
+          }
+        </select>
+      </div>
+      <div class="actions">
+        <button type="button" class="button danger" [disabled]="busy()" (click)="archive()">
+          Archive cymbal
+        </button>
+        <button type="button" class="button" (click)="archiving.set(false)">Cancel</button>
+      </div>
+    </section>
+  }
+
+  <div class="columns">
+    <section class="panel" aria-labelledby="specs-heading">
+      <h2 id="specs-heading">Specifications</h2>
+      <dl>
+        @for (row of specifications(); track row.label) {
+          <div>
+            <dt>{{ row.label }}</dt>
+            <dd>{{ row.value }}</dd>
+          </div>
+        }
+      </dl>
+      @if (item.notes) {
+        <h3>Notes</h3>
+        <p class="notes">{{ item.notes }}</p>
+      }
+    </section>
+
+    <section class="panel" aria-labelledby="history-heading">
+      <div class="history-head">
+        <h2 id="history-heading">Condition history</h2>
+        @if (!archived && !draft()) {
+          <button type="button" class="button" (click)="startAssessment()">Assess condition</button>
+        }
+      </div>
+      @if (draft(); as group) {
+        <form (submit)="$event.preventDefault(); saveAssessment(group)">
+          <cv-assessment-fields [group]="group" />
+          <div class="actions">
+            <button class="button primary" [disabled]="busy()">Save assessment</button>
+            <button type="button" class="button" (click)="draft.set(null)">Cancel</button>
+          </div>
+        </form>
+      }
+      @if (history.error(); as problem) {
+        <p class="notice error" role="alert">{{ describeError(problem) }}</p>
+      } @else if (history.hasValue()) {
+        <ol>
+          @for (entry of history.value(); track entry.id) {
+            <li>
+              <h3>{{ grades[entry.grade] }}</h3>
+              <p class="muted">{{ entry.assessedOn | date: 'longDate' }}</p>
+              @if (entry.defects.length) {
+                <ul>
+                  @for (defect of entry.defects; track $index) {
+                    <li>
+                      {{ defects[defect.type]
+                      }}{{ defect.description ? ': ' + defect.description : '' }}
+                    </li>
+                  }
+                </ul>
+              }
+              @if (entry.notes) {
+                <p class="notes">{{ entry.notes }}</p>
+              }
+            </li>
+          } @empty {
+            <li class="muted">Not assessed yet.</li>
+          }
+        </ol>
+      }
+    </section>
+  </div>
+} @else {
+  <p class="muted" role="status">Loading…</p>
+}

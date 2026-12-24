@@ -1,0 +1,39 @@
+form {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: end;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.search {
+  grid-column: 1 / -1;
+}
+
+.fields {
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+}
+
+.toggle {
+  display: none;
+}
+
+.pages {
+  justify-content: center;
+  margin-top: 1.5rem;
+}
+
+@media (max-width: 44rem) {
+  .search {
+    grid-column: 1;
+  }
+
+  .toggle {
+    display: inline-flex;
+  }
+
+  .fields:not(.open) {
+    display: none;
+  }
+}
