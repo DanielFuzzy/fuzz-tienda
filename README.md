@@ -11,9 +11,11 @@ when two of them are the same model. The repository is called `fuzz-tienda` for 
 - Dated, append-only condition assessments with recorded damage.
 - QR labels: generate and print them, or link preprinted ones by scanning with the camera, a photo or
   typing. Labels can be replaced, unassigned, lost, found and retired.
+- Storage units with ordered stacks and limits, suggested places with reasons, confirmed moves and the
+  history of where each cymbal has been.
 - Search and filters, a cymbal profile, and a dashboard with collection counts.
 
-Storage, media, acquisitions, AI ingestion and valuation are **not built yet**. See the
+Media, acquisitions, AI ingestion and valuation are **not built yet**. See the
 [roadmap](docs/roadmap.md).
 
 ## Run it locally
