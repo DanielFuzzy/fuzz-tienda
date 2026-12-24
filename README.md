@@ -23,8 +23,8 @@ when two of them are the same model. The repository is called `fuzz-tienda` for 
   comparison with what you paid.
 - Search and filters, a cymbal profile, and a dashboard with counts and cost.
 
-The app has **not been deployed** yet. See the
-[roadmap](docs/roadmap.md).
+The app has **not been deployed** yet. The production image is ready, see
+[Deployment and operation](docs/deployment.md) and the [roadmap](docs/roadmap.md).
 
 ## Run it locally
 
@@ -58,6 +58,13 @@ which is `http://localhost:4200` in development, so don't stick development labe
 | Lint and format | `./mvnw spotless:check` | `npm run lint && npm run format:check` |
 | Build | `./mvnw package` | `npm run build` |
 
+End-to-end tests run a real browser against the production image:
+
+```sh
+docker compose --profile app up --build --wait     # http://localhost:8080
+cd e2e && npm ci && npx playwright install chromium && npm test
+```
+
 `./mvnw spotless:apply` and `npm run format` fix formatting. The integration tests start their own
 PostgreSQL, S3 stand-in and libvips with Testcontainers. With Colima, tell it where Docker is:
 
@@ -82,6 +89,7 @@ shell to try real suggestions.
 ## Documentation
 
 - [Architecture](docs/architecture.md)
+- [Deployment and operation](docs/deployment.md)
 - [Media storage and AWS setup](docs/media-storage.md)
 - [Roadmap and open decisions](docs/roadmap.md)
 - [Decision records](docs/adr)

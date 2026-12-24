@@ -39,10 +39,13 @@ aws s3api put-bucket-lifecycle-configuration --bucket BUCKET \
 - S3 encrypts new objects at rest by default (SSE-S3).
 - Give the backend its own IAM user or role with `infra/s3/iam-policy.json` and nothing more. It can't
   delete originals, not even by mistake.
-- Consider bucket versioning as a protection against accidents outside the application.
+- Turn on versioning, which protects against accidents outside the application:
+  `aws s3api put-bucket-versioning --bucket BUCKET --versioning-configuration Status=Enabled`
 - Set `CYMBAL_MEDIA_BUCKET`, `CYMBAL_MEDIA_REGION` and the AWS credentials, see `.env.example`.
-- The backend's host needs `vipsthumbnail` and `vipsheader` with HEIC support.
-  `backend/imaging/Dockerfile` shows the two packages.
+- The production image contains libvips with HEIC support. `backend/imaging/Dockerfile` has the same
+  packages for development.
+- The browser may load files only from the bucket's own address, which follows from the bucket and region.
+  For another address, such as a CDN, set `CYMBAL_VAULT_FILE_ORIGINS`.
 
 ## When something goes wrong
 

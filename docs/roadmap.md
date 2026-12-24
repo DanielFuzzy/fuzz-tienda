@@ -11,11 +11,12 @@
 | 6 Acquisitions and currencies | Done |
 | 7 AI ingestion | Done, not yet tried with a real key |
 | 8 Valuation | Done, with estimates by hand |
-| 9 Quality and deployment | **Next** |
+| 9 Quality and deployment | Done, not yet deployed |
 
 ## Next increments
 
-1. **Quality and deployment.** A security and performance review, then what is listed below.
+1. **First deployment**, with the list below.
+2. **Selling with ZapLister**, see [issue 17](https://github.com/DanielFuzzy/fuzz-tienda/issues/17).
 
 Left out of media so far: duration, codec, sample rate and channels of recordings, resumable uploads,
 and a library page across all cymbals.
@@ -31,17 +32,15 @@ was typed into the form of an unfinished draft.
 
 ## Before the first production deployment
 
-Accounts, keys and addresses are placeholders. The GitHub issues 6 to 10 track replacing them,
-and 11 and 12 the hosting and the exchange rate service.
+[Deployment and operation](deployment.md) has the steps. What is left needs accounts, money or a phone:
 
-- Choose the public https address (`CYMBAL_PUBLIC_URL`) before printing labels. They contain it for
-  good, so a later change of domain needs a redirect from the old one.
+- Choose the public https address before printing labels. They contain it for good, so a later change of
+  domain needs a redirect from the old one (issue 10).
+- Create the bucket and try photos, recordings and receipts on it (issue 7).
+- Create the Railway project, the database and its backups (issues 8 and 11).
+- Set the real owner account (issue 9) and, if wanted, the AI key (issue 6).
 - Try scanning on real phones; so far it is tested with a simulated camera.
-- Limit repeated sign-in attempts.
-- Serve the frontend and `/api` from one origin, which the session cookie depends on.
-- Decide on session persistence: a restart currently signs the owner out.
-- Create the bucket and its access policy, see [Media storage](media-storage.md), and try it.
-- Dockerfiles (the backend's needs libvips), Railway configuration, database backups and a restore test.
+- Turn on Dependabot alerts and security updates in the repository settings.
 
 ## Open decisions
 
