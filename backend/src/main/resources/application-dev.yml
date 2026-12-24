@@ -1,0 +1,26 @@
+# Local development only. Never activate this profile on a reachable host.
+spring:
+  datasource:
+    url: ${CYMBAL_DB_URL:jdbc:postgresql://localhost:5432/cymbal_vault}
+    username: ${CYMBAL_DB_USERNAME:cymbal_vault}
+    password: ${CYMBAL_DB_PASSWORD:cymbal_vault}
+
+server:
+  servlet:
+    session:
+      cookie:
+        secure: false
+
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
+    csrf:
+      enabled: true
+
+cymbal-vault:
+  owner:
+    username: owner
+    # bcrypt of the development password "vault-dev"
+    password-hash: "$2y$10$CpEmh8W.49phnxaxf7QqxubGSlgUmYz4ziXB80U6E/BTSVlmNRa0S"

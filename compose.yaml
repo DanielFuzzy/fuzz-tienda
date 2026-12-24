@@ -1,0 +1,22 @@
+# Local development database. Data lives in the named volume until `docker compose down -v`.
+name: cymbal-vault
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: cymbal_vault
+      POSTGRES_USER: cymbal_vault
+      POSTGRES_PASSWORD: cymbal_vault
+    ports:
+      - "127.0.0.1:${CYMBAL_DB_PORT:-5432}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cymbal_vault -d cymbal_vault"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  postgres-data:

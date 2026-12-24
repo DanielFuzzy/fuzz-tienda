@@ -1,0 +1,52 @@
+spring:
+  application:
+    name: cymbal-vault
+  datasource:
+    url: ${CYMBAL_DB_URL}
+    username: ${CYMBAL_DB_USERNAME}
+    password: ${CYMBAL_DB_PASSWORD}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  mvc:
+    problemdetails:
+      enabled: true
+
+server:
+  port: ${PORT:8080}
+  shutdown: graceful
+  forward-headers-strategy: framework
+  servlet:
+    session:
+      timeout: 12h
+      cookie:
+        http-only: true
+        same-site: lax
+        secure: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: never
+      group:
+        readiness:
+          include: readinessState,db
+
+# API documentation is opt-in; the dev profile turns it on.
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+
+cymbal-vault:
+  owner:
+    username: ${CYMBAL_OWNER_USERNAME}
+    password-hash: ${CYMBAL_OWNER_PASSWORD_HASH}
