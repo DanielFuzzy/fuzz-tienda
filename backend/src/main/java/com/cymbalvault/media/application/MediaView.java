@@ -22,9 +22,12 @@ public record MediaView(
     Links links,
     long version) {
 
-  /** The links work for a few minutes and give access to anyone who has them. */
+  /**
+   * Pictures have three sizes, and recordings and documents an original to open. The links work for
+   * a few minutes and give access to anyone who has them.
+   */
   public record Links(
-      String thumbnail, String standard, String detail, String play, String download) {
+      String thumbnail, String standard, String detail, String original, String download) {
     @Override
     public String toString() {
       return "Links[hidden]";

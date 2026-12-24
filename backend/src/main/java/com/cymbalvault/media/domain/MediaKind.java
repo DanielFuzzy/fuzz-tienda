@@ -1,25 +1,27 @@
 package com.cymbalvault.media.domain;
 
-/** What a file is for. Inspection pictures document defects and never represent the cymbal. */
+/**
+ * What a file is for. Inspection pictures document defects and never represent the cymbal.
+ * Evidence, such as a receipt or a screenshot of a listing, belongs to an acquisition.
+ */
 public enum MediaKind {
-  PHOTO(true, 50),
-  INSPECTION(true, 50),
-  RECORDING(false, 300);
+  PHOTO(50),
+  INSPECTION(50),
+  RECORDING(300),
+  EVIDENCE(50);
 
-  private final boolean image;
   private final int maxMegabytes;
 
-  MediaKind(boolean image, int maxMegabytes) {
-    this.image = image;
+  MediaKind(int maxMegabytes) {
     this.maxMegabytes = maxMegabytes;
   }
 
-  public boolean isImage() {
-    return image;
-  }
-
   public boolean accepts(FileFormat format) {
-    return format.isImage() == image;
+    return switch (this) {
+      case PHOTO, INSPECTION -> format.isImage();
+      case RECORDING -> format.isAudio();
+      case EVIDENCE -> format.isImage() || format == FileFormat.PDF;
+    };
   }
 
   public int maxMegabytes() {

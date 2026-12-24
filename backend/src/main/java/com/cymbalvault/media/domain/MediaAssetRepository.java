@@ -16,8 +16,11 @@ public interface MediaAssetRepository {
 
   Optional<MediaAsset> findById(UUID id);
 
-  /** Everything that has arrived, oldest first. */
+  /** Everything that has arrived for these cymbals except evidence, oldest first. */
   List<MediaAsset> findUploaded(Collection<UUID> cymbalIds);
+
+  /** The evidence that has arrived for an acquisition, oldest first. */
+  List<MediaAsset> findEvidence(UUID acquisitionId);
 
   /** Forgets uploads that were allowed before the given time and never confirmed. */
   int deletePendingBefore(Instant time);

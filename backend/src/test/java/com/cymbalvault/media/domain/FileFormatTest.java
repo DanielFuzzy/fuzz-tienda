@@ -18,6 +18,7 @@ class FileFormatTest {
     "1234ftypmif11234, HEIC",
     "1234ftypM4A 1234, M4A",
     "fLaC123456789012, FLAC",
+    "%PDF-1.712345678, PDF",
     "FORM1234AIFF1234, AIFF",
     "OggS123456789012, OGG",
     "ID31234567890123, MP3",
@@ -31,7 +32,6 @@ class FileFormatTest {
   @ParameterizedTest
   @CsvSource({
     "<svg xmlns='http://www.w3.org'>",
-    "%PDF-1.7 1234567890",
     "RIFF1234AVI LIST",
     "1234ftypqt  1234",
     "1234ftypavif1234",
