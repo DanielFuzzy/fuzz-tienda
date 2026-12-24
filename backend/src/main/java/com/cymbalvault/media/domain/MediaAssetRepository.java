@@ -22,6 +22,9 @@ public interface MediaAssetRepository {
   /** The evidence that has arrived for an acquisition, oldest first. */
   List<MediaAsset> findEvidence(UUID acquisitionId);
 
+  /** Everything that has arrived for an intake, oldest first. */
+  List<MediaAsset> findIntake(UUID intakeId);
+
   /** Forgets uploads that were allowed before the given time and never confirmed. */
   int deletePendingBefore(Instant time);
 }

@@ -46,6 +46,10 @@ public class MediaQueries {
     return assets.findEvidence(acquisitionId).stream().map(asset -> view(asset, false)).toList();
   }
 
+  public List<MediaView> ofIntake(UUID intakeId) {
+    return assets.findIntake(intakeId).stream().map(asset -> view(asset, false)).toList();
+  }
+
   public MediaStatus statusOf(UUID mediaId) {
     return assets
         .findById(mediaId)

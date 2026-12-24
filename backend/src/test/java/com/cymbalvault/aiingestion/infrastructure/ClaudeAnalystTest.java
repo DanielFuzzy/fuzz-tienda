@@ -1,0 +1,133 @@
+package com.cymbalvault.aiingestion.infrastructure;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import com.cymbalvault.AiServiceStub;
+import com.cymbalvault.aiingestion.application.CymbalAnalyst.AnalysisImpossibleException;
+import com.cymbalvault.aiingestion.application.CymbalAnalyst.Material;
+import com.cymbalvault.aiingestion.application.CymbalAnalyst.SourceFile;
+import com.cymbalvault.aiingestion.application.CymbalAnalyst.Suggestion;
+import com.cymbalvault.aiingestion.domain.Confidence;
+import com.cymbalvault.aiingestion.domain.ProposedField;
+import java.io.IOException;
+import java.net.URI;
+import java.util.List;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.NullSource;
+import org.junit.jupiter.params.provider.ValueSource;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+
+/** The real SDK against a stand-in for the service. */
+class ClaudeAnalystTest {
+
+  private static final Material MATERIAL =
+      new Material(
+          "Lovely crash, no cracks",
+          List.of(
+              new SourceFile("bell.jpg", false, "image/webp", new byte[] {1, 2, 3}),
+              new SourceFile("receipt.pdf", true, "application/pdf", new byte[] {4, 5, 6})));
+
+  private AiServiceStub service;
+  private ClaudeAnalyst analyst;
+
+  @BeforeEach
+  void start() throws IOException {
+    service = new AiServiceStub();
+    analyst =
+        new ClaudeAnalyst(
+            new AiProperties("key", "claude-opus-5-6", URI.create(service.address())));
+  }
+
+  @AfterEach
+  void stop() {
+    analyst.destroy();
+    service.stop();
+  }
+
+  @ParameterizedTest
+  @NullSource
+  @ValueSource(strings = {"", " ", "change-me"})
+  void isNotAvailableWithoutARealKey(String key) {
+    ClaudeAnalyst unset = new ClaudeAnalyst(new AiProperties(key, "claude-opus-5-6", null));
+    assertThat(unset.available()).isFalse();
+    assertThatThrownBy(() -> unset.analyze(MATERIAL))
+        .isInstanceOf(AnalysisImpossibleException.class);
+  }
+
+  @Test
+  void sendsNumberedFilesAndReadsTheFindings() {
+    service.answer =
+        """
+        {"findings":[{"field":"PRODUCT_LINE","value":"2002","confidence":"HIGH","file":1,
+        "evidence":"The bell reads 2002"}]}
+        """;
+    assertThat(analyst.analyze(MATERIAL))
+        .containsExactly(
+            new Suggestion(
+                ProposedField.PRODUCT_LINE, "2002", Confidence.HIGH, 1, "The bell reads 2002"));
+
+    assertThat(service.authorization).isEqualTo("Bearer key");
+    JsonNode request = JsonMapper.shared().readTree(service.requests.getFirst());
+    assertThat(request.path("model").asString()).isEqualTo("claude-opus-5-6");
+    JsonNode content = request.path("messages").path(0).path("content");
+    assertThat(content.path(0).path("text").asString()).startsWith("File 1, photo");
+    assertThat(content.path(1).path("source").path("media_type").asString())
+        .isEqualTo("image/webp");
+    assertThat(content.path(1).path("source").path("data").asString()).isEqualTo("AQID");
+    assertThat(content.path(2).path("text").asString()).startsWith("File 2, evidence");
+    assertThat(content.path(3).path("type").asString()).isEqualTo("document");
+    assertThat(content.path(4).path("text").asString()).contains("Lovely crash");
+    assertThat(request.path("output_config").path("format").toString())
+        .contains("DIAMETER_INCHES", "ADVERTISED_CONDITION", "HIGH");
+  }
+
+  @ParameterizedTest
+  @CsvSource({
+    "401, did not accept the API key",
+    "403, did not accept the API key",
+    "402, billing problem",
+    "400, could not work with this request"
+  })
+  void explainsFailuresThatWaitingCannotFix(int status, String message) {
+    service.status = status;
+    assertThatThrownBy(() -> analyst.analyze(MATERIAL))
+        .isInstanceOf(AnalysisImpossibleException.class)
+        .hasMessageContaining(message);
+  }
+
+  @ParameterizedTest
+  @ValueSource(ints = {429, 500, 529})
+  void leavesPassingFailuresToTheOutbox(int status) {
+    service.status = status;
+    assertThatThrownBy(() -> analyst.analyze(MATERIAL))
+        .isNotInstanceOf(AnalysisImpossibleException.class);
+  }
+
+  @ParameterizedTest
+  @CsvSource({
+    "refusal, declined",
+    "max_tokens, no usable answer",
+    "schema_enforcement_failed, no usable answer"
+  })
+  void neverReadsAnUnfinishedAnswer(String stopReason, String message) {
+    service.stopReason = stopReason;
+    service.answer = "{\"findings\":[{\"field\":\"PRI";
+    assertThatThrownBy(() -> analyst.analyze(MATERIAL))
+        .isInstanceOf(AnalysisImpossibleException.class)
+        .hasMessageContaining(message);
+  }
+
+  @Test
+  void brokenAnswerIsReported() {
+    service.answer = "Sorry, I would rather chat.";
+    assertThatThrownBy(() -> analyst.analyze(MATERIAL))
+        .isInstanceOf(AnalysisImpossibleException.class)
+        .hasMessageContaining("no usable answer");
+  }
+}

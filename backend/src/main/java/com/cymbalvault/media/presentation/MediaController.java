@@ -93,6 +93,12 @@ class MediaController {
     return queries.evidenceFor(acquisitionId);
   }
 
+  /** Files that wait until their cymbal is registered. */
+  @GetMapping("/ingestions/{intakeId}/files")
+  List<MediaView> ofIntake(@PathVariable UUID intakeId) {
+    return queries.ofIntake(intakeId);
+  }
+
   @PostMapping("/acquisitions/{acquisitionId}/evidence")
   @ResponseStatus(HttpStatus.CREATED)
   UploadResponse requestEvidence(

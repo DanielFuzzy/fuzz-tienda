@@ -1,15 +1,19 @@
 package com.cymbalvault.acquisition.application;
 
 import com.cymbalvault.acquisition.api.AcquisitionDirectory;
+import com.cymbalvault.acquisition.api.AcquisitionRecording;
 import com.cymbalvault.acquisition.domain.Acquisition;
 import com.cymbalvault.acquisition.domain.AcquisitionDetails;
 import com.cymbalvault.acquisition.domain.AcquisitionRepository;
+import com.cymbalvault.acquisition.domain.AcquisitionSource;
 import com.cymbalvault.acquisition.domain.Conversion;
+import com.cymbalvault.acquisition.domain.Cost;
 import com.cymbalvault.collection.api.CymbalDirectory;
 import com.cymbalvault.collection.api.CymbalDirectory.CymbalReference;
 import com.cymbalvault.currency.api.ReportingCurrency;
 import com.cymbalvault.shared.application.DomainEventPublisher;
 import com.cymbalvault.shared.application.Outbox;
+import com.cymbalvault.shared.domain.Choice;
 import com.cymbalvault.shared.domain.ConflictException;
 import com.cymbalvault.shared.domain.Money;
 import com.cymbalvault.shared.domain.NotFoundException;
@@ -24,7 +28,7 @@ import org.springframework.transaction.annotation.Transactional;
 /** Commands on acquisitions. */
 @Service
 @Transactional
-public class AcquisitionService implements AcquisitionDirectory {
+public class AcquisitionService implements AcquisitionDirectory, AcquisitionRecording {
 
   private static final BigDecimal MAX_RATE = new BigDecimal("1000000000");
 
@@ -57,6 +61,25 @@ public class AcquisitionService implements AcquisitionDirectory {
     outbox.add(ConversionJob.TOPIC, acquisition.id());
     events.publishEventsOf(acquisition);
     return acquisition.id();
+  }
+
+  @Override
+  public UUID record(UUID cymbalId, NewAcquisition acquisition) {
+    return record(
+        cymbalId,
+        new AcquisitionDetails(
+            Choice.of(AcquisitionSource.class, acquisition.source(), "Source"),
+            acquisition.sourceName(),
+            acquisition.acquiredOn(),
+            new Cost(
+                acquisition.currency(),
+                acquisition.price(),
+                acquisition.shipping(),
+                acquisition.feesAndTaxes()),
+            acquisition.seller(),
+            acquisition.listingUrl(),
+            acquisition.advertisedCondition(),
+            acquisition.notes()));
   }
 
   public void correct(UUID id, long expectedVersion, AcquisitionDetails details) {
