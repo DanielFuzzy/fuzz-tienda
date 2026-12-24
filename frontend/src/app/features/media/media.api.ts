@@ -89,6 +89,16 @@ export class MediaApi {
     return this.send(`/api/acquisitions/${acquisitionId}/evidence`, {}, file, progress);
   }
 
+  /** For a cymbal that is not registered yet. */
+  uploadToDraft(
+    draftId: string,
+    kind: MediaKind,
+    file: File,
+    progress: (percent: number) => void,
+  ): Promise<void> {
+    return this.send(`/api/ingestions/${draftId}/files`, { kind }, file, progress);
+  }
+
   /** Sends the file straight to storage, then asks the backend to check it. */
   private async send(
     path: string,

@@ -20,14 +20,15 @@ import java.util.UUID;
 public final class MediaAsset extends AggregateRoot {
 
   private final UUID id;
-  private final UUID cymbalId;
-  private final UUID acquisitionId;
+  private final UUID intakeId;
   private final MediaKind kind;
   private final String fileName;
   private final long sizeBytes;
   private final Instant requestedAt;
   private final long version;
 
+  private UUID cymbalId;
+  private UUID acquisitionId;
   private MediaStatus status;
   private FileFormat format;
   private Instant uploadedAt;
@@ -40,6 +41,7 @@ public final class MediaAsset extends AggregateRoot {
   /** For the repository. New assets come from {@link #request}. */
   public MediaAsset(
       UUID id,
+      UUID intakeId,
       UUID cymbalId,
       UUID acquisitionId,
       MediaKind kind,
@@ -56,6 +58,7 @@ public final class MediaAsset extends AggregateRoot {
       Instant removedAt,
       long version) {
     this.id = id;
+    this.intakeId = intakeId;
     this.cymbalId = cymbalId;
     this.acquisitionId = acquisitionId;
     this.kind = kind;
@@ -86,6 +89,29 @@ public final class MediaAsset extends AggregateRoot {
       throw new RuleViolationException(
           "evidence_needs_acquisition", "Evidence belongs to an acquisition");
     }
+    return request(null, cymbalId, acquisitionId, kind, fileName, claimed, sizeBytes, now);
+  }
+
+  /** For a file that arrives before its cymbal is registered. */
+  public static MediaAsset requestForIntake(
+      UUID intakeId,
+      MediaKind kind,
+      String fileName,
+      FileFormat claimed,
+      long sizeBytes,
+      Instant now) {
+    return request(intakeId, null, null, kind, fileName, claimed, sizeBytes, now);
+  }
+
+  private static MediaAsset request(
+      UUID intakeId,
+      UUID cymbalId,
+      UUID acquisitionId,
+      MediaKind kind,
+      String fileName,
+      FileFormat claimed,
+      long sizeBytes,
+      Instant now) {
     requireAccepted(kind, claimed);
     if (sizeBytes < 1) {
       throw new RuleViolationException("media_empty", "This file is empty");
@@ -96,6 +122,7 @@ public final class MediaAsset extends AggregateRoot {
     }
     return new MediaAsset(
         UUID.randomUUID(),
+        intakeId,
         cymbalId,
         acquisitionId,
         kind,
@@ -181,6 +208,20 @@ public final class MediaAsset extends AggregateRoot {
     coverChosenAt = now;
   }
 
+  /** Gives a file from an intake its place. Its keys stay the same, so nothing is moved. */
+  public void attach(UUID newCymbalId, UUID newAcquisitionId) {
+    if (intakeId == null || cymbalId != null) {
+      throw new ConflictException("media_attached", "This file already belongs to a cymbal");
+    }
+    if (kind == MediaKind.EVIDENCE && newAcquisitionId == null) {
+      throw new RuleViolationException(
+          "evidence_needs_acquisition",
+          "Record the purchase as well, so that the receipts and screenshots have a place");
+    }
+    cymbalId = newCymbalId;
+    acquisitionId = kind == MediaKind.EVIDENCE ? newAcquisitionId : null;
+  }
+
   /** Hides the asset. Its files stay, because originals are kept as evidence. */
   public void remove(Instant now) {
     removedAt = now;
@@ -207,6 +248,9 @@ public final class MediaAsset extends AggregateRoot {
   }
 
   private String folder() {
+    if (intakeId != null) {
+      return "intake/" + intakeId + "/" + id + "/";
+    }
     return switch (kind) {
       case PHOTO, INSPECTION -> "cymbals/" + cymbalId + "/images/" + id + "/";
       case RECORDING -> "cymbals/" + cymbalId + "/audio/" + id + "/";
@@ -231,6 +275,12 @@ public final class MediaAsset extends AggregateRoot {
     return id;
   }
 
+  /** Null for a file that was uploaded straight to a cymbal. */
+  public UUID intakeId() {
+    return intakeId;
+  }
+
+  /** Null while the file waits in an intake. */
   public UUID cymbalId() {
     return cymbalId;
   }

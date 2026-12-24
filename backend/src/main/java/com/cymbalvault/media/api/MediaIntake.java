@@ -1,0 +1,54 @@
+package com.cymbalvault.media.api;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * Takes files in before the cymbal they show is registered. They wait under an id the caller
+ * chooses, until they are attached to a cymbal or discarded.
+ */
+public interface MediaIntake {
+
+  enum Purpose {
+    PHOTO,
+    INSPECTION,
+    EVIDENCE
+  }
+
+  /** The address is a secret: never log it. */
+  record Permission(
+      UUID mediaId, String uploadUrl, Map<String, String> headers, Instant expiresAt) {
+    @Override
+    public String toString() {
+      return "Permission[mediaId=" + mediaId + "]";
+    }
+  }
+
+  enum State {
+    PREPARING,
+    USABLE,
+    UNUSABLE
+  }
+
+  record IntakeFile(
+      UUID mediaId, String fileName, Purpose purpose, State state, boolean document, long bytes) {}
+
+  record Content(byte[] bytes, String contentType) {}
+
+  Permission allowUpload(
+      UUID intakeId, Purpose purpose, String fileName, String contentType, long sizeBytes);
+
+  /** Everything that has arrived, oldest first. */
+  List<IntakeFile> files(UUID intakeId);
+
+  /** A PDF as it is, or the mid-sized version of a picture, which carries no location. */
+  Content read(UUID mediaId);
+
+  /** Joins the caller's transaction. The acquisition may be null when there is no evidence. */
+  void attach(UUID intakeId, UUID cymbalId, UUID acquisitionId);
+
+  /** Hides the files. Like all removed files they stay in the bucket. */
+  void discard(UUID intakeId);
+}

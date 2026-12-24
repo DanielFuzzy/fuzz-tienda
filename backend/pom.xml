@@ -21,6 +21,7 @@
     <springdoc.version>3.3.1</springdoc.version>
     <zxing.version>3.6.0</zxing.version>
     <awssdk.version>2.61.7</awssdk.version>
+    <anthropic.version>3.27.0</anthropic.version>
     <jsoup.version>1.24.1</jsoup.version>
     <archunit.version>1.5.1</archunit.version>
     <spotless.version>3.12.0</spotless.version>
@@ -91,6 +92,11 @@
       <groupId>org.jsoup</groupId>
       <artifactId>jsoup</artifactId>
       <version>${jsoup.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>com.anthropic</groupId>
+      <artifactId>anthropic-java</artifactId>
+      <version>${anthropic.version}</version>
     </dependency>
     <dependency>
       <groupId>software.amazon.awssdk</groupId>

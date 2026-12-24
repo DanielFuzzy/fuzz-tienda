@@ -9,15 +9,13 @@
 | 4 Storage management | Done |
 | 5 Media and S3 | Done, not yet tried on AWS |
 | 6 Acquisitions and currencies | Done |
-| 7 AI ingestion | **Next** |
-| 8 Valuation | Planned |
+| 7 AI ingestion | Done, not yet tried with a real key |
+| 8 Valuation | **Next** |
 | 9 Quality and deployment | Planned |
 
 ## Next increments
 
-1. **AI ingestion.** The provider port and the review screen, reading the receipts and screenshots
-   that acquisitions already keep; needs a provider.
-2. **Valuation.** Manual, dated estimates first.
+1. **Valuation.** Manual, dated estimates first.
 
 Left out of media so far: duration, codec, sample rate and channels of recordings, resumable uploads,
 and a library page across all cymbals.
@@ -27,7 +25,13 @@ purchase.
 
 The dashboard gains value figures when valuation delivers real data.
 
+Left out of AI ingestion so far: suggestions for cymbals that are already registered, and keeping what
+was typed into the form of an unfinished draft.
+
 ## Before the first production deployment
+
+Accounts, keys and addresses are placeholders. The GitHub issues 6 to 10 track replacing them,
+and 11 and 12 the hosting and the exchange rate service.
 
 - Choose the public https address (`CYMBAL_PUBLIC_URL`) before printing labels. They contain it for
   good, so a later change of domain needs a redirect from the old one.
@@ -44,7 +48,7 @@ The dashboard gains value figures when valuation delivers real data.
 |---|---|
 | Account model | One owner, see [ADR 0003](adr/0003-single-owner-access.md) |
 | One or several collectors | One. Several would add an owner id to every aggregate |
-| AI provider | None chosen; it will sit behind a port |
+| AI provider | Claude, behind a port, see [ADR 0010](adr/0010-ai-ingestion.md). No account yet |
 | Reporting currency | A setting on the Acquisitions page, empty until chosen |
 | Storage case dimensions | Entered as data, never hardcoded |
 | Retention of original images | Kept until a policy is approved, also after removal in the app |

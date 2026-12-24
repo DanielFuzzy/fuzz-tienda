@@ -54,3 +54,7 @@ cymbal-vault:
   owner:
     username: ${CYMBAL_OWNER_USERNAME}
     password-hash: ${CYMBAL_OWNER_PASSWORD_HASH}
+  # Optional. Without a key the vault works, but offers no suggestions.
+  ai:
+    api-key: ${CYMBAL_AI_API_KEY:}
+    model: ${CYMBAL_AI_MODEL:claude-opus-5-6}

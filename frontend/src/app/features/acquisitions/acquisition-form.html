@@ -144,8 +144,10 @@
     </div>
   </div>
 
-  <div class="actions">
-    <button class="button primary" [disabled]="busy()">Save acquisition</button>
-    <button type="button" class="button" (click)="cancelled.emit()">Cancel</button>
-  </div>
+  @if (!embedded()) {
+    <div class="actions">
+      <button class="button primary" [disabled]="busy()">Save acquisition</button>
+      <button type="button" class="button" (click)="cancelled.emit()">Cancel</button>
+    </div>
+  }
 </form>

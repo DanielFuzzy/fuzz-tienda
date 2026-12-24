@@ -1,13 +1,17 @@
 package com.cymbalvault.collection.application;
 
+import com.cymbalvault.collection.api.CymbalRegistration;
 import com.cymbalvault.collection.domain.ArchiveReason;
 import com.cymbalvault.collection.domain.ConditionGrade;
 import com.cymbalvault.collection.domain.CymbalAsset;
 import com.cymbalvault.collection.domain.CymbalAssetRepository;
 import com.cymbalvault.collection.domain.CymbalDetails;
 import com.cymbalvault.collection.domain.CymbalModelRepository;
+import com.cymbalvault.collection.domain.CymbalSpecification;
 import com.cymbalvault.collection.domain.Defect;
+import com.cymbalvault.collection.domain.DefectType;
 import com.cymbalvault.shared.application.DomainEventPublisher;
+import com.cymbalvault.shared.domain.Choice;
 import com.cymbalvault.shared.domain.NotFoundException;
 import java.time.Clock;
 import java.time.LocalDate;
@@ -20,7 +24,7 @@ import org.springframework.transaction.annotation.Transactional;
 /** Commands on physical cymbals. */
 @Service
 @Transactional
-public class CymbalService {
+public class CymbalService implements CymbalRegistration {
 
   public record AssessmentData(
       LocalDate assessedOn, ConditionGrade grade, List<Defect> defects, String notes) {}
@@ -51,6 +55,31 @@ public class CymbalService {
     }
     events.publishEventsOf(cymbal);
     return cymbal.id();
+  }
+
+  @Override
+  public UUID register(NewCymbal cymbal) {
+    FirstAssessment first = cymbal.assessment();
+    return register(
+        new CymbalDetails(
+            cymbal.modelId(),
+            cymbal.nickname(),
+            cymbal.serialNumber(),
+            new CymbalSpecification(
+                cymbal.weightGrams(), cymbal.productionYear(), cymbal.finish(), cymbal.markings()),
+            cymbal.notes()),
+        first == null
+            ? null
+            : new AssessmentData(
+                first.assessedOn(),
+                Choice.of(ConditionGrade.class, first.grade(), "Condition"),
+                first.damage().stream()
+                    .map(damage ->
+                        new Defect(
+                            Choice.of(DefectType.class, damage.type(), "Damage"),
+                            damage.description()))
+                    .toList(),
+                first.notes()));
   }
 
   public void updateDetails(UUID id, long expectedVersion, CymbalDetails details) {

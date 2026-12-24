@@ -39,10 +39,11 @@ class JdbcMediaAssetRepository implements MediaAssetRepository {
     jdbc.sql(
             """
             insert into media.asset
-                (id, cymbal_id, acquisition_id, kind, status, file_name, size_bytes, requested_at, version)
-            values (:id, :cymbal, :acquisition, :kind, :status, :fileName, :size, :requestedAt, 0)
+                (id, intake_id, cymbal_id, acquisition_id, kind, status, file_name, size_bytes, requested_at, version)
+            values (:id, :intake, :cymbal, :acquisition, :kind, :status, :fileName, :size, :requestedAt, 0)
             """)
         .param("id", asset.id())
+        .param("intake", asset.intakeId())
         .param("cymbal", asset.cymbalId())
         .param("acquisition", asset.acquisitionId())
         .param("kind", asset.kind().name())
@@ -60,6 +61,7 @@ class JdbcMediaAssetRepository implements MediaAssetRepository {
         jdbc.sql(
                 """
                 update media.asset set
+                    cymbal_id = :cymbal, acquisition_id = :acquisition,
                     status = :status, format = :format, uploaded_at = :uploadedAt,
                     failure = :failure, caption = :caption, taken_on = :takenOn,
                     microphone = :microphone, distance = :distance, room = :room,
@@ -68,6 +70,8 @@ class JdbcMediaAssetRepository implements MediaAssetRepository {
                 where id = :id and version = :version
                 """)
             .param("status", asset.status().name())
+            .param("cymbal", asset.cymbalId())
+            .param("acquisition", asset.acquisitionId())
             .param("format", asset.format() == null ? null : asset.format().name())
             .param("uploadedAt", utc(asset.uploadedAt()))
             .param("failure", asset.failure())
@@ -122,6 +126,11 @@ class JdbcMediaAssetRepository implements MediaAssetRepository {
   }
 
   @Override
+  public List<MediaAsset> findIntake(UUID intakeId) {
+    return load("intake_id in (:ids) and status <> 'PENDING'", List.of(intakeId));
+  }
+
+  @Override
   public int deletePendingBefore(Instant time) {
     return jdbc.sql("delete from media.asset where status = 'PENDING' and requested_at < :time")
         .param("time", utc(time))
@@ -158,6 +167,7 @@ class JdbcMediaAssetRepository implements MediaAssetRepository {
     String format = rs.getString("format");
     return new MediaAsset(
         id,
+        rs.getObject("intake_id", UUID.class),
         rs.getObject("cymbal_id", UUID.class),
         rs.getObject("acquisition_id", UUID.class),
         MediaKind.valueOf(rs.getString("kind")),

@@ -8,6 +8,7 @@
       "Resource": [
         "arn:aws:s3:::BUCKET/cymbals/*",
         "arn:aws:s3:::BUCKET/acquisitions/*",
+        "arn:aws:s3:::BUCKET/intake/*",
         "arn:aws:s3:::BUCKET/temporary/*"
       ]
     },
