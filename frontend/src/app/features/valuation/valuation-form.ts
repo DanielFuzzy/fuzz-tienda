@@ -72,9 +72,11 @@ export class ValuationForm {
   protected readonly maxListings = MAX_LISTINGS;
   protected readonly today = today();
   protected readonly currencies = httpResource<Currencies>(() => '/api/currencies');
-  protected readonly currency = linkedSignal<string>(
-    () => (this.currencies.hasValue() ? this.currencies.value().reporting : null) ?? '',
-  );
+  /** The reporting currency arrives late, and must not replace what was chosen in the meantime. */
+  protected readonly currency = linkedSignal<string, string>({
+    source: () => (this.currencies.hasValue() ? this.currencies.value().reporting : null) ?? '',
+    computation: (preset, previous) => previous?.value || preset,
+  });
   protected readonly currencyMissing = signal(false);
   protected readonly working = signal(false);
   protected readonly problem = signal<string | null>(null);

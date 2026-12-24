@@ -86,4 +86,24 @@ describe('ValuationForm', () => {
       listings: [{ kind: 'ASKED' }],
     });
   });
+
+  it('keeps a currency that was chosen before the list has loaded', async () => {
+    fixture = TestBed.createComponent(ValuationForm);
+    fixture.componentInstance.saved.subscribe(saved);
+    page = fixture.nativeElement;
+    fixture.detectChanges();
+    const late = http.expectOne('/api/currencies');
+    for (const [id, value] of [
+      ['val-amount', '180'],
+      ['val-currency', 'EUR'],
+    ]) {
+      const field = page.querySelector<HTMLInputElement>('#' + id)!;
+      field.value = value;
+      field.dispatchEvent(new Event(field instanceof HTMLSelectElement ? 'change' : 'input'));
+    }
+    late.flush({ reporting: 'USD', known: ['EUR', 'USD'] });
+    await fixture.whenStable();
+    await click('Save estimate');
+    expect(saved.mock.calls[0][0]).toMatchObject({ amount: 180, currency: 'EUR' });
+  });
 });

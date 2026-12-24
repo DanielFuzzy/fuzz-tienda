@@ -57,13 +57,17 @@ export class AcquisitionForm implements OnInit {
   protected readonly sources = options(SOURCES);
   protected readonly today = today();
   protected readonly currencies = httpResource<Currencies>(() => '/api/currencies');
-  /** Starts with the reporting currency, which is usually the right one. */
-  protected readonly currency = linkedSignal<string>(
-    () =>
+  /**
+   * Starts with the reporting currency, which is usually the right one. That arrives late, and must
+   * not replace what was chosen in the meantime.
+   */
+  protected readonly currency = linkedSignal<string, string>({
+    source: () =>
       this.acquisition()?.currency ??
       (this.currencies.hasValue() ? this.currencies.value().reporting : null) ??
       '',
-  );
+    computation: (preset, previous) => previous?.value || preset,
+  });
   protected readonly currencyMissing = signal(false);
   protected readonly reading = signal(false);
   protected readonly readProblem = signal<string | null>(null);
