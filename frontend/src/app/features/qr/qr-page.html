@@ -1,0 +1,211 @@
+<div class="page-head">
+  <h1>QR labels</h1>
+  <div class="actions">
+    <button
+      type="button"
+      class="button"
+      [attr.aria-expanded]="panel() === 'generating'"
+      (click)="panel.set(panel() === 'generating' ? 'none' : 'generating')"
+    >
+      Generate labels
+    </button>
+    <button type="button" class="button primary" (click)="found.set(null); panel.set('scanning')">
+      Scan a label
+    </button>
+  </div>
+</div>
+
+@if (error(); as message) {
+  <p class="notice error" role="alert">{{ message }}</p>
+}
+
+@if (panel() === 'scanning') {
+  <section class="panel" aria-label="Scan a label">
+    <cv-qr-scanner (scanned)="scanned($event)" (cancelled)="panel.set('none')" />
+  </section>
+} @else if (panel() === 'generating') {
+  <form class="panel generate" (submit)="$event.preventDefault(); generate(+count.value)">
+    <div class="field">
+      <label for="count">How many labels?</label>
+      <input #count id="count" type="number" min="1" [max]="maxGenerated" value="12" />
+      <small>Print them now and link each one when you stick it on a cymbal.</small>
+    </div>
+    <button class="button primary" [disabled]="busy()">Generate and print</button>
+  </form>
+}
+
+@if (found(); as result) {
+  <section class="panel" aria-label="Scanned code">
+    <h2>
+      {{ result.label ? statusNames[result.label.status] + ' label' : 'New code' }}
+    </h2>
+    <p class="payload">{{ result.payload }}</p>
+    @if (result.label) {
+      <p class="muted">It doesn't identify a cymbal at the moment.</p>
+    } @else {
+      <p class="muted">
+        The vault doesn't know this code. Register it now to link it later, or scan it from the page
+        of a cymbal.
+      </p>
+      <div class="actions">
+        <button
+          type="button"
+          class="button primary"
+          [disabled]="busy()"
+          (click)="register(result.payload)"
+        >
+          Register as available
+        </button>
+      </div>
+    }
+  </section>
+}
+
+<div class="list-head">
+  <div class="field">
+    <label for="label-status">Show</label>
+    <select id="label-status" #choice (change)="setStatus(choice.value)">
+      <option value="">All labels</option>
+      @for (option of statuses; track option.value) {
+        <option [value]="option.value">{{ option.label }}</option>
+      }
+    </select>
+  </div>
+  @if (selected().size) {
+    <a class="button" routerLink="/qr/print" [queryParams]="{ ids: [...selected()].join(',') }">
+      Print {{ selected().size }} selected
+    </a>
+  }
+</div>
+
+@if (labels.error(); as problem) {
+  <p class="notice error" role="alert">
+    {{ describeError(problem) }}
+    <button type="button" class="text-button" (click)="labels.reload()">Try again</button>
+  </p>
+} @else if (labels.hasValue()) {
+  <ul class="panel">
+    @for (label of labels.value().items; track label.id) {
+      @let name = label.publicCode ?? label.payload;
+      <li>
+        <div class="row">
+          @if (label.origin === 'GENERATED' && label.status !== 'RETIRED') {
+            <input
+              type="checkbox"
+              [checked]="selected().has(label.id)"
+              [attr.aria-label]="'Select ' + name + ' to print'"
+              (change)="toggle(label.id)"
+            />
+          }
+          <div class="what">
+            @if (label.cymbal; as cymbal) {
+              <a [routerLink]="['/cymbals', cymbal.id]">{{ cymbal.displayName }}</a>
+            } @else {
+              <strong>{{ statusNames[label.status] }}</strong>
+            }
+            <div class="muted payload">
+              {{ name }}{{ label.origin === 'PREPRINTED' ? ' (preprinted)' : '' }}
+            </div>
+          </div>
+          <div class="actions">
+            @if (label.status === 'AVAILABLE') {
+              <button
+                type="button"
+                class="text-button"
+                [attr.aria-label]="'Assign ' + name"
+                (click)="assigning.set(assigning() === label.id ? null : label.id)"
+              >
+                Assign
+              </button>
+            }
+            @if (label.status === 'ASSIGNED') {
+              <button
+                type="button"
+                class="text-button"
+                [disabled]="busy()"
+                [attr.aria-label]="'Unassign ' + name"
+                (click)="act(label, 'unassign')"
+              >
+                Unassign
+              </button>
+            }
+            @if (label.status === 'LOST') {
+              <button
+                type="button"
+                class="text-button"
+                [disabled]="busy()"
+                [attr.aria-label]="'Mark ' + name + ' as found'"
+                (click)="act(label, 'found')"
+              >
+                Found it
+              </button>
+            } @else if (label.status !== 'RETIRED') {
+              <button
+                type="button"
+                class="text-button"
+                [disabled]="busy()"
+                [attr.aria-label]="'Mark ' + name + ' as lost'"
+                (click)="act(label, 'lost')"
+              >
+                Mark lost
+              </button>
+            }
+            @if (label.status !== 'RETIRED' && retiring() !== label.id) {
+              <button
+                type="button"
+                class="text-button"
+                [attr.aria-label]="'Retire ' + name"
+                (click)="retiring.set(label.id)"
+              >
+                Retire
+              </button>
+            }
+          </div>
+        </div>
+        @if (retiring() === label.id) {
+          <div class="actions confirm">
+            <span>A retired label can never be used again.</span>
+            <button
+              type="button"
+              class="button danger"
+              [disabled]="busy()"
+              (click)="act(label, 'retire')"
+            >
+              Retire label
+            </button>
+            <button type="button" class="button" (click)="retiring.set(null)">Cancel</button>
+          </div>
+        }
+        @if (assigning() === label.id) {
+          <cv-cymbal-picker (picked)="assign(label, $event)" (cancelled)="assigning.set(null)" />
+        }
+      </li>
+    } @empty {
+      <li class="muted">
+        {{
+          status()
+            ? 'No labels with this status.'
+            : 'No labels yet. Generate some, or scan preprinted ones.'
+        }}
+      </li>
+    }
+  </ul>
+  @if (pageCount() > 1) {
+    <nav class="actions pages" aria-label="Pages">
+      <button type="button" class="button" [disabled]="page() === 0" (click)="page.set(page() - 1)">
+        Previous
+      </button>
+      <span>Page {{ page() + 1 }} of {{ pageCount() }}</span>
+      <button
+        type="button"
+        class="button"
+        [disabled]="page() + 1 >= pageCount()"
+        (click)="page.set(page() + 1)"
+      >
+        Next
+      </button>
+    </nav>
+  }
+} @else {
+  <p class="muted" role="status">Loading…</p>
+}

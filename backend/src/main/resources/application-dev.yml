@@ -20,6 +20,7 @@ springdoc:
       enabled: true
 
 cymbal-vault:
+  public-url: ${CYMBAL_PUBLIC_URL:http://localhost:4200}
   owner:
     username: owner
     # bcrypt of the development password "vault-dev"

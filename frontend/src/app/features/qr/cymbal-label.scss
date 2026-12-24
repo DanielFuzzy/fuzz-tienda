@@ -1,0 +1,47 @@
+h2 {
+  margin-bottom: 1rem;
+}
+
+p {
+  margin: 0;
+}
+
+.notice,
+section > .muted {
+  margin-bottom: 1rem;
+}
+
+.label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.25rem;
+
+  > div {
+    flex: 1 1 14rem;
+    min-width: 0;
+  }
+
+  .actions {
+    margin-top: 0.9rem;
+  }
+}
+
+.payload {
+  overflow-wrap: anywhere;
+}
+
+.fate {
+  max-width: 22rem;
+  margin: 1.25rem 0 1rem;
+}
+
+.candidate {
+  p:first-child {
+    font-weight: 600;
+  }
+
+  .payload {
+    margin-bottom: 1rem;
+  }
+}

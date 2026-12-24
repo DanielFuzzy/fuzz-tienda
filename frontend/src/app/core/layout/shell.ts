@@ -18,6 +18,7 @@ export class Shell {
     { path: '/', label: 'Dashboard', exact: true },
     { path: '/collection', label: 'Collection', exact: false },
     { path: '/register', label: 'Register', exact: false },
+    { path: '/qr', label: 'QR labels', exact: false },
     { path: '/catalog', label: 'Catalog', exact: false },
   ];
 

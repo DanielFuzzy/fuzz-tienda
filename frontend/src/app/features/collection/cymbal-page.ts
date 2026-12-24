@@ -5,6 +5,7 @@ import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { describeError } from '../../core/api/problem';
 import { Disc } from '../../shared/disc';
+import { CymbalLabel } from '../qr/cymbal-label';
 import {
   AssessmentFields,
   AssessmentGroup,
@@ -25,7 +26,15 @@ import {
 
 @Component({
   selector: 'cv-cymbal-page',
-  imports: [AssessmentFields, DatePipe, DecimalPipe, Disc, ReactiveFormsModule, RouterLink],
+  imports: [
+    AssessmentFields,
+    CymbalLabel,
+    DatePipe,
+    DecimalPipe,
+    Disc,
+    ReactiveFormsModule,
+    RouterLink,
+  ],
   templateUrl: './cymbal-page.html',
   styleUrl: './cymbal-page.scss',
 })

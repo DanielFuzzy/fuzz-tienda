@@ -47,6 +47,7 @@ springdoc:
     enabled: false
 
 cymbal-vault:
+  public-url: ${CYMBAL_PUBLIC_URL}
   owner:
     username: ${CYMBAL_OWNER_USERNAME}
     password-hash: ${CYMBAL_OWNER_PASSWORD_HASH}

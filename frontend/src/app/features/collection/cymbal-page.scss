@@ -36,6 +36,12 @@ header {
   margin-bottom: 1.25rem;
 }
 
+.side {
+  display: grid;
+  gap: 1.25rem;
+  min-width: 0;
+}
+
 .reason {
   max-width: 18rem;
   margin-bottom: 1rem;

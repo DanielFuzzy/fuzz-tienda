@@ -9,9 +9,11 @@ when two of them are the same model. The repository is called `fuzz-tienda` for 
 - Catalog of manufacturers and cymbal models.
 - Registering, editing, archiving and restoring individual cymbals.
 - Dated, append-only condition assessments with recorded damage.
+- QR labels: generate and print them, or link preprinted ones by scanning with the camera, a photo or
+  typing. Labels can be replaced, unassigned, lost, found and retired.
 - Search and filters, a cymbal profile, and a dashboard with collection counts.
 
-QR codes, storage, media, acquisitions, AI ingestion and valuation are **not built yet**. See the
+Storage, media, acquisitions, AI ingestion and valuation are **not built yet**. See the
 [roadmap](docs/roadmap.md).
 
 ## Run it locally
@@ -30,6 +32,12 @@ the `dev` profile.
 
 - Health: http://localhost:8080/actuator/health (also `/liveness` and `/readiness`)
 - API documentation, once signed in: http://localhost:8080/swagger-ui/index.html
+
+### Trying the camera
+
+Browsers offer the camera only on `localhost` and on https addresses. A phone therefore needs the app
+behind https; a photo of the code works everywhere. Generated labels contain `CYMBAL_PUBLIC_URL`,
+which is `http://localhost:4200` in development, so don't stick development labels on cymbals.
 
 ## Check it
 
