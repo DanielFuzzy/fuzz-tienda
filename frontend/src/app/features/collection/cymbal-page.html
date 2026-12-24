@@ -65,21 +65,24 @@
   }
 
   <div class="columns">
-    <section class="panel" aria-labelledby="specs-heading">
-      <h2 id="specs-heading">Specifications</h2>
-      <dl>
-        @for (row of specifications(); track row.label) {
-          <div>
-            <dt>{{ row.label }}</dt>
-            <dd>{{ row.value }}</dd>
-          </div>
+    <div class="side">
+      <section class="panel" aria-labelledby="specs-heading">
+        <h2 id="specs-heading">Specifications</h2>
+        <dl>
+          @for (row of specifications(); track row.label) {
+            <div>
+              <dt>{{ row.label }}</dt>
+              <dd>{{ row.value }}</dd>
+            </div>
+          }
+        </dl>
+        @if (item.notes) {
+          <h3>Notes</h3>
+          <p class="notes">{{ item.notes }}</p>
         }
-      </dl>
-      @if (item.notes) {
-        <h3>Notes</h3>
-        <p class="notes">{{ item.notes }}</p>
-      }
-    </section>
+      </section>
+      <cv-cymbal-label [cymbalId]="item.id" [readOnly]="archived" />
+    </div>
 
     <section class="panel" aria-labelledby="history-heading">
       <div class="history-head">

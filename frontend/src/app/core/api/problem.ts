@@ -2,6 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 
 /** The parts of the backend's RFC 9457 problem details that the interface uses. */
 interface Problem {
+  code?: string;
   detail?: string;
   errors?: { field: string; message: string }[];
 }
@@ -20,4 +21,11 @@ export function describeError(error: unknown): string {
     return problem.errors.map((e) => `${e.field.split('.').at(-1)}: ${e.message}`).join('. ');
   }
   return problem?.detail ?? 'Something went wrong. Try again.';
+}
+
+/** The stable machine-readable code of a failure, for the few cases that need their own handling. */
+export function problemCode(error: unknown): string | null {
+  return error instanceof HttpErrorResponse
+    ? ((error.error as Problem | null)?.code ?? null)
+    : null;
 }

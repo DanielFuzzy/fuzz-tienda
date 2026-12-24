@@ -1,0 +1,105 @@
+<section class="panel" aria-labelledby="label-heading">
+  <h2 id="label-heading">QR label</h2>
+
+  @if (error(); as message) {
+    <p class="notice error" role="alert">{{ message }}</p>
+  }
+
+  @if (label.error(); as problem) {
+    <p class="notice error" role="alert">{{ describeError(problem) }}</p>
+  } @else if (label.hasValue()) {
+    @if (current(); as item) {
+      <div class="label">
+        @if (item.origin === 'GENERATED') {
+          <img
+            [src]="'/api/qr-labels/' + item.id + '/image.svg'"
+            alt="QR code of this cymbal"
+            width="144"
+            height="144"
+          />
+        }
+        <div>
+          <p>
+            {{ item.origin === 'GENERATED' ? 'Made by the vault' : 'Preprinted label' }}
+          </p>
+          <p class="muted payload">{{ item.publicCode ?? item.payload }}</p>
+          <div class="actions">
+            @if (item.origin === 'GENERATED') {
+              <a class="button" routerLink="/qr/print" [queryParams]="{ ids: item.id }">Print</a>
+              <a class="button" [href]="'/api/qr-labels/' + item.id + '/image.png'" download>
+                Download
+              </a>
+            }
+            @if (!readOnly() && step() === 'idle') {
+              <button type="button" class="button" (click)="step.set('replacing')">Replace</button>
+            }
+            <button type="button" class="button" [disabled]="busy()" (click)="unassign(item)">
+              Unassign
+            </button>
+          </div>
+        </div>
+      </div>
+    } @else if (step() === 'idle' && !candidate()) {
+      <p class="muted">
+        {{
+          readOnly()
+            ? 'This cymbal has no label.'
+            : 'A label on the cymbal opens this page when you scan it.'
+        }}
+      </p>
+    }
+
+    @if (step() === 'replacing') {
+      <div class="field fate">
+        <label for="label-fate">What happened to the current label?</label>
+        <select id="label-fate" [formControl]="fate">
+          @for (option of fates; track option.value) {
+            <option [value]="option.value">{{ option.label }}</option>
+          }
+        </select>
+      </div>
+    }
+
+    @if (step() === 'scanning') {
+      <cv-qr-scanner (scanned)="scanned($event)" (cancelled)="cancel()" />
+    } @else if (candidate(); as code) {
+      <div class="candidate">
+        <p>Scanned code</p>
+        <p class="payload">{{ code.payload }}</p>
+        @if (code.obstacle) {
+          <p class="notice error" role="alert">{{ code.obstacle }}</p>
+        }
+        <div class="actions">
+          @if (!code.obstacle) {
+            <button
+              type="button"
+              class="button primary"
+              [disabled]="busy()"
+              (click)="link(code.payload)"
+            >
+              Link to this cymbal
+            </button>
+          }
+          <button type="button" class="button" (click)="candidate.set(null); step.set('scanning')">
+            Scan again
+          </button>
+          <button type="button" class="button" (click)="cancel()">Cancel</button>
+        </div>
+      </div>
+    } @else if (!readOnly() && (!current() || step() === 'replacing')) {
+      <div class="actions">
+        <button type="button" class="button primary" [disabled]="busy()" (click)="generate()">
+          Generate a QR label
+        </button>
+        <button type="button" class="button" (click)="step.set('scanning')">
+          Use an existing QR
+        </button>
+        @if (step() === 'replacing') {
+          <button type="button" class="button" (click)="cancel()">Cancel</button>
+        }
+      </div>
+    }
+  } @else {
+    <p class="muted" role="status">Loading…</p>
+  }
+</section>

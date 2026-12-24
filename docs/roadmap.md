@@ -5,8 +5,8 @@
 | 0 Repository and architecture | Done |
 | 1 Backend and frontend foundations | Done |
 | 2 Core collection | Done |
-| 3 QR management | **Next** |
-| 4 Storage management | Planned |
+| 3 QR management | Done |
+| 4 Storage management | **Next** |
 | 5 Media and S3 | Planned |
 | 6 Acquisitions and currencies | Planned |
 | 7 AI ingestion | Planned |
@@ -15,19 +15,18 @@
 
 ## Next increments
 
-1. **QR labels.** One `QrLabel` model for generated and preprinted codes, with a unique lookup key
-   and the lifecycle AVAILABLE, ASSIGNED, LOST, RETIRED. `/q/{code}` resolves generated codes.
-   Preprinted codes resolve only inside the app, and scanned content is never used as a redirect.
-   Camera access needs HTTPS on a phone, so test it on a deployed or tunnelled address.
-2. **Storage.** Units, stacks and bottom-to-top order; then recommendations; then confirmed moves
+1. **Storage.** Units, stacks and bottom-to-top order; then recommendations; then confirmed moves
    with history.
-3. **Media.** Upload sessions with presigned URLs, then the transactional outbox and the WebP worker.
+2. **Media.** Upload sessions with presigned URLs, then the transactional outbox and the WebP worker.
    Confirm the encoder and HEIC decoder choice first.
 
 The dashboard gains cost, value and storage figures as those phases deliver real data.
 
 ## Before the first production deployment
 
+- Choose the public https address (`CYMBAL_PUBLIC_URL`) before printing labels. They contain it for
+  good, so a later change of domain needs a redirect from the old one.
+- Try scanning on real phones; so far it is tested with a simulated camera.
 - Limit repeated sign-in attempts.
 - Serve the frontend and `/api` from one origin, which the session cookie depends on.
 - Decide on session persistence: a restart currently signs the owner out.

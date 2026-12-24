@@ -48,6 +48,22 @@ export const routes: Routes = [
         loadComponent: () => import('./features/catalog/catalog-page').then((m) => m.CatalogPage),
       },
       {
+        path: 'qr',
+        title: 'QR labels · Cymbal Vault',
+        loadComponent: () => import('./features/qr/qr-page').then((m) => m.QrPage),
+      },
+      {
+        path: 'qr/print',
+        title: 'Print labels · Cymbal Vault',
+        loadComponent: () => import('./features/qr/print-page').then((m) => m.PrintPage),
+      },
+      {
+        // Printed on every generated label. Never change this address.
+        path: 'q/:code',
+        title: 'QR label · Cymbal Vault',
+        loadComponent: () => import('./features/qr/code-page').then((m) => m.CodePage),
+      },
+      {
         path: '**',
         title: 'Page not found · Cymbal Vault',
         loadComponent: () => import('./core/layout/not-found').then((m) => m.NotFound),
