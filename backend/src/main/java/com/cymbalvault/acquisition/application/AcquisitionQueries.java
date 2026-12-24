@@ -1,5 +1,6 @@
 package com.cymbalvault.acquisition.application;
 
+import com.cymbalvault.acquisition.api.AcquisitionCosts;
 import com.cymbalvault.acquisition.application.AcquisitionViews.AcquisitionSummary;
 import com.cymbalvault.acquisition.application.AcquisitionViews.AcquisitionView;
 import com.cymbalvault.acquisition.application.AcquisitionViews.CurrencyTotal;
@@ -29,7 +30,7 @@ import org.springframework.transaction.annotation.Transactional;
 /** Reads everything and adds it up here. A personal collection has hundreds of records at most. */
 @Service
 @Transactional(readOnly = true)
-public class AcquisitionQueries {
+public class AcquisitionQueries implements AcquisitionCosts {
 
   private final AcquisitionRepository acquisitions;
   private final CymbalDirectory cymbals;
@@ -75,6 +76,22 @@ public class AcquisitionQueries {
                     .filter(each -> each.total() != null && each.reporting().amount() == null)
                     .count(),
         inCollection.stream().filter(each -> !recorded.contains(each.id())).toList());
+  }
+
+  @Override
+  public Map<UUID, Money> inReportingCurrency() {
+    Map<UUID, List<AcquisitionView>> byCymbal =
+        all().stream().collect(Collectors.groupingBy(each -> each.cymbal().id()));
+    return byCymbal.entrySet().stream()
+        .filter(
+            entry -> entry.getValue().stream().allMatch(each -> each.reporting().amount() != null))
+        .collect(
+            Collectors.toMap(
+                Map.Entry::getKey,
+                entry ->
+                    new Money(
+                        sum(entry.getValue()),
+                        entry.getValue().getFirst().reporting().amount().currency())));
   }
 
   private static List<YearTotal> byYear(List<AcquisitionView> counted) {

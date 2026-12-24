@@ -1,5 +1,8 @@
 package com.cymbalvault.shared.domain;
 
+import java.net.URI;
+import java.net.URISyntaxException;
+
 /** Normalisation rules for free text entered by the owner. */
 public final class Text {
 
@@ -24,5 +27,24 @@ public final class Text {
       throw new RuleViolationException("text_required", field + " is required");
     }
     return text;
+  }
+
+  /** The interface shows addresses as links, so nothing but a web page is allowed. */
+  public static String webAddress(String value, String field) {
+    String text = optional(value, field, 2000);
+    if (text == null) {
+      return null;
+    }
+    try {
+      URI uri = new URI(text);
+      if (("https".equalsIgnoreCase(uri.getScheme()) || "http".equalsIgnoreCase(uri.getScheme()))
+          && uri.getHost() != null) {
+        return text;
+      }
+    } catch (URISyntaxException _) {
+      // Reported below.
+    }
+    throw new RuleViolationException(
+        "listing_url_invalid", field + " must start with https:// or http://");
   }
 }
