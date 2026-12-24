@@ -55,3 +55,44 @@ jobs:
       - run: npm run lint
       - run: npm test -- --watch=false
       - run: npm run build
+
+  # The production image with production settings, stand-ins for AWS, and a real browser.
+  end-to-end:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            e2e/package-lock.json
+            .railway/package-lock.json
+      - name: Railway definition
+        working-directory: .railway
+        run: npm ci --ignore-scripts && npm run check
+      - name: Browser
+        working-directory: e2e
+        run: npm ci && npx playwright install --with-deps chromium
+      - name: Start the production image
+        run: docker compose --profile app up --build --detach --wait
+      - name: Test
+        working-directory: e2e
+        run: npm test
+      - name: Back up and restore
+        env:
+          DATABASE_URL: postgresql://cymbal_vault:cymbal_vault@postgres:5432/cymbal_vault
+          DOCKER_NETWORK: cymbal-vault_default
+        run: |
+          infra/database/backup.sh backups/ci.dump
+          infra/database/restore-test.sh backups/ci.dump | tee restored.txt
+          grep -E '^collection.cymbal_asset [1-9]' restored.txt
+      - name: Logs
+        if: failure()
+        run: docker compose --profile app logs
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: end-to-end-results
+          path: e2e/test-results
