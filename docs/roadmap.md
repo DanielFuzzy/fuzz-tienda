@@ -7,18 +7,20 @@
 | 2 Core collection | Done |
 | 3 QR management | Done |
 | 4 Storage management | Done |
-| 5 Media and S3 | **Next** |
-| 6 Acquisitions and currencies | Planned |
+| 5 Media and S3 | Done, not yet tried on AWS |
+| 6 Acquisitions and currencies | **Next** |
 | 7 AI ingestion | Planned |
 | 8 Valuation | Planned |
 | 9 Quality and deployment | Planned |
 
 ## Next increments
 
-1. **Media.** Upload sessions with presigned URLs, then the transactional outbox and the WebP worker.
-   Confirm the encoder and HEIC decoder choice first.
+1. **Acquisitions.** Manual entry first, with the original currency kept; then evidence files, which
+   reuse the media uploads.
+2. **AI ingestion.** The provider port and the review screen; needs a provider.
 
-2. **Acquisitions.** Manual entry first, with the original currency kept; then evidence and listings.
+Left out of media so far: duration, codec, sample rate and channels of recordings, resumable uploads,
+and a library page across all cymbals.
 
 The dashboard gains cost and value figures as those phases deliver real data.
 
@@ -30,7 +32,8 @@ The dashboard gains cost and value figures as those phases deliver real data.
 - Limit repeated sign-in attempts.
 - Serve the frontend and `/api` from one origin, which the session cookie depends on.
 - Decide on session persistence: a restart currently signs the owner out.
-- Dockerfiles, Railway configuration, database backups and a restore test.
+- Create the bucket and its access policy, see [Media storage](media-storage.md), and try it.
+- Dockerfiles (the backend's needs libvips), Railway configuration, database backups and a restore test.
 
 ## Open decisions
 
@@ -41,7 +44,7 @@ The dashboard gains cost and value figures as those phases deliver real data.
 | AI provider | None chosen; it will sit behind a port |
 | Reporting currency | None chosen; it will be a setting |
 | Storage case dimensions | Entered as data, never hardcoded |
-| Retention of original images | Kept until a policy is approved |
+| Retention of original images | Kept until a policy is approved, also after removal in the app |
 | Valuation data source | Manual estimates first |
 
 ## Later ideas

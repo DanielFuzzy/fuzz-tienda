@@ -21,6 +21,14 @@ springdoc:
 
 cymbal-vault:
   public-url: ${CYMBAL_PUBLIC_URL:http://localhost:4200}
+  media:
+    # The stand-ins from compose.yaml. These keys open nothing else.
+    bucket: cymbal-vault-dev
+    region: us-east-1
+    endpoint: http://localhost:${CYMBAL_S3_PORT:7070}
+    access-key: dev-access
+    secret-key: dev-secret-key
+    image-tool: docker, exec, -i, cymbal-vault-imaging-1
   owner:
     username: owner
     # bcrypt of the development password "vault-dev"

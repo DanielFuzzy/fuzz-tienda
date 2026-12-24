@@ -1,0 +1,125 @@
+import { HttpClient, HttpEventType, HttpHeaders } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { filter, firstValueFrom, lastValueFrom, tap } from 'rxjs';
+
+export type MediaKind = 'PHOTO' | 'INSPECTION' | 'RECORDING';
+
+export interface MediaDetails {
+  caption: string | null;
+  takenOn: string | null;
+  microphone: string | null;
+  distance: string | null;
+  room: string | null;
+  technique: string | null;
+}
+
+export interface MediaItem {
+  id: string;
+  kind: MediaKind;
+  status: 'PROCESSING' | 'READY' | 'FAILED';
+  fileName: string;
+  sizeBytes: number;
+  uploadedAt: string;
+  failure: string | null;
+  details: MediaDetails;
+  cover: boolean;
+  width: number | null;
+  height: number | null;
+  /** They stop working after a few minutes. */
+  links: {
+    thumbnail: string | null;
+    standard: string | null;
+    detail: string | null;
+    play: string | null;
+    download: string;
+  };
+  version: number;
+}
+
+export interface Cover {
+  cymbalId: string;
+  thumbnail: string;
+}
+
+/** Browsers don't know every type, HEIC above all. The backend checks the content anyway. */
+const TYPES_BY_EXTENSION: Record<string, string> = {
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  png: 'image/png',
+  heic: 'image/heic',
+  heif: 'image/heif',
+  webp: 'image/webp',
+  wav: 'audio/wav',
+  flac: 'audio/flac',
+  aif: 'audio/aiff',
+  aiff: 'audio/aiff',
+  mp3: 'audio/mpeg',
+  m4a: 'audio/mp4',
+  ogg: 'audio/ogg',
+  opus: 'audio/ogg',
+};
+
+export function contentTypeOf(file: File): string {
+  const extension = file.name.split('.').at(-1)!.toLowerCase();
+  return TYPES_BY_EXTENSION[extension] ?? file.type;
+}
+
+@Injectable({ providedIn: 'root' })
+export class MediaApi {
+  private readonly http = inject(HttpClient);
+
+  /** Sends the file straight to storage, then asks the backend to check it. */
+  async upload(
+    cymbalId: string,
+    kind: MediaKind,
+    file: File,
+    progress: (percent: number) => void,
+  ): Promise<void> {
+    const permission = await firstValueFrom(
+      this.http.post<{ id: string; uploadUrl: string; headers: Record<string, string> }>(
+        `/api/cymbals/${cymbalId}/media`,
+        { kind, fileName: file.name, contentType: contentTypeOf(file), sizeBytes: file.size },
+      ),
+    );
+    await lastValueFrom(
+      this.http
+        .put(permission.uploadUrl, file, {
+          headers: new HttpHeaders(permission.headers),
+          observe: 'events',
+          reportProgress: true,
+          responseType: 'text',
+        })
+        .pipe(
+          tap((event) => {
+            if (event.type === HttpEventType.UploadProgress) {
+              progress(Math.round((event.loaded / file.size) * 100));
+            }
+          }),
+          filter((event) => event.type === HttpEventType.Response),
+        ),
+    );
+    await firstValueFrom(this.http.post(`/api/media/${permission.id}/completion`, null));
+  }
+
+  status(id: string): Promise<{ status: MediaItem['status'] }> {
+    return firstValueFrom(
+      this.http.get<{ status: MediaItem['status'] }>(`/api/media/${id}/status`),
+    );
+  }
+
+  describe(id: string, version: number, details: MediaDetails): Promise<unknown> {
+    return firstValueFrom(this.http.put(`/api/media/${id}`, { version, ...details }));
+  }
+
+  chooseAsCover(id: string): Promise<unknown> {
+    return firstValueFrom(this.http.post(`/api/media/${id}/cover`, null));
+  }
+
+  retry(id: string): Promise<unknown> {
+    return firstValueFrom(this.http.post(`/api/media/${id}/retry`, null));
+  }
+
+  remove(id: string): Promise<unknown> {
+    return firstValueFrom(this.http.delete(`/api/media/${id}`));
+  }
+}

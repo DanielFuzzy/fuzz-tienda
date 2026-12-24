@@ -1,0 +1,273 @@
+package com.cymbalvault.media.domain;
+
+import com.cymbalvault.media.api.MediaProcessingCompleted;
+import com.cymbalvault.media.api.MediaProcessingFailed;
+import com.cymbalvault.media.api.MediaUploaded;
+import com.cymbalvault.shared.domain.AggregateRoot;
+import com.cymbalvault.shared.domain.ConflictException;
+import com.cymbalvault.shared.domain.RuleViolationException;
+import com.cymbalvault.shared.domain.Text;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.Locale;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * One photo or recording of a cymbal. It starts as permission to upload and becomes part of the
+ * collection once the uploaded content has been checked. The original file is never changed.
+ */
+public final class MediaAsset extends AggregateRoot {
+
+  private final UUID id;
+  private final UUID cymbalId;
+  private final MediaKind kind;
+  private final String fileName;
+  private final long sizeBytes;
+  private final Instant requestedAt;
+  private final long version;
+
+  private MediaStatus status;
+  private FileFormat format;
+  private Instant uploadedAt;
+  private String failure;
+  private MediaDetails details;
+  private Map<Variant, VariantFacts> variants;
+  private Instant coverChosenAt;
+  private Instant removedAt;
+
+  /** For the repository. New assets come from {@link #request}. */
+  public MediaAsset(
+      UUID id,
+      UUID cymbalId,
+      MediaKind kind,
+      MediaStatus status,
+      String fileName,
+      long sizeBytes,
+      FileFormat format,
+      Instant requestedAt,
+      Instant uploadedAt,
+      String failure,
+      MediaDetails details,
+      Map<Variant, VariantFacts> variants,
+      Instant coverChosenAt,
+      Instant removedAt,
+      long version) {
+    this.id = id;
+    this.cymbalId = cymbalId;
+    this.kind = kind;
+    this.status = status;
+    this.fileName = fileName;
+    this.sizeBytes = sizeBytes;
+    this.format = format;
+    this.requestedAt = requestedAt;
+    this.uploadedAt = uploadedAt;
+    this.failure = failure;
+    this.details = details;
+    this.variants = Map.copyOf(variants);
+    this.coverChosenAt = coverChosenAt;
+    this.removedAt = removedAt;
+    this.version = version;
+  }
+
+  public static MediaAsset request(
+      UUID cymbalId,
+      MediaKind kind,
+      String fileName,
+      FileFormat claimed,
+      long sizeBytes,
+      Instant now) {
+    requireAccepted(kind, claimed);
+    if (sizeBytes < 1) {
+      throw new RuleViolationException("media_empty", "This file is empty");
+    }
+    if (sizeBytes > kind.maxBytes()) {
+      throw new RuleViolationException(
+          "media_too_large", "The file can be at most " + kind.maxMegabytes() + " MB");
+    }
+    return new MediaAsset(
+        UUID.randomUUID(),
+        cymbalId,
+        kind,
+        MediaStatus.PENDING,
+        Text.required(fileName, "File name", 255),
+        sizeBytes,
+        null,
+        now,
+        null,
+        null,
+        MediaDetails.NONE,
+        Map.of(),
+        null,
+        null,
+        0);
+  }
+
+  public static void requireAccepted(MediaKind kind, FileFormat format) {
+    if (format == null || !kind.accepts(format)) {
+      throw new RuleViolationException(
+          "media_type_unsupported",
+          kind.isImage()
+              ? "Use a JPEG, PNG, HEIC or WebP picture"
+              : "Use a WAV, FLAC, AIFF, MP3, M4A or Ogg recording");
+    }
+  }
+
+  /** The content has arrived and is what the format says. Pictures still need optimizing. */
+  public void confirmUpload(FileFormat actual, Instant now) {
+    requireStatus(MediaStatus.PENDING);
+    requireAccepted(kind, actual);
+    format = actual;
+    uploadedAt = now;
+    status = kind.isImage() ? MediaStatus.PROCESSING : MediaStatus.READY;
+    raise(new MediaUploaded(UUID.randomUUID(), now, id, cymbalId));
+  }
+
+  /** A date the owner entered wins over the one found in the file. */
+  public void completeProcessing(
+      Map<Variant, VariantFacts> made, LocalDate dateInFile, Instant now) {
+    requireStatus(MediaStatus.PROCESSING);
+    if (made.size() != Variant.values().length) {
+      throw new IllegalArgumentException("Every variant must exist before a picture is ready");
+    }
+    variants = Map.copyOf(made);
+    if (details.takenOn() == null) {
+      details = details.withTakenOn(dateInFile);
+    }
+    status = MediaStatus.READY;
+    raise(new MediaProcessingCompleted(UUID.randomUUID(), now, id, cymbalId));
+  }
+
+  public void failProcessing(String reason, Instant now) {
+    requireStatus(MediaStatus.PROCESSING);
+    status = MediaStatus.FAILED;
+    failure = reason;
+    raise(new MediaProcessingFailed(UUID.randomUUID(), now, id, cymbalId));
+  }
+
+  public void retryProcessing() {
+    requireStatus(MediaStatus.FAILED);
+    status = MediaStatus.PROCESSING;
+    failure = null;
+  }
+
+  public void describe(MediaDetails newDetails) {
+    requireArrived();
+    if (kind.isImage() && newDetails.describesRecording()) {
+      throw new RuleViolationException(
+          "not_a_recording", "Only recordings have a microphone, distance, room and technique");
+    }
+    details = newDetails;
+  }
+
+  /** The most recently chosen photo represents the cymbal. */
+  public void chooseAsCover(Instant now) {
+    if (kind != MediaKind.PHOTO || status != MediaStatus.READY) {
+      throw new RuleViolationException(
+          "cover_not_possible", "Only a finished photo can represent the cymbal");
+    }
+    coverChosenAt = now;
+  }
+
+  /** Hides the asset. Its files stay, because originals are kept as evidence. */
+  public void remove(Instant now) {
+    removedAt = now;
+  }
+
+  public void requireVersion(long expected) {
+    if (version != expected) {
+      throw new ConflictException(
+          "stale_version", "This file was changed in the meantime. Reload it");
+    }
+  }
+
+  /** Where the browser may write. Nothing here counts until it has been checked and copied. */
+  public String temporaryKey() {
+    return "temporary/" + id + "/upload";
+  }
+
+  public String originalKey() {
+    return folder() + "original." + format.extension();
+  }
+
+  public String variantKey(Variant variant) {
+    return folder() + variant.name().toLowerCase(Locale.ROOT) + ".webp";
+  }
+
+  private String folder() {
+    return "cymbals/" + cymbalId + (kind.isImage() ? "/images/" : "/audio/") + id + "/";
+  }
+
+  private void requireArrived() {
+    if (status == MediaStatus.PENDING) {
+      throw new RuleViolationException("upload_missing", "This file has not been uploaded yet");
+    }
+  }
+
+  private void requireStatus(MediaStatus required) {
+    if (status != required) {
+      throw new ConflictException(
+          "media_state_changed", "This file is no longer in the expected state. Reload it");
+    }
+  }
+
+  public UUID id() {
+    return id;
+  }
+
+  public UUID cymbalId() {
+    return cymbalId;
+  }
+
+  public MediaKind kind() {
+    return kind;
+  }
+
+  public MediaStatus status() {
+    return status;
+  }
+
+  public String fileName() {
+    return fileName;
+  }
+
+  public long sizeBytes() {
+    return sizeBytes;
+  }
+
+  public FileFormat format() {
+    return format;
+  }
+
+  public Instant requestedAt() {
+    return requestedAt;
+  }
+
+  public Instant uploadedAt() {
+    return uploadedAt;
+  }
+
+  public String failure() {
+    return failure;
+  }
+
+  public MediaDetails details() {
+    return details;
+  }
+
+  public Map<Variant, VariantFacts> variants() {
+    return variants;
+  }
+
+  public Instant coverChosenAt() {
+    return coverChosenAt;
+  }
+
+  public Instant removedAt() {
+    return removedAt;
+  }
+
+  public long version() {
+    return version;
+  }
+}

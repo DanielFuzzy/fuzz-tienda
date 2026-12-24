@@ -1,4 +1,4 @@
-# Local development database. Data lives in the named volume until `docker compose down -v`.
+# Local development services. Data lives in the named volumes until `docker compose down -v`.
 name: cymbal-vault
 
 services:
@@ -18,5 +18,32 @@ services:
       timeout: 3s
       retries: 30
 
+  # Stands in for a private S3 bucket.
+  s3:
+    image: versity/versitygw:v1.12.0
+    entrypoint: ["sh", "-c"]
+    command:
+      - >-
+        mkdir -p /data/cymbal-vault-dev &&
+        exec versitygw --cors-allow-origin http://localhost:4200 --health /health posix /data
+    environment:
+      ROOT_ACCESS_KEY: dev-access
+      ROOT_SECRET_KEY: dev-secret-key
+    ports:
+      - "127.0.0.1:${CYMBAL_S3_PORT:-7070}:7070"
+    volumes:
+      - media-data:/data
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:7070/health"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  # The backend runs libvips in here, so nobody has to install it.
+  imaging:
+    build: backend/imaging
+    init: true
+
 volumes:
   postgres-data:
+  media-data:

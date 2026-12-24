@@ -1,0 +1,258 @@
+@if (media.error(); as problem) {
+  <p class="notice error" role="alert">
+    {{ describeError(problem) }}
+    <button type="button" class="text-button" (click)="media.reload()">Try again</button>
+  </p>
+}
+
+@if (error() && !open()) {
+  <p class="notice error" role="alert">{{ error() }}</p>
+}
+
+@for (section of sections; track section.kind) {
+  @let list = of(section.kind);
+  @let sending = uploadsOf(section.kind);
+  @if (!readOnly() || list.length) {
+    <section class="panel" [attr.aria-labelledby]="'media-' + section.kind">
+      <div class="head">
+        <h2 [id]="'media-' + section.kind">{{ section.title }}</h2>
+        @if (!readOnly()) {
+          <label class="button add">
+            {{ section.add }}
+            <input
+              #files
+              type="file"
+              multiple
+              class="visually-hidden"
+              [accept]="section.accept"
+              (change)="add(section.kind, files)"
+            />
+          </label>
+        }
+      </div>
+
+      @if (sending.length) {
+        <ul class="uploads">
+          @for (upload of sending; track upload.file) {
+            <li>
+              <span class="name">{{ upload.file.name }}</span>
+              @if (upload.error) {
+                <span class="problem" role="alert">{{ upload.error }}</span>
+                <button type="button" class="text-button" (click)="again(upload)">Try again</button>
+                <button type="button" class="text-button" (click)="dismiss(upload)">Dismiss</button>
+              } @else {
+                <progress
+                  max="100"
+                  [value]="upload.percent"
+                  [attr.aria-label]="'Uploading ' + upload.file.name"
+                ></progress>
+              }
+            </li>
+          }
+        </ul>
+      }
+
+      @if (section.kind === 'RECORDING') {
+        @if (list.length) {
+          <ul class="recordings">
+            @for (item of list; track item.id) {
+              <li>
+                @if (editing() === item.id) {
+                  <cv-media-details-form
+                    [item]="item"
+                    [busy]="busy()"
+                    (saved)="save(item, $event)"
+                    (cancelled)="stopEditing()"
+                  />
+                } @else {
+                  <h3>{{ item.details.caption || item.fileName }}</h3>
+                  <p class="muted facts">
+                    @if (item.details.takenOn) {
+                      <span>{{ item.details.takenOn | date: 'mediumDate' }}</span>
+                    }
+                    @for (
+                      fact of [
+                        item.details.technique,
+                        item.details.microphone,
+                        item.details.distance,
+                        item.details.room,
+                      ];
+                      track $index
+                    ) {
+                      @if (fact) {
+                        <span>{{ fact }}</span>
+                      }
+                    }
+                  </p>
+                  <audio
+                    controls
+                    preload="metadata"
+                    [src]="item.links.play"
+                    [attr.aria-label]="'Play ' + (item.details.caption || item.fileName)"
+                    (error)="refreshLinks()"
+                  ></audio>
+                  <div class="actions">
+                    @if (removing() === item.id) {
+                      <span>Remove this recording?</span>
+                      <button
+                        type="button"
+                        class="button danger"
+                        [disabled]="busy()"
+                        (click)="remove(item)"
+                      >
+                        Remove recording
+                      </button>
+                      <button type="button" class="button" (click)="removing.set(null)">
+                        Cancel
+                      </button>
+                    } @else {
+                      <button type="button" class="text-button" (click)="edit(item)">
+                        Edit details
+                      </button>
+                      <a class="text-link" [href]="item.links.download">Download original</a>
+                      <button type="button" class="text-button" (click)="removing.set(item.id)">
+                        Remove
+                      </button>
+                    }
+                  </div>
+                }
+              </li>
+            }
+          </ul>
+        } @else if (!sending.length) {
+          <p class="muted">{{ section.empty }}</p>
+        }
+      } @else if (list.length) {
+        <ul class="pictures">
+          @for (item of list; track item.id) {
+            <li>
+              @if (item.status === 'READY') {
+                <button type="button" class="picture" (click)="show(item)">
+                  <img
+                    [src]="item.links.thumbnail"
+                    [alt]="item.details.caption || 'Open ' + item.fileName"
+                    (error)="refreshLinks()"
+                  />
+                </button>
+                @if (item.cover) {
+                  <span class="cover">Main photo</span>
+                }
+              } @else if (item.status === 'PROCESSING') {
+                <div class="picture waiting" role="status">Preparing {{ item.fileName }}…</div>
+              } @else {
+                <div class="picture failed">
+                  <span>{{ item.failure }}. The original is safe.</span>
+                  <button
+                    type="button"
+                    class="text-button"
+                    [disabled]="busy()"
+                    [attr.aria-label]="'Try again to prepare ' + item.fileName"
+                    (click)="retry(item)"
+                  >
+                    Try again
+                  </button>
+                  <a class="text-link" [href]="item.links.download">Download original</a>
+                  <button
+                    type="button"
+                    class="text-button"
+                    [disabled]="busy()"
+                    [attr.aria-label]="'Remove ' + item.fileName"
+                    (click)="remove(item)"
+                  >
+                    Remove
+                  </button>
+                </div>
+              }
+            </li>
+          }
+        </ul>
+      } @else if (!sending.length) {
+        <p class="muted">{{ section.empty }}</p>
+      }
+    </section>
+  }
+}
+
+<dialog
+  #viewer
+  aria-label="Photo"
+  tabindex="-1"
+  (close)="closeViewer()"
+  (keydown.arrowleft)="step(-1)"
+  (keydown.arrowright)="step(1)"
+>
+  @if (open(); as item) {
+    <div class="stage">
+      <img
+        [src]="item.links.standard"
+        [alt]="item.details.caption || item.fileName"
+        [attr.width]="item.width"
+        [attr.height]="item.height"
+        (error)="refreshLinks()"
+      />
+    </div>
+    <div class="info">
+      @if (error(); as message) {
+        <p class="notice error" role="alert">{{ message }}</p>
+      }
+      @if (editing() === item.id) {
+        <cv-media-details-form
+          [item]="item"
+          [busy]="busy()"
+          (saved)="save(item, $event)"
+          (cancelled)="stopEditing()"
+        />
+      } @else if (removing() === item.id) {
+        <p>Remove this photo? It disappears from the vault, but its files are kept in storage.</p>
+        <div class="actions">
+          <button type="button" class="button danger" [disabled]="busy()" (click)="remove(item)">
+            Remove photo
+          </button>
+          <button type="button" class="button" (click)="removing.set(null)">Cancel</button>
+        </div>
+      } @else {
+        <p class="caption">
+          {{ item.details.caption || item.fileName }}
+          <span class="muted">
+            {{ item.details.takenOn ? 'Taken ' + (item.details.takenOn | date: 'longDate') : '' }}
+          </span>
+        </p>
+        <div class="actions">
+          <button type="button" class="button primary" (click)="closeViewer()">Close</button>
+          @if (count() > 1) {
+            <button type="button" class="button" [disabled]="place() === 0" (click)="step(-1)">
+              Previous
+            </button>
+            <button
+              type="button"
+              class="button"
+              [disabled]="place() === count() - 1"
+              (click)="step(1)"
+            >
+              Next
+            </button>
+            <span class="muted">{{ place() + 1 }} of {{ count() }}</span>
+          }
+        </div>
+        <div class="actions">
+          <a class="text-link" [href]="item.links.detail" target="_blank" rel="noopener">
+            Open full detail ({{ item.width | number }} × {{ item.height | number }})
+          </a>
+          <a class="text-link" [href]="item.links.download">Download original</a>
+          <button type="button" class="text-button" (click)="edit(item)">Edit details</button>
+          @if (item.kind === 'PHOTO' && !item.cover) {
+            <button
+              type="button"
+              class="text-button"
+              [disabled]="busy()"
+              (click)="chooseAsCover(item)"
+            >
+              Use as main photo
+            </button>
+          }
+          <button type="button" class="text-button" (click)="removing.set(item.id)">Remove</button>
+        </div>
+      }
+    </div>
+  }
+</dialog>

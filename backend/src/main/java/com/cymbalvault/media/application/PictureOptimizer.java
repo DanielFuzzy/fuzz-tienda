@@ -1,0 +1,24 @@
+package com.cymbalvault.media.application;
+
+import com.cymbalvault.media.domain.Variant;
+import java.nio.file.Path;
+import java.time.LocalDate;
+
+/** Port to the image library. */
+public interface PictureOptimizer {
+
+  /** The picture itself is damaged or too large. Trying again would not help. */
+  class UnusablePictureException extends RuntimeException {
+    public UnusablePictureException(String message) {
+      super(message);
+    }
+  }
+
+  record Rendition(byte[] webp, int width, int height) {}
+
+  /** Checks that the picture can be handled and returns the day it was taken, or null. */
+  LocalDate inspect(Path original);
+
+  /** Makes an upright sRGB version without metadata, and reads it back to be sure it is sound. */
+  Rendition render(Path original, Variant variant);
+}

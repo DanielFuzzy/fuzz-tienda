@@ -1,6 +1,6 @@
 # 4. In-process events now, outbox with the first durable job
 
-Status: accepted, 2026-12-24
+Status: accepted, 2026-12-24. The outbox now exists, see [ADR 0008](0008-media.md)
 
 ## Context
 
