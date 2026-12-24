@@ -1,0 +1,174 @@
+<div class="page-head">
+  <h1>Storage</h1>
+  @if (editing() !== 'new') {
+    <button type="button" class="button primary" (click)="edit('new')">Add a storage unit</button>
+  }
+</div>
+
+@if (error(); as message) {
+  <p class="notice error" role="alert">{{ message }}</p>
+}
+
+@if (editing() === 'new') {
+  <section class="panel" aria-labelledby="new-unit-heading">
+    <h2 id="new-unit-heading">New storage unit</h2>
+    <cv-unit-form [busy]="busy()" (saved)="createUnit($event)" (cancelled)="edit(null)" />
+  </section>
+}
+
+@if (units.hasValue()) {
+  @if (summary.hasValue() && summary.value().stored) {
+    <p class="muted">The arrows record a move. Use them once the cymbal really lies there.</p>
+  }
+  @for (unit of units.value(); track unit.id) {
+    <section class="panel" [attr.aria-labelledby]="'unit-' + unit.id">
+      @if (editing() === unit.id) {
+        <cv-unit-form
+          [unit]="unit"
+          [busy]="busy()"
+          (saved)="changeUnit(unit, $event)"
+          (cancelled)="edit(null)"
+        />
+      } @else {
+        <div class="head">
+          <div>
+            <h2 [id]="'unit-' + unit.id">{{ unit.name }}</h2>
+            <p class="muted">
+              {{ kinds[unit.kind] }}.
+              @if (unit.maxWeightGrams) {
+                {{ unit.knownWeightGrams | number }} of {{ unit.maxWeightGrams | number }} g{{
+                  unit.cymbalsWithoutWeight
+                    ? ', and ' + unit.cymbalsWithoutWeight + ' of unknown weight'
+                    : ''
+                }}.
+              }
+            </p>
+            @if (unit.notes) {
+              <p class="notes">{{ unit.notes }}</p>
+            }
+          </div>
+          <div class="actions">
+            <button
+              type="button"
+              class="button"
+              [attr.aria-label]="'Add a stack to ' + unit.name"
+              (click)="edit(newStackKey(unit))"
+            >
+              Add stack
+            </button>
+            <button
+              type="button"
+              class="text-button"
+              [attr.aria-label]="'Edit ' + unit.name"
+              (click)="edit(unit.id)"
+            >
+              Edit
+            </button>
+            <button
+              type="button"
+              class="text-button"
+              [disabled]="busy()"
+              [attr.aria-label]="'Remove ' + unit.name"
+              (click)="removeUnit(unit)"
+            >
+              Remove
+            </button>
+          </div>
+        </div>
+      }
+
+      @if (editing() === newStackKey(unit)) {
+        <cv-stack-form [busy]="busy()" (saved)="addStack(unit, $event)" (cancelled)="edit(null)" />
+      }
+
+      <div class="stacks">
+        @for (stack of unit.stacks; track stack.id) {
+          <article [attr.aria-labelledby]="'stack-' + stack.id">
+            @if (editing() === stack.id) {
+              <cv-stack-form
+                [stack]="stack"
+                [busy]="busy()"
+                (saved)="changeStack(unit, stack, $event)"
+                (cancelled)="edit(null)"
+              />
+            } @else {
+              <div class="head">
+                <div>
+                  <h3 [id]="'stack-' + stack.id">{{ stack.name }}</h3>
+                  <p class="muted">
+                    {{ stack.cymbals.length }} of {{ stack.maxCymbals }} places used{{
+                      stack.maxDiameterInches
+                        ? ', up to ' + (stack.maxDiameterInches | number) + '″'
+                        : ''
+                    }}{{ stack.allowedTypes.length ? ', only ' + typesOf(stack) : '' }}
+                  </p>
+                  @if (stack.notes) {
+                    <p class="notes">{{ stack.notes }}</p>
+                  }
+                </div>
+                <div class="actions">
+                  <button
+                    type="button"
+                    class="text-button"
+                    [attr.aria-label]="'Edit stack ' + stack.name"
+                    (click)="edit(stack.id)"
+                  >
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    class="text-button"
+                    [disabled]="busy()"
+                    [attr.aria-label]="'Remove stack ' + stack.name"
+                    (click)="removeStack(unit, stack)"
+                  >
+                    Remove
+                  </button>
+                </div>
+              </div>
+            }
+            <cv-stack-view
+              [stack]="stack"
+              [busy]="busy()"
+              (moved)="move(unit, stack, $event.cymbal.id, $event.position)"
+            />
+          </article>
+        } @empty {
+          <p class="muted">No stacks yet. Add one to start storing cymbals here.</p>
+        }
+      </div>
+    </section>
+  } @empty {
+    @if (editing() !== 'new') {
+      <section class="panel">
+        <h2>Nowhere to put cymbals yet</h2>
+        <p>
+          Add your first case, bag or rack. Then describe its stacks, and the vault can suggest
+          where each cymbal goes.
+        </p>
+      </section>
+    }
+  }
+
+  @if (summary.hasValue() && summary.value().notStored.length) {
+    <section class="panel" aria-labelledby="loose-heading">
+      <h2 id="loose-heading">Not stored ({{ summary.value().notStored.length }})</h2>
+      <ul>
+        @for (cymbal of summary.value().notStored; track cymbal.id) {
+          <li>
+            <a [routerLink]="['/cymbals', cymbal.id]" fragment="storage">{{
+              cymbal.displayName
+            }}</a>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+} @else if (units.error()) {
+  <p class="notice error" role="alert">
+    {{ describeError(units.error()) }}
+    <button type="button" class="text-button" (click)="units.reload()">Try again</button>
+  </p>
+} @else {
+  <p class="muted" role="status">Loading…</p>
+}

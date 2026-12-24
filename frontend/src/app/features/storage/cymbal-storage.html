@@ -1,0 +1,173 @@
+<section class="panel" id="storage" aria-labelledby="storage-heading">
+  <h2 id="storage-heading">Storage</h2>
+
+  @if (error(); as message) {
+    <p class="notice error" role="alert">{{ message }}</p>
+  }
+
+  @if (storage.error(); as problem) {
+    <p class="notice error" role="alert">{{ describeError(problem) }}</p>
+  } @else if (storage.hasValue()) {
+    @let stored = storage.value();
+    @if (stored.location; as place) {
+      <p>
+        <strong>{{ place.unitName }}, {{ place.stackName }}</strong
+        >, {{ describePosition(place.position, place.stackSize - 1) }}.
+        <a routerLink="/storage">See the stack</a>
+      </p>
+    } @else {
+      <p class="muted">Not stored.</p>
+    }
+
+    @if (!choosing()) {
+      <div class="actions">
+        @if (!readOnly()) {
+          <button
+            type="button"
+            class="button"
+            [class.primary]="!stored.location"
+            (click)="choose()"
+          >
+            {{ stored.location ? 'Move it' : 'Find a place' }}
+          </button>
+        }
+        @if (stored.location) {
+          <button type="button" class="button" [disabled]="busy()" (click)="takeOut()">
+            I took it out
+          </button>
+        }
+      </div>
+    } @else if (target(); as choice) {
+      <div class="confirm">
+        <p>
+          Put it in <strong>{{ choice.unitName }}, {{ choice.stackName }}</strong
+          >, {{ describePosition(choice.position, choice.othersInStack) }}. Confirm once it is
+          there.
+        </p>
+        @if (manual() && places().length > 1) {
+          <div class="field">
+            <label for="place-position">Position</label>
+            <select id="place-position" #spot (change)="target.set(places()[+spot.value])">
+              @for (option of places(); track option.position; let i = $index) {
+                <option [value]="i" [selected]="option.position === choice.position">
+                  {{ option.position + 1 }},
+                  {{ describePosition(option.position, option.othersInStack) }}
+                </option>
+              }
+            </select>
+          </div>
+        }
+        <div class="actions">
+          <button
+            type="button"
+            class="button primary"
+            [disabled]="busy()"
+            (click)="confirm(choice)"
+          >
+            It's there now
+          </button>
+          <button type="button" class="button" (click)="target.set(null); stackId.set('')">
+            Back
+          </button>
+        </div>
+      </div>
+    } @else {
+      @if (manual()) {
+        @if (units.hasValue()) {
+          <div class="field">
+            <label for="place-stack">Stack</label>
+            <select id="place-stack" #stack (change)="chooseStack(stack.value)">
+              <option value="">Choose a stack</option>
+              @for (unit of units.value(); track unit.id) {
+                <optgroup [label]="unit.name">
+                  @for (option of unit.stacks; track option.id) {
+                    <option [value]="option.id">
+                      {{ option.name }}, {{ option.cymbals.length }} of {{ option.maxCymbals }}
+                    </option>
+                  }
+                </optgroup>
+              }
+            </select>
+          </div>
+        } @else if (units.error()) {
+          <p class="notice error" role="alert">{{ describeError(units.error()) }}</p>
+        }
+      } @else if (advice.hasValue()) {
+        @for (option of advice.value().suggestions; track $index) {
+          <article [class.best]="$first">
+            <div>
+              <p class="rank">{{ $first ? 'Recommended' : 'Alternative' }}</p>
+              <h3>{{ option.unitName }}, {{ option.stackName }}</h3>
+              <p>
+                Place it {{ describePosition(option.position, option.othersInStack) }}.
+                {{ option.reasons.join(' ') }}
+              </p>
+            </div>
+            <button
+              type="button"
+              class="button"
+              [class.primary]="$first"
+              [attr.aria-label]="
+                'Choose ' +
+                option.unitName +
+                ', ' +
+                option.stackName +
+                ', ' +
+                describePosition(option.position, option.othersInStack)
+              "
+              (click)="target.set(option)"
+            >
+              Choose
+            </button>
+          </article>
+        } @empty {
+          <p>
+            {{
+              stored.location
+                ? 'There is no better place than where it is now.'
+                : 'No stack can take this cymbal.'
+            }}
+            <a routerLink="/storage">Go to storage</a>
+          </p>
+        }
+        @if (advice.value().rejections.length) {
+          <details>
+            <summary>Stacks that don't fit</summary>
+            <ul>
+              @for (entry of advice.value().rejections; track $index) {
+                <li>{{ entry.unitName }}, {{ entry.stackName }}: {{ entry.reason }}.</li>
+              }
+            </ul>
+          </details>
+        }
+      } @else if (advice.error()) {
+        <p class="notice error" role="alert">{{ describeError(advice.error()) }}</p>
+      } @else {
+        <p class="muted" role="status">Looking for a place…</p>
+      }
+      <div class="actions">
+        <button type="button" class="button" (click)="manual.set(!manual())">
+          {{ manual() ? 'Show suggestions' : 'Choose a place myself' }}
+        </button>
+        <button type="button" class="button" (click)="close()">Cancel</button>
+      </div>
+    }
+
+    @if (stored.history.length) {
+      <h3 class="history">Where it has been</h3>
+      <ol>
+        @for (stay of stored.history; track $index) {
+          <li>
+            <span>{{ stay.unitName }}, {{ stay.stackName }}</span>
+            <span class="muted">
+              {{ stay.placedAt | date: 'mediumDate' }} to
+              {{ stay.endedAt ? (stay.endedAt | date: 'mediumDate') : 'now' }}
+            </span>
+          </li>
+        }
+      </ol>
+    }
+  } @else {
+    <p class="muted" role="status">Loading…</p>
+  }
+</section>

@@ -8,6 +8,7 @@ Browser ── Angular ── /api ── Spring Boot ── PostgreSQL
                                ├─ access       sign-in, session, CSRF
                                ├─ collection   manufacturers, models, cymbals, condition
                                ├─ identity     QR labels
+                               ├─ storage      units, stacks, moves
                                └─ shared       kernel: events, errors, clock, API problems
 ```
 
@@ -17,7 +18,7 @@ Browser ── Angular ── /api ── Spring Boot ── PostgreSQL
 |---|---|---|---|
 | Collection | `collection` | Manufacturer, CymbalModel, CymbalAsset, ConditionAssessment | Built |
 | Identity and QR | `identity` | QrLabel, its origin, lifecycle and assignment | Built |
-| Storage | `storage` | StorageUnit, Stack, assignments, recommendations | Planned |
+| Storage | `storage` | StorageUnit, Stack, placements, recommendations | Built |
 | Media | `media` | MediaAsset, variants, upload sessions, processing jobs | Planned |
 | Acquisition | `acquisition` | Purchases, sellers, evidence, original currency | Planned |
 | AI ingestion | `aiingestion` | Proposals, evidence, review and confirmation | Planned |
@@ -44,7 +45,8 @@ Packages for planned contexts do not exist yet. Each arrives with its first work
 - `presentation` never reaches `infrastructure`.
 - A module uses another one only through its `api` package, without cycles.
 
-In the database each context owns a schema (`collection`, `identity`). Foreign keys never cross schemas;
+In the database each context owns a schema (`collection`, `identity`,
+`storage`). Foreign keys never cross schemas;
 other contexts keep the plain UUID.
 
 ## The collection model
@@ -74,6 +76,17 @@ other contexts keep the plain UUID.
 
 See [ADR 0006](adr/0006-qr-labels.md).
 
+## Storage
+
+- A **StorageUnit** is a case, bag, rack or shelf. It owns its **stacks**, each with its cymbals from
+  bottom to top, and guards their limits.
+- A **placement** is one stay of a cymbal in a stack. A cymbal has at most one open placement, which
+  a unique index also guarantees. Closed ones are its storage history.
+- `PlacementAdvisor` ranks possible places and gives its reasons. It changes nothing; the owner moves
+  the cymbal and then confirms.
+
+See [ADR 0007](adr/0007-storage.md).
+
 ## Reads, writes and errors
 
 Commands load an aggregate through its repository port, apply a business method, save, and publish
@@ -88,8 +101,9 @@ per field), 404 for a missing resource, 409 for conflicts and 422 for broken bus
 ## Events
 
 Published today: `CymbalRegistered`, `CymbalDetailsUpdated`, `ConditionAssessed`, `CymbalArchived`,
-`CymbalRestored`, `QrLabelRegistered`, `QrLabelAssigned` and `QrLabelReleased`.
-They are dispatched in-process inside the transaction and have no subscriber yet. The transactional
+`CymbalRestored`, `QrLabelRegistered`, `QrLabelAssigned`, `QrLabelReleased` and `CymbalMoved`. They
+are dispatched in-process inside the transaction. Storage listens to `CymbalArchived` to free the
+place; the others have no subscriber yet. The transactional
 outbox comes with the first durable job, see [ADR 0004](adr/0004-events.md).
 
 ## Frontend

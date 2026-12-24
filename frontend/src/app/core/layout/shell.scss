@@ -91,6 +91,12 @@ main {
       flex: 1;
       justify-content: center;
       min-height: 3.5rem;
+
+      /* The dashboard and the collection both offer it as their main button. */
+      &[href='/register'] {
+        display: none;
+      }
+
       font-size: 0.8125rem;
       white-space: nowrap;
 

@@ -48,6 +48,11 @@ export const routes: Routes = [
         loadComponent: () => import('./features/catalog/catalog-page').then((m) => m.CatalogPage),
       },
       {
+        path: 'storage',
+        title: 'Storage · Cymbal Vault',
+        loadComponent: () => import('./features/storage/storage-page').then((m) => m.StoragePage),
+      },
+      {
         path: 'qr',
         title: 'QR labels · Cymbal Vault',
         loadComponent: () => import('./features/qr/qr-page').then((m) => m.QrPage),

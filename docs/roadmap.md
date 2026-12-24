@@ -6,8 +6,8 @@
 | 1 Backend and frontend foundations | Done |
 | 2 Core collection | Done |
 | 3 QR management | Done |
-| 4 Storage management | **Next** |
-| 5 Media and S3 | Planned |
+| 4 Storage management | Done |
+| 5 Media and S3 | **Next** |
 | 6 Acquisitions and currencies | Planned |
 | 7 AI ingestion | Planned |
 | 8 Valuation | Planned |
@@ -15,12 +15,12 @@
 
 ## Next increments
 
-1. **Storage.** Units, stacks and bottom-to-top order; then recommendations; then confirmed moves
-   with history.
-2. **Media.** Upload sessions with presigned URLs, then the transactional outbox and the WebP worker.
+1. **Media.** Upload sessions with presigned URLs, then the transactional outbox and the WebP worker.
    Confirm the encoder and HEIC decoder choice first.
 
-The dashboard gains cost, value and storage figures as those phases deliver real data.
+2. **Acquisitions.** Manual entry first, with the original currency kept; then evidence and listings.
+
+The dashboard gains cost and value figures as those phases deliver real data.
 
 ## Before the first production deployment
 

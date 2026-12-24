@@ -6,6 +6,7 @@ import { RouterLink } from '@angular/router';
 import { describeError } from '../../core/api/problem';
 import { Disc } from '../../shared/disc';
 import { CymbalLabel } from '../qr/cymbal-label';
+import { CymbalStorage } from '../storage/cymbal-storage';
 import {
   AssessmentFields,
   AssessmentGroup,
@@ -29,6 +30,7 @@ import {
   imports: [
     AssessmentFields,
     CymbalLabel,
+    CymbalStorage,
     DatePipe,
     DecimalPipe,
     Disc,
