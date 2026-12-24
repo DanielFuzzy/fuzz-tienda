@@ -27,7 +27,7 @@ function item(change: Partial<MediaItem>): MediaItem {
     cover: false,
     width: 10,
     height: 10,
-    links: { thumbnail: 't', standard: 's', detail: 'd', play: null, download: 'o' },
+    links: { thumbnail: 't', standard: 's', detail: 'd', original: null, download: 'o' },
     version: 0,
     ...change,
   };
@@ -101,9 +101,9 @@ describe('CymbalMedia', () => {
       .flush({ detail: 'The file can be at most 50 MB' }, { status: 422, statusText: 'Refused' });
     await vi.waitFor(() => {
       fixture.detectChanges();
-      expect(page.querySelector('.uploads')?.textContent).toContain('at most 50 MB');
+      expect(page.querySelector('cv-upload-list')?.textContent).toContain('at most 50 MB');
     });
-    expect(page.querySelector('.uploads')?.textContent).toContain('Try again');
+    expect(page.querySelector('cv-upload-list')?.textContent).toContain('Try again');
   });
 
   it('asks for the state while a picture is prepared and reloads only when it changes', async () => {

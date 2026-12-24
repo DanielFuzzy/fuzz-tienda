@@ -2,7 +2,9 @@ import { HttpClient, HttpEventType, HttpHeaders } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { filter, firstValueFrom, lastValueFrom, tap } from 'rxjs';
 
-export type MediaKind = 'PHOTO' | 'INSPECTION' | 'RECORDING';
+export type MediaKind = 'PHOTO' | 'INSPECTION' | 'RECORDING' | 'EVIDENCE';
+
+export const PICTURE_FILES = 'image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif';
 
 export interface MediaDetails {
   caption: string | null;
@@ -30,7 +32,8 @@ export interface MediaItem {
     thumbnail: string | null;
     standard: string | null;
     detail: string | null;
-    play: string | null;
+    /** Recordings and documents only. Pictures have the three sizes instead. */
+    original: string | null;
     download: string;
   };
   version: number;
@@ -57,6 +60,7 @@ const TYPES_BY_EXTENSION: Record<string, string> = {
   m4a: 'audio/mp4',
   ogg: 'audio/ogg',
   opus: 'audio/ogg',
+  pdf: 'application/pdf',
 };
 
 export function contentTypeOf(file: File): string {
@@ -68,18 +72,37 @@ export function contentTypeOf(file: File): string {
 export class MediaApi {
   private readonly http = inject(HttpClient);
 
-  /** Sends the file straight to storage, then asks the backend to check it. */
-  async upload(
+  upload(
     cymbalId: string,
     kind: MediaKind,
     file: File,
     progress: (percent: number) => void,
   ): Promise<void> {
+    return this.send(`/api/cymbals/${cymbalId}/media`, { kind }, file, progress);
+  }
+
+  uploadEvidence(
+    acquisitionId: string,
+    file: File,
+    progress: (percent: number) => void,
+  ): Promise<void> {
+    return this.send(`/api/acquisitions/${acquisitionId}/evidence`, {}, file, progress);
+  }
+
+  /** Sends the file straight to storage, then asks the backend to check it. */
+  private async send(
+    path: string,
+    purpose: { kind?: MediaKind },
+    file: File,
+    progress: (percent: number) => void,
+  ): Promise<void> {
     const permission = await firstValueFrom(
-      this.http.post<{ id: string; uploadUrl: string; headers: Record<string, string> }>(
-        `/api/cymbals/${cymbalId}/media`,
-        { kind, fileName: file.name, contentType: contentTypeOf(file), sizeBytes: file.size },
-      ),
+      this.http.post<{ id: string; uploadUrl: string; headers: Record<string, string> }>(path, {
+        ...purpose,
+        fileName: file.name,
+        contentType: contentTypeOf(file),
+        sizeBytes: file.size,
+      }),
     );
     await lastValueFrom(
       this.http

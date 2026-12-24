@@ -44,9 +44,10 @@ describe('access to the application', () => {
     expect(links).toEqual([
       'Dashboard',
       'Collection',
-      'Register',
       'Storage',
       'QR labels',
+      'Register',
+      'Acquisitions',
       'Catalog',
     ]);
     expect(page.querySelector('nav a[aria-current="page"]')?.textContent.trim()).toBe('Catalog');

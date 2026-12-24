@@ -38,29 +38,6 @@ ul {
   padding: 0 0.25rem;
 }
 
-.uploads li {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.25rem 1rem;
-  min-height: 2.75rem;
-}
-
-.name {
-  flex: 1 1 10rem;
-  overflow-wrap: anywhere;
-}
-
-progress {
-  flex: 1 1 10rem;
-  height: 0.6rem;
-  accent-color: var(--bronze);
-}
-
-.problem {
-  color: var(--danger);
-}
-
 .pictures {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(45%, 11rem), 1fr));

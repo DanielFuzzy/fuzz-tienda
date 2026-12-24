@@ -15,9 +15,11 @@ when two of them are the same model. The repository is called `fuzz-tienda` for 
   history of where each cymbal has been.
 - Photos, inspection pictures and recordings, uploaded straight to private S3 storage. Pictures get
   three WebP versions in the background; originals stay untouched.
-- Search and filters, a cymbal profile, and a dashboard with collection counts.
+- Acquisitions with the original currency, receipts and screenshots, and totals in a currency you choose,
+  converted at the rate of the day of purchase.
+- Search and filters, a cymbal profile, and a dashboard with counts and cost.
 
-Acquisitions, AI ingestion and valuation are **not built yet**. See the
+AI ingestion and valuation are **not built yet**. See the
 [roadmap](docs/roadmap.md).
 
 ## Run it locally

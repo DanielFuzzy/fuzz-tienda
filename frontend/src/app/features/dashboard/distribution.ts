@@ -3,7 +3,7 @@ import { Component, computed, input } from '@angular/core';
 const MAX_ROWS = 8;
 
 /**
- * Counts per category as horizontal bars. It is a real table, so every value is readable without
+ * Counts or amounts per category as horizontal bars. It is a real table, so every value is readable without
  * the bars; one series needs one hue and no legend.
  */
 @Component({
@@ -18,7 +18,7 @@ const MAX_ROWS = 8;
       <thead class="visually-hidden">
         <tr>
           <th scope="col">Name</th>
-          <th scope="col">Cymbals</th>
+          <th scope="col">{{ unit() }}</th>
         </tr>
       </thead>
       <tbody>
@@ -27,7 +27,7 @@ const MAX_ROWS = 8;
             <th scope="row">{{ row.label }}</th>
             <td>
               <span class="bar" [style.width.%]="row.share"></span>
-              <span>{{ row.count }}</span>
+              <span class="value">{{ format()(row.count) }}</span>
             </td>
           </tr>
         }
@@ -46,27 +46,33 @@ const MAX_ROWS = 8;
       font-stretch: 112%;
       text-align: left;
     }
+    /* One grid for all rows, so that every bar is measured against the same width. */
     tbody {
       display: grid;
-      gap: 0.5rem;
+      grid-template-columns: fit-content(8rem) minmax(0, 1fr) auto;
+      gap: 0.5rem 0.75rem;
     }
-    tr {
+    tr,
+    td {
       display: grid;
-      grid-template-columns: 8rem minmax(0, 1fr);
+      grid-column: 1 / -1;
+      grid-template-columns: subgrid;
       align-items: center;
-      gap: 0.75rem;
+    }
+    td {
+      grid-column: 2 / -1;
+      padding: 0;
+      font-variant-numeric: tabular-nums;
     }
     th {
+      padding: 0;
       font-weight: 400;
       text-align: left;
       overflow-wrap: anywhere;
     }
-    td {
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-      padding: 0 2rem 0 0;
-      font-variant-numeric: tabular-nums;
+    .value {
+      text-align: right;
+      white-space: nowrap;
     }
     .bar {
       height: 0.75rem;
@@ -78,7 +84,12 @@ const MAX_ROWS = 8;
 })
 export class Distribution {
   readonly heading = input.required<string>();
-  /** Sorted from largest to smallest. */
+  /** What the numbers mean, for screen readers. */
+  readonly unit = input('Cymbals');
+  readonly format = input<(value: number) => string>(String);
+  /** Names the last row when there are too many. */
+  readonly restLabel = input('All others');
+  /** In the order to show, usually from largest to smallest. */
   readonly rows = input.required<{ label: string; count: number }[]>();
 
   protected readonly bars = computed(() => {
@@ -89,7 +100,7 @@ export class Distribution {
         : [
             ...all.slice(0, MAX_ROWS - 1),
             {
-              label: 'All others',
+              label: this.restLabel(),
               count: all.slice(MAX_ROWS - 1).reduce((sum, row) => sum + row.count, 0),
             },
           ];

@@ -1,0 +1,130 @@
+<div class="page-head">
+  <h1>Acquisitions</h1>
+  @if (currencies.hasValue()) {
+    <div class="field">
+      <label for="reporting-currency">Show totals in</label>
+      <cv-currency-select
+        controlId="reporting-currency"
+        [known]="currencies.value().known"
+        [value]="currencies.value().reporting ?? ''"
+        (valueChange)="chooseCurrency($event)"
+      />
+    </div>
+  }
+</div>
+
+@if (error(); as message) {
+  <p class="notice error" role="alert">{{ message }}</p>
+}
+
+@if (summary.error() ?? acquisitions.error(); as problem) {
+  <p class="notice error" role="alert">{{ describeError(problem) }}</p>
+} @else if (summary.hasValue() && acquisitions.hasValue()) {
+  @let figures = summary.value();
+  @if (acquisitions.value().length === 0) {
+    <section class="panel">
+      <h2>No acquisitions yet</h2>
+      <p>
+        Open a cymbal and record where it came from and what it cost. The amount stays in the
+        currency you paid in.
+      </p>
+    </section>
+  } @else {
+    @if (figures.reportingCurrency) {
+      <dl>
+        <div>
+          <dt>
+            Paid for {{ figures.costKnown }} of {{ figures.cymbals }} cymbals in the collection
+          </dt>
+          <dd>{{ inReportingCurrency(figures.collectionCost!) }}</dd>
+        </div>
+      </dl>
+      @if (figures.incomplete) {
+        <p class="notice">
+          {{ figures.incomplete === 1 ? '1 purchase is' : figures.incomplete + ' purchases are' }}
+          not in the totals, because the exchange rate is still missing.
+        </p>
+      }
+    } @else {
+      <p class="notice">Choose a currency above to see totals across all your purchases.</p>
+    }
+
+    <div class="columns">
+      @if (years().length) {
+        <cv-distribution
+          heading="Spent by year"
+          unit="Spent"
+          restLabel="Earlier"
+          [rows]="years()"
+          [format]="inReportingCurrency"
+        />
+      }
+      @if (figures.spentByCurrency.length) {
+        <section class="panel" aria-labelledby="original-heading">
+          <h2 id="original-heading">As originally paid</h2>
+          <ul class="plain">
+            @for (row of figures.spentByCurrency; track row.total.currency) {
+              <li class="spread">
+                <span>
+                  {{ row.total.currency }},
+                  {{ row.acquisitions === 1 ? '1 purchase' : row.acquisitions + ' purchases' }}
+                </span>
+                <strong>{{ money(row.total) }}</strong>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+    </div>
+
+    <section class="panel" aria-labelledby="all-heading">
+      <h2 id="all-heading">All acquisitions</h2>
+      <ul class="plain">
+        @for (item of acquisitions.value(); track item.id) {
+          <li class="spread">
+            <span>
+              <a [routerLink]="['/cymbals', item.cymbal.id]" fragment="acquisition">{{
+                item.cymbal.displayName
+              }}</a>
+              <span class="muted">
+                {{ item.acquiredOn ? (item.acquiredOn | date: 'mediumDate') : 'Date unknown' }},
+                {{ sourceLabel(item) }}{{ item.cymbal.archived ? ', archived' : '' }}
+              </span>
+            </span>
+            <span class="amount">
+              <strong>{{ item.total ? money(item.total) : 'Price unknown' }}</strong>
+              @switch (item.reporting.state) {
+                @case ('CONVERTED') {
+                  <span class="muted">{{ money(item.reporting.amount!) }}</span>
+                }
+                @case ('WAITING') {
+                  <span class="muted">Converting…</span>
+                }
+                @case ('UNAVAILABLE') {
+                  <span class="muted">Rate missing</span>
+                }
+              }
+            </span>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+
+  @if (figures.notRecorded.length) {
+    <section class="panel" aria-labelledby="missing-heading">
+      <h2 id="missing-heading">Nothing recorded ({{ figures.notRecorded.length }})</h2>
+      <ul class="plain grid">
+        @for (cymbal of figures.notRecorded; track cymbal.id) {
+          <li>
+            <a [routerLink]="['/cymbals', cymbal.id]" fragment="acquisition">{{
+              cymbal.displayName
+            }}</a>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+} @else {
+  <p class="muted" role="status">Loading…</p>
+}

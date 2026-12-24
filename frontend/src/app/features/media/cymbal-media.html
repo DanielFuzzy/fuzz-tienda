@@ -25,31 +25,18 @@
               multiple
               class="visually-hidden"
               [accept]="section.accept"
-              (change)="add(section.kind, files)"
+              (change)="queue.add(section.kind, files, send)"
             />
           </label>
         }
       </div>
 
       @if (sending.length) {
-        <ul class="uploads">
-          @for (upload of sending; track upload.file) {
-            <li>
-              <span class="name">{{ upload.file.name }}</span>
-              @if (upload.error) {
-                <span class="problem" role="alert">{{ upload.error }}</span>
-                <button type="button" class="text-button" (click)="again(upload)">Try again</button>
-                <button type="button" class="text-button" (click)="dismiss(upload)">Dismiss</button>
-              } @else {
-                <progress
-                  max="100"
-                  [value]="upload.percent"
-                  [attr.aria-label]="'Uploading ' + upload.file.name"
-                ></progress>
-              }
-            </li>
-          }
-        </ul>
+        <cv-upload-list
+          [uploads]="sending"
+          (again)="queue.again($event, send)"
+          (dismissed)="queue.dismiss($event)"
+        />
       }
 
       @if (section.kind === 'RECORDING') {
@@ -87,7 +74,7 @@
                   <audio
                     controls
                     preload="metadata"
-                    [src]="item.links.play"
+                    [src]="item.links.original"
                     [attr.aria-label]="'Play ' + (item.details.caption || item.fileName)"
                     (error)="refreshLinks()"
                   ></audio>

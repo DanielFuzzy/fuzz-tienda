@@ -5,6 +5,7 @@ import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { describeError } from '../../core/api/problem';
 import { Disc } from '../../shared/disc';
+import { CymbalAcquisition } from '../acquisitions/cymbal-acquisition';
 import { CymbalMedia } from '../media/cymbal-media';
 import { MediaItem } from '../media/media.api';
 import { CymbalLabel } from '../qr/cymbal-label';
@@ -31,6 +32,7 @@ import {
   selector: 'cv-cymbal-page',
   imports: [
     AssessmentFields,
+    CymbalAcquisition,
     CymbalLabel,
     CymbalMedia,
     CymbalStorage,
