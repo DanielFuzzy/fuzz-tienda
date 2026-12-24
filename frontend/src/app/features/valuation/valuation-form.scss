@@ -1,0 +1,44 @@
+fieldset {
+  min-width: 0;
+  margin: 1.5rem 0;
+  padding: 0;
+  border: 0;
+
+  > p {
+    margin: 0.15rem 0 0.9rem;
+  }
+}
+
+legend {
+  padding: 0;
+  font-weight: 700;
+}
+
+.listing {
+  margin-bottom: 1rem;
+  padding: 1rem 0 0.25rem;
+  border-top: 1px solid var(--line);
+}
+
+.with-button {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+
+  input {
+    flex: 1 1 12rem;
+    width: auto;
+  }
+}
+
+.notice {
+  margin: 1rem 0 0;
+
+  p {
+    margin: 0 0 0.75rem;
+  }
+}
+
+.save {
+  margin-top: 1.25rem;
+}

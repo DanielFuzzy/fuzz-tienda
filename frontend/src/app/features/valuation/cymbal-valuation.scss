@@ -1,0 +1,75 @@
+section {
+  scroll-margin-top: 1rem;
+}
+
+.head,
+.spread {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 0.75rem;
+}
+
+.head {
+  margin-bottom: 0.75rem;
+}
+
+p {
+  margin: 0;
+}
+
+cv-valuation-form {
+  display: block;
+  margin-bottom: 1.5rem;
+}
+
+cv-value-history {
+  display: block;
+  margin-top: 1rem;
+}
+
+ol,
+ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+ol > li {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.85rem 0 0.35rem;
+  border-top: 1px solid var(--line);
+}
+
+ol:not(:empty) {
+  margin-top: 1rem;
+}
+
+.spread {
+  font-variant-numeric: tabular-nums;
+}
+
+.small {
+  font-size: 0.875rem;
+}
+
+.long {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.notice {
+  margin: 0;
+}
+
+summary {
+  padding: 0.5rem 0;
+  cursor: pointer;
+}
+
+ul li {
+  padding: 0.4rem 0;
+  white-space: normal;
+}

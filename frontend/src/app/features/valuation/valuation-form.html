@@ -1,0 +1,197 @@
+<form [formGroup]="form" (ngSubmit)="submit()">
+  <div class="fields">
+    <div class="field">
+      <label for="val-method">Based on</label>
+      <select id="val-method" formControlName="method" (change)="methodChanged()">
+        @for (option of methods; track option.value) {
+          <option [value]="option.value">{{ option.label }}</option>
+        }
+      </select>
+    </div>
+    <div class="field">
+      <label for="val-date">Date of the estimate</label>
+      <input id="val-date" type="date" formControlName="valuedOn" [max]="today" />
+      @if (invalid(form.controls.valuedOn)) {
+        <small class="invalid">Enter a date that is not in the future.</small>
+      }
+    </div>
+  </div>
+
+  @if (comparing()) {
+    <fieldset>
+      <legend>Similar cymbals on the market</legend>
+      <p class="muted">Same model and size, in a similar condition. Sales say more than offers.</p>
+      @for (listing of listings.controls; track listing; let index = $index) {
+        <div class="listing" [formGroup]="listing">
+          <div class="fields">
+            <div class="field wide">
+              <label [for]="'val-title-' + index">What was offered</label>
+              <input [id]="'val-title-' + index" formControlName="title" maxlength="300" />
+              @if (invalid(listing.controls.title)) {
+                <small class="invalid">Describe the listing.</small>
+              }
+            </div>
+            <div class="field">
+              <label [for]="'val-kind-' + index">Kind of price</label>
+              <select [id]="'val-kind-' + index" formControlName="kind">
+                @for (option of kinds; track option.value) {
+                  <option [value]="option.value">{{ option.label }}</option>
+                }
+              </select>
+            </div>
+            <div class="field">
+              <label [for]="'val-price-' + index">Price</label>
+              <input
+                [id]="'val-price-' + index"
+                type="number"
+                inputmode="decimal"
+                step="any"
+                formControlName="price"
+              />
+              @if (invalid(listing.controls.price)) {
+                <small class="invalid">Enter 0 or more.</small>
+              }
+            </div>
+            <div class="field">
+              <label [for]="'val-currency-' + index">Currency</label>
+              <cv-currency-select
+                [controlId]="'val-currency-' + index"
+                [known]="known()"
+                [value]="listing.controls.currency.value"
+                (valueChange)="listing.controls.currency.setValue($event)"
+              />
+              @if (invalid(listing.controls.currency)) {
+                <small class="invalid">Choose the currency.</small>
+              }
+            </div>
+            <div class="field">
+              <label [for]="'val-seen-' + index">Seen on</label>
+              <input
+                [id]="'val-seen-' + index"
+                type="date"
+                formControlName="seenOn"
+                [max]="today"
+              />
+              @if (invalid(listing.controls.seenOn)) {
+                <small class="invalid">Enter a date that is not in the future.</small>
+              }
+            </div>
+            <div class="field wide">
+              <label [for]="'val-url-' + index">Address (optional)</label>
+              <div class="with-button">
+                <input
+                  [id]="'val-url-' + index"
+                  type="url"
+                  inputmode="url"
+                  formControlName="url"
+                  maxlength="2000"
+                  placeholder="https://"
+                />
+                <button
+                  type="button"
+                  class="button"
+                  [disabled]="working()"
+                  (click)="readPage(listing)"
+                >
+                  Read the page
+                </button>
+              </div>
+              @if (invalid(listing.controls.url)) {
+                <small class="invalid">The address must start with https:// or http://.</small>
+              } @else {
+                <small>Many sites refuse to be read, including eBay and Facebook.</small>
+              }
+            </div>
+          </div>
+          <button
+            type="button"
+            class="text-button"
+            [attr.aria-label]="'Remove listing ' + (index + 1)"
+            (click)="removeListing(index)"
+          >
+            Remove
+          </button>
+        </div>
+      }
+      <div class="actions">
+        @if (listings.length < maxListings) {
+          <button type="button" class="button" (click)="addListing()">Add a listing</button>
+        }
+        <button
+          type="button"
+          class="button"
+          [disabled]="working() || !listings.length"
+          (click)="suggest()"
+        >
+          Suggest an amount
+        </button>
+      </div>
+      <div role="status">
+        @if (estimate(); as found) {
+          <div class="notice">
+            <p>
+              <strong>{{ money(found.amount) }}</strong> is the middle of
+              {{ found.used === 1 ? '1 price' : found.used + ' prices' }}, from
+              {{ money(found.lowest) }} to {{ money(found.highest) }}.
+              @if (found.asked) {
+                {{
+                  found.asked === 1 ? '1 is an asking price' : found.asked + ' are asking prices'
+                }}, and buyers often pay less.
+              }
+              @if (found.leftOut) {
+                {{ found.leftOut === 1 ? '1 price was' : found.leftOut + ' prices were' }} left out,
+                because there is no exchange rate.
+              }
+            </p>
+            <button type="button" class="button" (click)="useEstimate(found)">
+              Use this amount
+            </button>
+          </div>
+        }
+      </div>
+    </fieldset>
+  }
+
+  <div class="fields">
+    <div class="field">
+      <label for="val-amount">What it is worth</label>
+      <input
+        id="val-amount"
+        type="number"
+        inputmode="decimal"
+        step="any"
+        formControlName="amount"
+      />
+      @if (invalid(form.controls.amount)) {
+        <small class="invalid">Enter 0 or more.</small>
+      }
+    </div>
+    <div class="field">
+      <label for="val-currency">Currency</label>
+      <cv-currency-select controlId="val-currency" [known]="known()" [(value)]="currency" />
+      @if (currencyMissing() && !currency()) {
+        <small class="invalid">Choose a currency.</small>
+      }
+    </div>
+    <div class="field">
+      <label for="val-confidence">How sure are you?</label>
+      <select id="val-confidence" formControlName="confidence">
+        @for (option of confidences; track option.value) {
+          <option [value]="option.value">{{ option.label }}</option>
+        }
+      </select>
+    </div>
+    <div class="field wide">
+      <label for="val-notes">Notes</label>
+      <textarea id="val-notes" formControlName="notes" maxlength="2000"></textarea>
+    </div>
+  </div>
+
+  @if (problem(); as message) {
+    <p class="notice error" role="alert">{{ message }}</p>
+  }
+  <div class="actions save">
+    <button class="button primary" [disabled]="busy()">Save estimate</button>
+    <button type="button" class="button" (click)="cancelled.emit()">Cancel</button>
+  </div>
+</form>

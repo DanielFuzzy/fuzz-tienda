@@ -25,6 +25,7 @@ export class Shell {
   protected readonly moreLinks = [
     { path: '/register', label: 'Register', exact: false },
     { path: '/acquisitions', label: 'Acquisitions', exact: false },
+    { path: '/valuation', label: 'Valuation', exact: false },
     { path: '/catalog', label: 'Catalog', exact: false },
   ];
   protected readonly menuOpen = signal(false);

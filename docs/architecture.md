@@ -15,6 +15,7 @@ Browser ── Angular ── /api ── Spring Boot ── PostgreSQL
                                ├─ acquisition  purchases, conversions, listing pages
                                ├─ currency     reporting currency, exchange rates
                                ├─ aiingestion  drafts, suggestions, review
+                               ├─ valuation    dated estimates, comparison with cost
                                └─ shared       kernel: events, outbox, errors, clock, API problems
 ```
 
@@ -29,7 +30,7 @@ Browser ── Angular ── /api ── Spring Boot ── PostgreSQL
 | Acquisition | `acquisition` | Purchases in their original currency, conversions | Built |
 | Currency | `currency` | Reporting currency, archive of exchange rates | Built |
 | AI ingestion | `aiingestion` | IngestionSession with its proposals and their review | Built |
-| Valuation | `valuation` | Dated estimates, realized sales | Planned |
+| Valuation | `valuation` | Dated estimates with their evidence, conversions | Built, without realized sales |
 
 Packages for planned contexts do not exist yet. Each arrives with its first working feature.
 `access` is technical, not a business context.
@@ -53,7 +54,7 @@ Packages for planned contexts do not exist yet. Each arrives with its first work
 - A module uses another one only through its `api` package, without cycles.
 
 In the database each context owns a schema (`collection`, `identity`, `storage`, `media`,
-`acquisition`, `currency`, `aiingestion`), and the outbox lives in `messaging`. Foreign keys never cross schemas; other contexts keep the plain UUID.
+`acquisition`, `currency`, `aiingestion`, `valuation`), and the outbox lives in `messaging`. Foreign keys never cross schemas; other contexts keep the plain UUID.
 
 ## The collection model
 
@@ -130,6 +131,15 @@ See [ADR 0009](adr/0009-acquisitions-and-currencies.md).
 
 See [ADR 0010](adr/0010-ai-ingestion.md).
 
+## Valuation
+
+- A **Valuation** is what one cymbal was thought to be worth on a day. It is never edited, only removed
+  when it was a mistake.
+- `MarketEstimator` is the port that suggests an amount from comparable listings. It saves nothing.
+- What was paid comes from the `AcquisitionCosts` interface of `acquisition`.
+
+See [ADR 0011](adr/0011-valuation.md).
+
 ## Reads, writes and errors
 
 Commands load an aggregate through its repository port, apply a business method, save, and publish
@@ -146,8 +156,8 @@ per field), 404 for a missing resource, 409 for conflicts and 422 for broken bus
 Published today: `CymbalRegistered`, `CymbalDetailsUpdated`, `ConditionAssessed`, `CymbalArchived`,
 `CymbalRestored`, `QrLabelRegistered`, `QrLabelAssigned`, `QrLabelReleased`, `CymbalMoved`,
 `MediaUploaded`, `MediaProcessingCompleted`, `MediaProcessingFailed`, `AcquisitionRecorded`,
-`AcquisitionCorrected`, `ReportingCurrencyChanged`, `IngestionAnalysisCompleted` and
-`IngestionConfirmed`. They are dispatched in-process inside the
+`AcquisitionCorrected`, `ReportingCurrencyChanged`, `IngestionAnalysisCompleted`,
+`IngestionConfirmed` and `ValuationRecorded`. They are dispatched in-process inside the
 transaction. Storage listens to `CymbalArchived` to free the place, and acquisition listens to
 `ReportingCurrencyChanged` to convert totals. The others have no subscriber yet.
 
