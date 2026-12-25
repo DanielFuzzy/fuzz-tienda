@@ -13,6 +13,7 @@ import com.cymbalvault.IntegrationTest;
 import com.cymbalvault.media.api.MediaProcessingCompleted;
 import com.cymbalvault.media.api.MediaProcessingFailed;
 import com.cymbalvault.media.api.MediaUploaded;
+import com.cymbalvault.media.api.StudioPictures;
 import com.cymbalvault.shared.infrastructure.OutboxWorker;
 import com.jayway.jsonpath.JsonPath;
 import java.net.URI;
@@ -22,10 +23,14 @@ import java.net.http.HttpRequest.BodyPublishers;
 import java.net.http.HttpResponse;
 import java.net.http.HttpResponse.BodyHandlers;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.List;
+import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -49,6 +54,7 @@ class MediaApiIT {
   @Autowired ApplicationEvents events;
   @Autowired OutboxWorker worker;
   @Autowired S3Client s3;
+  @Autowired StudioPictures studio;
 
   private final HttpClient browser = HttpClient.newHttpClient();
   private String cymbal;
@@ -211,9 +217,50 @@ class MediaApiIT {
   }
 
   @Test
+  void studioPictureJoinsTheCymbalAndLeavesItsSourceAlone(@TempDir Path folder) throws Exception {
+    byte[] photo = fixture("sideways.jpg");
+    String source = upload("PHOTO", "sideways.jpg", "image/jpeg", photo);
+    complete(source);
+    worker.drain();
+
+    UUID sourceId = UUID.fromString(source);
+    assertThat(studio.source(sourceId).orElseThrow().cymbalId()).hasToString(cymbal);
+    Path original = folder.resolve("original");
+    studio.copyOriginal(sourceId, original);
+    assertThat(Files.readAllBytes(original)).isEqualTo(photo);
+
+    byte[] png = fixture("plain.png");
+    UUID made = UUID.randomUUID();
+    studio.add(made, sourceId, "paiste-2002-crash-front-01.png", png);
+    studio.add(made, sourceId, "paiste-2002-crash-front-01.png", png);
+    worker.drain();
+
+    String view =
+        body(
+            list()
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].cover").value(true))
+                .andExpect(jsonPath("$[0].derivedFrom").doesNotExist())
+                .andExpect(jsonPath("$[1].kind").value("STUDIO"))
+                .andExpect(jsonPath("$[1].status").value("READY"))
+                .andExpect(jsonPath("$[1].derivedFrom").value(source)));
+    assertThat(fetch(JsonPath.read(view, "$[1].links.download")).body()).isEqualTo(png);
+    assertThat(fetch(JsonPath.read(view, "$[0].links.download")).body()).isEqualTo(photo);
+    assertThat(studio.source(made)).as("no studio picture of a studio picture").isEmpty();
+
+    send(post("/api/media/" + made + "/cover"), "").andExpect(status().isNoContent());
+    list().andExpect(jsonPath("$[1].cover").value(true));
+
+    send(delete("/api/media/" + made), "").andExpect(status().isNoContent());
+    studio.add(made, sourceId, "paiste-2002-crash-front-01.png", png);
+    list().andExpect(jsonPath("$.length()").value(1));
+  }
+
+  @Test
   void refusesFilesThatCannotBelongToTheCollection() throws Exception {
     assertCode(request("PHOTO", "a.svg", "image/svg+xml", 10), 422, "media_type_unsupported");
     assertCode(request("PHOTO", "a.jpg", "image/jpeg", 60_000_000), 422, "media_too_large");
+    assertCode(request("STUDIO", "a.png", "image/png", 10), 422, "media_type_unsupported");
     send(post("/api/cymbals/" + cymbal + "/archive"), "{'reason':'SOLD','version':0}")
         .andExpect(status().is2xxSuccessful());
     assertCode(request("PHOTO", "a.jpg", "image/jpeg", 10), 422, "cymbal_archived");

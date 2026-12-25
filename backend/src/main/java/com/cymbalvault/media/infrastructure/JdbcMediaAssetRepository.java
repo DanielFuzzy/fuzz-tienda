@@ -39,8 +39,10 @@ class JdbcMediaAssetRepository implements MediaAssetRepository {
     jdbc.sql(
             """
             insert into media.asset
-                (id, intake_id, cymbal_id, acquisition_id, kind, status, file_name, size_bytes, requested_at, version)
-            values (:id, :intake, :cymbal, :acquisition, :kind, :status, :fileName, :size, :requestedAt, 0)
+                (id, intake_id, derived_from_id, cymbal_id, acquisition_id, kind, status, file_name,
+                size_bytes, format, requested_at, uploaded_at, taken_on, version)
+            values (:id, :intake, :derivedFrom, :cymbal, :acquisition, :kind, :status, :fileName,
+                :size, :format, :requestedAt, :uploadedAt, :takenOn, 0)
             """)
         .param("id", asset.id())
         .param("intake", asset.intakeId())
@@ -51,6 +53,10 @@ class JdbcMediaAssetRepository implements MediaAssetRepository {
         .param("fileName", asset.fileName())
         .param("size", asset.sizeBytes())
         .param("requestedAt", utc(asset.requestedAt()))
+        .param("derivedFrom", asset.derivedFromId())
+        .param("format", asset.format() == null ? null : asset.format().name())
+        .param("uploadedAt", utc(asset.uploadedAt()))
+        .param("takenOn", asset.details().takenOn())
         .update();
   }
 
@@ -114,6 +120,14 @@ class JdbcMediaAssetRepository implements MediaAssetRepository {
   }
 
   @Override
+  public boolean exists(UUID id) {
+    return jdbc.sql("select exists (select 1 from media.asset where id = :id)")
+        .param("id", id)
+        .query(Boolean.class)
+        .single();
+  }
+
+  @Override
   public List<MediaAsset> findUploaded(Collection<UUID> cymbalIds) {
     return cymbalIds.isEmpty()
         ? List.of()
@@ -168,6 +182,7 @@ class JdbcMediaAssetRepository implements MediaAssetRepository {
     return new MediaAsset(
         id,
         rs.getObject("intake_id", UUID.class),
+        rs.getObject("derived_from_id", UUID.class),
         rs.getObject("cymbal_id", UUID.class),
         rs.getObject("acquisition_id", UUID.class),
         MediaKind.valueOf(rs.getString("kind")),

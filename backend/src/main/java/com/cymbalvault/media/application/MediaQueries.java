@@ -95,6 +95,7 @@ public class MediaQueries {
             variantLink(asset, Variant.DETAIL),
             asset.format().isImage() ? null : store.link(asset.originalKey()),
             store.downloadLink(asset.originalKey(), asset.fileName())),
+        asset.derivedFromId(),
         asset.version());
   }
 

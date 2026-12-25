@@ -24,6 +24,11 @@ class BackgroundWork {
 
   @Scheduled(fixedDelay = 1_000)
   void drainOutbox() {
-    worker.drain();
+    worker.drain(false);
+  }
+
+  @Scheduled(fixedDelay = 1_000)
+  void drainSlowOutbox() {
+    worker.drain(true);
   }
 }

@@ -9,6 +9,11 @@ spring:
     open-in-view: false
     hibernate:
       ddl-auto: validate
+  task:
+    scheduling:
+      pool:
+        # Both outbox queues and the hourly cleaning, side by side.
+        size: 3
   session:
     timeout: 7d
     jdbc:

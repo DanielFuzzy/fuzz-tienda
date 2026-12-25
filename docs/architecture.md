@@ -108,7 +108,11 @@ See [ADR 0007](adr/0007-storage.md).
 Photos, inspection pictures and recordings are kept apart. The main photo is the one chosen last, or
 the first one, and never an inspection picture. Signed links are secrets: they are never logged.
 
-See [ADR 0008](adr/0008-media.md) and [Media storage](media-storage.md).
+`StudioPictures` in the `media` API is the groundwork for studio pictures: new pictures made from a photo,
+which stays as it is. Nothing makes them yet.
+
+See [ADR 0008](adr/0008-media.md), [ADR 0016](adr/0016-studio-pictures.md) and
+[Media storage](media-storage.md).
 
 ## Acquisitions and currencies
 
@@ -168,7 +172,8 @@ transaction. Storage listens to `CymbalArchived` to free the place, and acquisit
 `ReportingCurrencyChanged` to convert totals. The others have no subscriber yet.
 
 Work that must survive a restart goes through the transactional outbox: a use case calls
-`Outbox.add` in its transaction, and an `OutboxHandler` for that topic does the work later.
+`Outbox.add` in its transaction, and an `OutboxHandler` for that topic does the work later. Handlers that
+say they are `slow` have their own queue, so that nothing else waits for them.
 
 ## Frontend
 
