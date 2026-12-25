@@ -2,14 +2,15 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { CymbalType } from '../collection/collection.api';
+import { labels, t } from '../../shared/i18n/i18n';
 
-export const UNIT_KINDS = {
+export const UNIT_KINDS = labels({
   CASE: 'Case',
   BAG: 'Bag',
   RACK: 'Rack',
   SHELF: 'Shelf',
   OTHER: 'Other',
-} as const;
+});
 export type UnitKind = keyof typeof UNIT_KINDS;
 
 export interface UnitInput {
@@ -94,12 +95,12 @@ export interface StorageSummary {
 /** Says where a cymbal goes among the others. Positions count from 0 at the bottom. */
 export function describePosition(position: number, others: number): string {
   if (others === 0) {
-    return 'as the only cymbal';
+    return t('as the only cymbal');
   }
   if (position === others) {
-    return 'on top';
+    return t('on top');
   }
-  return position === 0 ? 'at the bottom' : `as number ${position + 1} from the bottom`;
+  return position === 0 ? t('at the bottom') : t('as number {0} from the bottom', position + 1);
 }
 
 @Injectable({ providedIn: 'root' })

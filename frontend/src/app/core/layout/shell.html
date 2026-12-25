@@ -1,17 +1,17 @@
-<a class="skip" href="#main">Skip to content</a>
+<a class="skip" href="#main">{{ 'Skip to content' | t }}</a>
 <header>
   <a class="brand" routerLink="/">
     <img src="favicon.svg" alt="" width="28" height="28" />
     <span>Cymbal Vault</span>
   </a>
-  <nav aria-label="Main">
+  <nav [attr.aria-label]="'Main' | t">
     @for (link of links; track link.path) {
       <a
         [routerLink]="link.path"
         routerLinkActive="active"
         ariaCurrentWhenActive="page"
         [routerLinkActiveOptions]="{ exact: link.exact }"
-        >{{ link.label }}</a
+        >{{ link.label | t }}</a
       >
     }
     <button
@@ -21,7 +21,7 @@
       [attr.aria-expanded]="menuOpen()"
       (click)="menuOpen.set(!menuOpen())"
     >
-      More
+      {{ 'More' | t }}
     </button>
     <div id="more-links" class="more" [class.open]="menuOpen()">
       @for (link of moreLinks; track link.path) {
@@ -31,12 +31,13 @@
           routerLinkActive="active"
           ariaCurrentWhenActive="page"
           [routerLinkActiveOptions]="{ exact: link.exact }"
-          >{{ link.label }}</a
+          >{{ link.label | t }}</a
         >
       }
     </div>
   </nav>
-  <button type="button" class="sign-out" (click)="signOut()">Sign out</button>
+  <cv-language-switch />
+  <button type="button" class="sign-out" (click)="signOut()">{{ 'Sign out' | t }}</button>
 </header>
 <main id="main" tabindex="-1">
   @if (error(); as message) {

@@ -9,6 +9,7 @@ import {
   viewChild,
 } from '@angular/core';
 import type jsQR from 'jsqr';
+import { TranslatePipe, t } from '../../shared/i18n/i18n';
 
 const SCAN_INTERVAL_MS = 120;
 /** Enough detail for a small label, and small enough to decode several times a second. */
@@ -21,31 +22,32 @@ const MAX_PHOTO_SIDE = 1600;
  */
 @Component({
   selector: 'cv-qr-scanner',
+  imports: [TranslatePipe],
   template: `
     @if (problem(); as message) {
       <p class="notice" role="status">{{ message }}</p>
     }
     <div class="viewport" [hidden]="!live()">
-      <video #video muted playsinline aria-label="Camera picture"></video>
+      <video #video muted playsinline [attr.aria-label]="'Camera picture' | t"></video>
       <span class="frame"></span>
     </div>
     @if (live()) {
-      <p class="muted" role="status">Hold the QR code inside the frame.</p>
+      <p class="muted" role="status">{{ 'Hold the QR code inside the frame.' | t }}</p>
     } @else if (!problem()) {
-      <p class="muted" role="status">Starting the camera…</p>
+      <p class="muted" role="status">{{ 'Starting the camera…' | t }}</p>
     }
     <div class="actions">
       <label class="button photo">
-        Use a photo
+        {{ 'Use a photo' | t }}
         <input type="file" accept="image/*" class="visually-hidden" (change)="readPhoto($event)" />
       </label>
-      <button type="button" class="button" (click)="cancelled.emit()">Cancel</button>
+      <button type="button" class="button" (click)="cancelled.emit()">{{ 'Cancel' | t }}</button>
     </div>
     <details>
-      <summary>Type the content instead</summary>
+      <summary>{{ 'Type the content instead' | t }}</summary>
       <form (submit)="$event.preventDefault(); submitTyped(typed.value)">
         <div class="field">
-          <label for="typed-code">Exact content of the code</label>
+          <label for="typed-code">{{ 'Exact content of the code' | t }}</label>
           <input
             #typed
             id="typed-code"
@@ -54,7 +56,7 @@ const MAX_PHOTO_SIDE = 1600;
             spellcheck="false"
           />
         </div>
-        <button class="button">Use this content</button>
+        <button class="button">{{ 'Use this content' | t }}</button>
       </form>
     </details>
   `,
@@ -142,10 +144,10 @@ export class QrScanner {
       if (text) {
         this.finish(text);
       } else {
-        this.problem.set('No QR code found in that photo. Try a closer, sharper one.');
+        this.problem.set(t('No QR code found in that photo. Try a closer, sharper one.'));
       }
     } catch {
-      this.problem.set("That file can't be read as a photo.");
+      this.problem.set(t("That file can't be read as a photo."));
     }
   }
 
@@ -158,7 +160,9 @@ export class QrScanner {
   private async start(): Promise<void> {
     // Browsers only offer the camera on https and on localhost.
     if (!navigator.mediaDevices?.getUserMedia) {
-      this.problem.set('The camera only works over a secure (https) address. Use a photo instead.');
+      this.problem.set(
+        t('The camera only works over a secure (https) address. Use a photo instead.'),
+      );
       return;
     }
     try {
@@ -183,8 +187,8 @@ export class QrScanner {
       const denied = error instanceof DOMException && error.name === 'NotAllowedError';
       this.problem.set(
         denied
-          ? 'The browser blocked the camera. Allow it in the site settings, or use a photo.'
-          : 'No camera is available. Use a photo instead.',
+          ? t('The browser blocked the camera. Allow it in the site settings, or use a photo.')
+          : t('No camera is available. Use a photo instead.'),
       );
     }
   }

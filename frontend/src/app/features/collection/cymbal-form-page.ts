@@ -1,4 +1,3 @@
-import { DecimalPipe } from '@angular/common';
 import { httpResource } from '@angular/common/http';
 import {
   Component,
@@ -40,6 +39,7 @@ import {
   Manufacturer,
 } from './collection.api';
 import { ModelEditor, ModelSuggestion, sameText } from './model-editor';
+import { LocalNumberPipe, TranslatePipe, t } from '../../shared/i18n/i18n';
 
 const KEEP_MILLISECONDS = 1000;
 
@@ -71,9 +71,10 @@ interface Typed {
 @Component({
   selector: 'cv-cymbal-form-page',
   imports: [
+    TranslatePipe,
     AcquisitionForm,
     AssessmentFields,
-    DecimalPipe,
+    LocalNumberPipe,
     DraftPanel,
     DraftStarter,
     ModelEditor,
@@ -429,20 +430,20 @@ export class CymbalFormPage {
     this.form.markAllAsTouched();
     this.assessment.markAllAsTouched();
     if (this.form.controls.modelId.invalid) {
-      this.error.set('Choose the model of this cymbal first.');
+      this.error.set(t('Choose the model of this cymbal first.'));
       return;
     }
     if (this.form.invalid || (this.assessing() && this.assessment.invalid)) {
-      this.error.set('Check the highlighted fields.');
+      this.error.set(t('Check the highlighted fields.'));
       return;
     }
     if (this.panel()?.uploading()) {
-      this.error.set('Wait until your files have been uploaded.');
+      this.error.set(t('Wait until your files have been uploaded.'));
       return;
     }
     const purchase = this.purchasing() ? this.purchase()!.read() : null;
     if (this.purchasing() && !purchase) {
-      this.error.set('Check the highlighted fields of the purchase.');
+      this.error.set(t('Check the highlighted fields of the purchase.'));
       return;
     }
     this.busy.set(true);

@@ -1,9 +1,9 @@
 <section class="panel" id="acquisition" aria-labelledby="acquisition-heading">
   <div class="head">
-    <h2 id="acquisition-heading">Acquisition</h2>
+    <h2 id="acquisition-heading">{{ 'Acquisition' | t }}</h2>
     @if (!readOnly() && editing() === null && acquisitions.hasValue()) {
       <button type="button" class="button" (click)="edit('new')">
-        {{ acquisitions.value().length ? 'Record another' : 'Record how you got it' }}
+        {{ acquisitions.value().length ? ('Record another' | t) : ('Record how you got it' | t) }}
       </button>
     }
   </div>
@@ -31,8 +31,8 @@
         } @else {
           <h3>{{ sourceLabel(item) }}</h3>
           <p class="muted">
-            {{ item.acquiredOn ? (item.acquiredOn | date: 'longDate') : 'Date unknown'
-            }}{{ item.seller ? ', from ' + item.seller : '' }}
+            {{ item.acquiredOn ? (item.acquiredOn | date: 'longDate') : ('Date unknown' | t)
+            }}{{ item.seller ? (', from {0}' | t: item.seller) : '' }}
           </p>
 
           <dl>
@@ -43,22 +43,22 @@
               </div>
             } @empty {
               <div>
-                <dt>Price</dt>
-                <dd>Unknown</dd>
+                <dt>{{ 'Price' | t }}</dt>
+                <dd>{{ 'Unknown' | t }}</dd>
               </div>
             }
             @if (item.reporting.state === 'CONVERTED') {
               <div>
                 <dt>
-                  In {{ item.reporting.amount!.currency }}
+                  {{ 'In {0}' | t: item.reporting.amount!.currency }}
                   <small>
                     1 {{ item.currency }} = {{ rate(item.reporting.rate!) }}
                     {{ item.reporting.amount!.currency
                     }}{{
                       item.reporting.rateDate
-                        ? ' on ' + (item.reporting.rateDate | date: 'mediumDate')
+                        ? ', ' + (item.reporting.rateDate | date: 'mediumDate')
                         : ''
-                    }}. {{ item.reporting.rateSource }}.
+                    }}. {{ item.reporting.rateSource ?? '' | fromServer }}.
                   </small>
                 </dt>
                 <dd>{{ money(item.reporting.amount!) }}</dd>
@@ -67,7 +67,7 @@
           </dl>
 
           @if (item.reporting.state === 'WAITING') {
-            <p class="muted" role="status">Looking up the exchange rate…</p>
+            <p class="muted" role="status">{{ 'Looking up the exchange rate…' | t }}</p>
           }
           @if (item.reporting.state === 'UNAVAILABLE' && reportingCurrency(); as target) {
             <div class="notice">
@@ -90,7 +90,7 @@
                     [disabled]="busy()"
                     (click)="convertByHand(item, rateField.value)"
                   >
-                    Use this rate
+                    {{ 'Use this rate' | t }}
                   </button>
                   <button
                     type="button"
@@ -98,7 +98,7 @@
                     [disabled]="busy()"
                     (click)="convertAgain(item)"
                   >
-                    Look it up again
+                    {{ 'Look it up again' | t }}
                   </button>
                 </div>
               }
@@ -106,18 +106,18 @@
           }
 
           @if (item.advertisedCondition) {
-            <h4>Condition as advertised</h4>
+            <h4>{{ 'Condition as advertised' | t }}</h4>
             <p class="long">{{ item.advertisedCondition }}</p>
           }
           @if (item.notes) {
-            <h4>Notes</h4>
+            <h4>{{ 'Notes' | t }}</h4>
             <p class="long">{{ item.notes }}</p>
           }
           @if (item.listingUrl) {
             <p class="long">
-              <a [href]="item.listingUrl" target="_blank" rel="noopener noreferrer"
-                >Open the original listing</a
-              >
+              <a [href]="item.listingUrl" target="_blank" rel="noopener noreferrer">{{
+                'Open the original listing' | t
+              }}</a>
             </p>
           }
 
@@ -126,22 +126,24 @@
           @if (!readOnly()) {
             <div class="actions">
               @if (removing() === item.id) {
-                <span>Remove this acquisition and its files from the record?</span>
+                <span>{{ 'Remove this acquisition and its files from the record?' | t }}</span>
                 <button
                   type="button"
                   class="button danger"
                   [disabled]="busy()"
                   (click)="remove(item)"
                 >
-                  Remove acquisition
+                  {{ 'Remove acquisition' | t }}
                 </button>
-                <button type="button" class="button" (click)="removing.set(null)">Keep it</button>
+                <button type="button" class="button" (click)="removing.set(null)">
+                  {{ 'Keep it' | t }}
+                </button>
               } @else {
                 <button type="button" class="text-button" (click)="edit(item.id)">
-                  Edit acquisition
+                  {{ 'Edit acquisition' | t }}
                 </button>
                 <button type="button" class="text-button" (click)="removing.set(item.id)">
-                  Remove
+                  {{ 'Remove' | t }}
                 </button>
               }
             </div>
@@ -150,10 +152,10 @@
       </article>
     } @empty {
       @if (editing() !== 'new') {
-        <p class="muted">Not recorded yet.</p>
+        <p class="muted">{{ 'Not recorded yet.' | t }}</p>
       }
     }
   } @else {
-    <p class="muted" role="status">Loading…</p>
+    <p class="muted" role="status">{{ 'Loading…' | t }}</p>
   }
 </section>

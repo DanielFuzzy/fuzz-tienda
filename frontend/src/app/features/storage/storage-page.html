@@ -1,7 +1,9 @@
 <div class="page-head">
-  <h1>Storage</h1>
+  <h1>{{ 'Storage' | t }}</h1>
   @if (editing() !== 'new') {
-    <button type="button" class="button primary" (click)="edit('new')">Add a storage unit</button>
+    <button type="button" class="button primary" (click)="edit('new')">
+      {{ 'Add a storage unit' | t }}
+    </button>
   }
 </div>
 
@@ -11,14 +13,16 @@
 
 @if (editing() === 'new') {
   <section class="panel" aria-labelledby="new-unit-heading">
-    <h2 id="new-unit-heading">New storage unit</h2>
+    <h2 id="new-unit-heading">{{ 'New storage unit' | t }}</h2>
     <cv-unit-form [busy]="busy()" (saved)="createUnit($event)" (cancelled)="edit(null)" />
   </section>
 }
 
 @if (units.hasValue()) {
   @if (summary.hasValue() && summary.value().stored) {
-    <p class="muted">The arrows record a move. Use them once the cymbal really lies there.</p>
+    <p class="muted">
+      {{ 'The arrows record a move. Use them once the cymbal really lies there.' | t }}
+    </p>
   }
   @for (unit of units.value(); track unit.id) {
     <section class="panel" [attr.aria-labelledby]="'unit-' + unit.id">
@@ -36,9 +40,12 @@
             <p class="muted">
               {{ kinds[unit.kind] }}.
               @if (unit.maxWeightGrams) {
-                {{ unit.knownWeightGrams | number }} of {{ unit.maxWeightGrams | number }} g{{
+                {{
+                  '{0} of {1} g'
+                    | t: (unit.knownWeightGrams | number) : (unit.maxWeightGrams | number)
+                }}{{
                   unit.cymbalsWithoutWeight
-                    ? ', and ' + unit.cymbalsWithoutWeight + ' of unknown weight'
+                    ? (', and {0} of unknown weight' | t: unit.cymbalsWithoutWeight)
                     : ''
                 }}.
               }
@@ -51,27 +58,27 @@
             <button
               type="button"
               class="button"
-              [attr.aria-label]="'Add a stack to ' + unit.name"
+              [attr.aria-label]="'Add a stack to {0}' | t: unit.name"
               (click)="edit(newStackKey(unit))"
             >
-              Add stack
+              {{ 'Add stack' | t }}
             </button>
             <button
               type="button"
               class="text-button"
-              [attr.aria-label]="'Edit ' + unit.name"
+              [attr.aria-label]="'Edit {0}' | t: unit.name"
               (click)="edit(unit.id)"
             >
-              Edit
+              {{ 'Edit' | t }}
             </button>
             <button
               type="button"
               class="text-button"
               [disabled]="busy()"
-              [attr.aria-label]="'Remove ' + unit.name"
+              [attr.aria-label]="'Remove {0}' | t: unit.name"
               (click)="removeUnit(unit)"
             >
-              Remove
+              {{ 'Remove' | t }}
             </button>
           </div>
         </div>
@@ -96,11 +103,12 @@
                 <div>
                   <h3 [id]="'stack-' + stack.id">{{ stack.name }}</h3>
                   <p class="muted">
-                    {{ stack.cymbals.length }} of {{ stack.maxCymbals }} places used{{
+                    {{ '{0} of {1} places used' | t: stack.cymbals.length : stack.maxCymbals
+                    }}{{
                       stack.maxDiameterInches
-                        ? ', up to ' + (stack.maxDiameterInches | number) + '″'
+                        ? (', up to {0}″' | t: (stack.maxDiameterInches | number))
                         : ''
-                    }}{{ stack.allowedTypes.length ? ', only ' + typesOf(stack) : '' }}
+                    }}{{ stack.allowedTypes.length ? (', only {0}' | t: typesOf(stack)) : '' }}
                   </p>
                   @if (stack.notes) {
                     <p class="notes">{{ stack.notes }}</p>
@@ -110,19 +118,19 @@
                   <button
                     type="button"
                     class="text-button"
-                    [attr.aria-label]="'Edit stack ' + stack.name"
+                    [attr.aria-label]="'Edit stack {0}' | t: stack.name"
                     (click)="edit(stack.id)"
                   >
-                    Edit
+                    {{ 'Edit' | t }}
                   </button>
                   <button
                     type="button"
                     class="text-button"
                     [disabled]="busy()"
-                    [attr.aria-label]="'Remove stack ' + stack.name"
+                    [attr.aria-label]="'Remove stack {0}' | t: stack.name"
                     (click)="removeStack(unit, stack)"
                   >
-                    Remove
+                    {{ 'Remove' | t }}
                   </button>
                 </div>
               </div>
@@ -134,17 +142,19 @@
             />
           </article>
         } @empty {
-          <p class="muted">No stacks yet. Add one to start storing cymbals here.</p>
+          <p class="muted">{{ 'No stacks yet. Add one to start storing cymbals here.' | t }}</p>
         }
       </div>
     </section>
   } @empty {
     @if (editing() !== 'new') {
       <section class="panel">
-        <h2>Nowhere to put cymbals yet</h2>
+        <h2>{{ 'Nowhere to put cymbals yet' | t }}</h2>
         <p>
-          Add your first case, bag or rack. Then describe its stacks, and the vault can suggest
-          where each cymbal goes.
+          {{
+            'Add your first case, bag or rack. Then describe its stacks, and the vault can suggest where each cymbal goes.'
+              | t
+          }}
         </p>
       </section>
     }
@@ -152,7 +162,7 @@
 
   @if (summary.hasValue() && summary.value().notStored.length) {
     <section class="panel" aria-labelledby="loose-heading">
-      <h2 id="loose-heading">Not stored ({{ summary.value().notStored.length }})</h2>
+      <h2 id="loose-heading">{{ 'Not stored ({0})' | t: summary.value().notStored.length }}</h2>
       <ul>
         @for (cymbal of summary.value().notStored; track cymbal.id) {
           <li>
@@ -167,8 +177,10 @@
 } @else if (units.error()) {
   <p class="notice error" role="alert">
     {{ describeError(units.error()) }}
-    <button type="button" class="text-button" (click)="units.reload()">Try again</button>
+    <button type="button" class="text-button" (click)="units.reload()">
+      {{ 'Try again' | t }}
+    </button>
   </p>
 } @else {
-  <p class="muted" role="status">Loading…</p>
+  <p class="muted" role="status">{{ 'Loading…' | t }}</p>
 }

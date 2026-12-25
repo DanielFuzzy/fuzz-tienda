@@ -1,6 +1,7 @@
 package com.cymbalvault.aiingestion.application;
 
 import com.cymbalvault.aiingestion.domain.Confidence;
+import com.cymbalvault.aiingestion.domain.OwnerLanguage;
 import com.cymbalvault.aiingestion.domain.ProposedField;
 import java.util.List;
 
@@ -19,8 +20,8 @@ public interface CymbalAnalyst {
 
   record SourceFile(String fileName, boolean evidence, String contentType, byte[] content) {}
 
-  /** The text is null when the owner pasted none. */
-  record Material(String text, List<SourceFile> files) {}
+  /** The text is null when the owner pasted none. The language is the one to answer in. */
+  record Material(String text, List<SourceFile> files, OwnerLanguage language) {}
 
   /**
    * An unchecked suggestion.

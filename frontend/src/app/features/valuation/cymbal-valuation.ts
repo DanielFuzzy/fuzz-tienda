@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import { httpResource } from '@angular/common/http';
 import { Component, effect, inject, input, signal } from '@angular/core';
 import { describeError } from '../../core/api/problem';
@@ -13,13 +12,14 @@ import {
 } from './valuation.api';
 import { ValuationForm } from './valuation-form';
 import { ValueHistory } from './value-history';
+import { FromServerPipe, LocalDatePipe, TranslatePipe, language } from '../../shared/i18n/i18n';
 
 const POLL_MILLISECONDS = 2500;
 
 /** What one cymbal is thought to be worth, now and earlier. */
 @Component({
   selector: 'cv-cymbal-valuation',
-  imports: [DatePipe, ValuationForm, ValueHistory],
+  imports: [FromServerPipe, TranslatePipe, LocalDatePipe, ValuationForm, ValueHistory],
   templateUrl: './cymbal-valuation.html',
   styleUrl: './cymbal-valuation.scss',
 })
@@ -55,7 +55,7 @@ export class CymbalValuation {
   }
 
   protected rate(value: number): string {
-    return new Intl.NumberFormat('en', { maximumSignificantDigits: 6 }).format(value);
+    return new Intl.NumberFormat(language(), { maximumSignificantDigits: 6 }).format(value);
   }
 
   protected add(): void {

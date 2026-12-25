@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import { httpResource } from '@angular/common/http';
 import { Component, computed, effect } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -6,6 +5,7 @@ import { describeError } from '../../core/api/problem';
 import { formatDifference, formatMoney } from '../../shared/money';
 import { PaidAndEstimated, PaidAndEstimatedChart } from './paid-and-estimated';
 import { CONFIDENCES, CymbalValue, ValuationSummary } from './valuation.api';
+import { LocalDatePipe, TranslatePipe } from '../../shared/i18n/i18n';
 
 const POLL_MILLISECONDS = 2500;
 const YEAR = 365 * 24 * 60 * 60 * 1000;
@@ -13,7 +13,7 @@ const YEAR = 365 * 24 * 60 * 60 * 1000;
 /** What the collection might be worth, beside what it cost. */
 @Component({
   selector: 'cv-valuation-page',
-  imports: [DatePipe, PaidAndEstimatedChart, RouterLink],
+  imports: [TranslatePipe, LocalDatePipe, PaidAndEstimatedChart, RouterLink],
   templateUrl: './valuation-page.html',
   styleUrl: '../acquisitions/acquisitions-page.scss',
 })

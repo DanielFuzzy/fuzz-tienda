@@ -3,6 +3,7 @@ package com.cymbalvault.aiingestion.infrastructure;
 import com.cymbalvault.aiingestion.domain.Confidence;
 import com.cymbalvault.aiingestion.domain.IngestionSession;
 import com.cymbalvault.aiingestion.domain.IngestionSessionRepository;
+import com.cymbalvault.aiingestion.domain.OwnerLanguage;
 import com.cymbalvault.aiingestion.domain.Proposal;
 import com.cymbalvault.aiingestion.domain.ProposedField;
 import com.cymbalvault.aiingestion.domain.Review;
@@ -46,13 +47,14 @@ class JdbcIngestionSessionRepository implements IngestionSessionRepository {
         jdbc.sql(
                 """
                 update aiingestion.session set
-                    status = :status, source_text = :text, failure = :failure,
+                    status = :status, source_text = :text, language = :language, failure = :failure,
                     analyzed_by = :analyzedBy, cymbal_id = :cymbal, version = version + 1,
                     form = case when :finished then null else form end
                 where id = :id and version = :version
                 """)
             .param("status", session.status().name())
             .param("text", session.sourceText())
+            .param("language", session.language().name())
             .param("failure", session.failure())
             .param("analyzedBy", session.analyzedBy())
             .param("cymbal", session.cymbalId())
@@ -137,6 +139,7 @@ class JdbcIngestionSessionRepository implements IngestionSessionRepository {
         id,
         SessionStatus.valueOf(rs.getString("status")),
         rs.getString("source_text"),
+        OwnerLanguage.valueOf(rs.getString("language")),
         rs.getString("failure"),
         rs.getString("analyzed_by"),
         rs.getObject("created_at", OffsetDateTime.class).toInstant(),

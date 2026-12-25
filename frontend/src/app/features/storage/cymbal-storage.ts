@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import { httpResource } from '@angular/common/http';
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -11,6 +10,7 @@ import {
   Suggestion,
   describePosition,
 } from './storage.api';
+import { FromServerPipe, LocalDatePipe, TranslatePipe, fromServer } from '../../shared/i18n/i18n';
 
 /** A place that still has to be confirmed. */
 type Target = Pick<
@@ -21,7 +21,7 @@ type Target = Pick<
 /** Where one cymbal lies, where it could go, and where it has been. */
 @Component({
   selector: 'cv-cymbal-storage',
-  imports: [DatePipe, RouterLink],
+  imports: [FromServerPipe, TranslatePipe, LocalDatePipe, RouterLink],
   templateUrl: './cymbal-storage.html',
   styleUrl: './cymbal-storage.scss',
 })
@@ -34,6 +34,11 @@ export class CymbalStorage {
 
   protected readonly describeError = describeError;
   protected readonly describePosition = describePosition;
+
+  protected reasonsOf(option: { reasons: string[] }): string {
+    return option.reasons.map(fromServer).join(' ');
+  }
+
   protected readonly storage = httpResource<StorageOfCymbal>(() => {
     // Archiving frees the place on the server, so a change of state needs a fresh answer.
     this.readOnly();

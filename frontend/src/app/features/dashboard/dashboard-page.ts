@@ -1,5 +1,4 @@
 import { httpResource } from '@angular/common/http';
-import { DatePipe } from '@angular/common';
 import { Component, computed } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { describeError } from '../../core/api/problem';
@@ -11,55 +10,62 @@ import { StorageSummary } from '../storage/storage.api';
 import { ValuationSummary } from '../valuation/valuation.api';
 import { CymbalList } from '../collection/cymbal-list';
 import { Distribution } from './distribution';
+import { LocalDatePipe, TranslatePipe } from '../../shared/i18n/i18n';
 
 @Component({
   selector: 'cv-dashboard-page',
-  imports: [CymbalList, DatePipe, Distribution, RouterLink, ScanButton],
+  imports: [TranslatePipe, CymbalList, LocalDatePipe, Distribution, RouterLink, ScanButton],
   template: `
     <div class="page-head">
-      <h1>Dashboard</h1>
+      <h1>{{ 'Dashboard' | t }}</h1>
       <div class="actions">
         <cv-scan-button />
-        <a class="button" routerLink="/register">Register by hand</a>
+        <a class="button" routerLink="/register">{{ 'Register by hand' | t }}</a>
       </div>
     </div>
     @if (summary.error(); as error) {
       <p class="notice error" role="alert">
         {{ describeError(error) }}
-        <button type="button" class="text-button" (click)="summary.reload()">Try again</button>
+        <button type="button" class="text-button" (click)="summary.reload()">
+          {{ 'Try again' | t }}
+        </button>
       </p>
     } @else if (summary.hasValue()) {
       @let figures = summary.value();
       @if (figures.cymbals === 0) {
         <section class="panel">
-          <h2>The vault is empty</h2>
+          <h2>{{ 'The vault is empty' | t }}</h2>
           <p>
-            Scan your first cymbal from photos, or register it by hand. It gets its own record, with
-            specifications and history.
+            {{
+              'Scan your first cymbal from photos, or register it by hand. It gets its own record, with specifications and history.'
+                | t
+            }}
           </p>
         </section>
       } @else {
         <dl>
           <div>
-            <dt>{{ figures.cymbals === 1 ? 'Cymbal' : 'Cymbals' }}</dt>
+            <dt>{{ figures.cymbals === 1 ? ('Cymbal' | t) : ('Cymbals' | t) }}</dt>
             <dd>{{ figures.cymbals }}</dd>
           </div>
           <div>
-            <dt>{{ figures.manufacturers === 1 ? 'Manufacturer' : 'Manufacturers' }}</dt>
+            <dt>
+              {{ figures.manufacturers === 1 ? ('Manufacturer' | t) : ('Manufacturers' | t) }}
+            </dt>
             <dd>{{ figures.manufacturers }}</dd>
           </div>
           <div>
-            <dt>Condition not assessed</dt>
+            <dt>{{ 'Condition not assessed' | t }}</dt>
             <dd>{{ figures.withoutAssessment }}</dd>
           </div>
           @if (storage.hasValue()) {
             <div>
-              <dt>Not stored</dt>
+              <dt>{{ 'Not stored' | t }}</dt>
               <dd>{{ storage.value().notStored.length }}</dd>
             </div>
             @if (storage.value().capacity) {
               <div>
-                <dt>Stored, with {{ storage.value().capacity }} places in total</dt>
+                <dt>{{ 'Stored, with {0} places in total' | t: storage.value().capacity }}</dt>
                 <dd>{{ storage.value().stored }}</dd>
               </div>
             }
@@ -68,21 +74,23 @@ import { Distribution } from './distribution';
         <dl>
           @if (cost(); as paid) {
             <div>
-              <dt>Paid for {{ paid.known }} of {{ paid.cymbals }} cymbals</dt>
+              <dt>{{ 'Paid for {0} of {1} cymbals' | t: paid.known : paid.cymbals }}</dt>
               <dd>{{ paid.amount }}</dd>
             </div>
           }
           @if (value(); as worth) {
             <div>
-              <dt>Estimated value of {{ worth.known }} of {{ worth.cymbals }} cymbals</dt>
+              <dt>
+                {{ 'Estimated value of {0} of {1} cymbals' | t: worth.known : worth.cymbals }}
+              </dt>
               <dd>{{ worth.amount }}</dd>
             </div>
           }
         </dl>
         <section aria-labelledby="recent-heading">
           <div class="section-head">
-            <h2 id="recent-heading">Recently added</h2>
-            <a routerLink="/collection">See the whole collection</a>
+            <h2 id="recent-heading">{{ 'Recently added' | t }}</h2>
+            <a routerLink="/collection">{{ 'See the whole collection' | t }}</a>
           </div>
           @if (recent.hasValue()) {
             <cv-cymbal-list [cymbals]="recent.value().items" />
@@ -91,11 +99,11 @@ import { Distribution } from './distribution';
           }
         </section>
         <div class="columns">
-          <cv-distribution heading="By manufacturer" [rows]="figures.byManufacturer" />
-          <cv-distribution heading="By type" [rows]="byType()" />
+          <cv-distribution [heading]="'By manufacturer' | t" [rows]="figures.byManufacturer" />
+          <cv-distribution [heading]="'By type' | t" [rows]="byType()" />
           @if (bought().length) {
             <section class="panel" aria-labelledby="bought-heading">
-              <h2 id="bought-heading">Latest acquisitions</h2>
+              <h2 id="bought-heading">{{ 'Latest acquisitions' | t }}</h2>
               <ul>
                 @for (item of bought(); track item.id) {
                   <li>
@@ -111,7 +119,7 @@ import { Distribution } from './distribution';
           }
           @if (storage.hasValue() && storage.value().recentlyPlaced.length) {
             <section class="panel" aria-labelledby="moved-heading">
-              <h2 id="moved-heading">Recently stored</h2>
+              <h2 id="moved-heading">{{ 'Recently stored' | t }}</h2>
               <ul>
                 @for (item of storage.value().recentlyPlaced; track item.cymbal.id) {
                   <li>
@@ -128,7 +136,7 @@ import { Distribution } from './distribution';
         </div>
       }
     } @else {
-      <p class="muted" role="status">Loading…</p>
+      <p class="muted" role="status">{{ 'Loading…' | t }}</p>
     }
   `,
   styles: `

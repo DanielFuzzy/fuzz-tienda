@@ -2,20 +2,21 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { problemCode } from '../../core/api/problem';
+import { labels } from '../../shared/i18n/i18n';
 
-export const LABEL_STATUSES = {
+export const LABEL_STATUSES = labels({
   AVAILABLE: 'Available',
   ASSIGNED: 'Assigned',
-  LOST: 'Lost',
+  LOST: 'label|Lost',
   RETIRED: 'Retired',
-} as const;
+});
 export type LabelStatus = keyof typeof LABEL_STATUSES;
 
-export const PREVIOUS_LABEL = {
+export const PREVIOUS_LABEL = labels({
   RETIRE: 'It is damaged or thrown away',
   LOST: 'It is lost',
   REUSE: 'I took it off to use it again',
-} as const;
+});
 export type PreviousLabel = keyof typeof PREVIOUS_LABEL;
 
 export interface QrLabel {

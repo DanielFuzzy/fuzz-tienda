@@ -1,7 +1,7 @@
-import { DatePipe } from '@angular/common';
 import { Component, computed, input } from '@angular/core';
 import { formatMoney } from '../../shared/money';
 import { Valuation } from './valuation.api';
+import { LocalDatePipe, t } from '../../shared/i18n/i18n';
 
 const WIDTH = 480;
 const HEIGHT = 150;
@@ -20,7 +20,7 @@ interface Point {
  */
 @Component({
   selector: 'cv-value-history',
-  imports: [DatePipe],
+  imports: [LocalDatePipe],
   template: `
     @if (points().length > 1) {
       <figure>
@@ -127,9 +127,12 @@ export class ValueHistory {
         .map(({ x, y }) => `${x.toFixed(1)} ${y.toFixed(1)}`)
         .join('L'),
   );
-  protected readonly description = computed(
-    () =>
-      `Estimates over time, from ${this.label(this.points()[0].amount)} to ${this.label(this.last().amount)}`,
+  protected readonly description = computed(() =>
+    t(
+      'Estimates over time, from {0} to {1}',
+      this.label(this.points()[0].amount),
+      this.label(this.last().amount),
+    ),
   );
 
   protected label(amount: number): string {

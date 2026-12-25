@@ -1,9 +1,9 @@
 <section class="panel" id="valuation" aria-labelledby="valuation-heading">
   <div class="head">
-    <h2 id="valuation-heading">Estimated value</h2>
+    <h2 id="valuation-heading">{{ 'Estimated value' | t }}</h2>
     @if (!readOnly() && !adding() && valuations.hasValue()) {
       <button type="button" class="button" (click)="add()">
-        {{ valuations.value().length ? 'Estimate again' : 'Estimate its value' }}
+        {{ valuations.value().length ? ('Estimate again' | t) : ('Estimate its value' | t) }}
       </button>
     }
   </div>
@@ -19,10 +19,10 @@
     <p class="notice error" role="alert">{{ describeError(problem) }}</p>
   } @else if (valuations.hasValue()) {
     @if (valuations.value().length) {
-      <p class="muted">Estimates, not prices that anyone has offered to pay.</p>
+      <p class="muted">{{ 'Estimates, not prices that anyone has offered to pay.' | t }}</p>
       <cv-value-history [valuations]="valuations.value()" />
     } @else if (!adding()) {
-      <p class="muted">Not estimated yet.</p>
+      <p class="muted">{{ 'Not estimated yet.' | t }}</p>
     }
     <ol>
       @for (item of valuations.value(); track item.id) {
@@ -34,7 +34,7 @@
                 <span>{{ money(item.reporting.amount!) }}</span>
               }
               @case ('WAITING') {
-                <span class="muted" role="status">Converting…</span>
+                <span class="muted" role="status">{{ 'Converting…' | t }}</span>
               }
             }
           </div>
@@ -45,8 +45,9 @@
           @if (item.reporting.state === 'CONVERTED') {
             <p class="muted small">
               1 {{ item.amount.currency }} = {{ rate(item.reporting.rate!) }}
-              {{ item.reporting.amount!.currency }} on
-              {{ item.reporting.rateDate | date: 'mediumDate' }}. {{ item.reporting.rateSource }}.
+              {{ item.reporting.amount!.currency }},
+              {{ item.reporting.rateDate | date: 'mediumDate' }}.
+              {{ item.reporting.rateSource ?? '' | fromServer }}.
             </p>
           }
           @if (item.reporting.state === 'UNAVAILABLE') {
@@ -59,7 +60,7 @@
                   [disabled]="busy()"
                   (click)="convertAgain(item)"
                 >
-                  Look it up again
+                  {{ 'Look it up again' | t }}
                 </button>
               }
             </p>
@@ -70,7 +71,11 @@
           @if (item.listings.length) {
             <details>
               <summary>
-                {{ item.listings.length === 1 ? '1 listing' : item.listings.length + ' listings' }}
+                {{
+                  item.listings.length === 1
+                    ? ('1 listing' | t)
+                    : ('{0} listings' | t: item.listings.length)
+                }}
               </summary>
               <ul>
                 @for (listing of item.listings; track $index) {
@@ -94,24 +99,28 @@
           @if (!readOnly()) {
             <div class="actions">
               @if (removing() === item.id) {
-                <span>Remove this estimate? Do this only if it was a mistake.</span>
+                <span>{{ 'Remove this estimate? Do this only if it was a mistake.' | t }}</span>
                 <button
                   type="button"
                   class="button danger"
                   [disabled]="busy()"
                   (click)="remove(item)"
                 >
-                  Remove estimate
+                  {{ 'Remove estimate' | t }}
                 </button>
-                <button type="button" class="button" (click)="removing.set(null)">Keep it</button>
+                <button type="button" class="button" (click)="removing.set(null)">
+                  {{ 'Keep it' | t }}
+                </button>
               } @else {
                 <button
                   type="button"
                   class="text-button"
-                  [attr.aria-label]="'Remove the estimate of ' + (item.valuedOn | date: 'longDate')"
+                  [attr.aria-label]="
+                    'Remove the estimate of {0}' | t: (item.valuedOn | date: 'longDate')
+                  "
                   (click)="removing.set(item.id)"
                 >
-                  Remove
+                  {{ 'Remove' | t }}
                 </button>
               }
             </div>
@@ -120,6 +129,6 @@
       }
     </ol>
   } @else {
-    <p class="muted" role="status">Loading…</p>
+    <p class="muted" role="status">{{ 'Loading…' | t }}</p>
   }
 </section>

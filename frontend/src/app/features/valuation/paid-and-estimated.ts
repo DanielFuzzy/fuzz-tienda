@@ -1,5 +1,6 @@
 import { Component, computed, input } from '@angular/core';
 import { formatMoney } from '../../shared/money';
+import { TranslatePipe } from '../../shared/i18n/i18n';
 
 const MAX_ROWS = 10;
 
@@ -13,19 +14,26 @@ export interface PaidAndEstimated {
 /** Two bars per cymbal on one scale. A real table, so it reads well without the bars. */
 @Component({
   selector: 'cv-paid-and-estimated',
+  imports: [TranslatePipe],
   template: `
     <table class="panel">
       <caption>
-        Paid and estimated
+        {{
+          'Paid and estimated' | t
+        }}
         @if (rows().length > shown().length) {
-          <small class="muted">The {{ shown().length }} with the highest estimates</small>
+          <small class="muted">{{
+            'The {0} with the highest estimates' | t: shown().length
+          }}</small>
         }
       </caption>
       <thead>
         <tr>
-          <th scope="col"><span class="visually-hidden">Cymbal</span></th>
-          <th scope="col"><span class="key paid"></span>Paid</th>
-          <th scope="col"><span class="key"></span>Estimated</th>
+          <th scope="col">
+            <span class="visually-hidden">{{ 'Cymbal' | t }}</span>
+          </th>
+          <th scope="col"><span class="key paid"></span>{{ 'Paid' | t }}</th>
+          <th scope="col"><span class="key"></span>{{ 'Estimated' | t }}</th>
         </tr>
       </thead>
       <tbody>

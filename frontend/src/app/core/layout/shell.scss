@@ -50,8 +50,12 @@ nav {
   display: none;
 }
 
-.sign-out {
+cv-language-switch {
   margin-left: auto;
+}
+
+.sign-out {
+  margin-left: -1rem;
   border: 0;
   background: none;
   color: var(--on-vault-muted);
@@ -81,10 +85,15 @@ main {
   }
 }
 
-/* Seven links, the name and the way out need this much. */
-@media (max-width: 62rem) {
+/* In Spanish the links, the name, the flags and the way out need this much. */
+@media (max-width: 74rem) {
   header {
+    gap: 0.75rem;
     min-height: 3.25rem;
+  }
+
+  .sign-out {
+    margin-left: 0;
   }
 
   /* Thumb-reachable navigation on phones. */

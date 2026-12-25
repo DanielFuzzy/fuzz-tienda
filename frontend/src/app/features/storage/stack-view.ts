@@ -1,11 +1,12 @@
 import { Component, computed, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Stack, StoredCymbal } from './storage.api';
+import { TranslatePipe } from '../../shared/i18n/i18n';
 
 /** A stack seen from the side, top cymbal first, with every width to the same scale. */
 @Component({
   selector: 'cv-stack-view',
-  imports: [RouterLink],
+  imports: [TranslatePipe, RouterLink],
   template: `
     @if (rows().length) {
       <ol reversed>
@@ -19,7 +20,7 @@ import { Stack, StoredCymbal } from './storage.api';
               <button
                 type="button"
                 [disabled]="busy() || row.position === rows().length - 1"
-                [attr.aria-label]="'Move ' + row.cymbal.displayName + ' up'"
+                [attr.aria-label]="'Move {0} up' | t: row.cymbal.displayName"
                 (click)="moved.emit({ cymbal: row.cymbal, position: row.position + 1 })"
               >
                 ↑
@@ -27,7 +28,7 @@ import { Stack, StoredCymbal } from './storage.api';
               <button
                 type="button"
                 [disabled]="busy() || row.position === 0"
-                [attr.aria-label]="'Move ' + row.cymbal.displayName + ' down'"
+                [attr.aria-label]="'Move {0} down' | t: row.cymbal.displayName"
                 (click)="moved.emit({ cymbal: row.cymbal, position: row.position - 1 })"
               >
                 ↓
@@ -37,7 +38,7 @@ import { Stack, StoredCymbal } from './storage.api';
         }
       </ol>
     } @else {
-      <p class="muted">Empty. Open a cymbal to find a place for it.</p>
+      <p class="muted">{{ 'Empty. Open a cymbal to find a place for it.' | t }}</p>
     }
   `,
   styles: `

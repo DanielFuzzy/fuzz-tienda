@@ -4,25 +4,28 @@ import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { Router } from '@angular/router';
 import { describeError } from '../../core/api/problem';
 import { AuthService } from '../../core/auth/auth.service';
+import { LanguageSwitch } from '../../shared/i18n/language-switch';
 import { Disc } from '../../shared/disc';
+import { TranslatePipe, t } from '../../shared/i18n/i18n';
 
 @Component({
   selector: 'cv-login-page',
-  imports: [ReactiveFormsModule, Disc],
+  imports: [TranslatePipe, ReactiveFormsModule, Disc, LanguageSwitch],
   template: `
     <main>
       <cv-disc [inches]="24" />
+      <cv-language-switch />
       <h1>Cymbal Vault</h1>
       <form [formGroup]="form" (ngSubmit)="submit()">
         @if (error(); as message) {
           <p class="notice error" role="alert">{{ message }}</p>
         }
         <div class="field">
-          <label for="username">Username</label>
+          <label for="username">{{ 'Username' | t }}</label>
           <input id="username" formControlName="username" autocomplete="username" />
         </div>
         <div class="field">
-          <label for="password">Password</label>
+          <label for="password">{{ 'Password' | t }}</label>
           <input
             id="password"
             type="password"
@@ -30,7 +33,7 @@ import { Disc } from '../../shared/disc';
             autocomplete="current-password"
           />
         </div>
-        <button class="button primary" [disabled]="busy()">Sign in</button>
+        <button class="button primary" [disabled]="busy()">{{ 'Sign in' | t }}</button>
       </form>
     </main>
   `,
@@ -48,6 +51,9 @@ import { Disc } from '../../shared/disc';
     cv-disc {
       width: 6rem;
       margin-bottom: 1.25rem;
+    }
+    cv-language-switch {
+      float: right;
     }
     h1 {
       margin-bottom: 1.5rem;
@@ -81,7 +87,7 @@ export class LoginPage {
 
   protected async submit(): Promise<void> {
     if (this.form.invalid) {
-      this.error.set('Enter your username and password.');
+      this.error.set(t('Enter your username and password.'));
       return;
     }
     this.busy.set(true);
@@ -92,7 +98,7 @@ export class LoginPage {
       await this.router.navigateByUrl(this.returnTo() ?? '/');
     } catch (error) {
       const rejected = error instanceof HttpErrorResponse && error.status === 401;
-      this.error.set(rejected ? 'Wrong username or password.' : describeError(error));
+      this.error.set(rejected ? t('Wrong username or password.') : describeError(error));
     } finally {
       this.busy.set(false);
     }

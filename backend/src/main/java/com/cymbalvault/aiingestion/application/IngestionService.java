@@ -9,6 +9,7 @@ import com.cymbalvault.aiingestion.application.IngestionViews.ProposalView;
 import com.cymbalvault.aiingestion.application.IngestionViews.SessionView;
 import com.cymbalvault.aiingestion.domain.IngestionSession;
 import com.cymbalvault.aiingestion.domain.IngestionSessionRepository;
+import com.cymbalvault.aiingestion.domain.OwnerLanguage;
 import com.cymbalvault.collection.api.CymbalRegistration;
 import com.cymbalvault.collection.api.CymbalRegistration.NewCymbal;
 import com.cymbalvault.media.api.MediaIntake;
@@ -122,13 +123,13 @@ public class IngestionService {
   }
 
   /** Sends the files to the provider. Only ever called because the owner asked for it. */
-  public void analyze(UUID id, String text) {
+  public void analyze(UUID id, String text, OwnerLanguage language) {
     if (!analyst.available()) {
       throw new RuleViolationException(
           "analysis_not_set_up", "Scanning is not set up. Fill in the details yourself");
     }
     IngestionSession session = load(id);
-    session.startAnalysis(text);
+    session.startAnalysis(text, language);
     List<IntakeFile> files = intake.files(id);
     if (files.stream().anyMatch(file -> file.state() == State.PREPARING)) {
       throw new ConflictException("files_not_ready", "Wait until every picture is prepared");

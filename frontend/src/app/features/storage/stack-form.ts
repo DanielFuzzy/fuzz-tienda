@@ -2,30 +2,36 @@ import { Component, OnInit, input, output, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { CYMBAL_TYPES, CymbalType, options } from '../collection/collection.api';
 import { Stack, StackInput } from './storage.api';
+import { TranslatePipe } from '../../shared/i18n/i18n';
 
 /** Describes what fits in a stack. The page that shows it does the saving. */
 @Component({
   selector: 'cv-stack-form',
-  imports: [ReactiveFormsModule],
+  imports: [TranslatePipe, ReactiveFormsModule],
   template: `
     <form [formGroup]="form" (ngSubmit)="submit()">
       <div class="fields">
         <div class="field">
-          <label for="stack-name">Stack name</label>
-          <input id="stack-name" formControlName="name" maxlength="120" placeholder="Main" />
+          <label for="stack-name">{{ 'Stack name' | t }}</label>
+          <input
+            id="stack-name"
+            formControlName="name"
+            maxlength="120"
+            [placeholder]="'Main' | t"
+          />
           @if (form.controls.name.touched && form.controls.name.invalid) {
-            <small class="invalid">Give the stack a name.</small>
+            <small class="invalid">{{ 'Give the stack a name.' | t }}</small>
           }
         </div>
         <div class="field">
-          <label for="stack-count">How many cymbals fit?</label>
+          <label for="stack-count">{{ 'How many cymbals fit?' | t }}</label>
           <input id="stack-count" type="number" inputmode="numeric" formControlName="maxCymbals" />
           @if (form.controls.maxCymbals.touched && form.controls.maxCymbals.invalid) {
-            <small class="invalid">Enter a number from 1 to 100.</small>
+            <small class="invalid">{{ 'Enter a number from 1 to 100.' | t }}</small>
           }
         </div>
         <div class="field">
-          <label for="stack-diameter">Largest diameter in inches (optional)</label>
+          <label for="stack-diameter">{{ 'Largest diameter in inches (optional)' | t }}</label>
           <input
             id="stack-diameter"
             type="number"
@@ -34,11 +40,11 @@ import { Stack, StackInput } from './storage.api';
             formControlName="maxDiameterInches"
           />
           @if (form.controls.maxDiameterInches.touched && form.controls.maxDiameterInches.invalid) {
-            <small class="invalid">Enter 4 to 80 inches.</small>
+            <small class="invalid">{{ 'Enter 4 to 80 inches.' | t }}</small>
           }
         </div>
         <fieldset class="wide">
-          <legend>Reserved for (none means any type)</legend>
+          <legend>{{ 'Reserved for (none means any type)' | t }}</legend>
           @for (type of types; track type.value) {
             <label>
               <input
@@ -51,15 +57,15 @@ import { Stack, StackInput } from './storage.api';
           }
         </fieldset>
         <div class="field wide">
-          <label for="stack-notes">Notes (optional)</label>
+          <label for="stack-notes">{{ 'Notes (optional)' | t }}</label>
           <textarea id="stack-notes" formControlName="notes" maxlength="2000"></textarea>
         </div>
       </div>
       <div class="actions">
         <button class="button primary" [disabled]="busy()">
-          {{ stack() ? 'Save stack' : 'Add stack' }}
+          {{ stack() ? ('Save stack' | t) : ('Add stack' | t) }}
         </button>
-        <button type="button" class="button" (click)="cancelled.emit()">Cancel</button>
+        <button type="button" class="button" (click)="cancelled.emit()">{{ 'Cancel' | t }}</button>
       </div>
     </form>
   `,

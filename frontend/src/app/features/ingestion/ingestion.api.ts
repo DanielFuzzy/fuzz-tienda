@@ -9,8 +9,9 @@ import {
   DEFECTS,
   GRADES,
 } from '../collection/collection.api';
+import { labels } from '../../shared/i18n/i18n';
 
-export const FIELDS = {
+export const FIELDS = labels({
   MANUFACTURER: 'Manufacturer',
   PRODUCT_LINE: 'Product line',
   MODEL_NAME: 'Model name',
@@ -33,7 +34,7 @@ export const FIELDS = {
   FEES_AND_TAXES: 'Fees and taxes',
   SELLER: 'Seller',
   ADVERTISED_CONDITION: 'Condition as advertised',
-} as const;
+});
 export type ProposedField = keyof typeof FIELDS;
 
 /** Together they name one entry of the catalog, so they are used together. */
@@ -63,11 +64,11 @@ export const CONDITION_FIELDS: readonly ProposedField[] = ['CONDITION_GRADE', 'D
 /** What became of a suggestion, by its id. */
 export type Decided = Record<string, 'used' | 'ignored'>;
 
-export const CONFIDENCES = {
+export const CONFIDENCES = labels({
   HIGH: 'Clear',
   MEDIUM: 'Likely',
   LOW: 'Uncertain',
-} as const;
+});
 
 export interface Proposal {
   id: string;

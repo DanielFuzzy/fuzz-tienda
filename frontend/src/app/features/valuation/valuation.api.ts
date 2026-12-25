@@ -2,27 +2,28 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { Money } from '../../shared/money';
+import { labels } from '../../shared/i18n/i18n';
 
-export const METHODS = {
+export const METHODS = labels({
   OWN_JUDGEMENT: 'My own judgement',
   COMPARABLE_LISTINGS: 'Similar cymbals on the market',
   PRICE_GUIDE: 'Price guide',
   DEALER_OFFER: 'Offer from a dealer',
   APPRAISAL: 'Appraisal by an expert',
-} as const;
+});
 export type Method = keyof typeof METHODS;
 
-export const CONFIDENCES = {
+export const CONFIDENCES = labels({
   LOW: 'A rough guess',
   MEDIUM: 'Fairly sure',
   HIGH: 'Very sure',
-} as const;
+});
 export type Confidence = keyof typeof CONFIDENCES;
 
-export const LISTING_KINDS = {
+export const LISTING_KINDS = labels({
   ASKED: 'Asking price',
   SOLD: 'Sold for',
-} as const;
+});
 
 interface ListingFacts {
   title: string;

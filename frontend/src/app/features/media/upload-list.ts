@@ -1,8 +1,10 @@
 import { Component, input, output } from '@angular/core';
 import { Upload } from './upload-queue';
+import { TranslatePipe } from '../../shared/i18n/i18n';
 
 @Component({
   selector: 'cv-upload-list',
+  imports: [TranslatePipe],
   template: `
     <ul>
       @for (upload of uploads(); track upload.file) {
@@ -11,16 +13,16 @@ import { Upload } from './upload-queue';
           @if (upload.error) {
             <span class="problem" role="alert">{{ upload.error }}</span>
             <button type="button" class="text-button" (click)="again.emit(upload)">
-              Try again
+              {{ 'Try again' | t }}
             </button>
             <button type="button" class="text-button" (click)="dismissed.emit(upload)">
-              Dismiss
+              {{ 'Dismiss' | t }}
             </button>
           } @else {
             <progress
               max="100"
               [value]="upload.percent"
-              [attr.aria-label]="'Uploading ' + upload.file.name"
+              [attr.aria-label]="'Uploading {0}' | t: upload.file.name"
             ></progress>
           }
         </li>

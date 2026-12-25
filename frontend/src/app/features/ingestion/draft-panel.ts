@@ -29,6 +29,7 @@ import {
   ProposedField,
   describeValue,
 } from './ingestion.api';
+import { FromServerPipe, TranslatePipe, t } from '../../shared/i18n/i18n';
 
 const POLL_MILLISECONDS = 2000;
 
@@ -42,7 +43,7 @@ interface Suggestion {
 /** The files of a cymbal that is not registered yet, and what they suggest about it. */
 @Component({
   selector: 'cv-draft-panel',
-  imports: [UploadList],
+  imports: [FromServerPipe, TranslatePipe, UploadList],
   templateUrl: './draft-panel.html',
   styleUrl: './draft-panel.scss',
 })
@@ -104,7 +105,7 @@ export class DraftPanel {
       .filter((each) => !model.includes(each))
       .map((each) => ({ label: FIELDS[each.field], value: describeValue(each), parts: [each] }));
     return model.length
-      ? [{ label: 'Model', value: model.map(describeValue).join(' '), parts: model }, ...others]
+      ? [{ label: t('Model'), value: model.map(describeValue).join(' '), parts: model }, ...others]
       : others;
   });
 
@@ -213,8 +214,8 @@ export class DraftPanel {
 
   protected sourceOf(proposal: Proposal): string {
     return proposal.mediaId
-      ? (this.items().find((item) => item.id === proposal.mediaId)?.fileName ?? 'A removed file')
-      : 'Text of the listing';
+      ? (this.items().find((item) => item.id === proposal.mediaId)?.fileName ?? t('A removed file'))
+      : t('Text of the listing');
   }
 
   protected linkOf(item: MediaItem): string {

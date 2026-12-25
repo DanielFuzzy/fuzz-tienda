@@ -1,4 +1,3 @@
-import { DecimalPipe } from '@angular/common';
 import { httpResource } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -10,12 +9,13 @@ import {
   Manufacturer,
 } from '../collection/collection.api';
 import { ModelEditor } from '../collection/model-editor';
+import { LocalNumberPipe, TranslatePipe, t } from '../../shared/i18n/i18n';
 
 const NEW = 'new';
 
 @Component({
   selector: 'cv-catalog-page',
-  imports: [DecimalPipe, ModelEditor, ReactiveFormsModule],
+  imports: [TranslatePipe, LocalNumberPipe, ModelEditor, ReactiveFormsModule],
   templateUrl: './catalog-page.html',
   styleUrl: './catalog-page.scss',
 })
@@ -50,7 +50,7 @@ export class CatalogPage {
 
   protected async saveManufacturer(): Promise<void> {
     if (this.manufacturerForm.invalid) {
-      this.error.set('Enter the name of the manufacturer.');
+      this.error.set(t('Enter the name of the manufacturer.'));
       return;
     }
     const { name, country } = this.manufacturerForm.getRawValue();

@@ -169,6 +169,21 @@ class IngestionApiIT {
     assertCode(keepForm("too late"), 409, "ingestion_finished");
   }
 
+  @Test
+  void theInterfaceLanguageReachesTheProviderAndTheFieldChecks() throws Exception {
+    ai.answer = "{\"findings\":[],\"mainPhoto\":0}";
+    send(
+            post("/api/ingestions/" + draft + "/analysis").header("Accept-Language", "es"),
+            "{'text':'Platillo en venta'}")
+        .andExpect(status().isAccepted());
+    worker.drain();
+    assertThat(ai.requests.getFirst()).contains("in Spanish");
+
+    send(post("/api/manufacturers").header("Accept-Language", "es"), "{'name':''}")
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.errors[0].message").value("no debe estar vacío"));
+  }
+
   private ResultActions keepForm(String form) throws Exception {
     return send(put("/api/ingestions/" + draft + "/form"), "{'form':'" + form + "'}");
   }

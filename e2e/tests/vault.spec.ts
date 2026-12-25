@@ -166,3 +166,27 @@ test('guessing is slowed down', async ({ page }) => {
   await button.click();
   await expect(page.getByRole('alert')).toContainText('Too many attempts to sign in');
 });
+
+test.describe('in a Spanish browser', () => {
+  test.use({ locale: 'es-ES' });
+
+  test('starts in Spanish, and the flags switch everything at once', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.getByRole('button', { name: 'Entrar' })).toBeVisible();
+    await page.getByRole('button', { name: 'English' }).click();
+    await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible();
+    await signIn(page);
+    await page.getByRole('link', { name: 'Collection', exact: true }).click();
+    await page.getByLabel('Search').fill('nothing like this');
+    await expect(page.getByText('No cymbals match these filters.')).toBeVisible();
+
+    await page.getByRole('button', { name: 'Español' }).click();
+    await expect(page.getByText('Ningún platillo coincide con estos filtros.')).toBeVisible();
+    await expect(page.getByLabel('Buscar')).toHaveValue('nothing like this');
+    await expect(page).toHaveTitle('Colección · Cymbal Vault');
+
+    await page.reload();
+    await expect(page.getByRole('heading', { name: 'Colección' })).toBeVisible();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'es');
+  });
+});

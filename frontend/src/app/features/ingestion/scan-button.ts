@@ -4,13 +4,15 @@ import { describeError } from '../../core/api/problem';
 import { PICTURE_FILES } from '../media/media.api';
 import { IngestionApi } from './ingestion.api';
 import { PendingScan } from './pending-scan';
+import { TranslatePipe } from '../../shared/i18n/i18n';
 
 /** Chooses or takes photos, and opens the registration that they fill in. */
 @Component({
   selector: 'cv-scan-button',
+  imports: [TranslatePipe],
   template: `
     <label class="button primary" [class.busy]="busy()">
-      {{ busy() ? 'Opening…' : 'Scan a cymbal' }}
+      {{ busy() ? ('Opening…' | t) : ('Scan a cymbal' | t) }}
       <input
         #photos
         type="file"

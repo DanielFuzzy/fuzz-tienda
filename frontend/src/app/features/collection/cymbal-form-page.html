@@ -1,16 +1,19 @@
 <div class="page-head">
-  <h1>{{ id() ? 'Edit cymbal' : 'Register a cymbal' }}</h1>
+  <h1>{{ id() ? ('Edit cymbal' | t) : ('Register a cymbal' | t) }}</h1>
 </div>
 
 @if (loadError(); as error) {
   <p class="notice error" role="alert">{{ describeError(error) }}</p>
 } @else if (ready() && session.value()?.status === 'CONFIRMED') {
   <p>
-    This cymbal is already registered.
-    <a [routerLink]="['/cymbals', session.value()!.cymbalId]">Open its page</a>
+    {{ 'This cymbal is already registered.' | t }}
+    <a [routerLink]="['/cymbals', session.value()!.cymbalId]">{{ 'Open its page' | t }}</a>
   </p>
 } @else if (ready() && session.value()?.status === 'DISCARDED') {
-  <p>This draft was discarded. <a routerLink="/register">Register a cymbal</a></p>
+  <p>
+    {{ 'This draft was discarded.' | t }}
+    <a routerLink="/register">{{ 'Register a cymbal' | t }}</a>
+  </p>
 } @else if (ready()) {
   @if (session.value(); as current) {
     <cv-draft-panel
@@ -25,7 +28,7 @@
   }
 
   <section class="panel" aria-labelledby="model-heading">
-    <h2 id="model-heading">Model</h2>
+    <h2 id="model-heading">{{ 'Model' | t }}</h2>
     @if (addingModel()) {
       <cv-model-editor
         [manufacturers]="manufacturers.value()!"
@@ -36,10 +39,10 @@
     } @else {
       <div class="model">
         <div class="field">
-          <label for="model">Which model is it?</label>
+          <label for="model">{{ 'Which model is it?' | t }}</label>
           <select id="model" [formControl]="form.controls.modelId">
             <option value="" disabled>
-              {{ models.value()!.length ? 'Choose a model' : 'The catalog is empty' }}
+              {{ models.value()!.length ? ('Choose a model' | t) : ('The catalog is empty' | t) }}
             </option>
             @for (model of models.value(); track model.id) {
               <option [value]="model.id">
@@ -54,7 +57,7 @@
           class="button"
           (click)="suggestedModel.set(undefined); addingModel.set(true)"
         >
-          Add a model that isn't listed
+          {{ "Add a model that isn't listed" | t }}
         </button>
       </div>
     }
@@ -62,41 +65,46 @@
 
   <form id="registration" [formGroup]="form" (ngSubmit)="save()">
     <section class="panel" aria-labelledby="details-heading">
-      <h2 id="details-heading">This cymbal</h2>
-      <p class="muted">Everything here is optional and can be changed later.</p>
+      <h2 id="details-heading">{{ 'This cymbal' | t }}</h2>
+      <p class="muted">{{ 'Everything here is optional and can be changed later.' | t }}</p>
       <div class="fields">
         <div class="field">
-          <label for="nickname">Nickname</label>
+          <label for="nickname">{{ 'Nickname' | t }}</label>
           <input id="nickname" formControlName="nickname" maxlength="120" />
         </div>
         <div class="field">
-          <label for="serial">Serial number</label>
+          <label for="serial">{{ 'Serial number' | t }}</label>
           <input id="serial" formControlName="serialNumber" maxlength="120" />
         </div>
         <div class="field">
-          <label for="weight">Weight (grams)</label>
+          <label for="weight">{{ 'Weight (grams)' | t }}</label>
           <input id="weight" type="number" inputmode="numeric" formControlName="weightGrams" />
           @if (form.controls.weightGrams.touched && form.controls.weightGrams.invalid) {
-            <small class="invalid">Enter whole grams, up to 100000.</small>
+            <small class="invalid">{{ 'Enter whole grams, up to 100000.' | t }}</small>
           }
         </div>
         <div class="field">
-          <label for="year">Production year</label>
+          <label for="year">{{ 'Production year' | t }}</label>
           <input id="year" type="number" inputmode="numeric" formControlName="productionYear" />
           @if (form.controls.productionYear.touched && form.controls.productionYear.invalid) {
-            <small class="invalid">Enter a year with four digits.</small>
+            <small class="invalid">{{ 'Enter a year with four digits.' | t }}</small>
           }
         </div>
         <div class="field">
-          <label for="finish">Finish</label>
-          <input id="finish" formControlName="finish" maxlength="80" placeholder="Brilliant" />
+          <label for="finish">{{ 'Finish' | t }}</label>
+          <input
+            id="finish"
+            formControlName="finish"
+            maxlength="80"
+            [placeholder]="'Brilliant' | t"
+          />
         </div>
         <div class="field">
-          <label for="markings">Logos and markings</label>
+          <label for="markings">{{ 'Logos and markings' | t }}</label>
           <input id="markings" formControlName="markings" maxlength="500" />
         </div>
         <div class="field wide">
-          <label for="notes">Notes</label>
+          <label for="notes">{{ 'Notes' | t }}</label>
           <textarea id="notes" formControlName="notes" maxlength="4000"></textarea>
         </div>
       </div>
@@ -104,16 +112,16 @@
 
     @if (!id()) {
       <section class="panel" aria-labelledby="condition-heading">
-        <h2 id="condition-heading">Condition</h2>
+        <h2 id="condition-heading">{{ 'Condition' | t }}</h2>
         @if (assessing()) {
           <cv-assessment-fields [group]="assessment" />
           <button type="button" class="text-button" (click)="assessing.set(false)">
-            Skip the assessment
+            {{ 'Skip the assessment' | t }}
           </button>
         } @else {
-          <p class="muted">Record it now, or later from the cymbal's page.</p>
+          <p class="muted">{{ "Record it now, or later from the cymbal's page." | t }}</p>
           <button type="button" class="button" (click)="assessing.set(true)">
-            Assess the condition now
+            {{ 'Assess the condition now' | t }}
           </button>
         }
       </section>
@@ -122,16 +130,16 @@
 
   @if (draft()) {
     <section class="panel" aria-labelledby="purchase-heading">
-      <h2 id="purchase-heading">Purchase</h2>
+      <h2 id="purchase-heading">{{ 'Purchase' | t }}</h2>
       @if (purchasing()) {
         <cv-acquisition-form [embedded]="true" [suggestion]="suggestedPurchase()" />
         <button type="button" class="text-button" (click)="purchasing.set(false)">
-          Skip the purchase
+          {{ 'Skip the purchase' | t }}
         </button>
       } @else {
-        <p class="muted">Record it now, or later from the cymbal's page.</p>
+        <p class="muted">{{ "Record it now, or later from the cymbal's page." | t }}</p>
         <button type="button" class="button" (click)="purchasing.set(true)">
-          Record the purchase now
+          {{ 'Record the purchase now' | t }}
         </button>
       }
     </section>
@@ -143,21 +151,25 @@
   @if (draft()) {
     <p class="muted" role="status">
       @if (kept() === false) {
-        What you type can't be saved as a draft right now.
+        {{ "What you type can't be saved as a draft right now." | t }}
       } @else if (kept()) {
-        What you type is kept as a draft until you register the cymbal.
+        {{ 'What you type is kept as a draft until you register the cymbal.' | t }}
       }
     </p>
   }
   @if (addingModel()) {
-    <p class="muted">Finish the model above first: press “Add model”, or cancel to choose one.</p>
+    <p class="muted">
+      {{ 'Finish the model above first: press “Add model”, or cancel to choose one.' | t }}
+    </p>
   }
   <div class="actions">
     <button form="registration" class="button primary" [disabled]="busy() || addingModel()">
-      {{ id() ? 'Save changes' : 'Register cymbal' }}
+      {{ id() ? ('Save changes' | t) : ('Register cymbal' | t) }}
     </button>
-    <a class="button" [routerLink]="id() ? ['/cymbals', id()] : ['/collection']">Cancel</a>
+    <a class="button" [routerLink]="id() ? ['/cymbals', id()] : ['/collection']">{{
+      'Cancel' | t
+    }}</a>
   </div>
 } @else {
-  <p class="muted" role="status">Loading…</p>
+  <p class="muted" role="status">{{ 'Loading…' | t }}</p>
 }

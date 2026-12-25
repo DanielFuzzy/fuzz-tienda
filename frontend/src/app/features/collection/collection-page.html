@@ -1,14 +1,14 @@
 <div class="page-head">
-  <h1>Collection</h1>
+  <h1>{{ 'Collection' | t }}</h1>
   <div class="actions">
     <cv-scan-button />
-    <a class="button" routerLink="/register">Register by hand</a>
+    <a class="button" routerLink="/register">{{ 'Register by hand' | t }}</a>
   </div>
 </div>
 
 <form [formGroup]="filters" role="search">
   <div class="field search">
-    <label for="q">Search</label>
+    <label for="q">{{ 'Search' | t }}</label>
     <input id="q" type="search" formControlName="q" placeholder="Paiste 2002 18, or a serial" />
   </div>
   <button
@@ -18,13 +18,13 @@
     aria-controls="filters"
     (click)="filtersOpen.set(!filtersOpen())"
   >
-    Filters
+    {{ 'Filters' | t }}
   </button>
   <div class="fields" id="filters" [class.open]="filtersOpen()">
     <div class="field">
-      <label for="manufacturer">Manufacturer</label>
+      <label for="manufacturer">{{ 'Manufacturer' | t }}</label>
       <select id="manufacturer" formControlName="manufacturerId">
-        <option value="">Any</option>
+        <option value="">{{ 'Any' | t }}</option>
         @if (manufacturers.hasValue()) {
           @for (item of manufacturers.value(); track item.id) {
             <option [value]="item.id">{{ item.name }}</option>
@@ -33,44 +33,44 @@
       </select>
     </div>
     <div class="field">
-      <label for="type">Type</label>
+      <label for="type">{{ 'Type' | t }}</label>
       <select id="type" formControlName="type">
-        <option value="">Any</option>
+        <option value="">{{ 'Any' | t }}</option>
         @for (item of types; track item.value) {
           <option [value]="item.value">{{ item.label }}</option>
         }
       </select>
     </div>
     <div class="field">
-      <label for="grade">Condition</label>
+      <label for="grade">{{ 'Condition' | t }}</label>
       <select id="grade" formControlName="grade">
-        <option value="">Any</option>
+        <option value="">{{ 'Any' | t }}</option>
         @for (item of grades; track item.value) {
           <option [value]="item.value">{{ item.label }}</option>
         }
       </select>
     </div>
     <div class="field">
-      <label for="min">From (inches)</label>
+      <label for="min">{{ 'From (inches)' | t }}</label>
       <input id="min" type="number" inputmode="decimal" formControlName="minDiameter" />
     </div>
     <div class="field">
-      <label for="max">To (inches)</label>
+      <label for="max">{{ 'To (inches)' | t }}</label>
       <input id="max" type="number" inputmode="decimal" formControlName="maxDiameter" />
     </div>
     <div class="field">
-      <label for="status">Show</label>
+      <label for="status">{{ 'Show' | t }}</label>
       <select id="status" formControlName="status">
-        <option value="IN_COLLECTION">In collection</option>
-        <option value="ARCHIVED">Archived</option>
+        <option value="IN_COLLECTION">{{ 'In collection' | t }}</option>
+        <option value="ARCHIVED">{{ 'Archived' | t }}</option>
       </select>
     </div>
     <div class="field">
-      <label for="sort">Sort by</label>
+      <label for="sort">{{ 'Sort by' | t }}</label>
       <select id="sort" formControlName="sort">
-        <option value="NEWEST">Newest first</option>
-        <option value="NAME">Name</option>
-        <option value="DIAMETER">Largest first</option>
+        <option value="NEWEST">{{ 'Newest first' | t }}</option>
+        <option value="NAME">{{ 'Name' | t }}</option>
+        <option value="DIAMETER">{{ 'Largest first' | t }}</option>
       </select>
     </div>
   </div>
@@ -79,45 +79,48 @@
 @if (results.error(); as error) {
   <p class="notice error" role="alert">
     {{ describeError(error) }}
-    <button type="button" class="text-button" (click)="results.reload()">Try again</button>
+    <button type="button" class="text-button" (click)="results.reload()">
+      {{ 'Try again' | t }}
+    </button>
   </p>
 } @else if (shown(); as found) {
   @if (found.items.length) {
     <p class="muted" role="status">
-      {{ found.total }} {{ found.total === 1 ? 'cymbal' : 'cymbals' }}
+      {{ found.total === 1 ? ('1 cymbal' | t) : ('{0} cymbals' | t: found.total) }}
     </p>
     <cv-cymbal-list [cymbals]="found.items" />
     @if (pageCount() > 1) {
-      <nav class="actions pages" aria-label="Pages">
+      <nav class="actions pages" [attr.aria-label]="'Pages' | t">
         <button
           type="button"
           class="button"
           [disabled]="page() === 0"
           (click)="page.set(page() - 1)"
         >
-          Previous
+          {{ 'Previous' | t }}
         </button>
-        <span>Page {{ page() + 1 }} of {{ pageCount() }}</span>
+        <span>{{ 'Page {0} of {1}' | t: page() + 1 : pageCount() }}</span>
         <button
           type="button"
           class="button"
           [disabled]="page() + 1 >= pageCount()"
           (click)="page.set(page() + 1)"
         >
-          Next
+          {{ 'Next' | t }}
         </button>
       </nav>
     }
   } @else if (filtered()) {
     <p role="status">
-      No cymbals match these filters.
-      <button type="button" class="text-button" (click)="clear()">Clear filters</button>
+      {{ 'No cymbals match these filters.' | t }}
+      <button type="button" class="text-button" (click)="clear()">{{ 'Clear filters' | t }}</button>
     </p>
   } @else {
     <p role="status">
-      The vault is empty. <a routerLink="/register">Register your first cymbal</a>
+      {{ 'The vault is empty.' | t }}
+      <a routerLink="/register">{{ 'Register your first cymbal' | t }}</a>
     </p>
   }
 } @else {
-  <p class="muted" role="status">Loading the collection…</p>
+  <p class="muted" role="status">{{ 'Loading the collection…' | t }}</p>
 }

@@ -21,6 +21,7 @@ when two of them are the same model. The repository is called `fuzz-tienda` for 
   the main picture. You check it, and nothing enters the collection until you register it. Needs an API key.
 - Dated estimates of what each cymbal is worth, with comparable listings, their history, and a
   comparison with what you paid.
+- English and Spanish, switched at once with the flags at the top.
 - Search and filters, a cymbal profile, and a dashboard with counts and cost.
 
 The app has **not been deployed** yet. It is ready for Railway, with a

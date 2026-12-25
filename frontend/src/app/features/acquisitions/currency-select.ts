@@ -1,19 +1,21 @@
 import { Component, computed, input, model } from '@angular/core';
 import { currencyLabel } from '../../shared/money';
+import { TranslatePipe } from '../../shared/i18n/i18n';
 
 const COMMON = ['EUR', 'USD', 'GBP', 'JPY', 'CHF', 'CAD', 'AUD', 'MXN', 'ARS'];
 
 @Component({
   selector: 'cv-currency-select',
+  imports: [TranslatePipe],
   template: `
     <select [id]="controlId()" #field (change)="value.set(field.value)">
-      <option value="" [selected]="!value()">Choose a currency</option>
-      <optgroup label="Common">
+      <option value="" [selected]="!value()">{{ 'Choose a currency' | t }}</option>
+      <optgroup [label]="'Common' | t">
         @for (code of common; track code) {
           <option [value]="code" [selected]="code === value()">{{ label(code) }}</option>
         }
       </optgroup>
-      <optgroup label="All others">
+      <optgroup [label]="'All others' | t">
         @for (code of others(); track code) {
           <option [value]="code" [selected]="code === value()">{{ label(code) }}</option>
         }

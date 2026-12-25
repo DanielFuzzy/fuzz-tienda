@@ -2,10 +2,12 @@ import { Component, inject, signal } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { describeError } from '../api/problem';
 import { AuthService } from '../auth/auth.service';
+import { LanguageSwitch } from '../../shared/i18n/language-switch';
+import { TranslatePipe, text } from '../../shared/i18n/i18n';
 
 @Component({
   selector: 'cv-shell',
-  imports: [RouterLink, RouterLinkActive, RouterOutlet],
+  imports: [TranslatePipe, LanguageSwitch, RouterLink, RouterLinkActive, RouterOutlet],
   templateUrl: './shell.html',
   styleUrl: './shell.scss',
   host: { '(document:keydown.escape)': 'menuOpen.set(false)' },
@@ -16,17 +18,17 @@ export class Shell {
   protected readonly error = signal<string | null>(null);
 
   protected readonly links = [
-    { path: '/', label: 'Dashboard', exact: true },
-    { path: '/collection', label: 'Collection', exact: false },
-    { path: '/storage', label: 'Storage', exact: false },
-    { path: '/qr', label: 'QR labels', exact: false },
+    { path: '/', label: text('Dashboard'), exact: true },
+    { path: '/collection', label: text('Collection'), exact: false },
+    { path: '/storage', label: text('Storage'), exact: false },
+    { path: '/qr', label: text('QR labels'), exact: false },
   ];
   /** On phones these wait behind a button. */
   protected readonly moreLinks = [
-    { path: '/register', label: 'Register', exact: false },
-    { path: '/acquisitions', label: 'Acquisitions', exact: false },
-    { path: '/valuation', label: 'Valuation', exact: false },
-    { path: '/catalog', label: 'Catalog', exact: false },
+    { path: '/register', label: text('Register'), exact: false },
+    { path: '/acquisitions', label: text('Acquisitions'), exact: false },
+    { path: '/valuation', label: text('Valuation'), exact: false },
+    { path: '/catalog', label: text('Catalog'), exact: false },
   ];
   protected readonly menuOpen = signal(false);
 

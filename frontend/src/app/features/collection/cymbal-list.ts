@@ -1,14 +1,14 @@
-import { DecimalPipe } from '@angular/common';
 import { httpResource } from '@angular/common/http';
 import { Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Disc } from '../../shared/disc';
 import { Cover } from '../media/media.api';
 import { CYMBAL_TYPES, CymbalSummary, GRADES } from './collection.api';
+import { LocalNumberPipe, TranslatePipe } from '../../shared/i18n/i18n';
 
 @Component({
   selector: 'cv-cymbal-list',
-  imports: [DecimalPipe, Disc, RouterLink],
+  imports: [TranslatePipe, LocalNumberPipe, Disc, RouterLink],
   template: `
     <ul>
       @for (cymbal of cymbals(); track cymbal.id) {
@@ -28,7 +28,7 @@ import { CYMBAL_TYPES, CymbalSummary, GRADES } from './collection.api';
                 <span class="muted">{{ cymbal.nickname || cymbal.serialNumber }}</span>
               }
               <span class="muted">{{
-                cymbal.currentGrade ? grades[cymbal.currentGrade] : 'Condition not assessed'
+                cymbal.currentGrade ? grades[cymbal.currentGrade] : ('Condition not assessed' | t)
               }}</span>
             </span>
           </a>
