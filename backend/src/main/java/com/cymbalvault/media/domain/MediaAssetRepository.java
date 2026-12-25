@@ -16,6 +16,9 @@ public interface MediaAssetRepository {
 
   Optional<MediaAsset> findById(UUID id);
 
+  /** True for removed assets too. */
+  boolean exists(UUID id);
+
   /** Everything that has arrived for these cymbals except evidence, oldest first. */
   List<MediaAsset> findUploaded(Collection<UUID> cymbalIds);
 

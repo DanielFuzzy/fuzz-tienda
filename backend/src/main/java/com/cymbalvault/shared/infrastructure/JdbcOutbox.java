@@ -5,6 +5,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.Collection;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -43,20 +44,25 @@ class JdbcOutbox implements Outbox {
   /**
    * Takes the oldest due entry and hides it until the given time. If this process dies, the entry
    * simply becomes due again. Workers running side by side never get the same one.
+   *
+   * @param slow whether to take only work of the slow topics, or only the rest
    */
-  Optional<Entry> claim(Instant hiddenUntil) {
+  Optional<Entry> claim(Instant hiddenUntil, Collection<String> slowTopics, boolean slow) {
     return jdbc.sql(
             """
             update messaging.outbox set attempts = attempts + 1, available_at = :until
             where id = (
                 select id from messaging.outbox
                 where failed_at is null and available_at <= :now
+                    and (topic = any(:slowTopics)) = :slow
                 order by available_at, id limit 1
                 for update skip locked)
             returning id, topic, subject_id, attempts
             """)
         .param("until", utc(hiddenUntil))
         .param("now", utc(clock.instant()))
+        .param("slowTopics", slowTopics.toArray(String[]::new))
+        .param("slow", slow)
         .query(Entry.class)
         .optional();
   }

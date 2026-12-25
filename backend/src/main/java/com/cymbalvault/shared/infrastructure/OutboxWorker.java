@@ -13,7 +13,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
-/** Works through the outbox, one entry at a time. */
+/** Works through the outbox. Slow and other work are two queues, each one entry at a time. */
 @Component
 public class OutboxWorker {
 
@@ -26,21 +26,38 @@ public class OutboxWorker {
 
   private final JdbcOutbox outbox;
   private final Map<String, OutboxHandler> handlers;
+  private final List<String> slowTopics;
   private final Clock clock;
 
   OutboxWorker(JdbcOutbox outbox, List<OutboxHandler> handlers, Clock clock) {
     this.outbox = outbox;
     this.handlers =
         handlers.stream().collect(Collectors.toMap(OutboxHandler::topic, Function.identity()));
+    this.slowTopics =
+        handlers.stream().filter(OutboxHandler::slow).map(OutboxHandler::topic).toList();
     this.clock = clock;
   }
 
-  /** Handles everything that is due now. */
+  /** Handles everything that is due now, also what slow work leaves for the other queue. */
   public void drain() {
+    do {
+      drain(false);
+    } while (drain(true));
+  }
+
+  /**
+   * Handles everything that is due now in one of the queues.
+   *
+   * @return whether there was anything
+   */
+  public boolean drain(boolean slow) {
+    boolean any = false;
     Optional<Entry> next;
-    while ((next = outbox.claim(clock.instant().plus(LEASE))).isPresent()) {
+    while ((next = outbox.claim(clock.instant().plus(LEASE), slowTopics, slow)).isPresent()) {
       handle(next.get());
+      any = true;
     }
+    return any;
   }
 
   private void handle(Entry entry) {

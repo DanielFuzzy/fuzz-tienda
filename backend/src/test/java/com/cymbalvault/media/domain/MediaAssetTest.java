@@ -81,6 +81,39 @@ class MediaAssetTest {
     assertThat(photo.failure()).isNull();
   }
 
+  @Test
+  void studioPictureIsANewPictureBesideItsSource() {
+    MediaAsset photo = request(MediaKind.PHOTO, FileFormat.JPEG, 10);
+    UUID newId = UUID.randomUUID();
+    assertThatThrownBy(() -> photo.deriveStudioPicture(newId, "front.png", 20, NOW))
+        .as("nothing has arrived yet")
+        .isInstanceOf(RuleViolationException.class);
+    photo.confirmUpload(FileFormat.JPEG, NOW);
+    photo.completeProcessing(allVariants(), SHOT, NOW);
+
+    MediaAsset made = photo.deriveStudioPicture(newId, "front.png", 20, NOW);
+    assertThat(made.derivedFromId()).isEqualTo(photo.id());
+    assertThat(made.cymbalId()).isEqualTo(photo.cymbalId());
+    assertThat(made.status()).isEqualTo(MediaStatus.PROCESSING);
+    assertThat(made.originalKey()).endsWith("/images/" + newId + "/original.png");
+    assertThat(made.details().takenOn()).isEqualTo(SHOT);
+    assertThat(photo.status()).isEqualTo(MediaStatus.READY);
+    assertThatThrownBy(() -> made.deriveStudioPicture(UUID.randomUUID(), "again.png", 20, NOW))
+        .hasMessage("Studio pictures can only be made from photos");
+    assertThatThrownBy(() -> request(MediaKind.STUDIO, FileFormat.PNG, 10))
+        .hasMessage("Studio pictures are made from photos and can't be uploaded");
+  }
+
+  @Test
+  void studioPictureNeedsARegisteredCymbal() {
+    MediaAsset waiting =
+        MediaAsset.requestForIntake(
+            UUID.randomUUID(), MediaKind.PHOTO, "file", FileFormat.JPEG, 10, NOW);
+    waiting.confirmUpload(FileFormat.JPEG, NOW);
+    assertThatThrownBy(() -> waiting.deriveStudioPicture(UUID.randomUUID(), "a.png", 20, NOW))
+        .hasMessage("Register the cymbal before making studio pictures");
+  }
+
   private static MediaAsset request(MediaKind kind, FileFormat format, long size) {
     return MediaAsset.request(UUID.randomUUID(), null, kind, "file", format, size, NOW);
   }

@@ -21,6 +21,7 @@ public final class MediaAsset extends AggregateRoot {
 
   private final UUID id;
   private final UUID intakeId;
+  private final UUID derivedFromId;
   private final MediaKind kind;
   private final String fileName;
   private final long sizeBytes;
@@ -42,6 +43,7 @@ public final class MediaAsset extends AggregateRoot {
   public MediaAsset(
       UUID id,
       UUID intakeId,
+      UUID derivedFromId,
       UUID cymbalId,
       UUID acquisitionId,
       MediaKind kind,
@@ -59,6 +61,7 @@ public final class MediaAsset extends AggregateRoot {
       long version) {
     this.id = id;
     this.intakeId = intakeId;
+    this.derivedFromId = derivedFromId;
     this.cymbalId = cymbalId;
     this.acquisitionId = acquisitionId;
     this.kind = kind;
@@ -123,6 +126,7 @@ public final class MediaAsset extends AggregateRoot {
     return new MediaAsset(
         UUID.randomUUID(),
         intakeId,
+        null,
         cymbalId,
         acquisitionId,
         kind,
@@ -140,6 +144,47 @@ public final class MediaAsset extends AggregateRoot {
         0);
   }
 
+  /**
+   * A finished picture that the vault made from this one. It is a PNG, which loses nothing, and
+   * still needs its optimized versions. This picture stays as it is.
+   */
+  public MediaAsset deriveStudioPicture(UUID newId, String newName, long newSize, Instant now) {
+    requireArrived();
+    if (kind != MediaKind.PHOTO && kind != MediaKind.INSPECTION) {
+      throw new RuleViolationException(
+          "studio_needs_photo", "Studio pictures can only be made from photos");
+    }
+    if (cymbalId == null) {
+      throw new RuleViolationException(
+          "studio_needs_cymbal", "Register the cymbal before making studio pictures");
+    }
+    if (newSize < 1 || newSize > MediaKind.STUDIO.maxBytes()) {
+      throw new IllegalArgumentException("A studio picture can't have " + newSize + " bytes");
+    }
+    MediaAsset made =
+        new MediaAsset(
+            newId,
+            null,
+            id,
+            cymbalId,
+            null,
+            MediaKind.STUDIO,
+            MediaStatus.PROCESSING,
+            Text.required(newName, "File name", 255),
+            newSize,
+            FileFormat.PNG,
+            now,
+            now,
+            null,
+            MediaDetails.NONE.withTakenOn(details.takenOn()),
+            Map.of(),
+            null,
+            null,
+            0);
+    made.raise(new MediaUploaded(UUID.randomUUID(), now, newId, cymbalId));
+    return made;
+  }
+
   public static void requireAccepted(MediaKind kind, FileFormat format) {
     if (format == null || !kind.accepts(format)) {
       throw new RuleViolationException(
@@ -148,6 +193,7 @@ public final class MediaAsset extends AggregateRoot {
             case PHOTO, INSPECTION -> "Use a JPEG, PNG, HEIC or WebP picture";
             case RECORDING -> "Use a WAV, FLAC, AIFF, MP3, M4A or Ogg recording";
             case EVIDENCE -> "Use a PDF, or a JPEG, PNG, HEIC or WebP picture";
+            case STUDIO -> "Studio pictures are made from photos and can't be uploaded";
           });
     }
   }
@@ -200,7 +246,7 @@ public final class MediaAsset extends AggregateRoot {
   }
 
   public boolean canBeCover() {
-    return kind == MediaKind.PHOTO && status == MediaStatus.READY;
+    return (kind == MediaKind.PHOTO || kind == MediaKind.STUDIO) && status == MediaStatus.READY;
   }
 
   /** The most recently chosen photo represents the cymbal. */
@@ -256,7 +302,7 @@ public final class MediaAsset extends AggregateRoot {
       return "intake/" + intakeId + "/" + id + "/";
     }
     return switch (kind) {
-      case PHOTO, INSPECTION -> "cymbals/" + cymbalId + "/images/" + id + "/";
+      case PHOTO, INSPECTION, STUDIO -> "cymbals/" + cymbalId + "/images/" + id + "/";
       case RECORDING -> "cymbals/" + cymbalId + "/audio/" + id + "/";
       case EVIDENCE -> "acquisitions/" + acquisitionId + "/evidence/" + id + "/";
     };
@@ -282,6 +328,11 @@ public final class MediaAsset extends AggregateRoot {
   /** Null for a file that was uploaded straight to a cymbal. */
   public UUID intakeId() {
     return intakeId;
+  }
+
+  /** The picture a studio picture was made from. Null for everything else. */
+  public UUID derivedFromId() {
+    return derivedFromId;
   }
 
   /** Null while the file waits in an intake. */

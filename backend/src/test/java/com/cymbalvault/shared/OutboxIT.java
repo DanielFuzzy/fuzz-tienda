@@ -26,6 +26,7 @@ class OutboxIT {
   @Autowired Outbox outbox;
   @Autowired OutboxWorker worker;
   @Autowired OutboxProbe probe;
+  @Autowired OutboxProbe slowProbe;
   @Autowired TransactionTemplate transaction;
   @Autowired JdbcTemplate jdbc;
 
@@ -33,6 +34,7 @@ class OutboxIT {
   void reset() {
     jdbc.execute("truncate messaging.outbox");
     probe.handled.clear();
+    slowProbe.handled.clear();
     probe.givenUp.clear();
     probe.broken = false;
   }
@@ -95,9 +97,26 @@ class OutboxIT {
     assertThat(probe.handled).containsExactlyInAnyOrderElementsOf(subjects);
   }
 
+  @Test
+  void slowWorkHasItsOwnQueue() {
+    UUID slow = add("slow-probe");
+    UUID quick = add();
+    assertThat(worker.drain(false)).isTrue();
+    assertThat(probe.handled).containsExactly(quick);
+    assertThat(slowProbe.handled).as("waits for its own worker").isEmpty();
+
+    assertThat(worker.drain(true)).isTrue();
+    assertThat(slowProbe.handled).containsExactly(slow);
+    assertThat(worker.drain(true)).isFalse();
+  }
+
   private UUID add() {
+    return add("probe");
+  }
+
+  private UUID add(String topic) {
     UUID subject = UUID.randomUUID();
-    transaction.executeWithoutResult(_ -> outbox.add("probe", subject));
+    transaction.executeWithoutResult(_ -> outbox.add(topic, subject));
     return subject;
   }
 

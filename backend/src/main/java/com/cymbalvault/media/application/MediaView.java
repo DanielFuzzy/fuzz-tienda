@@ -6,7 +6,10 @@ import com.cymbalvault.media.domain.MediaStatus;
 import java.time.Instant;
 import java.util.UUID;
 
-/** A file as the interface shows it. Links are null while there is nothing to link to. */
+/**
+ * A file as the interface shows it. Links are null while there is nothing to link to. Only studio
+ * pictures are derived from another one.
+ */
 public record MediaView(
     UUID id,
     MediaKind kind,
@@ -20,6 +23,7 @@ public record MediaView(
     Integer width,
     Integer height,
     Links links,
+    UUID derivedFrom,
     long version) {
 
   /**

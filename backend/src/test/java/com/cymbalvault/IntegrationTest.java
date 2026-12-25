@@ -25,7 +25,7 @@ import org.springframework.test.context.event.RecordApplicationEvents;
 @Import({
   PostgresContainerConfiguration.class,
   MediaContainersConfiguration.class,
-  OutboxProbe.class,
+  OutboxProbe.Configuration.class,
   RateServiceStub.Configuration.class,
   AiServiceStub.Configuration.class
 })
