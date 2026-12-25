@@ -1,6 +1,7 @@
 # 10. AI-assisted registration
 
-Status: accepted, 2026-12-24
+Status: accepted, 2026-12-24. [ADR 0013](0013-scan-a-cymbal.md) changes the provider, how suggestions reach
+the form, when files are sent, and that typed text is kept.
 
 ## Context
 

@@ -129,10 +129,13 @@ See [ADR 0009](adr/0009-acquisitions-and-currencies.md).
   intake until a cymbal exists.
 - `CymbalAnalyst` is the port to the AI provider. An analysis runs through the outbox and stores
   proposals, nothing else.
+- `OpenAiAnalyst` and `ClaudeAnalyst` implement it. A setting chooses one, and `Briefing` holds what both
+  are told.
+- The interface fills in what is clear or likely. A draft keeps what the owner typed.
 - The owner's confirmation registers the cymbal, its purchase and the files in one transaction,
   through the `api` packages of the modules that own them.
 
-See [ADR 0010](adr/0010-ai-ingestion.md).
+See [ADR 0010](adr/0010-ai-ingestion.md) and [ADR 0013](adr/0013-scan-a-cymbal.md).
 
 ## Valuation
 

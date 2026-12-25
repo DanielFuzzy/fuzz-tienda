@@ -1,6 +1,7 @@
 # The whole application in one image: the backend also serves the built frontend.
 
-FROM node:26-alpine AS frontend
+# The long-term support release that package.json asks for.
+FROM node:24-alpine AS frontend
 WORKDIR /build
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci

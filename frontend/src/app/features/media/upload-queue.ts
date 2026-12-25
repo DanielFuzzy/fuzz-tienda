@@ -19,8 +19,12 @@ export class UploadQueue {
 
   /** Empties the field, so that the same file can be chosen again. */
   add(kind: MediaKind, field: HTMLInputElement, send: Send): void {
-    const added = [...(field.files ?? [])].map((file) => ({ file, kind, percent: 0, error: null }));
+    this.addFiles(kind, [...(field.files ?? [])], send);
     field.value = '';
+  }
+
+  addFiles(kind: MediaKind, files: File[], send: Send): void {
+    const added = files.map((file) => ({ file, kind, percent: 0, error: null }));
     this.uploads.update((all) => [...all, ...added]);
     void this.sendInTurn(added, send);
   }

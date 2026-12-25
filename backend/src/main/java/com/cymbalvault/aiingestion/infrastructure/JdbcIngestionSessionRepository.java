@@ -47,7 +47,8 @@ class JdbcIngestionSessionRepository implements IngestionSessionRepository {
                 """
                 update aiingestion.session set
                     status = :status, source_text = :text, failure = :failure,
-                    analyzed_by = :analyzedBy, cymbal_id = :cymbal, version = version + 1
+                    analyzed_by = :analyzedBy, cymbal_id = :cymbal, version = version + 1,
+                    form = case when :finished then null else form end
                 where id = :id and version = :version
                 """)
             .param("status", session.status().name())
@@ -55,6 +56,7 @@ class JdbcIngestionSessionRepository implements IngestionSessionRepository {
             .param("failure", session.failure())
             .param("analyzedBy", session.analyzedBy())
             .param("cymbal", session.cymbalId())
+            .param("finished", session.isFinished())
             .param("id", session.id())
             .param("version", session.version())
             .update();
@@ -94,6 +96,28 @@ class JdbcIngestionSessionRepository implements IngestionSessionRepository {
         .param("id", id)
         .query((rs, _) -> session(rs))
         .optional();
+  }
+
+  @Override
+  public String findForm(UUID id) {
+    return jdbc.sql("select coalesce(form, '') from aiingestion.session where id = :id")
+        .param("id", id)
+        .query(String.class)
+        .optional()
+        .filter(form -> !form.isEmpty())
+        .orElse(null);
+  }
+
+  @Override
+  public void saveForm(UUID id, String form) {
+    jdbc.sql(
+            """
+            update aiingestion.session set form = :form
+            where id = :id and status not in ('CONFIRMED', 'DISCARDED')
+            """)
+        .param("form", form)
+        .param("id", id)
+        .update();
   }
 
   @Override

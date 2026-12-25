@@ -1,0 +1,59 @@
+// Answers like OpenAI's Responses API, always with the same findings. For tests only.
+import { createServer } from 'node:http';
+
+const finding = (field, value, confidence, file, evidence) => ({
+  field,
+  value,
+  confidence,
+  file,
+  evidence,
+});
+
+/** The main photo is always the last one, so that a test can tell it from the usual first. */
+const answer = (photos) => ({
+  mainPhoto: photos,
+  findings: [
+    finding('MANUFACTURER', 'Stand-in Cymbals', 'HIGH', 1, 'Logo on the bow'),
+    finding('PRODUCT_LINE', `Scan ${Date.now()}`, 'HIGH', 1, 'Printed under the logo'),
+    finding('MODEL_NAME', 'Medium', 'MEDIUM', 1, 'Partly worn'),
+    finding('TYPE', 'CRASH', 'HIGH', 1, 'Shape of the profile'),
+    finding('FINISH', 'Brilliant', 'MEDIUM', 1, 'Polished surface'),
+    finding('SERIAL_NUMBER', '831204', 'LOW', 1, 'Hard to read'),
+    finding('CONDITION_GRADE', 'GOOD', 'MEDIUM', 1, 'Light wear on the logo'),
+  ],
+});
+
+createServer((request, response) => {
+  const chunks = [];
+  request.on('data', (chunk) => chunks.push(chunk));
+  request.on('end', () => {
+    response.setHeader('content-type', 'application/json');
+    if (request.method !== 'POST' || !request.url.endsWith('/responses')) {
+      response.end('{}');
+      return;
+    }
+    const { model, input } = JSON.parse(Buffer.concat(chunks).toString());
+    const photos = input[0].content.filter((part) => part.type === 'input_image').length;
+    const text = JSON.stringify(answer(photos));
+    const content = [{ type: 'output_text', text, annotations: [], logprobs: [] }];
+    response.end(
+      JSON.stringify({
+        id: 'resp_1',
+        object: 'response',
+        created_at: 1,
+        model,
+        status: 'completed',
+        error: null,
+        incomplete_details: null,
+        instructions: null,
+        metadata: {},
+        tools: [],
+        tool_choice: 'auto',
+        parallel_tool_calls: true,
+        temperature: null,
+        top_p: null,
+        output: [{ type: 'message', id: 'msg_1', role: 'assistant', status: 'completed', content }],
+      }),
+    );
+  });
+}).listen(9911);

@@ -17,8 +17,8 @@ when two of them are the same model. The repository is called `fuzz-tienda` for 
   three WebP versions in the background; originals stay untouched.
 - Acquisitions with the original currency, receipts and screenshots, and totals in a currency you choose,
   converted at the rate of the day of purchase.
-- Registration from photos, receipts and listing text. With an API key, Claude suggests the details; you
-  review each one, and nothing is saved until you confirm.
+- **Scan a cymbal**: take or choose photos, and OpenAI (or Claude) fills in the registration form and picks
+  the main picture. You check it, and nothing enters the collection until you register it. Needs an API key.
 - Dated estimates of what each cymbal is worth, with comparable listings, their history, and a
   comparison with what you paid.
 - Search and filters, a cymbal profile, and a dashboard with counts and cost.
@@ -61,7 +61,9 @@ which is `http://localhost:4200` in development, so don't stick development labe
 End-to-end tests run a real browser against the production image:
 
 ```sh
-docker compose --profile app up --build --wait     # http://localhost:8080
+# Adds a stand-in for OpenAI, and leaves test cymbals behind. With -p and the port variables from
+# .env.example it runs beside your own copy.
+docker compose -f compose.yaml -f e2e/compose.yaml --profile app up --build --wait     # http://localhost:8080
 cd e2e && npm ci && npx playwright install chromium && npm test
 ```
 
@@ -83,8 +85,23 @@ The accounts and keys there are placeholders. These issues track replacing them:
 [public address](https://github.com/DanielFuzzy/fuzz-tienda/issues/10). Only the AI key is optional.
 [Hosting](https://github.com/DanielFuzzy/fuzz-tienda/issues/11) and the
 [exchange rate service](https://github.com/DanielFuzzy/fuzz-tienda/issues/12) have issues too, as does a
-[source of market prices](https://github.com/DanielFuzzy/fuzz-tienda/issues/15). In development, set `CYMBAL_AI_API_KEY` in your
-shell to try real suggestions.
+[source of market prices](https://github.com/DanielFuzzy/fuzz-tienda/issues/15).
+
+### Turning on "Scan a cymbal"
+
+Create an API key at OpenAI, with a spending limit. For the image from `docker compose --profile app`, put
+it in a file named `.env` in this folder, which Git ignores, and start the app again:
+
+```sh
+CYMBAL_AI_API_KEY=your-key
+```
+
+```sh
+docker compose --profile app up --build --detach --wait
+```
+
+With `spring-boot:run`, set the variable in your shell instead. `CYMBAL_AI_PROVIDER=claude` switches to
+Anthropic, with a key from there, and `CYMBAL_AI_MODEL` chooses another model.
 
 ## Documentation
 

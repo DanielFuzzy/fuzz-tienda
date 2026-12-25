@@ -158,6 +158,16 @@ export class ModelEditor implements OnInit {
     }
   }
 
+  /** What the form shows right now, valid or not. */
+  current(): ModelSuggestion {
+    const { manufacturerId, newManufacturer, ...others } = this.form.getRawValue();
+    const manufacturer =
+      manufacturerId === NEW
+        ? newManufacturer
+        : this.manufacturers().find((each) => each.id === manufacturerId)?.name;
+    return { ...others, manufacturer, diameterInches: others.diameterInches ?? undefined };
+  }
+
   protected async save(): Promise<void> {
     const value = this.form.getRawValue();
     const newName = value.newManufacturer.trim();

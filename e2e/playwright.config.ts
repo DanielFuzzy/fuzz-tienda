@@ -1,6 +1,6 @@
 import { defineConfig } from '@playwright/test';
 
-/** Runs against the production image: docker compose --profile app up --build --wait */
+/** Runs against the production image: see "Run the checks" in the README */
 export default defineConfig({
   testDir: 'tests',
   timeout: 60_000,

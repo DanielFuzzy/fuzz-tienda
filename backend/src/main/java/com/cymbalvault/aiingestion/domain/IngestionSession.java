@@ -105,8 +105,12 @@ public final class IngestionSession extends AggregateRoot {
     status = SessionStatus.DISCARDED;
   }
 
+  public boolean isFinished() {
+    return status == SessionStatus.CONFIRMED || status == SessionStatus.DISCARDED;
+  }
+
   public void requireUnfinished() {
-    if (status == SessionStatus.CONFIRMED || status == SessionStatus.DISCARDED) {
+    if (isFinished()) {
       throw new ConflictException(
           "ingestion_finished",
           status == SessionStatus.CONFIRMED

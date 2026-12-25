@@ -76,7 +76,7 @@ jobs:
         working-directory: e2e
         run: npm ci && npx playwright install --with-deps chromium
       - name: Start the production image
-        run: docker compose --profile app up --build --detach --wait
+        run: docker compose -f compose.yaml -f e2e/compose.yaml --profile app up --build --detach --wait
       - name: Test
         working-directory: e2e
         run: npm test

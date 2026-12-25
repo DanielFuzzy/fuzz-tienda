@@ -2,17 +2,35 @@ package com.cymbalvault.aiingestion.infrastructure;
 
 import java.net.URI;
 import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.boot.context.properties.bind.DefaultValue;
 
 /**
  * The account with the AI provider. Everything is optional.
  *
+ * @param model empty for the usual one of the provider
  * @param url only for tests, which talk to a stand-in
  */
 @ConfigurationProperties("cymbal-vault.ai")
-record AiProperties(String apiKey, String model, URI url) {
+record AiProperties(
+    @DefaultValue("openai") Provider provider, String apiKey, String model, URI url) {
+
+  enum Provider {
+    OPENAI("gpt-6.3-astra"),
+    CLAUDE("claude-opus-5-6");
+
+    private final String usualModel;
+
+    Provider(String usualModel) {
+      this.usualModel = usualModel;
+    }
+  }
 
   /** What .env.example contains until somebody puts a real key there. */
   private static final String PLACEHOLDER = "change-me";
+
+  AiProperties {
+    model = model == null || model.isBlank() ? provider.usualModel : model.strip();
+  }
 
   boolean hasKey() {
     return apiKey != null && !apiKey.isBlank() && !apiKey.strip().equals(PLACEHOLDER);
@@ -20,6 +38,6 @@ record AiProperties(String apiKey, String model, URI url) {
 
   @Override
   public String toString() {
-    return "AiProperties[model=" + model + "]";
+    return "AiProperties[provider=" + provider + ", model=" + model + "]";
   }
 }

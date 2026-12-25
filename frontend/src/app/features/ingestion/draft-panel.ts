@@ -1,13 +1,25 @@
 import { httpResource } from '@angular/common/http';
-import { Component, computed, effect, inject, input, output, signal } from '@angular/core';
+import {
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+  untracked,
+} from '@angular/core';
 import { Router } from '@angular/router';
 import { describeError } from '../../core/api/problem';
 import { MediaApi, MediaItem, PICTURE_FILES } from '../media/media.api';
 import { UploadList } from '../media/upload-list';
 import { Upload, UploadQueue } from '../media/upload-queue';
 import { watchProcessing } from '../media/watch-processing';
+import { PendingScan } from './pending-scan';
 import {
+  CONDITION_FIELDS,
   CONFIDENCES,
+  Decided,
   Decision,
   Draft,
   FIELDS,
@@ -39,7 +51,13 @@ export class DraftPanel {
   private readonly mediaApi = inject(MediaApi);
   private readonly router = inject(Router);
 
+  private readonly pending = inject(PendingScan);
+
   readonly draft = input.required<Draft>();
+  /** Decisions from an earlier visit. */
+  readonly earlier = input<Decided>({});
+  /** Whether the form has no value of the owner's own for this field. */
+  readonly isEmpty = input<(field: ProposedField) => boolean>(() => true);
   /** The owner wants these values in the form. */
   readonly used = output<Proposal[]>();
   /** The draft has to be read again. */
@@ -60,7 +78,10 @@ export class DraftPanel {
   protected readonly error = signal<string | null>(null);
   protected readonly busy = signal(false);
   protected readonly discarding = signal(false);
-  private readonly decided = signal<ReadonlyMap<string, 'used' | 'ignored'>>(new Map());
+  private readonly now = signal<Decided>({});
+  readonly decided = computed<Decided>(() => ({ ...this.earlier(), ...this.now() }));
+  /** Photos came from the scan button, so the analysis starts as soon as they have arrived. */
+  private readonly scanning = signal(false);
   private lastRefresh = 0;
 
   readonly hasEvidence = computed(() => this.items().some((item) => item.kind === 'EVIDENCE'));
@@ -69,6 +90,10 @@ export class DraftPanel {
   protected readonly analyzing = computed(() => this.draft().status === 'ANALYZING');
   protected readonly preparing = computed(() =>
     this.items().some((item) => item.status === 'PROCESSING'),
+  );
+  protected readonly photos = computed(() => this.items().filter((item) => item.kind === 'PHOTO'));
+  protected readonly undecided = computed(() =>
+    this.suggestions().filter((each) => !this.stateOf(each)),
   );
   protected readonly suggestions = computed<Suggestion[]>(() => {
     const all = this.draft().proposals;
@@ -88,7 +113,39 @@ export class DraftPanel {
     effect((onCleanup) => {
       if (this.analyzing()) {
         const timer = setInterval(() => this.changed.emit(), POLL_MILLISECONDS);
-        onCleanup(() => clearInterval(timer));
+        onCleanup(() => {
+          clearInterval(timer);
+          // The analysis may have picked the main picture.
+          this.files.reload();
+        });
+      }
+    });
+    effect(() => {
+      const photos = this.pending.take(this.draft().id);
+      if (photos.length) {
+        this.scanning.set(true);
+        untracked(() => this.queue.addFiles('PHOTO', photos, this.send));
+      }
+    });
+    effect(() => {
+      const arrived =
+        this.files.hasValue() &&
+        !this.files.isLoading() &&
+        !this.queue.uploads().length &&
+        !this.preparing() &&
+        this.items().length > 0;
+      if (this.scanning() && arrived) {
+        this.scanning.set(false);
+        if (untracked(this.draft).analyst.available) {
+          void untracked(() => this.analyze(''));
+        }
+      }
+    });
+    effect(() => {
+      const { status, proposals } = this.draft();
+      const untouched = !proposals.some((each) => this.decided()[each.id]);
+      if (status === 'ANALYZED' && proposals.length && untouched) {
+        untracked(() => this.prefill());
       }
     });
   }
@@ -96,11 +153,10 @@ export class DraftPanel {
   /** What became of every suggestion the owner looked at. The form knows the final values. */
   decisions(finalValue: (field: ProposedField, suggested: string) => string | null): Decision[] {
     return this.draft()
-      .proposals.filter((each) => this.decided().has(each.id))
+      .proposals.filter((each) => this.decided()[each.id])
       .map((each) => ({
         proposalId: each.id,
-        finalValue:
-          this.decided().get(each.id) === 'used' ? finalValue(each.field, each.value) : null,
+        finalValue: this.decided()[each.id] === 'used' ? finalValue(each.field, each.value) : null,
       }));
   }
 
@@ -108,12 +164,47 @@ export class DraftPanel {
     this.mediaApi.uploadToDraft(this.draft().id, upload.kind, upload.file, progress);
 
   protected stateOf(suggestion: Suggestion): 'used' | 'ignored' | undefined {
-    return this.decided().get(suggestion.parts[0].id);
+    return this.decided()[suggestion.parts[0].id];
   }
 
   protected use(suggestion: Suggestion): void {
-    this.decide(suggestion, 'used');
-    this.used.emit(suggestion.parts);
+    this.useAll([suggestion]);
+  }
+
+  /** The rest at once, also what is uncertain. What the owner has typed stays. */
+  protected useRest(): void {
+    this.useAll(this.fillable(this.undecided()));
+  }
+
+  /** What is clear or likely. Sources that disagree and the condition wait for the owner. */
+  private prefill(): void {
+    const likely = this.suggestions().filter((each) =>
+      each.parts.some((part) => part.confidence !== 'LOW'),
+    );
+    const agreed = likely.filter(
+      (each) => likely.filter((other) => other.parts[0].field === each.parts[0].field).length === 1,
+    );
+    this.useAll(
+      this.fillable(agreed).filter((each) => !CONDITION_FIELDS.includes(each.parts[0].field)),
+    );
+  }
+
+  /** Leaves out what would replace something, be it typed or suggested just before. */
+  private fillable(suggestions: Suggestion[]): Suggestion[] {
+    const taken = new Set<ProposedField>();
+    return suggestions.filter(({ parts: [first] }) => {
+      const free =
+        first.field === 'DEFECT' || (!taken.has(first.field) && this.isEmpty()(first.field));
+      taken.add(first.field);
+      return free;
+    });
+  }
+
+  private useAll(suggestions: Suggestion[]): void {
+    if (suggestions.length) {
+      suggestions.forEach((each) => this.decide(each, 'used'));
+      this.used.emit(suggestions.flatMap((each) => each.parts));
+    }
   }
 
   protected ignore(suggestion: Suggestion): void {
@@ -143,6 +234,11 @@ export class DraftPanel {
     this.changed.emit();
   }
 
+  protected async makeMain(item: MediaItem): Promise<void> {
+    await this.run(() => this.mediaApi.chooseAsCover(item.id));
+    this.files.reload();
+  }
+
   protected async remove(item: MediaItem): Promise<void> {
     await this.run(() => this.mediaApi.remove(item.id));
     this.files.reload();
@@ -156,11 +252,10 @@ export class DraftPanel {
   }
 
   private decide(suggestion: Suggestion, decision: 'used' | 'ignored'): void {
-    this.decided.update((all) => {
-      const next = new Map(all);
-      suggestion.parts.forEach((part) => next.set(part.id, decision));
-      return next;
-    });
+    this.now.update((all) => ({
+      ...all,
+      ...Object.fromEntries(suggestion.parts.map((part) => [part.id, decision])),
+    }));
   }
 
   private async run(action: () => Promise<unknown>): Promise<void> {

@@ -80,6 +80,21 @@ class IntakeService implements MediaIntake {
 
   @Override
   @Transactional
+  public void suggestCover(UUID intakeId, UUID mediaId) {
+    List<MediaAsset> all = assets.findIntake(intakeId);
+    if (all.stream().anyMatch(asset -> asset.coverChosenAt() != null)) {
+      return;
+    }
+    all.stream()
+        .filter(asset -> asset.id().equals(mediaId) && asset.canBeCover())
+        .forEach(asset -> {
+          asset.chooseAsCover(clock.instant());
+          assets.save(asset);
+        });
+  }
+
+  @Override
+  @Transactional
   public void attach(UUID intakeId, UUID cymbalId, UUID acquisitionId) {
     change(intakeId, asset -> asset.attach(cymbalId, acquisitionId));
   }

@@ -58,7 +58,8 @@ This repository is public. Real values belong only in the settings of the host.
 | `CYMBAL_MEDIA_BUCKET`, `CYMBAL_MEDIA_REGION` | From step 2 |
 | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | A user with only `infra/s3/iam-policy.json` |
 | `CYMBAL_CLIENT_ADDRESS_HEADER` | The header in which the host passes on the client's address, `X-Real-IP` on Railway. Leave it out where no proxy sets it |
-| `CYMBAL_AI_API_KEY` | Optional |
+| `CYMBAL_AI_API_KEY` | Optional, turns on "Scan a cymbal" |
+| `CYMBAL_AI_PROVIDER`, `CYMBAL_AI_MODEL` | Optional: `openai` (the default) or `claude`, and a model other than the usual one |
 
 Never set `SPRING_PROFILES_ACTIVE=dev` on a reachable host. That profile has a public password.
 

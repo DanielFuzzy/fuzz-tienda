@@ -6,6 +6,7 @@ import { describeError } from '../../core/api/problem';
 import { CYMBAL_TYPES, CollectionSummary, CymbalSummary, Page } from '../collection/collection.api';
 import { formatMoney } from '../../shared/money';
 import { Acquisition, AcquisitionSummary, sourceLabel } from '../acquisitions/acquisitions.api';
+import { ScanButton } from '../ingestion/scan-button';
 import { StorageSummary } from '../storage/storage.api';
 import { ValuationSummary } from '../valuation/valuation.api';
 import { CymbalList } from '../collection/cymbal-list';
@@ -13,11 +14,14 @@ import { Distribution } from './distribution';
 
 @Component({
   selector: 'cv-dashboard-page',
-  imports: [CymbalList, DatePipe, Distribution, RouterLink],
+  imports: [CymbalList, DatePipe, Distribution, RouterLink, ScanButton],
   template: `
     <div class="page-head">
       <h1>Dashboard</h1>
-      <a class="button primary" routerLink="/register">Register a cymbal</a>
+      <div class="actions">
+        <cv-scan-button />
+        <a class="button" routerLink="/register">Register by hand</a>
+      </div>
     </div>
     @if (summary.error(); as error) {
       <p class="notice error" role="alert">
@@ -29,8 +33,10 @@ import { Distribution } from './distribution';
       @if (figures.cymbals === 0) {
         <section class="panel">
           <h2>The vault is empty</h2>
-          <p>Register a cymbal and it gets its own record, with specifications and history.</p>
-          <a class="button primary" routerLink="/register">Register your first cymbal</a>
+          <p>
+            Scan your first cymbal from photos, or register it by hand. It gets its own record, with
+            specifications and history.
+          </p>
         </section>
       } @else {
         <dl>

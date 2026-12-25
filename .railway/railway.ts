@@ -41,6 +41,8 @@ export default defineRailway(() => {
       AWS_ACCESS_KEY_ID: preserve(),
       AWS_SECRET_ACCESS_KEY: preserve(),
       CYMBAL_AI_API_KEY: preserve(),
+      CYMBAL_AI_PROVIDER: preserve(),
+      CYMBAL_AI_MODEL: preserve(),
     },
   });
 
