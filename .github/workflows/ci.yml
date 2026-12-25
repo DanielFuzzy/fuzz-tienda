@@ -80,7 +80,7 @@ jobs:
       - name: Cut out the reference photos
         run: |
           docker run -d --name cut-out --memory 4g -p 8000:8000 -e CUTOUT_TOKEN=token-for-this-run-only cut-out
-          curl -s --retry 20 --retry-connrefused --retry-delay 1 http://127.0.0.1:8000/health
+          curl -s --retry 20 --retry-all-errors --retry-delay 1 http://127.0.0.1:8000/health
           python tests/check_service.py http://127.0.0.1:8000 token-for-this-run-only
       - if: failure()
         run: docker logs cut-out
