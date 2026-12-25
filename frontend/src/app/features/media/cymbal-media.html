@@ -14,13 +14,13 @@
 @for (section of sections; track section.kind) {
   @let list = of(section.kind);
   @let sending = uploadsOf(section.kind);
-  @if (!readOnly() || list.length) {
+  @if ((!readOnly() && section.add) || list.length) {
     <section class="panel" [attr.aria-labelledby]="'media-' + section.kind">
       <div class="head">
         <h2 [id]="'media-' + section.kind">{{ section.title | t }}</h2>
-        @if (!readOnly()) {
+        @if (!readOnly() && section.add; as add) {
           <label class="button add">
-            {{ section.add | t }}
+            {{ add | t }}
             <input
               #files
               type="file"
@@ -252,7 +252,7 @@
           <button type="button" class="text-button" (click)="edit(item)">
             {{ 'Edit details' | t }}
           </button>
-          @if (item.kind === 'PHOTO' && !item.cover) {
+          @if ((item.kind === 'PHOTO' || item.kind === 'STUDIO') && !item.cover) {
             <button
               type="button"
               class="text-button"

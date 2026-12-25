@@ -1,4 +1,14 @@
-import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import {
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+  untracked,
+} from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { describeError } from '../../core/api/problem';
 import { FromServerPipe, TranslatePipe } from '../../shared/i18n/i18n';
 import { MediaItem } from '../media/media.api';
@@ -13,11 +23,13 @@ import {
 
 const POLL_MILLISECONDS = 3000;
 const LARGEST_BATCH = 20;
+const working = (photo: StudioPhoto) =>
+  photo.status === 'ANALYZING' || photo.status === 'COMPOSING';
 
 /** Chooses photos of one cymbal, has them cut out and lets the owner check every result. */
 @Component({
   selector: 'cv-cymbal-studio',
-  imports: [TranslatePipe, FromServerPipe],
+  imports: [RouterLink, TranslatePipe, FromServerPipe],
   templateUrl: './cymbal-studio.html',
   styleUrl: './cymbal-studio.scss',
 })
@@ -29,8 +41,12 @@ export class CymbalStudio {
   readonly media = input.required<MediaItem[]>();
   readonly readOnly = input(false);
 
+  /** A finished picture has joined those of the cymbal. */
+  readonly approved = output<void>();
+
   protected readonly viewNames = VIEW_NAMES;
   protected readonly concernTexts = CONCERN_TEXTS;
+  protected readonly working = working;
   protected readonly studio = signal<Studio | null>(null);
   protected readonly picked = signal<ReadonlySet<string>>(new Set());
   /** What the owner has chosen but not accepted yet. */
@@ -60,7 +76,7 @@ export class CymbalStudio {
       untracked(() => this.load());
     });
     effect((onCleanup) => {
-      if (this.studio()?.photos.some((photo) => photo.status === 'ANALYZING')) {
+      if (this.studio()?.photos.some(working)) {
         const timer = setInterval(() => this.poll(), POLL_MILLISECONDS);
         onCleanup(() => clearInterval(timer));
       }
@@ -93,11 +109,27 @@ export class CymbalStudio {
   /** An accepted photo offers this only after its view was changed. */
   protected canAccept(photo: StudioPhoto): boolean {
     const view = this.viewOf(photo);
-    return !!view && (photo.status !== 'ACCEPTED' || view !== photo.view);
+    return !!view && (photo.status === 'NEEDS_REVIEW' || view !== photo.view);
   }
 
   protected accept(photo: StudioPhoto): Promise<void> {
     return this.run(() => this.api.accept(photo, this.viewOf(photo)!));
+  }
+
+  protected compose(photo: StudioPhoto): Promise<void> {
+    return this.run(() => this.api.compose(photo.id));
+  }
+
+  protected approve(photo: StudioPhoto): Promise<void> {
+    return this.run(async () => {
+      await this.api.approve(photo);
+      this.approved.emit();
+    });
+  }
+
+  /** The photo itself, to compare the finished picture with. */
+  protected original(photo: StudioPhoto): string | null {
+    return this.media().find((item) => item.id === photo.sourceId)?.links.detail ?? null;
   }
 
   protected reject(photo: StudioPhoto): Promise<void> {

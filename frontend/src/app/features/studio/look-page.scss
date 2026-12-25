@@ -1,0 +1,82 @@
+.intro {
+  max-width: 65ch;
+  margin-bottom: 1.25rem;
+}
+
+.parts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.panel {
+  > p {
+    margin: 0.5rem 0 1rem;
+  }
+
+  > .button {
+    display: inline-flex;
+    margin-top: 1rem;
+
+    &:focus-within {
+      outline: 3px solid var(--bronze-bright);
+      outline-offset: 2px;
+    }
+  }
+}
+
+.stage {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius);
+
+  img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1;
+    object-fit: cover;
+  }
+
+  &.logo {
+    border: 1px solid var(--line);
+    background: #fff;
+
+    img {
+      padding: 1rem;
+      aspect-ratio: 3 / 1;
+      object-fit: contain;
+    }
+  }
+}
+
+.spot {
+  position: absolute;
+  aspect-ratio: 1;
+  border: 3px solid #8cc4f2;
+  border-radius: 50%;
+  background: rgb(140 196 242 / 30%);
+}
+
+// The same shares as in the finished picture.
+.corner {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 29.8%;
+  height: 9.2%;
+  border-top-left-radius: 0.3rem;
+  background: #fff;
+}
+
+.slider {
+  display: grid;
+  grid-template-columns: 7rem 1fr;
+  gap: 0.75rem;
+  align-items: center;
+
+  input {
+    width: 100%;
+    accent-color: var(--bronze-bright);
+  }
+}

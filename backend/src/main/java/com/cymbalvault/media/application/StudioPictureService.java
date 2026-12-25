@@ -1,6 +1,7 @@
 package com.cymbalvault.media.application;
 
 import com.cymbalvault.media.api.StudioPictures;
+import com.cymbalvault.media.application.PictureOptimizer.UnusablePictureException;
 import com.cymbalvault.media.domain.FileFormat;
 import com.cymbalvault.media.domain.MediaAsset;
 import com.cymbalvault.media.domain.MediaAssetRepository;
@@ -9,6 +10,7 @@ import com.cymbalvault.media.domain.MediaStatus;
 import com.cymbalvault.shared.application.DomainEventPublisher;
 import com.cymbalvault.shared.application.Outbox;
 import com.cymbalvault.shared.domain.NotFoundException;
+import com.cymbalvault.shared.domain.RuleViolationException;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
@@ -55,19 +57,13 @@ class StudioPictureService implements StudioPictures {
 
   @Override
   public byte[] workingPicture(UUID mediaId, int maxPixels) {
-    MediaAsset asset = require(mediaId);
-    try {
-      Path original = Files.createTempFile("cymbal-vault-", ".original");
-      try {
-        store.download(asset.originalKey(), original);
-        optimizer.inspect(original);
-        return optimizer.losslessCopy(original, maxPixels);
-      } finally {
-        Files.deleteIfExists(original);
-      }
-    } catch (IOException exception) {
-      throw new UncheckedIOException(exception);
-    }
+    String key = require(mediaId).originalKey();
+    return withFile(
+        original -> store.download(key, original),
+        original -> {
+          optimizer.inspect(original);
+          return optimizer.losslessCopy(original, maxPixels);
+        });
   }
 
   @Override
@@ -79,6 +75,44 @@ class StudioPictureService implements StudioPictures {
   @Override
   public String linkToWorkFile(UUID sourceId, UUID workId, String name) {
     return store.link(require(sourceId).workFileKey(workId, name));
+  }
+
+  @Override
+  public byte[] readWorkFile(UUID sourceId, UUID workId, String name) {
+    return read(require(sourceId).workFileKey(workId, name));
+  }
+
+  @Override
+  public byte[] prepare(byte[] upload, int maxPixels) {
+    if (FileFormat.detect(upload).filter(FileFormat::isImage).isEmpty()) {
+      throw new RuleViolationException(
+          "media_type_unsupported", "Use a JPEG, PNG, HEIC or WebP picture");
+    }
+    try {
+      return withFile(
+          file -> Files.write(file, upload),
+          file -> {
+            optimizer.inspect(file);
+            return optimizer.losslessCopy(file, maxPixels);
+          });
+    } catch (UnusablePictureException exception) {
+      throw new RuleViolationException("picture_unusable", exception.getMessage());
+    }
+  }
+
+  @Override
+  public void keepSharedFile(UUID id, byte[] png) {
+    store.put(sharedKey(id), png, FileFormat.PNG.contentType());
+  }
+
+  @Override
+  public byte[] readSharedFile(UUID id) {
+    return read(sharedKey(id));
+  }
+
+  @Override
+  public String linkToSharedFile(UUID id) {
+    return store.link(sharedKey(id));
   }
 
   /** The file is stored first. If the rest fails, the next attempt writes to the same place. */
@@ -98,6 +132,37 @@ class StudioPictureService implements StudioPictures {
       events.publishEventsOf(made);
       outbox.add(PictureJob.TOPIC, newId);
     });
+  }
+
+  /** Below "cymbals", where the application may write. No cymbal has this name instead of an id. */
+  private static String sharedKey(UUID id) {
+    return "cymbals/studio/" + id + ".png";
+  }
+
+  private byte[] read(String key) {
+    return withFile(file -> store.download(key, file), Files::readAllBytes);
+  }
+
+  private interface FileUse<T> {
+    T apply(Path file) throws IOException;
+  }
+
+  private interface FileFill {
+    void accept(Path file) throws IOException;
+  }
+
+  private static <T> T withFile(FileFill fill, FileUse<T> use) {
+    try {
+      Path file = Files.createTempFile("cymbal-vault-", ".picture");
+      try {
+        fill.accept(file);
+        return use.apply(file);
+      } finally {
+        Files.deleteIfExists(file);
+      }
+    } catch (IOException exception) {
+      throw new UncheckedIOException(exception);
+    }
   }
 
   private MediaAsset require(UUID mediaId) {

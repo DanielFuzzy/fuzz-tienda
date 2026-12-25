@@ -21,8 +21,24 @@ public interface StudioPictures {
   /** Keeps a file that belongs to the work on a photo. Saving it again replaces it. */
   void keepWorkFile(UUID sourceId, UUID workId, String name, byte[] content, String contentType);
 
+  byte[] readWorkFile(UUID sourceId, UUID workId, String name);
+
   /** A short-lived link to such a file. It is a secret: never log it. */
   String linkToWorkFile(UUID sourceId, UUID workId, String name);
+
+  /**
+   * Turns an uploaded picture into an upright sRGB PNG, shrunk to the given size if it is larger.
+   * Transparency stays. Refuses everything that is no usable picture.
+   */
+  byte[] prepare(byte[] upload, int maxPixels);
+
+  /** Keeps a PNG that is used for many cymbals, such as a background. It is never overwritten. */
+  void keepSharedFile(UUID id, byte[] png);
+
+  byte[] readSharedFile(UUID id);
+
+  /** A short-lived link to such a file. It is a secret: never log it. */
+  String linkToSharedFile(UUID id);
 
   /**
    * Stores a finished picture beside its source and prepares it like any other picture. The source

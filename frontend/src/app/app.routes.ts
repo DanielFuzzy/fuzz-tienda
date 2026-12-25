@@ -60,6 +60,11 @@ export const routes: Routes = [
         loadComponent: () => import('./features/storage/storage-page').then((m) => m.StoragePage),
       },
       {
+        path: 'studio',
+        title: text('Background and logo'),
+        loadComponent: () => import('./features/studio/look-page').then((m) => m.LookPage),
+      },
+      {
         path: 'acquisitions',
         title: text('Acquisitions'),
         loadComponent: () =>

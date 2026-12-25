@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -12,12 +13,17 @@ import com.cymbalvault.CutOutServiceStub;
 import com.cymbalvault.IntegrationTest;
 import com.cymbalvault.shared.infrastructure.OutboxWorker;
 import com.jayway.jsonpath.JsonPath;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpRequest.BodyPublishers;
 import java.net.http.HttpResponse.BodyHandlers;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
+import javax.imageio.ImageIO;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -44,7 +50,7 @@ class StudioApiIT {
 
   @BeforeEach
   void setUpACymbal() throws Exception {
-    jdbc.execute("truncate studio.photo");
+    jdbc.execute("truncate studio.photo, studio.look");
     jdbc.execute("truncate media.asset cascade");
     jdbc.execute("truncate messaging.outbox");
     jdbc.execute("truncate collection.manufacturer cascade");
@@ -179,6 +185,116 @@ class StudioApiIT {
     worker.drain();
     studio().andExpect(jsonPath("$.photos").isEmpty());
     assertThat(jdbc.queryForObject("select count(*) from messaging.outbox", Long.class)).isZero();
+  }
+
+  @Test
+  void approvedPictureJoinsThePhotosOfTheCymbal() throws Exception {
+    look("STRAIGHT", picture(1600, 1300)).andExpect(status().isNoContent());
+    look("LOGO", picture(300, 100)).andExpect(status().isNoContent());
+    String source = photo(cymbal);
+    start(source);
+    worker.drain();
+    String id = JsonPath.read(body(studio()), "$.photos[0].id");
+    accept(id, "FRONT", 1).andExpect(status().isNoContent());
+    studio().andExpect(jsonPath("$.photos[0].status").value("COMPOSING"));
+    worker.drain();
+
+    String view = body(studio().andExpect(jsonPath("$.photos[0].status").value("COMPOSED")));
+    byte[] png = download(JsonPath.read(view, "$.photos[0].result"));
+    BufferedImage made = ImageIO.read(new ByteArrayInputStream(png));
+    assertThat(made.getWidth()).isEqualTo(made.getHeight());
+    int version = JsonPath.read(view, "$.photos[0].version");
+    assertCode(approve(id, version - 1), 409, "stale_version");
+    approve(id, version).andExpect(status().isNoContent());
+    assertCode(approve(id, version + 1), 409, "stale_version");
+    worker.drain();
+    mvc.perform(get("/api/cymbals/" + cymbal + "/media"))
+        .andExpect(jsonPath("$.length()").value(2))
+        .andExpect(jsonPath("$[?(@.kind == 'STUDIO')].status").value("READY"))
+        .andExpect(jsonPath("$[?(@.kind == 'STUDIO')].fileName").value("ride-studio.png"))
+        .andExpect(jsonPath("$[?(@.kind == 'STUDIO')].derivedFrom").value(source))
+        .andExpect(jsonPath("$[?(@.kind == 'PHOTO')].cover").value(true));
+
+    // Made again with another background. The approved picture stays.
+    send(post("/api/studio/photos/" + id + "/composition"), "").andExpect(status().isAccepted());
+    worker.drain();
+    studio().andExpect(jsonPath("$.photos[0].status").value("COMPOSED"));
+    mvc.perform(get("/api/cymbals/" + cymbal + "/media"))
+        .andExpect(jsonPath("$.length()").value(2));
+  }
+
+  @Test
+  void acceptedPhotosWaitUntilThereIsABackground() throws Exception {
+    start(photo(cymbal));
+    worker.drain();
+    String id = JsonPath.read(body(studio()), "$.photos[0].id");
+    accept(id, "FRONT", 1);
+    studio().andExpect(jsonPath("$.photos[0].status").value("ACCEPTED"));
+    assertCode(
+        send(post("/api/studio/photos/" + id + "/composition"), ""), 422, "studio_no_background");
+
+    look("STRAIGHT", picture(1200, 1200));
+    // So large that the logo would cover it.
+    look("LOGO", picture(300, 100));
+    place("STRAIGHT", 0.52, 0.52, 0.96).andExpect(status().isNoContent());
+    send(post("/api/studio/photos/" + id + "/composition"), "").andExpect(status().isAccepted());
+    worker.drain();
+    studio()
+        .andExpect(jsonPath("$.photos[0].status").value("ACCEPTED"))
+        .andExpect(
+            jsonPath("$.photos[0].failure")
+                .value("The logo would cover the cymbal. Make the cymbal smaller or move it"));
+  }
+
+  @Test
+  void lookIsCheckedAndKeepsItsPlacement() throws Exception {
+    assertCode(look("STRAIGHT", "no picture at all".getBytes()), 422, "media_type_unsupported");
+    assertCode(look("STRAIGHT", picture(1300, 800)), 422, "background_too_small");
+    assertCode(place("STRAIGHT", 0.5, 0.5, 0.8), 404, "background_not_found");
+    look("LOGO", picture(300, 100));
+    assertCode(place("LOGO", 0.5, 0.5, 0.8), 404, "background_not_found");
+    look("STRAIGHT", picture(1200, 1200));
+    assertCode(place("STRAIGHT", 0.1, 0.5, 0.8), 422, "placement_outside");
+    place("STRAIGHT", 0.5, 0.45, 0.8).andExpect(status().isNoContent());
+    look("STRAIGHT", picture(1250, 1250));
+    String look =
+        body(
+            mvc.perform(get("/api/studio/look"))
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[?(@.part == 'STRAIGHT')].placement.y").value(0.45)));
+    List<String> link = JsonPath.read(look, "$[?(@.part == 'STRAIGHT')].picture");
+    assertThat(ImageIO.read(new ByteArrayInputStream(download(link.getFirst()))).getWidth())
+        .isEqualTo(1200);
+  }
+
+  private ResultActions look(String part, byte[] picture) throws Exception {
+    return mvc.perform(
+        put("/api/studio/look/" + part)
+            .with(csrfCookie())
+            .contentType(MediaType.IMAGE_PNG)
+            .content(picture));
+  }
+
+  private ResultActions place(String part, double x, double y, double size) throws Exception {
+    return send(
+        put("/api/studio/look/" + part + "/placement"),
+        "{'x':%s,'y':%s,'size':%s}".formatted(x, y, size));
+  }
+
+  private ResultActions approve(String id, int version) throws Exception {
+    return send(post("/api/studio/photos/" + id + "/approval"), "{'version':" + version + "}");
+  }
+
+  private byte[] download(String link) throws Exception {
+    return browser
+        .send(HttpRequest.newBuilder(URI.create(link)).build(), BodyHandlers.ofByteArray())
+        .body();
+  }
+
+  private static byte[] picture(int width, int height) throws Exception {
+    ByteArrayOutputStream png = new ByteArrayOutputStream();
+    ImageIO.write(new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB), "png", png);
+    return png.toByteArray();
   }
 
   private String cymbal() throws Exception {

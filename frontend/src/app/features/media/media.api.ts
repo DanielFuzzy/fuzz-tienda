@@ -2,7 +2,7 @@ import { HttpClient, HttpEventType, HttpHeaders } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { filter, firstValueFrom, lastValueFrom, tap } from 'rxjs';
 
-export type MediaKind = 'PHOTO' | 'INSPECTION' | 'RECORDING' | 'EVIDENCE';
+export type MediaKind = 'PHOTO' | 'INSPECTION' | 'RECORDING' | 'EVIDENCE' | 'STUDIO';
 
 export const PICTURE_FILES = 'image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif';
 

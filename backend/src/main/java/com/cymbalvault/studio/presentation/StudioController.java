@@ -31,6 +31,8 @@ class StudioController {
 
   record AcceptRequest(@NotNull StudioView view, @NotNull Long version) {}
 
+  record ApproveRequest(@NotNull Long version) {}
+
   private final StudioService studio;
 
   StudioController(StudioService studio) {
@@ -52,6 +54,18 @@ class StudioController {
   @ResponseStatus(HttpStatus.NO_CONTENT)
   void accept(@PathVariable UUID id, @Valid @RequestBody AcceptRequest request) {
     studio.accept(id, request.view(), request.version());
+  }
+
+  @PostMapping("/studio/photos/{id}/composition")
+  @ResponseStatus(HttpStatus.ACCEPTED)
+  void compose(@PathVariable UUID id) {
+    studio.compose(id);
+  }
+
+  @PostMapping("/studio/photos/{id}/approval")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  void approve(@PathVariable UUID id, @Valid @RequestBody ApproveRequest request) {
+    studio.approve(id, request.version());
   }
 
   @PostMapping("/studio/photos/{id}/rejection")

@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.cymbalvault.shared.domain.ConflictException;
 import com.cymbalvault.shared.domain.RuleViolationException;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
@@ -68,6 +69,56 @@ class StudioPhotoTest {
             Concern.SMALL_PHOTO);
     assertThat(FRONT.looksLike(ISOMETRIC)).isFalse();
     assertThat(FRONT.looksLike(FRONT)).isTrue();
+  }
+
+  @Test
+  void finishedPictureNeedsABackgroundAndAnApproval() {
+    StudioPhoto photo = cutOut(FRONT);
+    photo.accept(StudioView.FRONT);
+    assertThatThrownBy(() -> photo.compose(new Look(List.of())))
+        .isInstanceOf(RuleViolationException.class);
+
+    LookEntry straight = background(LookPart.STRAIGHT);
+    photo.compose(new Look(List.of(straight)));
+    assertThat(photo.result().backgroundId()).isEqualTo(straight.id());
+    assertThat(photo.result().logoId()).isEmpty();
+    assertThatThrownBy(photo::approve).isInstanceOf(ConflictException.class);
+    assertThatThrownBy(photo::reject).isInstanceOf(ConflictException.class);
+    photo.composed();
+    UUID first = photo.result().id();
+    photo.approve();
+    assertThat(photo.status()).isEqualTo(StudioStatus.READY);
+
+    photo.compose(new Look(List.of(straight)));
+    assertThat(photo.result().id()).as("another picture").isNotEqualTo(first);
+    photo.failComposing("Reason");
+    assertThat(photo.status()).as("the cut-out is still good").isEqualTo(StudioStatus.ACCEPTED);
+    assertThat(photo.failure()).isEqualTo("Reason");
+  }
+
+  @Test
+  void angledPhotosPreferTheAngledBackground() {
+    LookEntry straight = background(LookPart.STRAIGHT);
+    LookEntry angled = background(LookPart.ANGLED);
+    assertThat(new Look(List.of(straight)).backgroundFor(StudioView.ISOMETRIC)).contains(straight);
+    Look both = new Look(List.of(straight, angled));
+    assertThat(both.backgroundFor(StudioView.ISOMETRIC)).contains(angled);
+    assertThat(both.backgroundFor(StudioView.BACK)).contains(straight);
+    assertThat(new Look(List.of(angled)).backgroundFor(StudioView.FRONT)).isEmpty();
+  }
+
+  @Test
+  void wholeCymbalHasToFitIntoThePicture() {
+    new Placement(0.45, 0.45, 0.9);
+    assertThatThrownBy(() -> new Placement(0.4, 0.5, 0.86))
+        .isInstanceOf(RuleViolationException.class);
+    assertThatThrownBy(() -> new Placement(0.5, 0.5, Double.NaN))
+        .isInstanceOf(RuleViolationException.class);
+  }
+
+  private static LookEntry background(LookPart part) {
+    return new LookEntry(
+        UUID.randomUUID(), part, UUID.randomUUID(), Placement.USUAL, Instant.EPOCH);
   }
 
   private static StudioPhoto cutOut(Measurements measured) {

@@ -24,7 +24,7 @@ class CutOutJob implements OutboxHandler {
   static final String PREVIEW = "preview.webp";
 
   /** Twice what a finished picture needs. The largest side in pixels. */
-  private static final int WORKING_SIZE = 2400;
+  static final int WORKING_SIZE = 2400;
 
   private final StudioPhotoRepository photos;
   private final StudioPictures pictures;

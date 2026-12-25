@@ -17,7 +17,7 @@ Browser ── Angular ── /api ── Spring Boot ── PostgreSQL
                                ├─ currency     reporting currency, exchange rates
                                ├─ aiingestion  drafts, suggestions, review
                                ├─ valuation    dated estimates, comparison with cost
-                               ├─ studio       cutting cymbals out of photos, review ── cutout (own service)
+                               ├─ studio       studio pictures from photos, review ── cutout (own service)
                                └─ shared       kernel: events, outbox, errors, clock, API problems
 ```
 
@@ -33,7 +33,7 @@ Browser ── Angular ── /api ── Spring Boot ── PostgreSQL
 | Currency | `currency` | Reporting currency, archive of exchange rates | Built |
 | AI ingestion | `aiingestion` | IngestionSession with its proposals and their review | Built |
 | Valuation | `valuation` | Dated estimates with their evidence, conversions | Built, without realized sales |
-| Studio | `studio` | StudioPhoto with its measurements and review | Cutting out and review; no finished pictures yet |
+| Studio | `studio` | StudioPhoto with its measurements and reviews, the look | Built, without recognising the view by AI |
 
 Packages for planned contexts do not exist yet. Each arrives with its first working feature.
 `access` and `webapp` are technical, not business contexts. In production one image holds everything,
@@ -118,10 +118,13 @@ See [ADR 0008](adr/0008-media.md) and [Media storage](media-storage.md).
 - `CymbalCutter` is the port to the service in the folder `cutout`, which returns a mask, a preview and
   measurements. The work runs through the slow queue of the outbox.
 - The owner checks every cut-out and says what it shows. Measurements only suggest and warn.
-- `StudioPictures` in the `media` API hands out photos and will take the finished pictures. Nothing makes
-  those yet: the backgrounds and the logo are missing.
+- The **look** is what all pictures share: backgrounds with the place of the cymbal, and the logo. The owner
+  uploads them. Entries never change; the newest one of each part counts.
+- `PictureComposer` puts the cymbal in front of the background. After the owner's approval, the result joins
+  the pictures of the cymbal through `StudioPictures` in the `media` API.
 
-See [ADR 0016](adr/0016-studio-pictures.md) and [ADR 0017](adr/0017-cut-out-service.md).
+See [ADR 0016](adr/0016-studio-pictures.md), [ADR 0017](adr/0017-cut-out-service.md) and
+[ADR 0018](adr/0018-finished-studio-pictures.md).
 
 ## Acquisitions and currencies
 

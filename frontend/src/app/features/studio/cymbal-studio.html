@@ -1,12 +1,13 @@
 @if (studio(); as state) {
   @if (state.photos.length || (state.available && !readOnly() && offered().length)) {
     <section class="panel" aria-labelledby="studio-heading">
-      <h2 id="studio-heading">{{ 'Studio pictures' | t }}</h2>
+      <h2 id="studio-heading">{{ 'Make studio pictures' | t }}</h2>
       <p class="muted">
         {{
-          'So far this cuts the cymbal out of its photo. The shared studio background and the watermark come later. Your photos are never changed.'
+          'Cuts the cymbal out of its photo and puts it in front of your studio background. Your photos are never changed.'
             | t
         }}
+        <a class="text-link" routerLink="/studio">{{ 'Background and logo' | t }}</a>
       </p>
       @if (error(); as message) {
         <p class="notice error" role="alert">{{ message }}</p>
@@ -16,7 +17,16 @@
         <ul class="results">
           @for (photo of state.photos; track photo.id) {
             <li>
-              @if (photo.preview) {
+              @if (photo.result) {
+                <a [href]="photo.result" target="_blank" rel="noopener">
+                  <img
+                    class="finished"
+                    [src]="photo.result"
+                    [alt]="'{0}, finished picture' | t: photo.fileName"
+                    (error)="refreshLinks()"
+                  />
+                </a>
+              } @else if (photo.preview) {
                 <img
                   [src]="photo.preview"
                   [alt]="'{0}, cut out' | t: photo.fileName"
@@ -32,11 +42,29 @@
                 </div>
               }
               <div class="facts">
-                @if (photo.status === 'FAILED') {
-                  <p class="problem">{{ photo.failure ?? '' | fromServer }}</p>
+                @if (photo.failure) {
+                  <p class="problem">{{ photo.failure | fromServer }}</p>
                 }
-                @if (photo.status === 'ACCEPTED') {
-                  <p class="done">{{ 'Accepted. Waiting for the studio background.' | t }}</p>
+                @switch (photo.status) {
+                  @case ('ACCEPTED') {
+                    <p class="done">{{ 'Cut-out accepted.' | t }}</p>
+                  }
+                  @case ('COMPOSING') {
+                    <p role="status">{{ 'Making the picture…' | t }}</p>
+                  }
+                  @case ('COMPOSED') {
+                    <p>
+                      {{ 'Compare it with your photo. The metal must look the same.' | t }}
+                      @if (original(photo); as link) {
+                        <a class="text-link" [href]="link" target="_blank" rel="noopener">{{
+                          'Open the photo' | t
+                        }}</a>
+                      }
+                    </p>
+                  }
+                  @case ('READY') {
+                    <p class="done">{{ 'Approved. It is among the pictures above.' | t }}</p>
+                  }
                 }
                 @if (photo.status === 'NEEDS_REVIEW') {
                   @for (concern of photo.concerns; track concern) {
@@ -49,7 +77,7 @@
                     }}
                   </p>
                 }
-                @if (photo.choices.length) {
+                @if (photo.choices.length && !working(photo)) {
                   <div class="field">
                     <label [for]="'studio-view-' + photo.id">{{ 'What it shows' | t }}</label>
                     <select
@@ -68,7 +96,7 @@
                     </select>
                   </div>
                 }
-                @if (!readOnly() && photo.status !== 'ANALYZING') {
+                @if (!readOnly() && !working(photo)) {
                   <div class="actions">
                     @if (photo.status === 'FAILED') {
                       <button
@@ -90,12 +118,40 @@
                       >
                         {{ 'Accept' | t }}
                       </button>
+                    } @else {
+                      @if (photo.status === 'COMPOSED') {
+                        <button
+                          type="button"
+                          class="button primary"
+                          [disabled]="busy()"
+                          [attr.aria-label]="'Approve the picture of {0}' | t: photo.fileName"
+                          (click)="approve(photo)"
+                        >
+                          {{ 'Approve' | t }}
+                        </button>
+                      }
+                      <button
+                        type="button"
+                        class="button"
+                        [disabled]="busy()"
+                        [attr.aria-label]="
+                          (photo.status === 'ACCEPTED'
+                            ? 'Make the picture of {0}'
+                            : 'Make the picture of {0} again'
+                          ) | t: photo.fileName
+                        "
+                        (click)="compose(photo)"
+                      >
+                        {{
+                          (photo.status === 'ACCEPTED' ? 'Make the picture' : 'Make it again') | t
+                        }}
+                      </button>
                     }
                     <button
                       type="button"
                       class="text-button"
                       [disabled]="busy()"
-                      [attr.aria-label]="'Discard the cut-out of {0}' | t: photo.fileName"
+                      [attr.aria-label]="'Discard the work on {0}' | t: photo.fileName"
                       (click)="reject(photo)"
                     >
                       {{ 'Discard' | t }}

@@ -11,6 +11,7 @@ import java.util.UUID;
  * @param view before the review a suggestion, or null
  * @param choices what the photo can be used as
  * @param preview a secret, short-lived link to the cymbal alone, or null
+ * @param result a secret, short-lived link to the finished picture, or null
  */
 public record StudioPhotoView(
     UUID id,
@@ -22,6 +23,7 @@ public record StudioPhotoView(
     Set<Concern> concerns,
     String failure,
     String preview,
+    String result,
     long version) {
   @Override
   public String toString() {

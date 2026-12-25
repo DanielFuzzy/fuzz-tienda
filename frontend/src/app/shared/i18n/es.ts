@@ -344,11 +344,8 @@ export const INTERFACE = {
 
   // Studio pictures
   'Studio pictures': 'Fotos de estudio',
-  'So far this cuts the cymbal out of its photo. The shared studio background and the watermark come later. Your photos are never changed.':
-    'Por ahora esto recorta el platillo de su foto. El fondo de estudio común y la marca de agua llegarán más adelante. Tus fotos nunca se modifican.',
   '{0}, cut out': '{0}, recortado',
   'Cutting out {0}…': 'Recortando {0}…',
-  'Accepted. Waiting for the studio background.': 'Aceptada. A la espera del fondo de estudio.',
   'Check that nothing of the cymbal is missing and nothing of the stand is left, then say what it shows.':
     'Comprueba que no falte nada del platillo ni quede nada del soporte, y después indica qué muestra.',
   'What it shows': 'Qué muestra',
@@ -357,7 +354,6 @@ export const INTERFACE = {
   Accept: 'Aceptar',
   'Accept {0}': 'Aceptar {0}',
   Discard: 'Descartar',
-  'Discard the cut-out of {0}': 'Descartar el recorte de {0}',
   'Choose photos, without counters or text on the cymbal':
     'Elige fotos sin contadores ni textos sobre el platillo',
   'Cut out the chosen photos': 'Recortar las fotos elegidas',
@@ -377,6 +373,44 @@ export const INTERFACE = {
   'This photo is small. The original from the camera would be better.':
     'Esta foto es pequeña. Sería mejor la original de la cámara.',
   'Another photo looks almost the same.': 'Otra foto es casi igual.',
+  'Make studio pictures': 'Crear fotos de estudio',
+  'Cuts the cymbal out of its photo and puts it in front of your studio background. Your photos are never changed.':
+    'Recorta el platillo de su foto y lo coloca delante de tu fondo de estudio. Tus fotos nunca se modifican.',
+  'Background and logo': 'Fondo y logotipo',
+  '{0}, finished picture': '{0}, foto terminada',
+  'Cut-out accepted.': 'Recorte aceptado.',
+  'Making the picture…': 'Creando la foto…',
+  'Compare it with your photo. The metal must look the same.':
+    'Compárala con tu foto. El metal debe verse igual.',
+  'Open the photo': 'Abrir la foto',
+  'Approved. It is among the pictures above.': 'Aprobada. Está entre las fotos de arriba.',
+  Approve: 'Aprobar',
+  'Approve the picture of {0}': 'Aprobar la foto de {0}',
+  'Make the picture': 'Crear la foto',
+  'Make it again': 'Crearla de nuevo',
+  'Make the picture of {0}': 'Crear la foto de {0}',
+  'Make the picture of {0} again': 'Crear de nuevo la foto de {0}',
+  'Discard the work on {0}': 'Descartar el trabajo con {0}',
+  'Background, straight on': 'Fondo, de frente',
+  'Photograph your studio with the stand but without a cymbal. For fronts and backs, and blurred for close-ups.':
+    'Fotografía tu estudio con el soporte, pero sin platillo. Para fotos de frente y por detrás, y desenfocado para los detalles.',
+  'Background, at an angle': 'Fondo, en ángulo',
+  'The same studio from the side you usually take angled photos from. Without it, the straight one is used.':
+    'El mismo estudio desde el lado en que sueles hacer las fotos en ángulo. Sin él, se usa el fondo de frente.',
+  Logo: 'Logotipo',
+  'Appears on a white panel in the lower right corner. A PNG with a transparent or white background works best.':
+    'Aparece sobre un recuadro blanco en la esquina inferior derecha. Lo mejor es un PNG con fondo transparente o blanco.',
+  Size: 'Tamaño',
+  'Left or right': 'Izquierda o derecha',
+  'Up or down': 'Arriba o abajo',
+  'Every studio picture uses these. Changes count for new pictures; finished ones stay as they are.':
+    'Todas las fotos de estudio los usan. Los cambios valen para las fotos nuevas; las terminadas quedan como están.',
+  'The circle shows where a whole cymbal goes, the white corner is for the logo.':
+    'El círculo muestra dónde va un platillo entero; la esquina blanca es para el logotipo.',
+  'Save the position': 'Guardar la posición',
+  'Choose a picture': 'Elegir una imagen',
+  'Choose another picture': 'Elegir otra imagen',
+  'Saving…': 'Guardando…',
 
   // Labels
   'QR label': 'Etiqueta QR',
@@ -876,6 +910,18 @@ export const SERVER: Readonly<Record<string, string>> = {
   "The picture is damaged or can't be read": 'La imagen está dañada o no se puede leer',
 
   // Studio pictures
+  'Add a background first': 'Añade primero un fondo',
+  "This background doesn't exist": 'Este fondo no existe',
+  'The whole cymbal has to fit into the picture': 'El platillo entero tiene que caber en la foto',
+  'The background needs at least {0} pixels on its shorter side':
+    'El fondo necesita al menos {0} píxeles en su lado más corto',
+  'The logo would cover the cymbal. Make the cymbal smaller or move it':
+    'El logotipo taparía el platillo. Haz el platillo más pequeño o muévelo',
+  "The cut-out doesn't fit the photo any more. Discard it and cut the photo out again":
+    'El recorte ya no coincide con la foto. Descártalo y vuelve a recortar la foto',
+  'The picture could not be made. Try again later':
+    'No se ha podido crear la foto. Inténtalo más tarde',
+  'The picture is still being made': 'La foto todavía se está creando',
   'Cutting out is not set up': 'El recorte no está configurado',
   'No cymbal was found in this photo': 'No se ha encontrado ningún platillo en esta foto',
   'The photo could not be cut out. Try again later':

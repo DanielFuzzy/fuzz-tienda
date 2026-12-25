@@ -36,6 +36,10 @@
     object-fit: contain;
   }
 
+  .finished {
+    padding: 0;
+  }
+
   .empty {
     display: grid;
     place-items: center;

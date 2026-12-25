@@ -8,9 +8,12 @@ import com.cymbalvault.shared.application.Outbox;
 import com.cymbalvault.shared.domain.NotFoundException;
 import com.cymbalvault.shared.domain.RuleViolationException;
 import com.cymbalvault.studio.domain.Concern;
+import com.cymbalvault.studio.domain.Look;
+import com.cymbalvault.studio.domain.LookRepository;
 import com.cymbalvault.studio.domain.Measurements;
 import com.cymbalvault.studio.domain.StudioPhoto;
 import com.cymbalvault.studio.domain.StudioPhotoRepository;
+import com.cymbalvault.studio.domain.StudioStatus;
 import com.cymbalvault.studio.domain.StudioView;
 import java.time.Clock;
 import java.util.Arrays;
@@ -27,6 +30,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class StudioService {
 
   private final StudioPhotoRepository photos;
+  private final LookRepository looks;
   private final StudioPictures pictures;
   private final CymbalDirectory cymbals;
   private final CymbalCutter cutter;
@@ -35,12 +39,14 @@ public class StudioService {
 
   StudioService(
       StudioPhotoRepository photos,
+      LookRepository looks,
       StudioPictures pictures,
       CymbalDirectory cymbals,
       CymbalCutter cutter,
       Outbox outbox,
       Clock clock) {
     this.photos = photos;
+    this.looks = looks;
     this.pictures = pictures;
     this.cymbals = cymbals;
     this.cutter = cutter;
@@ -79,14 +85,60 @@ public class StudioService {
     }
   }
 
+  /** The finished picture follows at once if there is a background for it. */
   @Transactional
   public void accept(UUID photoId, StudioView view, long expectedVersion) {
+    Look look = looks.current();
+    boolean possible = look.backgroundFor(view).isPresent();
     change(
         photoId,
         photo -> {
           photo.requireVersion(expectedVersion);
           photo.accept(view);
+          if (possible) {
+            photo.compose(look);
+          }
         });
+    if (possible) {
+      outbox.add(ComposeJob.TOPIC, photoId);
+    }
+  }
+
+  /** Makes the picture, or makes it again with the background and logo of today. */
+  @Transactional
+  public void compose(UUID photoId) {
+    Look look = looks.current();
+    change(photoId, photo -> photo.compose(look));
+    outbox.add(ComposeJob.TOPIC, photoId);
+  }
+
+  /**
+   * Adds the finished picture to those of the cymbal. Its id was chosen when it was made, so a
+   * second attempt after a failure adds nothing twice.
+   */
+  @Transactional
+  public void approve(UUID photoId, long expectedVersion) {
+    change(
+        photoId,
+        photo -> {
+          photo.requireVersion(expectedVersion);
+          photo.approve();
+          Source source =
+              pictures
+                  .source(photo.sourceId())
+                  .orElseThrow(() -> new NotFoundException("media_not_found", "File not found"));
+          pictures.add(
+              photo.result().id(),
+              source.mediaId(),
+              studioName(source.fileName()),
+              pictures.readWorkFile(source.mediaId(), photoId, ComposeJob.fileOf(photo.result())));
+        });
+  }
+
+  private static String studioName(String fileName) {
+    int dot = fileName.lastIndexOf('.');
+    String name = dot > 0 ? fileName.substring(0, dot) : fileName;
+    return name.substring(0, Math.min(name.length(), 200)) + "-studio.png";
   }
 
   @Transactional
@@ -127,6 +179,10 @@ public class StudioService {
         measured == null
             ? null
             : pictures.linkToWorkFile(photo.sourceId(), photo.id(), CutOutJob.PREVIEW),
+        photo.status() == StudioStatus.COMPOSED || photo.status() == StudioStatus.READY
+            ? pictures.linkToWorkFile(
+                photo.sourceId(), photo.id(), ComposeJob.fileOf(photo.result()))
+            : null,
         photo.version());
   }
 
