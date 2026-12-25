@@ -25,6 +25,7 @@ import {
   ValuationApi,
   ValuationInput,
 } from './valuation.api';
+import { TranslatePipe, t } from '../../shared/i18n/i18n';
 
 const MAX_LISTINGS = 20;
 const today = () => new Date().toLocaleDateString('sv');
@@ -53,7 +54,7 @@ type ListingGroup = ReturnType<typeof listingGroup>;
 /** A new estimate. The panel that shows the form does the saving. */
 @Component({
   selector: 'cv-valuation-form',
-  imports: [CurrencySelect, ReactiveFormsModule],
+  imports: [TranslatePipe, CurrencySelect, ReactiveFormsModule],
   templateUrl: './valuation-form.html',
   styleUrl: './valuation-form.scss',
 })
@@ -160,7 +161,7 @@ export class ValuationForm {
     this.problem.set(null);
     this.currencyMissing.set(!this.currency());
     if (this.comparing() && !this.listings.length) {
-      this.problem.set('Add at least one listing, or choose another way of estimating.');
+      this.problem.set(t('Add at least one listing, or choose another way of estimating.'));
       return;
     }
     if (this.form.invalid || !this.currency() || (this.comparing() && this.listings.invalid)) {

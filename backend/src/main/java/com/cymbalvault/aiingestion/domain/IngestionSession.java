@@ -22,6 +22,7 @@ public final class IngestionSession extends AggregateRoot {
 
   private SessionStatus status;
   private String sourceText;
+  private OwnerLanguage language;
   private String failure;
   private String analyzedBy;
   private UUID cymbalId;
@@ -32,6 +33,7 @@ public final class IngestionSession extends AggregateRoot {
       UUID id,
       SessionStatus status,
       String sourceText,
+      OwnerLanguage language,
       String failure,
       String analyzedBy,
       Instant createdAt,
@@ -41,6 +43,7 @@ public final class IngestionSession extends AggregateRoot {
     this.id = id;
     this.status = status;
     this.sourceText = sourceText;
+    this.language = language;
     this.failure = failure;
     this.analyzedBy = analyzedBy;
     this.createdAt = createdAt;
@@ -51,7 +54,16 @@ public final class IngestionSession extends AggregateRoot {
 
   public static IngestionSession start(Instant now) {
     return new IngestionSession(
-        UUID.randomUUID(), SessionStatus.OPEN, null, null, null, now, null, List.of(), 0);
+        UUID.randomUUID(),
+        SessionStatus.OPEN,
+        null,
+        OwnerLanguage.ENGLISH,
+        null,
+        null,
+        now,
+        null,
+        List.of(),
+        0);
   }
 
   public void requireAcceptsFiles() {
@@ -60,10 +72,11 @@ public final class IngestionSession extends AggregateRoot {
   }
 
   /** Earlier suggestions are replaced once new ones arrive. */
-  public void startAnalysis(String text) {
+  public void startAnalysis(String text, OwnerLanguage answerIn) {
     requireUnfinished();
     requireNotAnalyzing();
     sourceText = Text.optional(text, "Listing text", 10_000);
+    language = answerIn;
     status = SessionStatus.ANALYZING;
     failure = null;
   }
@@ -141,6 +154,10 @@ public final class IngestionSession extends AggregateRoot {
 
   public String sourceText() {
     return sourceText;
+  }
+
+  public OwnerLanguage language() {
+    return language;
   }
 
   public String failure() {

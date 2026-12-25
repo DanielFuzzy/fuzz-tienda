@@ -1,18 +1,18 @@
-import { DecimalPipe } from '@angular/common';
 import { httpResource } from '@angular/common/http';
 import { Component, output } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { debounceTime } from 'rxjs';
 import { CymbalSummary, Page } from '../collection/collection.api';
+import { LocalNumberPipe, TranslatePipe } from '../../shared/i18n/i18n';
 
 /** Finds one cymbal of the collection by text. */
 @Component({
   selector: 'cv-cymbal-picker',
-  imports: [DecimalPipe, ReactiveFormsModule],
+  imports: [TranslatePipe, LocalNumberPipe, ReactiveFormsModule],
   template: `
     <div class="field">
-      <label for="picker-search">Which cymbal gets this label?</label>
+      <label for="picker-search">{{ 'Which cymbal gets this label?' | t }}</label>
       <input id="picker-search" type="search" [formControl]="text" placeholder="Paiste 2002 18" />
     </div>
     @if (cymbals.hasValue()) {
@@ -27,13 +27,13 @@ import { CymbalSummary, Page } from '../collection/collection.api';
             </button>
           </li>
         } @empty {
-          <li class="muted">No cymbals match.</li>
+          <li class="muted">{{ 'No cymbals match.' | t }}</li>
         }
       </ul>
     } @else if (cymbals.error()) {
-      <p class="muted" role="alert">The cymbals can't be loaded right now.</p>
+      <p class="muted" role="alert">{{ "The cymbals can't be loaded right now." | t }}</p>
     }
-    <button type="button" class="button" (click)="cancelled.emit()">Cancel</button>
+    <button type="button" class="button" (click)="cancelled.emit()">{{ 'Cancel' | t }}</button>
   `,
   styles: `
     .field {

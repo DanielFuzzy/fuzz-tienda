@@ -1,4 +1,3 @@
-import { DecimalPipe } from '@angular/common';
 import { httpResource } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -16,13 +15,14 @@ import {
   UnitInput,
 } from './storage.api';
 import { UnitForm } from './unit-form';
+import { LocalNumberPipe, TranslatePipe } from '../../shared/i18n/i18n';
 
 const NEW = 'new';
 
 /** All storage units with their stacks, and the cymbals that lie nowhere yet. */
 @Component({
   selector: 'cv-storage-page',
-  imports: [DecimalPipe, RouterLink, StackForm, StackView, UnitForm],
+  imports: [TranslatePipe, LocalNumberPipe, RouterLink, StackForm, StackView, UnitForm],
   templateUrl: './storage-page.html',
   styleUrl: './storage-page.scss',
 })

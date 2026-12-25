@@ -29,6 +29,7 @@ import {
   Source,
 } from './acquisitions.api';
 import { CurrencySelect } from './currency-select';
+import { TranslatePipe } from '../../shared/i18n/i18n';
 
 const today = () => new Date().toLocaleDateString('sv');
 const notInFuture: ValidatorFn = (control: AbstractControl<string | null>) =>
@@ -38,7 +39,7 @@ const amount = () => new FormControl<number | null>(null, Validators.min(0));
 /** Everything known about a purchase. The panel that shows the form does the saving. */
 @Component({
   selector: 'cv-acquisition-form',
-  imports: [CurrencySelect, ReactiveFormsModule],
+  imports: [TranslatePipe, CurrencySelect, ReactiveFormsModule],
   templateUrl: './acquisition-form.html',
   styleUrl: './acquisition-form.scss',
 })

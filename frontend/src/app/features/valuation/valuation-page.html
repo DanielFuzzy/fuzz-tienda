@@ -1,5 +1,5 @@
 <div class="page-head">
-  <h1>Valuation</h1>
+  <h1>{{ 'Valuation' | t }}</h1>
 </div>
 
 @if (summary.error(); as problem) {
@@ -8,10 +8,12 @@
   @let figures = summary.value();
   @if (figures.values.length === 0) {
     <section class="panel">
-      <h2>Nothing estimated yet</h2>
+      <h2>{{ 'Nothing estimated yet' | t }}</h2>
       <p>
-        Open a cymbal and estimate what it is worth, from your own judgement or from similar cymbals
-        on the market.
+        {{
+          'Open a cymbal and estimate what it is worth, from your own judgement or from similar cymbals on the market.'
+            | t
+        }}
       </p>
     </section>
   } @else {
@@ -19,7 +21,10 @@
       <dl>
         <div>
           <dt>
-            Estimated for {{ figures.estimated }} of {{ figures.cymbals }} cymbals in the collection
+            {{
+              'Estimated for {0} of {1} cymbals in the collection'
+                | t: figures.estimated : figures.cymbals
+            }}
           </dt>
           <dd>{{ amount(figures.collectionValue!) }}</dd>
         </div>
@@ -27,33 +32,41 @@
       @if (figures.comparison; as both) {
         @if (both.cymbals) {
           <p>
-            You paid {{ amount(both.paid) }} for the
-            {{ both.cymbals === 1 ? 'one' : both.cymbals }} with a known cost, now estimated at
-            {{ amount(both.estimated) }}. Difference:
+            {{
+              both.cymbals === 1
+                ? ('You paid {0} for the one with a known cost, now estimated at {1}. Difference:'
+                  | t: amount(both.paid) : amount(both.estimated))
+                : ('You paid {0} for the {1} with a known cost, now estimated at {2}. Difference:'
+                  | t: amount(both.paid) : both.cymbals : amount(both.estimated))
+            }}
             <strong>{{ difference(both.paid, both.estimated) }}</strong>.
           </p>
         }
       }
       @if (figures.incomplete) {
         <p class="notice">
-          {{ figures.incomplete === 1 ? '1 estimate is' : figures.incomplete + ' estimates are' }}
-          not in the total, because the exchange rate is still missing.
+          {{
+            figures.incomplete === 1
+              ? ('1 estimate is not in the total, because the exchange rate is still missing.' | t)
+              : ('{0} estimates are not in the total, because the exchange rate is still missing.'
+                | t: figures.incomplete)
+          }}
         </p>
       }
     } @else {
       <p class="notice">
-        To see a total, choose a currency on the
-        <a routerLink="/acquisitions">Acquisitions page</a>.
+        {{ 'To see a total, choose a currency under' | t }}
+        <a routerLink="/acquisitions">{{ 'Acquisitions' | t }}</a>.
       </p>
     }
-    <p class="muted">These are estimates, not prices that anyone has offered to pay.</p>
+    <p class="muted">{{ 'These are estimates, not prices that anyone has offered to pay.' | t }}</p>
 
     <div class="columns">
       @if (compared().length) {
         <cv-paid-and-estimated [rows]="compared()" [currency]="figures.reportingCurrency!" />
       }
       <section class="panel" aria-labelledby="values-heading">
-        <h2 id="values-heading">Latest estimates</h2>
+        <h2 id="values-heading">{{ 'Latest estimates' | t }}</h2>
         <ul class="plain">
           @for (item of figures.values; track item.cymbal.id) {
             <li class="spread">
@@ -64,7 +77,7 @@
                 <span class="muted">
                   {{ item.latest.valuedOn | date: 'mediumDate' }},
                   {{ confidences[item.latest.confidence].toLowerCase()
-                  }}{{ outdated(item) ? ', over a year old' : '' }}
+                  }}{{ outdated(item) ? ', ' + ('over a year old' | t) : '' }}
                 </span>
               </span>
               <span class="amount">
@@ -74,10 +87,10 @@
                     <span class="muted">{{ money(item.latest.reporting.amount!) }}</span>
                   }
                   @case ('WAITING') {
-                    <span class="muted">Converting…</span>
+                    <span class="muted">{{ 'Converting…' | t }}</span>
                   }
                   @case ('UNAVAILABLE') {
-                    <span class="muted">Rate missing</span>
+                    <span class="muted">{{ 'Rate missing' | t }}</span>
                   }
                 }
               </span>
@@ -90,7 +103,7 @@
 
   @if (figures.notEstimated.length) {
     <section class="panel" aria-labelledby="missing-heading">
-      <h2 id="missing-heading">Not estimated ({{ figures.notEstimated.length }})</h2>
+      <h2 id="missing-heading">{{ 'Not estimated ({0})' | t: figures.notEstimated.length }}</h2>
       <ul class="plain grid">
         @for (cymbal of figures.notEstimated; track cymbal.id) {
           <li>
@@ -103,5 +116,5 @@
     </section>
   }
 } @else {
-  <p class="muted" role="status">Loading…</p>
+  <p class="muted" role="status">{{ 'Loading…' | t }}</p>
 }

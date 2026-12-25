@@ -83,7 +83,9 @@ class AnalysisJob implements OutboxHandler {
                     content.bytes());
               })
               .toList();
-      Analysis analysis = analyst.analyze(new Material(waiting.get().sourceText(), sources));
+      Analysis analysis =
+          analyst.analyze(
+              new Material(waiting.get().sourceText(), sources, waiting.get().language()));
       List<Proposal> found =
           check(analysis.suggestions(), files, waiting.get().sourceText() != null);
       finish(

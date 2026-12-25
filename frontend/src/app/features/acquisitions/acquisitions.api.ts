@@ -2,8 +2,9 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { Money } from '../../shared/money';
+import { labels } from '../../shared/i18n/i18n';
 
-export const SOURCES = {
+export const SOURCES = labels({
   FACEBOOK_MARKETPLACE: 'Facebook Marketplace',
   EBAY: 'eBay',
   ONLINE_RETAILER: 'Online shop',
@@ -13,7 +14,7 @@ export const SOURCES = {
   GIFT: 'Gift',
   TRADE: 'Trade',
   OTHER: 'Somewhere else',
-} as const;
+});
 export type Source = keyof typeof SOURCES;
 
 /** Null means "not known". Zero means that something was free. */

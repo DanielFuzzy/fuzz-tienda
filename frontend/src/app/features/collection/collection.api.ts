@@ -1,8 +1,9 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
+import { labels } from '../../shared/i18n/i18n';
 
-export const CYMBAL_TYPES = {
+export const CYMBAL_TYPES = labels({
   CRASH: 'Crash',
   RIDE: 'Ride',
   HI_HAT: 'Hi-hat',
@@ -13,20 +14,20 @@ export const CYMBAL_TYPES = {
   BELL: 'Bell',
   GONG: 'Gong',
   OTHER: 'Other',
-} as const;
+});
 export type CymbalType = keyof typeof CYMBAL_TYPES;
 
-export const GRADES = {
+export const GRADES = labels({
   MINT: 'Mint',
   EXCELLENT: 'Excellent',
   VERY_GOOD: 'Very good',
   GOOD: 'Good',
   FAIR: 'Fair',
   POOR: 'Poor',
-} as const;
+});
 export type Grade = keyof typeof GRADES;
 
-export const DEFECTS = {
+export const DEFECTS = labels({
   CRACK: 'Crack',
   KEYHOLE: 'Keyhole',
   EDGE_DAMAGE: 'Edge damage',
@@ -36,10 +37,10 @@ export const DEFECTS = {
   CORROSION: 'Corrosion',
   LOGO_WEAR: 'Logo wear',
   OTHER: 'Other',
-} as const;
+});
 export type DefectType = keyof typeof DEFECTS;
 
-export const ARCHIVE_REASONS = {
+export const ARCHIVE_REASONS = labels({
   SOLD: 'Sold',
   TRADED: 'Traded',
   GIVEN_AWAY: 'Given away',
@@ -47,14 +48,17 @@ export const ARCHIVE_REASONS = {
   STOLEN: 'Stolen',
   DESTROYED: 'Destroyed',
   REGISTERED_BY_MISTAKE: 'Registered by mistake',
-} as const;
+});
 export type ArchiveReason = keyof typeof ARCHIVE_REASONS;
 
 /** Lists a label map as options for a select, in declaration order. */
-export function options<T extends string>(
-  labels: Record<T, string>,
-): { value: T; label: string }[] {
-  return (Object.keys(labels) as T[]).map((value) => ({ value, label: labels[value] }));
+export function options<T extends string>(names: Record<T, string>): { value: T; label: string }[] {
+  return (Object.keys(names) as T[]).map((value) => ({
+    value,
+    get label() {
+      return names[value];
+    },
+  }));
 }
 
 export interface Page<T> {

@@ -167,7 +167,7 @@ class OpenAiAnalyst implements CymbalAnalyst, DisposableBean {
     if (material.text() != null) {
       message.addContent(text(Briefing.heading(material.text())));
     }
-    message.addContent(text(Briefing.REQUEST));
+    message.addContent(text(Briefing.request(material.language())));
     return ResponseCreateParams.builder()
         .model(properties.model())
         .instructions(Briefing.INSTRUCTIONS)

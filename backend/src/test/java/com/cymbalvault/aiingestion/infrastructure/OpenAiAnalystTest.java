@@ -9,6 +9,7 @@ import com.cymbalvault.aiingestion.application.CymbalAnalyst.Material;
 import com.cymbalvault.aiingestion.application.CymbalAnalyst.SourceFile;
 import com.cymbalvault.aiingestion.application.CymbalAnalyst.Suggestion;
 import com.cymbalvault.aiingestion.domain.Confidence;
+import com.cymbalvault.aiingestion.domain.OwnerLanguage;
 import com.cymbalvault.aiingestion.domain.ProposedField;
 import com.cymbalvault.aiingestion.infrastructure.AiProperties.Provider;
 import java.io.IOException;
@@ -32,7 +33,8 @@ class OpenAiAnalystTest {
           "Lovely crash, no cracks",
           List.of(
               new SourceFile("bell.jpg", false, "image/webp", new byte[] {1, 2, 3}),
-              new SourceFile("receipt.pdf", true, "application/pdf", new byte[] {4, 5, 6})));
+              new SourceFile("receipt.pdf", true, "application/pdf", new byte[] {4, 5, 6})),
+          OwnerLanguage.ENGLISH);
 
   private AiServiceStub service;
   private OpenAiAnalyst analyst;
@@ -159,5 +161,14 @@ class OpenAiAnalystTest {
     assertThatThrownBy(() -> analyst.analyze(MATERIAL))
         .isInstanceOf(AnalysisImpossibleException.class)
         .hasMessageContaining("no usable answer");
+  }
+
+  @Test
+  void asksForTheLanguageOfTheOwner() {
+    service.answer = "{\"findings\":[],\"mainPhoto\":0}";
+    analyst.analyze(MATERIAL);
+    analyst.analyze(new Material("Buen estado", List.of(), OwnerLanguage.SPANISH));
+    assertThat(service.requests.getFirst()).doesNotContain("in Spanish");
+    assertThat(service.requests.getLast()).contains("in Spanish");
   }
 }

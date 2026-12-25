@@ -1,8 +1,8 @@
 <div class="page-head">
-  <h1>Acquisitions</h1>
+  <h1>{{ 'Acquisitions' | t }}</h1>
   @if (currencies.hasValue()) {
     <div class="field">
-      <label for="reporting-currency">Show totals in</label>
+      <label for="reporting-currency">{{ 'Show totals in' | t }}</label>
       <cv-currency-select
         controlId="reporting-currency"
         [known]="currencies.value().known"
@@ -23,10 +23,12 @@
   @let figures = summary.value();
   @if (acquisitions.value().length === 0) {
     <section class="panel">
-      <h2>No acquisitions yet</h2>
+      <h2>{{ 'No acquisitions yet' | t }}</h2>
       <p>
-        Open a cymbal and record where it came from and what it cost. The amount stays in the
-        currency you paid in.
+        {{
+          'Open a cymbal and record where it came from and what it cost. The amount stays in the currency you paid in.'
+            | t
+        }}
       </p>
     </section>
   } @else {
@@ -34,40 +36,53 @@
       <dl>
         <div>
           <dt>
-            Paid for {{ figures.costKnown }} of {{ figures.cymbals }} cymbals in the collection
+            {{
+              'Paid for {0} of {1} cymbals in the collection'
+                | t: figures.costKnown : figures.cymbals
+            }}
           </dt>
           <dd>{{ inReportingCurrency(figures.collectionCost!) }}</dd>
         </div>
       </dl>
       @if (figures.incomplete) {
         <p class="notice">
-          {{ figures.incomplete === 1 ? '1 purchase is' : figures.incomplete + ' purchases are' }}
-          not in the totals, because the exchange rate is still missing.
+          {{
+            figures.incomplete === 1
+              ? ('1 purchase is not in the totals, because the exchange rate is still missing.' | t)
+              : ('{0} purchases are not in the totals, because the exchange rate is still missing.'
+                | t: figures.incomplete)
+          }}
         </p>
       }
     } @else {
-      <p class="notice">Choose a currency above to see totals across all your purchases.</p>
+      <p class="notice">
+        {{ 'Choose a currency above to see totals across all your purchases.' | t }}
+      </p>
     }
 
     <div class="columns">
       @if (years().length) {
         <cv-distribution
-          heading="Spent by year"
-          unit="Spent"
-          restLabel="Earlier"
+          [heading]="'Spent by year' | t"
+          [unit]="'Spent' | t"
+          [restLabel]="'Earlier' | t"
           [rows]="years()"
           [format]="inReportingCurrency"
         />
       }
       @if (figures.spentByCurrency.length) {
         <section class="panel" aria-labelledby="original-heading">
-          <h2 id="original-heading">As originally paid</h2>
+          <h2 id="original-heading">{{ 'As originally paid' | t }}</h2>
           <ul class="plain">
             @for (row of figures.spentByCurrency; track row.total.currency) {
               <li class="spread">
                 <span>
                   {{ row.total.currency }},
-                  {{ row.acquisitions === 1 ? '1 purchase' : row.acquisitions + ' purchases' }}
+                  {{
+                    row.acquisitions === 1
+                      ? ('1 purchase' | t)
+                      : ('{0} purchases' | t: row.acquisitions)
+                  }}
                 </span>
                 <strong>{{ money(row.total) }}</strong>
               </li>
@@ -78,7 +93,7 @@
     </div>
 
     <section class="panel" aria-labelledby="all-heading">
-      <h2 id="all-heading">All acquisitions</h2>
+      <h2 id="all-heading">{{ 'All acquisitions' | t }}</h2>
       <ul class="plain">
         @for (item of acquisitions.value(); track item.id) {
           <li class="spread">
@@ -87,21 +102,22 @@
                 item.cymbal.displayName
               }}</a>
               <span class="muted">
-                {{ item.acquiredOn ? (item.acquiredOn | date: 'mediumDate') : 'Date unknown' }},
-                {{ sourceLabel(item) }}{{ item.cymbal.archived ? ', archived' : '' }}
+                {{
+                  item.acquiredOn ? (item.acquiredOn | date: 'mediumDate') : ('Date unknown' | t)
+                }}, {{ sourceLabel(item) }}{{ item.cymbal.archived ? ', ' + ('archived' | t) : '' }}
               </span>
             </span>
             <span class="amount">
-              <strong>{{ item.total ? money(item.total) : 'Price unknown' }}</strong>
+              <strong>{{ item.total ? money(item.total) : ('Price unknown' | t) }}</strong>
               @switch (item.reporting.state) {
                 @case ('CONVERTED') {
                   <span class="muted">{{ money(item.reporting.amount!) }}</span>
                 }
                 @case ('WAITING') {
-                  <span class="muted">Converting…</span>
+                  <span class="muted">{{ 'Converting…' | t }}</span>
                 }
                 @case ('UNAVAILABLE') {
-                  <span class="muted">Rate missing</span>
+                  <span class="muted">{{ 'Rate missing' | t }}</span>
                 }
               }
             </span>
@@ -113,7 +129,7 @@
 
   @if (figures.notRecorded.length) {
     <section class="panel" aria-labelledby="missing-heading">
-      <h2 id="missing-heading">Nothing recorded ({{ figures.notRecorded.length }})</h2>
+      <h2 id="missing-heading">{{ 'Nothing recorded ({0})' | t: figures.notRecorded.length }}</h2>
       <ul class="plain grid">
         @for (cymbal of figures.notRecorded; track cymbal.id) {
           <li>
@@ -126,5 +142,5 @@
     </section>
   }
 } @else {
-  <p class="muted" role="status">Loading…</p>
+  <p class="muted" role="status">{{ 'Loading…' | t }}</p>
 }

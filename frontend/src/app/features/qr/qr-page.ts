@@ -6,6 +6,7 @@ import { Page, options } from '../collection/collection.api';
 import { CymbalPicker } from './cymbal-picker';
 import { LABEL_STATUSES, LabelAction, LabelStatus, QrApi, QrLabel } from './qr.api';
 import { QrScanner } from './qr-scanner';
+import { TranslatePipe, t } from '../../shared/i18n/i18n';
 
 const PAGE_SIZE = 50;
 export const MAX_GENERATED = 60;
@@ -13,7 +14,7 @@ export const MAX_GENERATED = 60;
 /** Every label the vault knows, with scanning, printing and lifecycle actions. */
 @Component({
   selector: 'cv-qr-page',
-  imports: [CymbalPicker, QrScanner, RouterLink],
+  imports: [TranslatePipe, CymbalPicker, QrScanner, RouterLink],
   templateUrl: './qr-page.html',
   styleUrl: './qr-page.scss',
 })
@@ -84,7 +85,7 @@ export class QrPage {
   protected generate(count: number): Promise<void> {
     return this.run(async () => {
       if (!Number.isInteger(count) || count < 1 || count > MAX_GENERATED) {
-        this.error.set(`Enter a number from 1 to ${MAX_GENERATED}.`);
+        this.error.set(t('Enter a number from 1 to {0}.', MAX_GENERATED));
         return;
       }
       const created = await this.api.generate(count);
@@ -112,7 +113,7 @@ export class QrPage {
         if (problemCode(error) !== 'cymbal_has_label') {
           throw error;
         }
-        this.error.set("That cymbal already has a label. Replace it from the cymbal's page.");
+        this.error.set(t("That cymbal already has a label. Replace it from the cymbal's page."));
       }
     });
   }

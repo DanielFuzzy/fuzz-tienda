@@ -1,56 +1,57 @@
 import { Component, OnInit, input, output } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { MediaDetails, MediaItem } from './media.api';
+import { TranslatePipe } from '../../shared/i18n/i18n';
 
 /** What the owner says about a photo or recording. The panel that shows it does the saving. */
 @Component({
   selector: 'cv-media-details-form',
-  imports: [ReactiveFormsModule],
+  imports: [TranslatePipe, ReactiveFormsModule],
   template: `
     <form [formGroup]="form" (ngSubmit)="submit()">
       <div class="fields">
         <div class="field wide">
-          <label for="media-caption">Caption</label>
+          <label for="media-caption">{{ 'Caption' | t }}</label>
           <input id="media-caption" formControlName="caption" maxlength="500" />
         </div>
         <div class="field">
           <label for="media-date">{{
-            item().kind === 'RECORDING' ? 'Recorded on' : 'Taken on'
+            item().kind === 'RECORDING' ? ('Recorded on' | t) : ('Taken on' | t)
           }}</label>
           <input id="media-date" type="date" formControlName="takenOn" />
         </div>
         @if (item().kind === 'RECORDING') {
           <div class="field">
-            <label for="media-technique">Playing technique</label>
+            <label for="media-technique">{{ 'Playing technique' | t }}</label>
             <input
               id="media-technique"
               formControlName="technique"
               maxlength="200"
-              placeholder="Stick tip on the bow"
+              [placeholder]="'Stick tip on the bow' | t"
             />
           </div>
           <div class="field">
-            <label for="media-microphone">Microphone</label>
+            <label for="media-microphone">{{ 'Microphone' | t }}</label>
             <input id="media-microphone" formControlName="microphone" maxlength="200" />
           </div>
           <div class="field">
-            <label for="media-distance">Distance</label>
+            <label for="media-distance">{{ 'Distance' | t }}</label>
             <input
               id="media-distance"
               formControlName="distance"
               maxlength="200"
-              placeholder="50 cm above"
+              [placeholder]="'50 cm above' | t"
             />
           </div>
           <div class="field">
-            <label for="media-room">Room</label>
+            <label for="media-room">{{ 'Room' | t }}</label>
             <input id="media-room" formControlName="room" maxlength="200" />
           </div>
         }
       </div>
       <div class="actions">
-        <button class="button primary" [disabled]="busy()">Save details</button>
-        <button type="button" class="button" (click)="cancelled.emit()">Cancel</button>
+        <button class="button primary" [disabled]="busy()">{{ 'Save details' | t }}</button>
+        <button type="button" class="button" (click)="cancelled.emit()">{{ 'Cancel' | t }}</button>
       </div>
     </form>
   `,

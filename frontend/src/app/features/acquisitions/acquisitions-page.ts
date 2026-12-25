@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import { httpResource } from '@angular/common/http';
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -13,13 +12,14 @@ import {
   sourceLabel,
 } from './acquisitions.api';
 import { CurrencySelect } from './currency-select';
+import { LocalDatePipe, TranslatePipe, t } from '../../shared/i18n/i18n';
 
 const POLL_MILLISECONDS = 2500;
 
 /** What the collection cost, when, and what is still missing. */
 @Component({
   selector: 'cv-acquisitions-page',
-  imports: [CurrencySelect, DatePipe, Distribution, RouterLink],
+  imports: [TranslatePipe, CurrencySelect, LocalDatePipe, Distribution, RouterLink],
   templateUrl: './acquisitions-page.html',
   styleUrl: './acquisitions-page.scss',
 })
@@ -37,7 +37,7 @@ export class AcquisitionsPage {
   protected readonly years = computed(() =>
     (this.summary.hasValue() ? this.summary.value().spentByYear : [])
       .filter((row) => row.amount > 0)
-      .map((row) => ({ label: row.year?.toString() ?? 'Date unknown', count: row.amount })),
+      .map((row) => ({ label: row.year?.toString() ?? t('Date unknown'), count: row.amount })),
   );
   protected readonly inReportingCurrency = (amount: number): string =>
     formatMoney({ amount, currency: this.summary.value()!.reportingCurrency! });

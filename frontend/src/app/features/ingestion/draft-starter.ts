@@ -1,35 +1,37 @@
-import { DatePipe } from '@angular/common';
 import { httpResource } from '@angular/common/http';
 import { Component, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { describeError } from '../../core/api/problem';
 import { DraftOverview, IngestionApi } from './ingestion.api';
 import { ScanButton } from './scan-button';
+import { LocalDatePipe, TranslatePipe } from '../../shared/i18n/i18n';
 
 /** Offers to begin with files, and to continue what was interrupted. */
 @Component({
   selector: 'cv-draft-starter',
-  imports: [DatePipe, RouterLink, ScanButton],
+  imports: [TranslatePipe, LocalDatePipe, RouterLink, ScanButton],
   template: `
     <section class="panel" aria-labelledby="starter-heading">
       <div>
-        <h2 id="starter-heading">Scan it from photos</h2>
+        <h2 id="starter-heading">{{ 'Scan it from photos' | t }}</h2>
         <p class="muted">
           @if (overview.hasValue() && !overview.value().analyst.available) {
-            Reading details from photos is not set up yet: the vault needs an API key from
-            {{ overview.value().analyst.name }}. Until then your photos are saved with the cymbal,
-            and you fill in the form.
+            {{
+              'Reading details from photos is not set up yet: the vault needs an API key from {0}. Until then your photos are saved with the cymbal, and you fill in the form.'
+                | t: overview.value().analyst.name
+            }}
           } @else {
-            Take or choose photos of the whole cymbal, its logo and the bell.
-            {{ overview.hasValue() ? overview.value().analyst.name : 'AI' }} reads them and fills in
-            the form for you to check.
+            {{
+              'Take or choose photos of the whole cymbal, its logo and the bell. {0} reads them and fills in the form for you to check.'
+                | t: (overview.hasValue() ? overview.value().analyst.name : 'AI')
+            }}
           }
         </p>
       </div>
       <div class="actions">
         <cv-scan-button [prepare]="prepare()" />
         <button type="button" class="button" [disabled]="busy()" (click)="start()">
-          Start with a receipt
+          {{ 'Start with a receipt' | t }}
         </button>
       </div>
       @if (error() ?? (overview.error() && describeError(overview.error())); as message) {
@@ -37,13 +39,13 @@ import { ScanButton } from './scan-button';
       }
       @if (overview.hasValue() && overview.value().drafts.length) {
         <div class="drafts">
-          <h3>Continue where you left off</h3>
+          <h3>{{ 'Continue where you left off' | t }}</h3>
           <ul>
             @for (draft of overview.value().drafts; track draft.id) {
               <li>
-                <a [routerLink]="['/register', draft.id]"
-                  >Draft from {{ draft.createdAt | date: 'medium' }}</a
-                >, {{ draft.files === 1 ? '1 file' : draft.files + ' files' }}
+                <a [routerLink]="['/register', draft.id]">{{
+                  'Draft from {0}' | t: (draft.createdAt | date: 'medium')
+                }}</a>, {{ draft.files === 1 ? ('1 file' | t) : ('{0} files' | t: draft.files) }}
               </li>
             }
           </ul>

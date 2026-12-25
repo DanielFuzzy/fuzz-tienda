@@ -1,4 +1,3 @@
-import { DatePipe, DecimalPipe } from '@angular/common';
 import { httpResource } from '@angular/common/http';
 import {
   Component,
@@ -18,28 +17,36 @@ import { MediaApi, MediaDetails, MediaItem, MediaKind, PICTURE_FILES } from './m
 import { UploadList } from './upload-list';
 import { Upload, UploadQueue } from './upload-queue';
 import { watchProcessing } from './watch-processing';
+import {
+  FromServerPipe,
+  LocalDatePipe,
+  LocalNumberPipe,
+  Phrase,
+  TranslatePipe,
+  text,
+} from '../../shared/i18n/i18n';
 
 const SOUNDS = 'audio/*,.wav,.flac,.aif,.aiff,.mp3,.m4a,.ogg,.opus';
-const SECTIONS: { kind: MediaKind; title: string; add: string; empty: string; accept: string }[] = [
+const SECTIONS: { kind: MediaKind; title: Phrase; add: Phrase; empty: Phrase; accept: string }[] = [
   {
     kind: 'PHOTO',
-    title: 'Photos',
-    add: 'Add photos',
-    empty: 'No photos yet. The first one also represents the cymbal in your collection.',
+    title: text('Photos'),
+    add: text('Add photos'),
+    empty: text('No photos yet. The first one also represents the cymbal in your collection.'),
     accept: PICTURE_FILES,
   },
   {
     kind: 'INSPECTION',
-    title: 'Inspection photos',
-    add: 'Add inspection photos',
-    empty: 'Close-ups of the logo, keyhole, edge or damage go here.',
+    title: text('Inspection photos'),
+    add: text('Add inspection photos'),
+    empty: text('Close-ups of the logo, keyhole, edge or damage go here.'),
     accept: PICTURE_FILES,
   },
   {
     kind: 'RECORDING',
-    title: 'Recordings',
-    add: 'Add recordings',
-    empty: 'No recordings yet.',
+    title: text('Recordings'),
+    add: text('Add recordings'),
+    empty: text('No recordings yet.'),
     accept: SOUNDS,
   },
 ];
@@ -47,7 +54,14 @@ const SECTIONS: { kind: MediaKind; title: string; add: string; empty: string; ac
 /** The photos and recordings of one cymbal: adding, viewing, describing and removing them. */
 @Component({
   selector: 'cv-cymbal-media',
-  imports: [DatePipe, DecimalPipe, MediaDetailsForm, UploadList],
+  imports: [
+    FromServerPipe,
+    TranslatePipe,
+    LocalDatePipe,
+    LocalNumberPipe,
+    MediaDetailsForm,
+    UploadList,
+  ],
   templateUrl: './cymbal-media.html',
   styleUrl: './cymbal-media.scss',
 })

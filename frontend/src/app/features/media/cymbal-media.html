@@ -1,7 +1,9 @@
 @if (media.error(); as problem) {
   <p class="notice error" role="alert">
     {{ describeError(problem) }}
-    <button type="button" class="text-button" (click)="media.reload()">Try again</button>
+    <button type="button" class="text-button" (click)="media.reload()">
+      {{ 'Try again' | t }}
+    </button>
   </p>
 }
 
@@ -15,10 +17,10 @@
   @if (!readOnly() || list.length) {
     <section class="panel" [attr.aria-labelledby]="'media-' + section.kind">
       <div class="head">
-        <h2 [id]="'media-' + section.kind">{{ section.title }}</h2>
+        <h2 [id]="'media-' + section.kind">{{ section.title | t }}</h2>
         @if (!readOnly()) {
           <label class="button add">
-            {{ section.add }}
+            {{ section.add | t }}
             <input
               #files
               type="file"
@@ -75,30 +77,32 @@
                     controls
                     preload="metadata"
                     [src]="item.links.original"
-                    [attr.aria-label]="'Play ' + (item.details.caption || item.fileName)"
+                    [attr.aria-label]="'Play {0}' | t: item.details.caption || item.fileName"
                     (error)="refreshLinks()"
                   ></audio>
                   <div class="actions">
                     @if (removing() === item.id) {
-                      <span>Remove this recording?</span>
+                      <span>{{ 'Remove this recording?' | t }}</span>
                       <button
                         type="button"
                         class="button danger"
                         [disabled]="busy()"
                         (click)="remove(item)"
                       >
-                        Remove recording
+                        {{ 'Remove recording' | t }}
                       </button>
                       <button type="button" class="button" (click)="removing.set(null)">
-                        Cancel
+                        {{ 'Cancel' | t }}
                       </button>
                     } @else {
                       <button type="button" class="text-button" (click)="edit(item)">
-                        Edit details
+                        {{ 'Edit details' | t }}
                       </button>
-                      <a class="text-link" [href]="item.links.download">Download original</a>
+                      <a class="text-link" [href]="item.links.download">{{
+                        'Download original' | t
+                      }}</a>
                       <button type="button" class="text-button" (click)="removing.set(item.id)">
-                        Remove
+                        {{ 'Remove' | t }}
                       </button>
                     }
                   </div>
@@ -107,7 +111,7 @@
             }
           </ul>
         } @else if (!sending.length) {
-          <p class="muted">{{ section.empty }}</p>
+          <p class="muted">{{ section.empty | t }}</p>
         }
       } @else if (list.length) {
         <ul class="pictures">
@@ -117,36 +121,42 @@
                 <button type="button" class="picture" (click)="show(item)">
                   <img
                     [src]="item.links.thumbnail"
-                    [alt]="item.details.caption || 'Open ' + item.fileName"
+                    [alt]="item.details.caption || ('Open {0}' | t: item.fileName)"
                     (error)="refreshLinks()"
                   />
                 </button>
                 @if (item.cover) {
-                  <span class="cover">Main photo</span>
+                  <span class="cover">{{ 'Main photo' | t }}</span>
                 }
               } @else if (item.status === 'PROCESSING') {
-                <div class="picture waiting" role="status">Preparing {{ item.fileName }}…</div>
+                <div class="picture waiting" role="status">
+                  {{ 'Preparing {0}…' | t: item.fileName }}
+                </div>
               } @else {
                 <div class="picture failed">
-                  <span>{{ item.failure }}. The original is safe.</span>
+                  <span
+                    >{{ item.failure ?? '' | fromServer }}. {{ 'The original is safe.' | t }}</span
+                  >
                   <button
                     type="button"
                     class="text-button"
                     [disabled]="busy()"
-                    [attr.aria-label]="'Try again to prepare ' + item.fileName"
+                    [attr.aria-label]="'Try again to prepare {0}' | t: item.fileName"
                     (click)="retry(item)"
                   >
-                    Try again
+                    {{ 'Try again' | t }}
                   </button>
-                  <a class="text-link" [href]="item.links.download">Download original</a>
+                  <a class="text-link" [href]="item.links.download">{{
+                    'Download original' | t
+                  }}</a>
                   <button
                     type="button"
                     class="text-button"
                     [disabled]="busy()"
-                    [attr.aria-label]="'Remove ' + item.fileName"
+                    [attr.aria-label]="'Remove {0}' | t: item.fileName"
                     (click)="remove(item)"
                   >
-                    Remove
+                    {{ 'Remove' | t }}
                   </button>
                 </div>
               }
@@ -154,7 +164,7 @@
           }
         </ul>
       } @else if (!sending.length) {
-        <p class="muted">{{ section.empty }}</p>
+        <p class="muted">{{ section.empty | t }}</p>
       }
     </section>
   }
@@ -162,7 +172,7 @@
 
 <dialog
   #viewer
-  aria-label="Photo"
+  [attr.aria-label]="'Photo' | t"
   tabindex="-1"
   (close)="closeViewer()"
   (keydown.arrowleft)="step(-1)"
@@ -190,25 +200,38 @@
           (cancelled)="stopEditing()"
         />
       } @else if (removing() === item.id) {
-        <p>Remove this photo? It disappears from the vault, but its files are kept in storage.</p>
+        <p>
+          {{
+            'Remove this photo? It disappears from the vault, but its files are kept in storage.'
+              | t
+          }}
+        </p>
         <div class="actions">
           <button type="button" class="button danger" [disabled]="busy()" (click)="remove(item)">
-            Remove photo
+            {{ 'Remove photo' | t }}
           </button>
-          <button type="button" class="button" (click)="removing.set(null)">Cancel</button>
+          <button type="button" class="button" (click)="removing.set(null)">
+            {{ 'Cancel' | t }}
+          </button>
         </div>
       } @else {
         <p class="caption">
           {{ item.details.caption || item.fileName }}
           <span class="muted">
-            {{ item.details.takenOn ? 'Taken ' + (item.details.takenOn | date: 'longDate') : '' }}
+            {{
+              item.details.takenOn
+                ? ('Taken {0}' | t: (item.details.takenOn | date: 'longDate'))
+                : ''
+            }}
           </span>
         </p>
         <div class="actions">
-          <button type="button" class="button primary" (click)="closeViewer()">Close</button>
+          <button type="button" class="button primary" (click)="closeViewer()">
+            {{ 'Close' | t }}
+          </button>
           @if (count() > 1) {
             <button type="button" class="button" [disabled]="place() === 0" (click)="step(-1)">
-              Previous
+              {{ 'Previous' | t }}
             </button>
             <button
               type="button"
@@ -216,17 +239,19 @@
               [disabled]="place() === count() - 1"
               (click)="step(1)"
             >
-              Next
+              {{ 'Next' | t }}
             </button>
-            <span class="muted">{{ place() + 1 }} of {{ count() }}</span>
+            <span class="muted">{{ '{0} of {1}' | t: place() + 1 : count() }}</span>
           }
         </div>
         <div class="actions">
           <a class="text-link" [href]="item.links.detail" target="_blank" rel="noopener">
-            Open full detail ({{ item.width | number }} × {{ item.height | number }})
+            {{ 'Open full detail ({0} × {1})' | t: (item.width | number) : (item.height | number) }}
           </a>
-          <a class="text-link" [href]="item.links.download">Download original</a>
-          <button type="button" class="text-button" (click)="edit(item)">Edit details</button>
+          <a class="text-link" [href]="item.links.download">{{ 'Download original' | t }}</a>
+          <button type="button" class="text-button" (click)="edit(item)">
+            {{ 'Edit details' | t }}
+          </button>
           @if (item.kind === 'PHOTO' && !item.cover) {
             <button
               type="button"
@@ -234,10 +259,12 @@
               [disabled]="busy()"
               (click)="chooseAsCover(item)"
             >
-              Use as main photo
+              {{ 'Use as main photo' | t }}
             </button>
           }
-          <button type="button" class="text-button" (click)="removing.set(item.id)">Remove</button>
+          <button type="button" class="text-button" (click)="removing.set(item.id)">
+            {{ 'Remove' | t }}
+          </button>
         </div>
       }
     </div>

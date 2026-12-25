@@ -4,6 +4,7 @@ import com.cymbalvault.aiingestion.application.CymbalAnalyst.Analysis;
 import com.cymbalvault.aiingestion.application.CymbalAnalyst.SourceFile;
 import com.cymbalvault.aiingestion.application.CymbalAnalyst.Suggestion;
 import com.cymbalvault.aiingestion.domain.Confidence;
+import com.cymbalvault.aiingestion.domain.OwnerLanguage;
 import com.cymbalvault.aiingestion.domain.ProposedField;
 import java.util.Arrays;
 import java.util.List;
@@ -29,7 +30,15 @@ final class Briefing {
   record Finding(
       ProposedField field, String value, Confidence confidence, int file, String evidence) {}
 
-  static final String REQUEST = "Suggest values for this cymbal.";
+  static String request(OwnerLanguage language) {
+    return switch (language) {
+      case ENGLISH -> "Suggest values for this cymbal.";
+      case SPANISH ->
+          "Suggest values for this cymbal. The owner reads Spanish: write evidence and free text such"
+              + " as notes, finishes and descriptions of damage in Spanish. Leave names, markings,"
+              + " quotations and the given choices as they are.";
+    };
+  }
 
   static final String INSTRUCTIONS =
       """

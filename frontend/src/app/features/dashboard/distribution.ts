@@ -1,4 +1,5 @@
 import { Component, computed, input } from '@angular/core';
+import { TranslatePipe, t } from '../../shared/i18n/i18n';
 
 const MAX_ROWS = 8;
 
@@ -8,6 +9,7 @@ const MAX_ROWS = 8;
  */
 @Component({
   selector: 'cv-distribution',
+  imports: [TranslatePipe],
   template: `
     <table class="panel">
       <caption>
@@ -17,8 +19,8 @@ const MAX_ROWS = 8;
       </caption>
       <thead class="visually-hidden">
         <tr>
-          <th scope="col">Name</th>
-          <th scope="col">{{ unit() }}</th>
+          <th scope="col">{{ 'Name' | t }}</th>
+          <th scope="col">{{ unit() ?? ('Cymbals' | t) }}</th>
         </tr>
       </thead>
       <tbody>
@@ -85,10 +87,10 @@ const MAX_ROWS = 8;
 export class Distribution {
   readonly heading = input.required<string>();
   /** What the numbers mean, for screen readers. */
-  readonly unit = input('Cymbals');
+  readonly unit = input<string>();
   readonly format = input<(value: number) => string>(String);
   /** Names the last row when there are too many. */
-  readonly restLabel = input('All others');
+  readonly restLabel = input<string>();
   /** In the order to show, usually from largest to smallest. */
   readonly rows = input.required<{ label: string; count: number }[]>();
 
@@ -100,7 +102,7 @@ export class Distribution {
         : [
             ...all.slice(0, MAX_ROWS - 1),
             {
-              label: this.restLabel(),
+              label: this.restLabel() ?? t('All others'),
               count: all.slice(MAX_ROWS - 1).reduce((sum, row) => sum + row.count, 0),
             },
           ];

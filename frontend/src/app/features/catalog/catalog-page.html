@@ -1,7 +1,9 @@
 <div class="page-head">
   <div>
-    <h1>Catalog</h1>
-    <p class="muted">Models describe a product. Your own cymbals are in the collection.</p>
+    <h1>{{ 'Catalog' | t }}</h1>
+    <p class="muted">
+      {{ 'Models describe a product. Your own cymbals are in the collection.' | t }}
+    </p>
   </div>
 </div>
 
@@ -14,9 +16,11 @@
 } @else if (manufacturers.hasValue() && models.hasValue()) {
   <section class="panel" aria-labelledby="models-heading">
     <div class="section-head">
-      <h2 id="models-heading">Models</h2>
+      <h2 id="models-heading">{{ 'Models' | t }}</h2>
       @if (editingModel() !== 'new') {
-        <button type="button" class="button" (click)="editingModel.set('new')">Add model</button>
+        <button type="button" class="button" (click)="editingModel.set('new')">
+          {{ 'Add model' | t }}
+        </button>
       }
     </div>
     @if (editingModel() === 'new') {
@@ -44,44 +48,44 @@
                 >
                 <div class="muted">
                   {{ model.diameterInches | number }}″ {{ types[model.type]
-                  }}{{ model.alloy ? ', ' + model.alloy : '' }}. {{ model.cymbalCount }} in
-                  collection
+                  }}{{ model.alloy ? ', ' + model.alloy : '' }}.
+                  {{ '{0} in collection' | t: model.cymbalCount }}
                 </div>
               </div>
               <div class="actions">
                 <button
                   type="button"
                   class="text-button"
-                  [attr.aria-label]="'Edit ' + model.productLine + ' ' + model.name"
+                  [attr.aria-label]="'Edit {0}' | t: model.productLine + ' ' + model.name"
                   (click)="editingModel.set(model.id)"
                 >
-                  Edit
+                  {{ 'Edit' | t }}
                 </button>
                 <button
                   type="button"
                   class="text-button"
                   [disabled]="busy()"
-                  [attr.aria-label]="'Delete ' + model.productLine + ' ' + model.name"
+                  [attr.aria-label]="'Delete {0}' | t: model.productLine + ' ' + model.name"
                   (click)="deleteModel(model.id)"
                 >
-                  Delete
+                  {{ 'Delete' | t }}
                 </button>
               </div>
             </div>
           }
         </li>
       } @empty {
-        <li class="muted">No models yet.</li>
+        <li class="muted">{{ 'No models yet.' | t }}</li>
       }
     </ul>
   </section>
 
   <section class="panel" aria-labelledby="manufacturers-heading">
     <div class="section-head">
-      <h2 id="manufacturers-heading">Manufacturers</h2>
+      <h2 id="manufacturers-heading">{{ 'Manufacturers' | t }}</h2>
       @if (!editingManufacturer()) {
         <button type="button" class="button" (click)="editManufacturer(null)">
-          Add manufacturer
+          {{ 'Add manufacturer' | t }}
         </button>
       }
     </div>
@@ -89,18 +93,18 @@
       <form [formGroup]="manufacturerForm" (ngSubmit)="saveManufacturer()">
         <div class="fields">
           <div class="field">
-            <label for="manufacturer-name">Name</label>
+            <label for="manufacturer-name">{{ 'Name' | t }}</label>
             <input id="manufacturer-name" formControlName="name" maxlength="120" />
           </div>
           <div class="field">
-            <label for="manufacturer-country">Country (optional)</label>
+            <label for="manufacturer-country">{{ 'Country (optional)' | t }}</label>
             <input id="manufacturer-country" formControlName="country" maxlength="80" />
           </div>
         </div>
         <div class="actions">
-          <button class="button primary" [disabled]="busy()">Save manufacturer</button>
+          <button class="button primary" [disabled]="busy()">{{ 'Save manufacturer' | t }}</button>
           <button type="button" class="button" (click)="editingManufacturer.set(null)">
-            Cancel
+            {{ 'Cancel' | t }}
           </button>
         </div>
       </form>
@@ -111,35 +115,35 @@
           <div>
             <strong>{{ item.name }}</strong>
             <div class="muted">
-              {{ item.country ? item.country + '. ' : '' }}{{ item.modelCount }}
-              {{ item.modelCount === 1 ? 'model' : 'models' }}
+              {{ item.country ? item.country + '. ' : ''
+              }}{{ item.modelCount === 1 ? ('1 model' | t) : ('{0} models' | t: item.modelCount) }}
             </div>
           </div>
           <div class="actions">
             <button
               type="button"
               class="text-button"
-              [attr.aria-label]="'Edit ' + item.name"
+              [attr.aria-label]="'Edit {0}' | t: item.name"
               (click)="editManufacturer(item)"
             >
-              Edit
+              {{ 'Edit' | t }}
             </button>
             <button
               type="button"
               class="text-button"
               [disabled]="busy()"
-              [attr.aria-label]="'Delete ' + item.name"
+              [attr.aria-label]="'Delete {0}' | t: item.name"
               (click)="deleteManufacturer(item.id)"
             >
-              Delete
+              {{ 'Delete' | t }}
             </button>
           </div>
         </li>
       } @empty {
-        <li class="muted">No manufacturers yet.</li>
+        <li class="muted">{{ 'No manufacturers yet.' | t }}</li>
       }
     </ul>
   </section>
 } @else {
-  <p class="muted" role="status">Loading…</p>
+  <p class="muted" role="status">{{ 'Loading…' | t }}</p>
 }

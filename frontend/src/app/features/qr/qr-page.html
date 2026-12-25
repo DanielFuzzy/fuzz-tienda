@@ -1,5 +1,5 @@
 <div class="page-head">
-  <h1>QR labels</h1>
+  <h1>{{ 'QR labels' | t }}</h1>
   <div class="actions">
     <button
       type="button"
@@ -7,10 +7,10 @@
       [attr.aria-expanded]="panel() === 'generating'"
       (click)="panel.set(panel() === 'generating' ? 'none' : 'generating')"
     >
-      Generate labels
+      {{ 'Generate labels' | t }}
     </button>
     <button type="button" class="button primary" (click)="found.set(null); panel.set('scanning')">
-      Scan a label
+      {{ 'Scan a label' | t }}
     </button>
   </div>
 </div>
@@ -20,32 +20,34 @@
 }
 
 @if (panel() === 'scanning') {
-  <section class="panel" aria-label="Scan a label">
+  <section class="panel" [attr.aria-label]="'Scan a label' | t">
     <cv-qr-scanner (scanned)="scanned($event)" (cancelled)="panel.set('none')" />
   </section>
 } @else if (panel() === 'generating') {
   <form class="panel generate" (submit)="$event.preventDefault(); generate(+count.value)">
     <div class="field">
-      <label for="count">How many labels?</label>
+      <label for="count">{{ 'How many labels?' | t }}</label>
       <input #count id="count" type="number" min="1" [max]="maxGenerated" value="12" />
-      <small>Print them now and link each one when you stick it on a cymbal.</small>
+      <small>{{ 'Print them now and link each one when you stick it on a cymbal.' | t }}</small>
     </div>
-    <button class="button primary" [disabled]="busy()">Generate and print</button>
+    <button class="button primary" [disabled]="busy()">{{ 'Generate and print' | t }}</button>
   </form>
 }
 
 @if (found(); as result) {
-  <section class="panel" aria-label="Scanned code">
+  <section class="panel" [attr.aria-label]="'Scanned code' | t">
     <h2>
-      {{ result.label ? statusNames[result.label.status] + ' label' : 'New code' }}
+      {{ result.label ? ('Label: {0}' | t: statusNames[result.label.status]) : ('New code' | t) }}
     </h2>
     <p class="payload">{{ result.payload }}</p>
     @if (result.label) {
-      <p class="muted">It doesn't identify a cymbal at the moment.</p>
+      <p class="muted">{{ "It doesn't identify a cymbal at the moment." | t }}</p>
     } @else {
       <p class="muted">
-        The vault doesn't know this code. Register it now to link it later, or scan it from the page
-        of a cymbal.
+        {{
+          "The vault doesn't know this code. Register it now to link it later, or scan it from the page of a cymbal."
+            | t
+        }}
       </p>
       <div class="actions">
         <button
@@ -54,7 +56,7 @@
           [disabled]="busy()"
           (click)="register(result.payload)"
         >
-          Register as available
+          {{ 'Register as available' | t }}
         </button>
       </div>
     }
@@ -63,9 +65,9 @@
 
 <div class="list-head">
   <div class="field">
-    <label for="label-status">Show</label>
+    <label for="label-status">{{ 'Show' | t }}</label>
     <select id="label-status" #choice (change)="setStatus(choice.value)">
-      <option value="">All labels</option>
+      <option value="">{{ 'All labels' | t }}</option>
       @for (option of statuses; track option.value) {
         <option [value]="option.value">{{ option.label }}</option>
       }
@@ -73,7 +75,7 @@
   </div>
   @if (selected().size) {
     <a class="button" routerLink="/qr/print" [queryParams]="{ ids: [...selected()].join(',') }">
-      Print {{ selected().size }} selected
+      {{ 'Print {0} selected' | t: selected().size }}
     </a>
   }
 </div>
@@ -81,7 +83,9 @@
 @if (labels.error(); as problem) {
   <p class="notice error" role="alert">
     {{ describeError(problem) }}
-    <button type="button" class="text-button" (click)="labels.reload()">Try again</button>
+    <button type="button" class="text-button" (click)="labels.reload()">
+      {{ 'Try again' | t }}
+    </button>
   </p>
 } @else if (labels.hasValue()) {
   <ul class="panel">
@@ -93,7 +97,7 @@
             <input
               type="checkbox"
               [checked]="selected().has(label.id)"
-              [attr.aria-label]="'Select ' + name + ' to print'"
+              [attr.aria-label]="'Select {0} to print' | t: name"
               (change)="toggle(label.id)"
             />
           }
@@ -104,7 +108,7 @@
               <strong>{{ statusNames[label.status] }}</strong>
             }
             <div class="muted payload">
-              {{ name }}{{ label.origin === 'PREPRINTED' ? ' (preprinted)' : '' }}
+              {{ name }}{{ label.origin === 'PREPRINTED' ? ' (' + ('preprinted' | t) + ')' : '' }}
             </div>
           </div>
           <div class="actions">
@@ -112,10 +116,10 @@
               <button
                 type="button"
                 class="text-button"
-                [attr.aria-label]="'Assign ' + name"
+                [attr.aria-label]="'Assign {0}' | t: name"
                 (click)="assigning.set(assigning() === label.id ? null : label.id)"
               >
-                Assign
+                {{ 'Assign' | t }}
               </button>
             }
             @if (label.status === 'ASSIGNED') {
@@ -123,10 +127,10 @@
                 type="button"
                 class="text-button"
                 [disabled]="busy()"
-                [attr.aria-label]="'Unassign ' + name"
+                [attr.aria-label]="'Unassign {0}' | t: name"
                 (click)="act(label, 'unassign')"
               >
-                Unassign
+                {{ 'Unassign' | t }}
               </button>
             }
             @if (label.status === 'LOST') {
@@ -134,46 +138,48 @@
                 type="button"
                 class="text-button"
                 [disabled]="busy()"
-                [attr.aria-label]="'Mark ' + name + ' as found'"
+                [attr.aria-label]="'Mark {0} as found' | t: name"
                 (click)="act(label, 'found')"
               >
-                Found it
+                {{ 'Found it' | t }}
               </button>
             } @else if (label.status !== 'RETIRED') {
               <button
                 type="button"
                 class="text-button"
                 [disabled]="busy()"
-                [attr.aria-label]="'Mark ' + name + ' as lost'"
+                [attr.aria-label]="'Mark {0} as lost' | t: name"
                 (click)="act(label, 'lost')"
               >
-                Mark lost
+                {{ 'Mark lost' | t }}
               </button>
             }
             @if (label.status !== 'RETIRED' && retiring() !== label.id) {
               <button
                 type="button"
                 class="text-button"
-                [attr.aria-label]="'Retire ' + name"
+                [attr.aria-label]="'Retire {0}' | t: name"
                 (click)="retiring.set(label.id)"
               >
-                Retire
+                {{ 'Retire' | t }}
               </button>
             }
           </div>
         </div>
         @if (retiring() === label.id) {
           <div class="actions confirm">
-            <span>A retired label can never be used again.</span>
+            <span>{{ 'A retired label can never be used again.' | t }}</span>
             <button
               type="button"
               class="button danger"
               [disabled]="busy()"
               (click)="act(label, 'retire')"
             >
-              Retire label
+              {{ 'Retire label' | t }}
             </button>
-            <button type="button" class="button" (click)="retiring.set(null)">Cancel</button>
+            <button type="button" class="button" (click)="retiring.set(null)">
+              {{ 'Cancel' | t }}
+            </button>
           </div>
         }
         @if (assigning() === label.id) {
@@ -184,28 +190,28 @@
       <li class="muted">
         {{
           status()
-            ? 'No labels with this status.'
-            : 'No labels yet. Generate some, or scan preprinted ones.'
+            ? ('No labels with this status.' | t)
+            : ('No labels yet. Generate some, or scan preprinted ones.' | t)
         }}
       </li>
     }
   </ul>
   @if (pageCount() > 1) {
-    <nav class="actions pages" aria-label="Pages">
+    <nav class="actions pages" [attr.aria-label]="'Pages' | t">
       <button type="button" class="button" [disabled]="page() === 0" (click)="page.set(page() - 1)">
-        Previous
+        {{ 'Previous' | t }}
       </button>
-      <span>Page {{ page() + 1 }} of {{ pageCount() }}</span>
+      <span>{{ 'Page {0} of {1}' | t: page() + 1 : pageCount() }}</span>
       <button
         type="button"
         class="button"
         [disabled]="page() + 1 >= pageCount()"
         (click)="page.set(page() + 1)"
       >
-        Next
+        {{ 'Next' | t }}
       </button>
     </nav>
   }
 } @else {
-  <p class="muted" role="status">Loading…</p>
+  <p class="muted" role="status">{{ 'Loading…' | t }}</p>
 }

@@ -1,4 +1,3 @@
-import { DatePipe, DecimalPipe } from '@angular/common';
 import { httpResource } from '@angular/common/http';
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
@@ -28,18 +27,20 @@ import {
   GRADES,
   options,
 } from './collection.api';
+import { LocalDatePipe, LocalNumberPipe, TranslatePipe, t } from '../../shared/i18n/i18n';
 
 @Component({
   selector: 'cv-cymbal-page',
   imports: [
+    TranslatePipe,
     AssessmentFields,
     CymbalAcquisition,
     CymbalLabel,
     CymbalMedia,
     CymbalStorage,
     CymbalValuation,
-    DatePipe,
-    DecimalPipe,
+    LocalDatePipe,
+    LocalNumberPipe,
     Disc,
     ReactiveFormsModule,
     RouterLink,
@@ -78,14 +79,14 @@ export class CymbalPage {
     }
     const cymbal = this.cymbal.value();
     return [
-      { label: 'Type', value: CYMBAL_TYPES[cymbal.model.type] },
-      { label: 'Diameter', value: `${cymbal.model.diameterInches}″` },
-      { label: 'Alloy', value: cymbal.model.alloy },
-      { label: 'Finish', value: cymbal.finish },
-      { label: 'Weight', value: cymbal.weightGrams && `${cymbal.weightGrams} g` },
-      { label: 'Production year', value: cymbal.productionYear },
-      { label: 'Serial number', value: cymbal.serialNumber },
-      { label: 'Logos and markings', value: cymbal.markings },
+      { label: t('Type'), value: CYMBAL_TYPES[cymbal.model.type] },
+      { label: t('Diameter'), value: `${cymbal.model.diameterInches}″` },
+      { label: t('Alloy'), value: cymbal.model.alloy },
+      { label: t('Finish'), value: cymbal.finish },
+      { label: t('Weight'), value: cymbal.weightGrams && `${cymbal.weightGrams} g` },
+      { label: t('Production year'), value: cymbal.productionYear },
+      { label: t('Serial number'), value: cymbal.serialNumber },
+      { label: t('Logos and markings'), value: cymbal.markings },
     ].filter((row) => row.value);
   });
 

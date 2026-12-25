@@ -1,6 +1,7 @@
 import { Component, computed, input } from '@angular/core';
 import { FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AssessmentInput, DEFECTS, DefectType, GRADES, Grade, options } from './collection.api';
+import { TranslatePipe } from '../../shared/i18n/i18n';
 
 type DefectGroup = FormGroup<{
   type: FormControl<DefectType>;
@@ -45,32 +46,34 @@ export function assessmentInput(group: AssessmentGroup): AssessmentInput {
 /** Fields of a condition assessment, for use inside a parent form. */
 @Component({
   selector: 'cv-assessment-fields',
-  imports: [ReactiveFormsModule],
+  imports: [TranslatePipe, ReactiveFormsModule],
   template: `
     <div class="fields" [formGroup]="group()">
       <div class="field">
-        <label for="assessed-on">Assessed on</label>
+        <label for="assessed-on">{{ 'Assessed on' | t }}</label>
         <input id="assessed-on" type="date" formControlName="assessedOn" [max]="latest" />
       </div>
       <div class="field">
-        <label for="assessed-grade">Overall condition</label>
+        <label for="assessed-grade">{{ 'Overall condition' | t }}</label>
         <select id="assessed-grade" formControlName="grade">
-          <option value="" disabled>Choose a grade</option>
+          <option value="" disabled>{{ 'Choose a grade' | t }}</option>
           @for (item of grades; track item.value) {
             <option [value]="item.value">{{ item.label }}</option>
           }
         </select>
         @if (group().controls.grade.touched && group().controls.grade.invalid) {
-          <small class="invalid">Choose a grade.</small>
+          <small class="invalid">{{ 'Choose a grade.' | t }}</small>
         }
       </div>
       <fieldset class="wide" formArrayName="defects">
-        <legend>Damage</legend>
-        <p class="muted">Patina and lathing marks are normal. Leave them for the notes.</p>
+        <legend>{{ 'Damage' | t }}</legend>
+        <p class="muted">
+          {{ 'Patina and lathing marks are normal. Leave them for the notes.' | t }}
+        </p>
         @for (defect of defects().controls; track defect; let i = $index) {
           <div class="defect" [formGroupName]="i">
             <div class="field">
-              <label [for]="'defect-type-' + i">Kind</label>
+              <label [for]="'defect-type-' + i">{{ 'Kind' | t }}</label>
               <select [id]="'defect-type-' + i" formControlName="type">
                 @for (item of kinds; track item.value) {
                   <option [value]="item.value">{{ item.label }}</option>
@@ -78,18 +81,18 @@ export function assessmentInput(group: AssessmentGroup): AssessmentInput {
               </select>
             </div>
             <div class="field">
-              <label [for]="'defect-text-' + i">Where and how large</label>
+              <label [for]="'defect-text-' + i">{{ 'Where and how large' | t }}</label>
               <input [id]="'defect-text-' + i" formControlName="description" maxlength="500" />
             </div>
             <button type="button" class="text-button" (click)="defects().removeAt(i)">
-              Remove
+              {{ 'Remove' | t }}
             </button>
           </div>
         }
-        <button type="button" class="button" (click)="addDefect()">Add damage</button>
+        <button type="button" class="button" (click)="addDefect()">{{ 'Add damage' | t }}</button>
       </fieldset>
       <div class="field wide">
-        <label for="assessment-notes">Condition notes</label>
+        <label for="assessment-notes">{{ 'Condition notes' | t }}</label>
         <textarea id="assessment-notes" formControlName="notes" maxlength="4000"></textarea>
       </div>
     </div>

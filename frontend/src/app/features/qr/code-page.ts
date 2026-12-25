@@ -3,25 +3,28 @@ import { Component, effect, inject, input } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { describeError } from '../../core/api/problem';
 import { LABEL_STATUSES, QrLabel } from './qr.api';
+import { TranslatePipe } from '../../shared/i18n/i18n';
 
 /** Where a generated label leads when a phone camera opens it. */
 @Component({
   selector: 'cv-code-page',
-  imports: [RouterLink],
+  imports: [TranslatePipe, RouterLink],
   template: `
     @if (label.error(); as error) {
-      <h1>Label not recognised</h1>
+      <h1>{{ 'Label not recognised' | t }}</h1>
       <p>{{ describeError(error) }}.</p>
-      <a routerLink="/qr">Go to QR labels</a>
+      <a routerLink="/qr">{{ 'Go to QR labels' | t }}</a>
     } @else if (label.hasValue() && !label.value().cymbal) {
-      <h1>This label has no cymbal</h1>
+      <h1>{{ 'This label has no cymbal' | t }}</h1>
       <p>
-        Its status is “{{ statuses[label.value().status] }}”. To link it, open a cymbal and choose
-        “Use an existing QR”.
+        {{
+          'Its status is “{0}”. To link it, open a cymbal and choose “Use an existing QR”.'
+            | t: statuses[label.value().status]
+        }}
       </p>
-      <a routerLink="/collection">Go to the collection</a>
+      <a routerLink="/collection">{{ 'Go to the collection' | t }}</a>
     } @else {
-      <p class="muted" role="status">Opening the cymbal…</p>
+      <p class="muted" role="status">{{ 'Opening the cymbal…' | t }}</p>
     }
   `,
 })

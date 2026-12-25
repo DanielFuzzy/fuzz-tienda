@@ -119,7 +119,7 @@ class ClaudeAnalyst implements CymbalAnalyst, DisposableBean {
     if (material.text() != null) {
       content.add(BetaContentBlockParam.ofText(Briefing.heading(material.text())));
     }
-    content.add(BetaContentBlockParam.ofText(Briefing.REQUEST));
+    content.add(BetaContentBlockParam.ofText(Briefing.request(material.language())));
     return MessageCreateParams.builder()
         .model(properties.model())
         .maxTokens(16_000L)

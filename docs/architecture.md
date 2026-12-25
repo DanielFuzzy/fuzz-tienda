@@ -177,3 +177,6 @@ area; `shared` holds visual parts. Components are standalone and use signals; re
 `httpResource`, commands through `CollectionApi`, forms are reactive.
 
 Discs are drawn to scale against a 24-inch reference ring, so sizes compare at a glance.
+
+Every text goes through `t`, and `shared/i18n/es.ts` must have it in Spanish, see
+[ADR 0015](adr/0015-two-languages.md).

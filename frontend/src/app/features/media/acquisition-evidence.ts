@@ -5,14 +5,15 @@ import { MediaApi, MediaItem, PICTURE_FILES } from './media.api';
 import { UploadList } from './upload-list';
 import { Upload, UploadQueue } from './upload-queue';
 import { watchProcessing } from './watch-processing';
+import { TranslatePipe } from '../../shared/i18n/i18n';
 
 /** Receipts, invoices and screenshots that belong to one acquisition. */
 @Component({
   selector: 'cv-acquisition-evidence',
-  imports: [UploadList],
+  imports: [TranslatePipe, UploadList],
   template: `
     @if (!readOnly() || items().length) {
-      <h4>Receipts and screenshots</h4>
+      <h4>{{ 'Receipts and screenshots' | t }}</h4>
     }
     @if (error() ?? (evidence.error() && describeError(evidence.error())); as message) {
       <p class="notice error" role="alert">{{ message }}</p>
@@ -32,26 +33,28 @@ import { watchProcessing } from './watch-processing';
                 >{{ item.fileName }}</a
               >
               @if (item.status === 'PROCESSING') {
-                <span class="muted" role="status">Preparing the picture…</span>
+                <span class="muted" role="status">{{ 'Preparing the picture…' | t }}</span>
               }
               @if (item.status === 'FAILED') {
-                <span class="muted">No preview. The original is safe.</span>
+                <span class="muted">{{ 'No preview. The original is safe.' | t }}</span>
               }
             </span>
             @if (!readOnly()) {
               @if (removing() === item.id) {
                 <button type="button" class="button danger" (click)="remove(item)">
-                  Remove file
+                  {{ 'Remove file' | t }}
                 </button>
-                <button type="button" class="button" (click)="removing.set(null)">Keep</button>
+                <button type="button" class="button" (click)="removing.set(null)">
+                  {{ 'Keep' | t }}
+                </button>
               } @else {
                 <button
                   type="button"
                   class="text-button"
-                  [attr.aria-label]="'Remove ' + item.fileName"
+                  [attr.aria-label]="'Remove {0}' | t: item.fileName"
                   (click)="removing.set(item.id)"
                 >
-                  Remove
+                  {{ 'Remove' | t }}
                 </button>
               }
             }
@@ -68,7 +71,7 @@ import { watchProcessing } from './watch-processing';
     }
     @if (!readOnly()) {
       <label class="button">
-        Add a receipt or screenshot
+        {{ 'Add a receipt or screenshot' | t }}
         <input
           #files
           type="file"

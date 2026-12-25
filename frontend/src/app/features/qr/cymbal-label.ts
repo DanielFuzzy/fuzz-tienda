@@ -6,13 +6,14 @@ import { describeError } from '../../core/api/problem';
 import { options } from '../collection/collection.api';
 import { PREVIOUS_LABEL, PreviousLabel, QrApi, QrLabel } from './qr.api';
 import { QrScanner } from './qr-scanner';
+import { TranslatePipe, t } from '../../shared/i18n/i18n';
 
 type Step = 'idle' | 'replacing' | 'scanning';
 
 /** The QR label of one cymbal: create, link, print, replace and unassign it. */
 @Component({
   selector: 'cv-cymbal-label',
-  imports: [QrScanner, ReactiveFormsModule, RouterLink],
+  imports: [TranslatePipe, QrScanner, ReactiveFormsModule, RouterLink],
   templateUrl: './cymbal-label.html',
   styleUrl: './cymbal-label.scss',
 })
@@ -84,12 +85,15 @@ export class CymbalLabel {
         return null;
       case 'ASSIGNED':
         return label.cymbal?.id === this.cymbalId()
-          ? 'This is already the label of this cymbal.'
-          : `This code already identifies ${label.cymbal?.displayName ?? 'another cymbal'}.`;
+          ? t('This is already the label of this cymbal.')
+          : t(
+              'This code already identifies {0}.',
+              label.cymbal?.displayName ?? t('another cymbal'),
+            );
       case 'LOST':
-        return 'This label is marked as lost. Mark it as found on the QR labels page first.';
+        return t('This label is marked as lost. Mark it as found on the QR labels page first.');
       case 'RETIRED':
-        return 'This label is retired and cannot be used again.';
+        return t('This label is retired and cannot be used again.');
     }
   }
 

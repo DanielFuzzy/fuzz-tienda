@@ -1,7 +1,7 @@
 <form [formGroup]="form" (ngSubmit)="submit()">
   <div class="fields">
     <div class="field">
-      <label for="val-method">Based on</label>
+      <label for="val-method">{{ 'Based on' | t }}</label>
       <select id="val-method" formControlName="method" (change)="methodChanged()">
         @for (option of methods; track option.value) {
           <option [value]="option.value">{{ option.label }}</option>
@@ -9,30 +9,32 @@
       </select>
     </div>
     <div class="field">
-      <label for="val-date">Date of the estimate</label>
+      <label for="val-date">{{ 'Date of the estimate' | t }}</label>
       <input id="val-date" type="date" formControlName="valuedOn" [max]="today" />
       @if (invalid(form.controls.valuedOn)) {
-        <small class="invalid">Enter a date that is not in the future.</small>
+        <small class="invalid">{{ 'Enter a date that is not in the future.' | t }}</small>
       }
     </div>
   </div>
 
   @if (comparing()) {
     <fieldset>
-      <legend>Similar cymbals on the market</legend>
-      <p class="muted">Same model and size, in a similar condition. Sales say more than offers.</p>
+      <legend>{{ 'Similar cymbals on the market' | t }}</legend>
+      <p class="muted">
+        {{ 'Same model and size, in a similar condition. Sales say more than offers.' | t }}
+      </p>
       @for (listing of listings.controls; track listing; let index = $index) {
         <div class="listing" [formGroup]="listing">
           <div class="fields">
             <div class="field wide">
-              <label [for]="'val-title-' + index">What was offered</label>
+              <label [for]="'val-title-' + index">{{ 'What was offered' | t }}</label>
               <input [id]="'val-title-' + index" formControlName="title" maxlength="300" />
               @if (invalid(listing.controls.title)) {
-                <small class="invalid">Describe the listing.</small>
+                <small class="invalid">{{ 'Describe the listing.' | t }}</small>
               }
             </div>
             <div class="field">
-              <label [for]="'val-kind-' + index">Kind of price</label>
+              <label [for]="'val-kind-' + index">{{ 'Kind of price' | t }}</label>
               <select [id]="'val-kind-' + index" formControlName="kind">
                 @for (option of kinds; track option.value) {
                   <option [value]="option.value">{{ option.label }}</option>
@@ -40,7 +42,7 @@
               </select>
             </div>
             <div class="field">
-              <label [for]="'val-price-' + index">Price</label>
+              <label [for]="'val-price-' + index">{{ 'Price' | t }}</label>
               <input
                 [id]="'val-price-' + index"
                 type="number"
@@ -49,11 +51,11 @@
                 formControlName="price"
               />
               @if (invalid(listing.controls.price)) {
-                <small class="invalid">Enter 0 or more.</small>
+                <small class="invalid">{{ 'Enter 0 or more.' | t }}</small>
               }
             </div>
             <div class="field">
-              <label [for]="'val-currency-' + index">Currency</label>
+              <label [for]="'val-currency-' + index">{{ 'Currency' | t }}</label>
               <cv-currency-select
                 [controlId]="'val-currency-' + index"
                 [known]="known()"
@@ -61,11 +63,11 @@
                 (valueChange)="listing.controls.currency.setValue($event)"
               />
               @if (invalid(listing.controls.currency)) {
-                <small class="invalid">Choose the currency.</small>
+                <small class="invalid">{{ 'Choose the currency.' | t }}</small>
               }
             </div>
             <div class="field">
-              <label [for]="'val-seen-' + index">Seen on</label>
+              <label [for]="'val-seen-' + index">{{ 'Seen on' | t }}</label>
               <input
                 [id]="'val-seen-' + index"
                 type="date"
@@ -73,11 +75,11 @@
                 [max]="today"
               />
               @if (invalid(listing.controls.seenOn)) {
-                <small class="invalid">Enter a date that is not in the future.</small>
+                <small class="invalid">{{ 'Enter a date that is not in the future.' | t }}</small>
               }
             </div>
             <div class="field wide">
-              <label [for]="'val-url-' + index">Address (optional)</label>
+              <label [for]="'val-url-' + index">{{ 'Address (optional)' | t }}</label>
               <div class="with-button">
                 <input
                   [id]="'val-url-' + index"
@@ -93,29 +95,35 @@
                   [disabled]="working()"
                   (click)="readPage(listing)"
                 >
-                  Read the page
+                  {{ 'Read the page' | t }}
                 </button>
               </div>
               @if (invalid(listing.controls.url)) {
-                <small class="invalid">The address must start with https:// or http://.</small>
+                <small class="invalid">{{
+                  'The address must start with https:// or http://.' | t
+                }}</small>
               } @else {
-                <small>Many sites refuse to be read, including eBay and Facebook.</small>
+                <small>{{
+                  'Many sites refuse to be read, including eBay and Facebook.' | t
+                }}</small>
               }
             </div>
           </div>
           <button
             type="button"
             class="text-button"
-            [attr.aria-label]="'Remove listing ' + (index + 1)"
+            [attr.aria-label]="'Remove listing {0}' | t: index + 1"
             (click)="removeListing(index)"
           >
-            Remove
+            {{ 'Remove' | t }}
           </button>
         </div>
       }
       <div class="actions">
         @if (listings.length < maxListings) {
-          <button type="button" class="button" (click)="addListing()">Add a listing</button>
+          <button type="button" class="button" (click)="addListing()">
+            {{ 'Add a listing' | t }}
+          </button>
         }
         <button
           type="button"
@@ -123,28 +131,39 @@
           [disabled]="working() || !listings.length"
           (click)="suggest()"
         >
-          Suggest an amount
+          {{ 'Suggest an amount' | t }}
         </button>
       </div>
       <div role="status">
         @if (estimate(); as found) {
           <div class="notice">
             <p>
-              <strong>{{ money(found.amount) }}</strong> is the middle of
-              {{ found.used === 1 ? '1 price' : found.used + ' prices' }}, from
-              {{ money(found.lowest) }} to {{ money(found.highest) }}.
+              <strong>{{ money(found.amount) }}</strong>
+              {{
+                found.used === 1
+                  ? ('is the middle of 1 price, from {0} to {1}.'
+                    | t: money(found.lowest) : money(found.highest))
+                  : ('is the middle of {0} prices, from {1} to {2}.'
+                    | t: found.used : money(found.lowest) : money(found.highest))
+              }}
               @if (found.asked) {
                 {{
-                  found.asked === 1 ? '1 is an asking price' : found.asked + ' are asking prices'
-                }}, and buyers often pay less.
+                  found.asked === 1
+                    ? ('1 is an asking price, and buyers often pay less.' | t)
+                    : ('{0} are asking prices, and buyers often pay less.' | t: found.asked)
+                }}
               }
               @if (found.leftOut) {
-                {{ found.leftOut === 1 ? '1 price was' : found.leftOut + ' prices were' }} left out,
-                because there is no exchange rate.
+                {{
+                  found.leftOut === 1
+                    ? ('1 price was left out, because there is no exchange rate.' | t)
+                    : ('{0} prices were left out, because there is no exchange rate.'
+                      | t: found.leftOut)
+                }}
               }
             </p>
             <button type="button" class="button" (click)="useEstimate(found)">
-              Use this amount
+              {{ 'Use this amount' | t }}
             </button>
           </div>
         }
@@ -154,7 +173,7 @@
 
   <div class="fields">
     <div class="field">
-      <label for="val-amount">What it is worth</label>
+      <label for="val-amount">{{ 'What it is worth' | t }}</label>
       <input
         id="val-amount"
         type="number"
@@ -163,18 +182,18 @@
         formControlName="amount"
       />
       @if (invalid(form.controls.amount)) {
-        <small class="invalid">Enter 0 or more.</small>
+        <small class="invalid">{{ 'Enter 0 or more.' | t }}</small>
       }
     </div>
     <div class="field">
-      <label for="val-currency">Currency</label>
+      <label for="val-currency">{{ 'Currency' | t }}</label>
       <cv-currency-select controlId="val-currency" [known]="known()" [(value)]="currency" />
       @if (currencyMissing() && !currency()) {
-        <small class="invalid">Choose a currency.</small>
+        <small class="invalid">{{ 'Choose a currency.' | t }}</small>
       }
     </div>
     <div class="field">
-      <label for="val-confidence">How sure are you?</label>
+      <label for="val-confidence">{{ 'How sure are you?' | t }}</label>
       <select id="val-confidence" formControlName="confidence">
         @for (option of confidences; track option.value) {
           <option [value]="option.value">{{ option.label }}</option>
@@ -182,7 +201,7 @@
       </select>
     </div>
     <div class="field wide">
-      <label for="val-notes">Notes</label>
+      <label for="val-notes">{{ 'Notes' | t }}</label>
       <textarea id="val-notes" formControlName="notes" maxlength="2000"></textarea>
     </div>
   </div>
@@ -191,7 +210,7 @@
     <p class="notice error" role="alert">{{ message }}</p>
   }
   <div class="actions save">
-    <button class="button primary" [disabled]="busy()">Save estimate</button>
-    <button type="button" class="button" (click)="cancelled.emit()">Cancel</button>
+    <button class="button primary" [disabled]="busy()">{{ 'Save estimate' | t }}</button>
+    <button type="button" class="button" (click)="cancelled.emit()">{{ 'Cancel' | t }}</button>
   </div>
 </form>

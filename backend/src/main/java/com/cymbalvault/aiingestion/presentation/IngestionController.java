@@ -4,6 +4,7 @@ import com.cymbalvault.acquisition.api.AcquisitionRecording.NewAcquisition;
 import com.cymbalvault.aiingestion.application.IngestionService;
 import com.cymbalvault.aiingestion.application.IngestionViews.Overview;
 import com.cymbalvault.aiingestion.application.IngestionViews.SessionView;
+import com.cymbalvault.aiingestion.domain.OwnerLanguage;
 import com.cymbalvault.collection.api.CymbalRegistration.Damage;
 import com.cymbalvault.collection.api.CymbalRegistration.FirstAssessment;
 import com.cymbalvault.collection.api.CymbalRegistration.NewCymbal;
@@ -21,6 +22,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -157,8 +159,8 @@ class IngestionController {
   /** Sends the files to the AI provider. The suggestions appear in the session later. */
   @PostMapping("/{id}/analysis")
   @ResponseStatus(HttpStatus.ACCEPTED)
-  void analyze(@PathVariable UUID id, @Valid @RequestBody AnalysisRequest request) {
-    ingestions.analyze(id, request.text());
+  void analyze(@PathVariable UUID id, @Valid @RequestBody AnalysisRequest request, Locale locale) {
+    ingestions.analyze(id, request.text(), OwnerLanguage.of(locale));
   }
 
   @PutMapping("/{id}/form")

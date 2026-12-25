@@ -1,5 +1,5 @@
 <section class="panel" id="storage" aria-labelledby="storage-heading">
-  <h2 id="storage-heading">Storage</h2>
+  <h2 id="storage-heading">{{ 'Storage' | t }}</h2>
 
   @if (error(); as message) {
     <p class="notice error" role="alert">{{ message }}</p>
@@ -13,10 +13,10 @@
       <p>
         <strong>{{ place.unitName }}, {{ place.stackName }}</strong
         >, {{ describePosition(place.position, place.stackSize - 1) }}.
-        <a routerLink="/storage">See the stack</a>
+        <a routerLink="/storage">{{ 'See the stack' | t }}</a>
       </p>
     } @else {
-      <p class="muted">Not stored.</p>
+      <p class="muted">{{ 'Not stored.' | t }}</p>
     }
 
     @if (!choosing()) {
@@ -28,25 +28,25 @@
             [class.primary]="!stored.location"
             (click)="choose()"
           >
-            {{ stored.location ? 'Move it' : 'Find a place' }}
+            {{ stored.location ? ('Move it' | t) : ('Find a place' | t) }}
           </button>
         }
         @if (stored.location) {
           <button type="button" class="button" [disabled]="busy()" (click)="takeOut()">
-            I took it out
+            {{ 'I took it out' | t }}
           </button>
         }
       </div>
     } @else if (target(); as choice) {
       <div class="confirm">
         <p>
-          Put it in <strong>{{ choice.unitName }}, {{ choice.stackName }}</strong
-          >, {{ describePosition(choice.position, choice.othersInStack) }}. Confirm once it is
-          there.
+          {{ 'Put it in' | t }} <strong>{{ choice.unitName }}, {{ choice.stackName }}</strong
+          >, {{ describePosition(choice.position, choice.othersInStack) }}.
+          {{ 'Confirm once it is there.' | t }}
         </p>
         @if (manual() && places().length > 1) {
           <div class="field">
-            <label for="place-position">Position</label>
+            <label for="place-position">{{ 'Position' | t }}</label>
             <select id="place-position" #spot (change)="target.set(places()[+spot.value])">
               @for (option of places(); track option.position; let i = $index) {
                 <option [value]="i" [selected]="option.position === choice.position">
@@ -64,10 +64,10 @@
             [disabled]="busy()"
             (click)="confirm(choice)"
           >
-            It's there now
+            {{ "It's there now" | t }}
           </button>
           <button type="button" class="button" (click)="target.set(null); stackId.set('')">
-            Back
+            {{ 'Back' | t }}
           </button>
         </div>
       </div>
@@ -75,14 +75,17 @@
       @if (manual()) {
         @if (units.hasValue()) {
           <div class="field">
-            <label for="place-stack">Stack</label>
+            <label for="place-stack">{{ 'Stack' | t }}</label>
             <select id="place-stack" #stack (change)="chooseStack(stack.value)">
-              <option value="">Choose a stack</option>
+              <option value="">{{ 'Choose a stack' | t }}</option>
               @for (unit of units.value(); track unit.id) {
                 <optgroup [label]="unit.name">
                   @for (option of unit.stacks; track option.id) {
                     <option [value]="option.id">
-                      {{ option.name }}, {{ option.cymbals.length }} of {{ option.maxCymbals }}
+                      {{
+                        '{0}, {1} of {2}'
+                          | t: option.name : option.cymbals.length : option.maxCymbals
+                      }}
                     </option>
                   }
                 </optgroup>
@@ -96,11 +99,13 @@
         @for (option of advice.value().suggestions; track $index) {
           <article [class.best]="$first">
             <div>
-              <p class="rank">{{ $first ? 'Recommended' : 'Alternative' }}</p>
+              <p class="rank">{{ $first ? ('Recommended' | t) : ('Alternative' | t) }}</p>
               <h3>{{ option.unitName }}, {{ option.stackName }}</h3>
               <p>
-                Place it {{ describePosition(option.position, option.othersInStack) }}.
-                {{ option.reasons.join(' ') }}
+                {{
+                  'Place it {0}. {1}'
+                    | t: describePosition(option.position, option.othersInStack) : reasonsOf(option)
+                }}
               </p>
             </div>
             <button
@@ -108,34 +113,37 @@
               class="button"
               [class.primary]="$first"
               [attr.aria-label]="
-                'Choose ' +
-                option.unitName +
-                ', ' +
-                option.stackName +
-                ', ' +
-                describePosition(option.position, option.othersInStack)
+                'Choose {0}'
+                  | t
+                    : option.unitName +
+                        ', ' +
+                        option.stackName +
+                        ', ' +
+                        describePosition(option.position, option.othersInStack)
               "
               (click)="target.set(option)"
             >
-              Choose
+              {{ 'Choose' | t }}
             </button>
           </article>
         } @empty {
           <p>
             {{
               stored.location
-                ? 'There is no better place than where it is now.'
-                : 'No stack can take this cymbal.'
+                ? ('There is no better place than where it is now.' | t)
+                : ('No stack can take this cymbal.' | t)
             }}
-            <a routerLink="/storage">Go to storage</a>
+            <a routerLink="/storage">{{ 'Go to storage' | t }}</a>
           </p>
         }
         @if (advice.value().rejections.length) {
           <details>
-            <summary>Stacks that don't fit</summary>
+            <summary>{{ "Stacks that don't fit" | t }}</summary>
             <ul>
               @for (entry of advice.value().rejections; track $index) {
-                <li>{{ entry.unitName }}, {{ entry.stackName }}: {{ entry.reason }}.</li>
+                <li>
+                  {{ entry.unitName }}, {{ entry.stackName }}: {{ entry.reason | fromServer }}.
+                </li>
               }
             </ul>
           </details>
@@ -143,31 +151,35 @@
       } @else if (advice.error()) {
         <p class="notice error" role="alert">{{ describeError(advice.error()) }}</p>
       } @else {
-        <p class="muted" role="status">Looking for a place…</p>
+        <p class="muted" role="status">{{ 'Looking for a place…' | t }}</p>
       }
       <div class="actions">
         <button type="button" class="button" (click)="manual.set(!manual())">
-          {{ manual() ? 'Show suggestions' : 'Choose a place myself' }}
+          {{ manual() ? ('Show suggestions' | t) : ('Choose a place myself' | t) }}
         </button>
-        <button type="button" class="button" (click)="close()">Cancel</button>
+        <button type="button" class="button" (click)="close()">{{ 'Cancel' | t }}</button>
       </div>
     }
 
     @if (stored.history.length) {
-      <h3 class="history">Where it has been</h3>
+      <h3 class="history">{{ 'Where it has been' | t }}</h3>
       <ol>
         @for (stay of stored.history; track $index) {
           <li>
             <span>{{ stay.unitName }}, {{ stay.stackName }}</span>
             <span class="muted">
-              {{ stay.placedAt | date: 'mediumDate' }} to
-              {{ stay.endedAt ? (stay.endedAt | date: 'mediumDate') : 'now' }}
+              {{
+                '{0} to {1}'
+                  | t
+                    : (stay.placedAt | date: 'mediumDate')
+                    : (stay.endedAt ? (stay.endedAt | date: 'mediumDate') : ('now' | t))
+              }}
             </span>
           </li>
         }
       </ol>
     }
   } @else {
-    <p class="muted" role="status">Loading…</p>
+    <p class="muted" role="status">{{ 'Loading…' | t }}</p>
   }
 </section>

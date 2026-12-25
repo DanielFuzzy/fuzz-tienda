@@ -9,6 +9,7 @@ import com.cymbalvault.shared.domain.ConflictException;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -26,7 +27,7 @@ class IngestionSessionTest {
     Proposal changed = proposal(ProposedField.FINISH, "Brilliant");
     Proposal refused = proposal(ProposedField.DEFECT, "CRACK");
     Proposal overlooked = proposal(ProposedField.SELLER, "Shop");
-    session.startAnalysis(null);
+    session.startAnalysis(null, OwnerLanguage.ENGLISH);
     session.completeAnalysis(List.of(kept, changed, refused, overlooked), "Test", NOW);
 
     Map<UUID, String> decisions = new HashMap<>();
@@ -48,15 +49,16 @@ class IngestionSessionTest {
 
   @Test
   void failedAnalysisKeepsEarlierSuggestions() {
-    session.startAnalysis("text");
-    assertThatThrownBy(() -> session.startAnalysis("again")).isInstanceOf(ConflictException.class);
+    session.startAnalysis("text", OwnerLanguage.ENGLISH);
+    assertThatThrownBy(() -> session.startAnalysis("again", OwnerLanguage.ENGLISH))
+        .isInstanceOf(ConflictException.class);
     assertThatThrownBy(session::requireAcceptsFiles).isInstanceOf(ConflictException.class);
     session.failAnalysis("No luck");
     assertThat(session.status()).isEqualTo(SessionStatus.OPEN);
 
-    session.startAnalysis("text");
+    session.startAnalysis("text", OwnerLanguage.ENGLISH);
     session.completeAnalysis(List.of(proposal(ProposedField.SELLER, "Shop")), "Test", NOW);
-    session.startAnalysis("more text");
+    session.startAnalysis("more text", OwnerLanguage.ENGLISH);
     session.failAnalysis("No luck");
     assertThat(session.status()).isEqualTo(SessionStatus.ANALYZED);
     assertThat(session.proposals()).hasSize(1);
@@ -64,7 +66,7 @@ class IngestionSessionTest {
 
   @Test
   void ownerNeverHasToWaitForTheAnalysis() {
-    session.startAnalysis("text");
+    session.startAnalysis("text", OwnerLanguage.ENGLISH);
     session.confirm(CYMBAL, Map.of(), NOW);
     assertThat(session.status()).isEqualTo(SessionStatus.CONFIRMED);
     assertThatThrownBy(session::discard).isInstanceOf(ConflictException.class);
@@ -72,5 +74,11 @@ class IngestionSessionTest {
 
   private static Proposal proposal(ProposedField field, String value) {
     return Proposal.of(field, value, Confidence.HIGH, null, "Seen").orElseThrow();
+  }
+
+  @Test
+  void anyOtherLanguageIsAnsweredInEnglish() {
+    assertThat(OwnerLanguage.of(Locale.forLanguageTag("es-MX"))).isEqualTo(OwnerLanguage.SPANISH);
+    assertThat(OwnerLanguage.of(Locale.GERMAN)).isEqualTo(OwnerLanguage.ENGLISH);
   }
 }

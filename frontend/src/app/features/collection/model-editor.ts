@@ -9,6 +9,7 @@ import {
   Manufacturer,
   options,
 } from './collection.api';
+import { TranslatePipe, t } from '../../shared/i18n/i18n';
 
 const NEW = 'new';
 
@@ -29,7 +30,7 @@ export function sameText(one: string, other: string): boolean {
 /** Creates or edits a catalog model, and its manufacturer when that is new as well. */
 @Component({
   selector: 'cv-model-editor',
-  imports: [ReactiveFormsModule],
+  imports: [TranslatePipe, ReactiveFormsModule],
   template: `
     <form [formGroup]="form" (ngSubmit)="save()">
       @if (error(); as message) {
@@ -37,18 +38,18 @@ export function sameText(one: string, other: string): boolean {
       }
       <div class="fields">
         <div class="field">
-          <label for="model-manufacturer">Manufacturer</label>
+          <label for="model-manufacturer">{{ 'Manufacturer' | t }}</label>
           <select id="model-manufacturer" formControlName="manufacturerId">
-            <option value="" disabled>Choose a manufacturer</option>
+            <option value="" disabled>{{ 'Choose a manufacturer' | t }}</option>
             @for (item of manufacturers(); track item.id) {
               <option [value]="item.id">{{ item.name }}</option>
             }
-            <option value="new">Add a manufacturer…</option>
+            <option value="new">{{ 'Add a manufacturer…' | t }}</option>
           </select>
         </div>
         @if (form.controls.manufacturerId.value === 'new') {
           <div class="field">
-            <label for="model-new-manufacturer">New manufacturer</label>
+            <label for="model-new-manufacturer">{{ 'New manufacturer' | t }}</label>
             <input
               id="model-new-manufacturer"
               formControlName="newManufacturer"
@@ -58,15 +59,20 @@ export function sameText(one: string, other: string): boolean {
           </div>
         }
         <div class="field">
-          <label for="model-line">Product line</label>
+          <label for="model-line">{{ 'Product line' | t }}</label>
           <input id="model-line" formControlName="productLine" maxlength="120" placeholder="2002" />
         </div>
         <div class="field">
-          <label for="model-name">Model name</label>
-          <input id="model-name" formControlName="name" maxlength="120" placeholder="Medium" />
+          <label for="model-name">{{ 'Model name' | t }}</label>
+          <input
+            id="model-name"
+            formControlName="name"
+            maxlength="120"
+            [placeholder]="'Medium' | t"
+          />
         </div>
         <div class="field">
-          <label for="model-type">Type</label>
+          <label for="model-type">{{ 'Type' | t }}</label>
           <select id="model-type" formControlName="type">
             @for (item of types; track item.value) {
               <option [value]="item.value">{{ item.label }}</option>
@@ -74,7 +80,7 @@ export function sameText(one: string, other: string): boolean {
           </select>
         </div>
         <div class="field">
-          <label for="model-diameter">Diameter (inches)</label>
+          <label for="model-diameter">{{ 'Diameter (inches)' | t }}</label>
           <input
             id="model-diameter"
             type="number"
@@ -84,15 +90,20 @@ export function sameText(one: string, other: string): boolean {
           />
         </div>
         <div class="field">
-          <label for="model-alloy">Alloy (optional)</label>
-          <input id="model-alloy" formControlName="alloy" maxlength="80" placeholder="B8 bronze" />
+          <label for="model-alloy">{{ 'Alloy (optional)' | t }}</label>
+          <input
+            id="model-alloy"
+            formControlName="alloy"
+            maxlength="80"
+            [placeholder]="'B8 bronze' | t"
+          />
         </div>
       </div>
       <div class="actions">
         <button class="button primary" [disabled]="busy()">
-          {{ model() ? 'Save model' : 'Add model' }}
+          {{ model() ? ('Save model' | t) : ('Add model' | t) }}
         </button>
-        <button type="button" class="button" (click)="cancelled.emit()">Cancel</button>
+        <button type="button" class="button" (click)="cancelled.emit()">{{ 'Cancel' | t }}</button>
       </div>
     </form>
   `,
@@ -173,7 +184,7 @@ export class ModelEditor implements OnInit {
     const newName = value.newManufacturer.trim();
     if (this.form.invalid || (value.manufacturerId === NEW && !newName)) {
       this.error.set(
-        'Fill in the manufacturer, product line, model name and a diameter from 4 to 80 inches.',
+        t('Fill in the manufacturer, product line, model name and a diameter from 4 to 80 inches.'),
       );
       return;
     }

@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import { httpResource } from '@angular/common/http';
 import { Component, effect, inject, input, signal } from '@angular/core';
 import { describeError } from '../../core/api/problem';
@@ -12,13 +11,14 @@ import {
   Currencies,
   sourceLabel,
 } from './acquisitions.api';
+import { FromServerPipe, LocalDatePipe, TranslatePipe, language, t } from '../../shared/i18n/i18n';
 
 const POLL_MILLISECONDS = 2500;
 
 /** How one cymbal came into the collection, what it cost, and the proof. */
 @Component({
   selector: 'cv-cymbal-acquisition',
-  imports: [AcquisitionEvidence, AcquisitionForm, DatePipe],
+  imports: [FromServerPipe, TranslatePipe, AcquisitionEvidence, AcquisitionForm, LocalDatePipe],
   templateUrl: './cymbal-acquisition.html',
   styleUrl: './cymbal-acquisition.scss',
 })
@@ -58,10 +58,10 @@ export class CymbalAcquisition {
     const { currency, price, shipping, feesAndTaxes, total } = acquisition;
     const extras = shipping !== null || feesAndTaxes !== null;
     const rows: [string, number | null][] = [
-      ['Price', price],
-      ['Shipping', shipping],
-      ['Fees and taxes', feesAndTaxes],
-      ['Total', extras ? (total?.amount ?? null) : null],
+      [t('Price'), price],
+      [t('Shipping'), shipping],
+      [t('Fees and taxes'), feesAndTaxes],
+      [t('Total'), extras ? (total?.amount ?? null) : null],
     ];
     return rows
       .filter((row): row is [string, number] => row[1] !== null)
@@ -74,7 +74,7 @@ export class CymbalAcquisition {
 
   /** Large and tiny rates both keep their meaningful digits. */
   protected rate(value: number): string {
-    return new Intl.NumberFormat('en', { maximumSignificantDigits: 6 }).format(value);
+    return new Intl.NumberFormat(language(), { maximumSignificantDigits: 6 }).format(value);
   }
 
   protected edit(key: string | null): void {
@@ -102,7 +102,7 @@ export class CymbalAcquisition {
   protected convertByHand(acquisition: Acquisition, value: string): Promise<void> {
     const rate = Number(value);
     if (!(rate > 0)) {
-      this.error.set('Enter a rate above zero.');
+      this.error.set(t('Enter a rate above zero.'));
       return Promise.resolve();
     }
     return this.run(() => this.api.convertByHand(acquisition.id, this.reportingCurrency()!, rate));
