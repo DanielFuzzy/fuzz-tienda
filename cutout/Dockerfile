@@ -14,6 +14,8 @@ COPY cut.py serve.py ./
 USER cutout
 # Stops the build if the service could not read its model.
 RUN head -c 1 /model/birefnet.onnx > /dev/null
-ENV PYTHONUNBUFFERED=1
+# Without a number, the model starts a thread for every core of the host, however few it may use. On
+# Railway that ran out of memory.
+ENV PYTHONUNBUFFERED=1 CUTOUT_THREADS=4 MALLOC_ARENA_MAX=2
 EXPOSE 8000
 CMD ["python", "serve.py"]

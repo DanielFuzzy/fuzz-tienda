@@ -32,7 +32,12 @@ export default defineRailway(() => {
       restartPolicyType: 'ON_FAILURE',
       restartPolicyMaxRetries: 10,
     },
-    env: { PORT: '8000', CUTOUT_TOKEN: preserve() },
+    env: {
+      PORT: '8000',
+      CUTOUT_TOKEN: preserve(),
+      CUTOUT_THREADS: '8',
+      MALLOC_ARENA_MAX: '2',
+    },
   });
 
   const app = service('app', {
