@@ -25,6 +25,8 @@ class Unusable(Exception):
 
 def subject(photo):
     """How much each pixel belongs to the subject, from 0 to 1."""
+    # Otherwise it reports its use to Microsoft. It has to be set before the import.
+    os.environ["ORT_DISABLE_TELEMETRY"] = "1"
     import onnxruntime
 
     options = onnxruntime.SessionOptions()

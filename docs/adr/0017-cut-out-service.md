@@ -13,6 +13,9 @@ project. The model needs about 3 GB, and Railway charges for memory in use.
 address, no database and no public domain, and wants a shared secret all the same. It is not a second home for
 business rules: it measures, the `studio` module decides.
 
+**No reports to anybody.** ONNX Runtime tells Microsoft about its use unless it is told not to. The service
+turns that off.
+
 **One process per photo.** The server itself uses a few megabytes. Only a process that ends surely gives its
 memory back.
 
