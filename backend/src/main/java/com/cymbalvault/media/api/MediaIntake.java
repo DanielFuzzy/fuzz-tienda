@@ -46,6 +46,12 @@ public interface MediaIntake {
   /** A PDF as it is, or the mid-sized version of a picture, which carries no location. */
   Content read(UUID mediaId);
 
+  /**
+   * Makes a finished photo the main picture, unless the owner has already chosen one. Does nothing
+   * for files that can't be one.
+   */
+  void suggestCover(UUID intakeId, UUID mediaId);
+
   /** Joins the caller's transaction. The acquisition may be null when there is no evidence. */
   void attach(UUID intakeId, UUID cymbalId, UUID acquisitionId);
 

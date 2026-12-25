@@ -16,15 +16,32 @@
           <span class="text">
             <a [href]="linkOf(item)" target="_blank" rel="noopener">{{ item.fileName }}</a>
             <span class="muted">
-              {{ item.kind === 'EVIDENCE' ? 'Receipt or screenshot' : 'Photo' }}
+              @if (item.cover) {
+                <strong>Main picture</strong>
+              } @else {
+                {{ item.kind === 'EVIDENCE' ? 'Receipt or screenshot' : 'Photo' }}
+              }
               @if (item.status === 'PROCESSING') {
-                , preparing…
+                · preparing…
               }
               @if (item.status === 'FAILED') {
-                , no preview, but the original is safe
+                · no preview, but the original is safe
               }
             </span>
           </span>
+          @if (
+            photos().length > 1 && item.kind === 'PHOTO' && !item.cover && item.status === 'READY'
+          ) {
+            <button
+              type="button"
+              class="text-button"
+              [attr.aria-label]="'Use ' + item.fileName + ' as main picture'"
+              [disabled]="busy() || analyzing()"
+              (click)="makeMain(item)"
+            >
+              Use as main picture
+            </button>
+          }
           <button
             type="button"
             class="text-button"
@@ -88,7 +105,8 @@
       <div role="status">
         @if (analyzing()) {
           <p>
-            Looking at your files. This can take a minute, and you can keep filling in the form.
+            {{ draft().analyst.name }} is looking at your files. This can take a minute, and you can
+            keep filling in the form.
           </p>
         } @else if (draft().failure) {
           <p class="notice error">{{ draft().failure }}.</p>
@@ -101,15 +119,15 @@
           [disabled]="busy() || uploading() || preparing()"
           (click)="analyze(listing.value)"
         >
-          {{ draft().status === 'ANALYZED' ? 'Suggest details again' : 'Suggest details' }}
+          {{ draft().status === 'ANALYZED' ? 'Scan again' : 'Scan these files' }}
         </button>
         <p class="muted">Sends these files and the text to {{ draft().analyst.name }}.</p>
       }
     </div>
   } @else {
     <p class="muted">
-      Suggestions from AI are not set up. Fill in the details below; the files are saved with the
-      cymbal.
+      Scanning is not set up yet: the vault needs an API key from {{ draft().analyst.name }}. Fill
+      in the details below; the files are saved with the cymbal.
     </p>
   }
 
@@ -130,12 +148,18 @@
 
 @if (draft().status === 'ANALYZED') {
   <section class="panel" aria-labelledby="suggestions-heading">
-    <h2 id="suggestions-heading">Suggestions</h2>
+    <h2 id="suggestions-heading">What the scan found</h2>
     @if (suggestions().length) {
       <p class="muted">
-        {{ draft().analyst.name }} can be wrong. Nothing enters the form until you choose it, and
-        you can change it there.
+        {{ draft().analyst.name }} can be wrong. What looked clear or likely is already in the form
+        below, unless you had filled that in yourself. Check it there. Everything else waits for
+        you, and nothing enters your collection until you register the cymbal.
       </p>
+      @if (undecided().length > 1) {
+        <button type="button" class="button rest" (click)="useRest()">
+          Use the other {{ undecided().length }} too
+        </button>
+      }
       <ul class="suggestions">
         @for (suggestion of suggestions(); track suggestion.parts[0].id) {
           @let state = stateOf(suggestion);

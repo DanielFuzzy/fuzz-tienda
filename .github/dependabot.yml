@@ -14,6 +14,10 @@ updates:
     directories: [/, /backend/imaging]
     schedule: { interval: monthly }
     groups: { images: { patterns: ["*"] } }
+    ignore:
+      # Goes together with "engines" in frontend/package.json, by hand.
+      - dependency-name: node
+        update-types: [version-update:semver-major]
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: monthly }

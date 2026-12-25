@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
+import { PendingScan } from '../ingestion/pending-scan';
 import { today } from './assessment-form';
 import { CymbalFormPage } from './cymbal-form-page';
 
@@ -121,7 +122,12 @@ describe('CymbalFormPage', () => {
       evidence: `Seen ${value}`,
     });
 
-    async function loadDraft(available: boolean, proposals: unknown[]): Promise<void> {
+    async function loadDraft(
+      available: boolean,
+      proposals: unknown[],
+      form: string | null = null,
+      files: unknown[] = [],
+    ): Promise<void> {
       fixture.componentRef.setInput('draft', 'd1');
       fixture.detectChanges();
       http.expectOne('/api/cymbal-models').flush([MODEL]);
@@ -132,31 +138,39 @@ describe('CymbalFormPage', () => {
         text: null,
         failure: null,
         cymbalId: null,
-        analyst: { available, name: 'Claude (Anthropic)' },
+        analyst: { available, name: 'OpenAI' },
+        form,
         proposals,
       });
       await vi.waitFor(() => {
         fixture.detectChanges();
-        http.expectOne('/api/ingestions/d1/files').flush([]);
+        http.expectOne({ method: 'GET', url: '/api/ingestions/d1/files' }).flush(files);
       });
-      await fixture.whenStable();
+      await settle();
     }
 
     async function choose(label: string): Promise<void> {
       page.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)!.click();
-      await vi.waitFor(() => {
+      await settle();
+    }
+
+    /** Answers the currency list of the purchase section, which opens when it is filled in. */
+    async function settle(): Promise<void> {
+      for (let round = 0; round < 3; round++) {
         fixture.detectChanges();
         http
           .match('/api/currencies')
           .forEach((request) => request.flush({ reporting: null, known: ['EUR'] }));
-      });
-      await fixture.whenStable();
+        await fixture.whenStable();
+      }
     }
 
-    it('says when suggestions are not set up, and works without them', async () => {
+    const value = (selector: string) => page.querySelector<HTMLInputElement>(selector)?.value;
+
+    it('says when scanning is not set up, and works without them', async () => {
       await loadDraft(false, []);
-      expect(page.textContent).toContain('Suggestions from AI are not set up');
-      expect(page.textContent).not.toContain('Suggest details');
+      expect(page.textContent).toContain('Scanning is not set up yet');
+      expect(page.textContent).not.toContain('Scan these files');
       fill('#model', 'm1');
       await click('Register cymbal');
       expect(http.expectOne('/api/ingestions/d1/confirmation').request.body).toMatchObject({
@@ -166,27 +180,30 @@ describe('CymbalFormPage', () => {
       });
     });
 
-    it('fills in only what was chosen and reports every decision', async () => {
-      await loadDraft(true, [
-        suggestion('p1', 'MANUFACTURER', 'paiste'),
-        suggestion('p2', 'PRODUCT_LINE', '2002'),
-        suggestion('p3', 'MODEL_NAME', 'Crash'),
-        suggestion('p4', 'DIAMETER_INCHES', '18'),
-        suggestion('p5', 'FINISH', 'Brilliant'),
-        suggestion('p6', 'DEFECT', 'CRACK'),
-        suggestion('p7', 'PRICE', '250'),
-        suggestion('p8', 'CURRENCY', 'EUR'),
-        suggestion('p9', 'NOTES', 'Never looked at'),
-      ]);
-      const finish = page.querySelector<HTMLInputElement>('#finish')!;
-      expect(finish.value).toBe('');
+    const proposals = [
+      suggestion('p1', 'MANUFACTURER', 'paiste'),
+      suggestion('p2', 'PRODUCT_LINE', '2002'),
+      suggestion('p3', 'MODEL_NAME', 'Crash'),
+      suggestion('p4', 'DIAMETER_INCHES', '18'),
+      suggestion('p5', 'FINISH', 'Brilliant'),
+      suggestion('p6', 'DEFECT', 'CRACK'),
+      suggestion('p7', 'PRICE', '250'),
+      suggestion('p8', 'CURRENCY', 'EUR'),
+      { ...suggestion('p9', 'NOTES', 'Uncertain'), confidence: 'LOW' },
+    ];
 
-      await choose('Use Model paiste 2002 Crash 18″');
-      await choose('Use Finish Brilliant');
+    it('fills in what is likely, and reports what the owner made of it', async () => {
+      await loadDraft(true, proposals);
+      expect(value('#model')).toBe('m1');
+      expect(value('#finish')).toBe('Brilliant');
+      expect(value('#acq-price')).toBe('250');
+      expect(value('#notes')).toBe('');
+      expect(page.querySelector('#assessed-grade')).toBeNull();
+      http.expectNone({ method: 'POST', url: '/api/cymbals' });
+      http.expectNone('/api/ingestions/d1/confirmation');
+
       fill('#finish', 'Traditional');
       await choose('Ignore Possible damage Crack');
-      await choose('Use Price 250');
-      await choose('Use Currency EUR');
       await click('Register cymbal');
 
       expect(http.expectOne('/api/ingestions/d1/confirmation').request.body).toMatchObject({
@@ -206,14 +223,102 @@ describe('CymbalFormPage', () => {
       });
     });
 
+    it('takes the rest at once when asked', async () => {
+      await loadDraft(true, proposals);
+      await click('Use the other 2 too');
+      await settle();
+      expect(value('#notes')).toBe('Uncertain');
+      expect(value('#defect-type-0')).toBe('CRACK');
+    });
+
+    it('leaves sources that disagree to the owner', async () => {
+      await loadDraft(true, [
+        suggestion('p1', 'FINISH', 'Brilliant'),
+        suggestion('p2', 'FINISH', 'Traditional'),
+        suggestion('p3', 'SERIAL_NUMBER', '123'),
+      ]);
+      expect(value('#finish')).toBe('');
+      expect(value('#serial')).toBe('123');
+    });
+
+    it('shows what was typed before, and does not fill it in again', async () => {
+      const typed = {
+        details: {
+          modelId: 'm1',
+          nickname: 'Old friend',
+          serialNumber: '',
+          weightGrams: null,
+          productionYear: null,
+          finish: 'Mine',
+          markings: '',
+          notes: '',
+        },
+        assessment: {
+          assessedOn: '2026-01-02',
+          grade: 'GOOD',
+          defects: [{ type: 'DENT', description: 'Small' }],
+          notes: '',
+        },
+        purchase: null,
+        model: null,
+        decided: { p5: 'used' },
+      };
+      await loadDraft(true, proposals, JSON.stringify(typed));
+      expect(value('#nickname')).toBe('Old friend');
+      expect(value('#finish')).toBe('Mine');
+      expect(value('#assessed-grade')).toBe('GOOD');
+      expect(value('#defect-text-0')).toBe('Small');
+      expect(page.querySelector('#acq-price')).toBeNull();
+    });
+
+    it('does not replace what was typed while the scan was running', async () => {
+      const typed = { details: { finish: 'Mine' }, decided: {} };
+      await loadDraft(true, proposals, JSON.stringify(typed));
+      expect(value('#finish')).toBe('Mine');
+      expect(value('#acq-price')).toBe('250');
+    });
+
+    it('keeps what is typed', async () => {
+      await loadDraft(true, []);
+      fill('#nickname', 'Old friend');
+      const request = await vi.waitFor(() => http.expectOne('/api/ingestions/d1/form'), 3000);
+      expect(JSON.parse(request.request.body.form)).toMatchObject({
+        details: { nickname: 'Old friend' },
+        purchase: null,
+      });
+    });
+
+    it('uploads the scanned photos and starts the analysis by itself', async () => {
+      const photo = new File(['x'], 'bell.jpg', { type: 'image/jpeg' });
+      TestBed.inject(PendingScan).put('d1', [photo]);
+      await loadDraft(true, []);
+      const upload = await vi.waitFor(() =>
+        http.expectOne({ method: 'POST', url: '/api/ingestions/d1/files' }),
+      );
+      expect(upload.request.body).toMatchObject({ kind: 'PHOTO', fileName: 'bell.jpg' });
+      upload.flush({ id: 'f', uploadUrl: 'http://files/x', headers: {} });
+      (await vi.waitFor(() => http.expectOne('http://files/x'))).flush('');
+      (await vi.waitFor(() => http.expectOne('/api/media/f/completion'))).flush(null);
+      http.expectNone('/api/ingestions/d1/analysis');
+      await vi.waitFor(() => {
+        fixture.detectChanges();
+        http
+          .expectOne({ method: 'GET', url: '/api/ingestions/d1/files' })
+          .flush([{ id: 'f', kind: 'PHOTO', status: 'READY', fileName: 'bell.jpg', links: {} }]);
+      });
+      await vi.waitFor(() => {
+        fixture.detectChanges();
+        http.expectOne('/api/ingestions/d1/analysis');
+      });
+    });
+
     it('offers to add a model that the catalog does not have', async () => {
       await loadDraft(true, [
         suggestion('p1', 'MANUFACTURER', 'Sabian'),
         suggestion('p2', 'PRODUCT_LINE', 'HHX'),
       ]);
-      await choose('Use Model Sabian HHX');
-      expect(page.querySelector<HTMLInputElement>('#model-new-manufacturer')?.value).toBe('Sabian');
-      expect(page.querySelector<HTMLInputElement>('#model-line')?.value).toBe('HHX');
+      expect(value('#model-new-manufacturer')).toBe('Sabian');
+      expect(value('#model-line')).toBe('HHX');
       http.expectNone({ method: 'POST', url: '/api/cymbal-models' });
     });
   });

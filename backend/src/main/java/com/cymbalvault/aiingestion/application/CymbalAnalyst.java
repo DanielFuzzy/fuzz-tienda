@@ -30,6 +30,11 @@ public interface CymbalAnalyst {
   record Suggestion(
       ProposedField field, String value, Confidence confidence, int file, String evidence) {}
 
+  /**
+   * @param mainPhoto position of the photo that represents the cymbal best, or 0 for none
+   */
+  record Analysis(List<Suggestion> suggestions, int mainPhoto) {}
+
   /** False until the owner has set up an account with the provider. */
   boolean available();
 
@@ -37,5 +42,5 @@ public interface CymbalAnalyst {
   String name();
 
   /** Any other exception means "try again later". */
-  List<Suggestion> analyze(Material material);
+  Analysis analyze(Material material);
 }

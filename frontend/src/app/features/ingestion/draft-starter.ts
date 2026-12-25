@@ -1,26 +1,37 @@
 import { DatePipe } from '@angular/common';
 import { httpResource } from '@angular/common/http';
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { describeError } from '../../core/api/problem';
 import { DraftOverview, IngestionApi } from './ingestion.api';
+import { ScanButton } from './scan-button';
 
 /** Offers to begin with files, and to continue what was interrupted. */
 @Component({
   selector: 'cv-draft-starter',
-  imports: [DatePipe, RouterLink],
+  imports: [DatePipe, RouterLink, ScanButton],
   template: `
     <section class="panel" aria-labelledby="starter-heading">
       <div>
-        <h2 id="starter-heading">Start with photos or a receipt</h2>
+        <h2 id="starter-heading">Scan it from photos</h2>
         <p class="muted">
-          Everything you add is saved together with the cymbal.
-          @if (overview.hasValue() && overview.value().analyst.available) {
-            {{ overview.value().analyst.name }} can suggest the details for you to check.
+          @if (overview.hasValue() && !overview.value().analyst.available) {
+            Reading details from photos is not set up yet: the vault needs an API key from
+            {{ overview.value().analyst.name }}. Until then your photos are saved with the cymbal,
+            and you fill in the form.
+          } @else {
+            Take or choose photos of the whole cymbal, its logo and the bell.
+            {{ overview.hasValue() ? overview.value().analyst.name : 'AI' }} reads them and fills in
+            the form for you to check.
           }
         </p>
       </div>
-      <button type="button" class="button" [disabled]="busy()" (click)="start()">Add files</button>
+      <div class="actions">
+        <cv-scan-button [prepare]="prepare()" />
+        <button type="button" class="button" [disabled]="busy()" (click)="start()">
+          Start with a receipt
+        </button>
+      </div>
       @if (error() ?? (overview.error() && describeError(overview.error())); as message) {
         <p class="notice error" role="alert">{{ message }}</p>
       }
@@ -72,6 +83,9 @@ export class DraftStarter {
   private readonly api = inject(IngestionApi);
   private readonly router = inject(Router);
 
+  /** Called with the new draft before its page opens. */
+  readonly prepare = input<(draft: string) => Promise<unknown>>(() => Promise.resolve());
+
   protected readonly describeError = describeError;
   protected readonly overview = httpResource<DraftOverview>(() => '/api/ingestions');
   protected readonly busy = signal(false);
@@ -81,7 +95,9 @@ export class DraftStarter {
     this.busy.set(true);
     this.error.set(null);
     try {
-      await this.router.navigate(['/register', await this.api.start()]);
+      const draft = await this.api.start();
+      await this.prepare()(draft);
+      await this.router.navigate(['/register', draft]);
     } catch (error) {
       this.error.set(describeError(error));
     } finally {

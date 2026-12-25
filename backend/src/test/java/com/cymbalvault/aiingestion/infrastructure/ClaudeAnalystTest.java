@@ -10,6 +10,7 @@ import com.cymbalvault.aiingestion.application.CymbalAnalyst.SourceFile;
 import com.cymbalvault.aiingestion.application.CymbalAnalyst.Suggestion;
 import com.cymbalvault.aiingestion.domain.Confidence;
 import com.cymbalvault.aiingestion.domain.ProposedField;
+import com.cymbalvault.aiingestion.infrastructure.AiProperties.Provider;
 import java.io.IOException;
 import java.net.URI;
 import java.util.List;
@@ -41,7 +42,7 @@ class ClaudeAnalystTest {
     service = new AiServiceStub();
     analyst =
         new ClaudeAnalyst(
-            new AiProperties("key", "claude-opus-5-6", URI.create(service.address())));
+            new AiProperties(Provider.CLAUDE, "key", null, URI.create(service.address())));
   }
 
   @AfterEach
@@ -54,7 +55,7 @@ class ClaudeAnalystTest {
   @NullSource
   @ValueSource(strings = {"", " ", "change-me"})
   void isNotAvailableWithoutARealKey(String key) {
-    ClaudeAnalyst unset = new ClaudeAnalyst(new AiProperties(key, "claude-opus-5-6", null));
+    ClaudeAnalyst unset = new ClaudeAnalyst(new AiProperties(Provider.CLAUDE, key, null, null));
     assertThat(unset.available()).isFalse();
     assertThatThrownBy(() -> unset.analyze(MATERIAL))
         .isInstanceOf(AnalysisImpossibleException.class);
@@ -65,9 +66,9 @@ class ClaudeAnalystTest {
     service.answer =
         """
         {"findings":[{"field":"PRODUCT_LINE","value":"2002","confidence":"HIGH","file":1,
-        "evidence":"The bell reads 2002"}]}
+        "evidence":"The bell reads 2002"}],"mainPhoto":1}
         """;
-    assertThat(analyst.analyze(MATERIAL))
+    assertThat(analyst.analyze(MATERIAL).suggestions())
         .containsExactly(
             new Suggestion(
                 ProposedField.PRODUCT_LINE, "2002", Confidence.HIGH, 1, "The bell reads 2002"));

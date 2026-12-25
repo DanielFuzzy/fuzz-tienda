@@ -28,6 +28,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -50,6 +51,9 @@ class IngestionController {
       UUID id, String uploadUrl, Map<String, String> headers, Instant expiresAt) {}
 
   record AnalysisRequest(@Size(max = 10_000) String text) {}
+
+  /** Whatever the frontend needs to show the form again. */
+  record FormRequest(@NotNull @Size(max = 60_000) String form) {}
 
   record DamageRequest(@NotBlank String type, String description) {}
 
@@ -155,6 +159,12 @@ class IngestionController {
   @ResponseStatus(HttpStatus.ACCEPTED)
   void analyze(@PathVariable UUID id, @Valid @RequestBody AnalysisRequest request) {
     ingestions.analyze(id, request.text());
+  }
+
+  @PutMapping("/{id}/form")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  void keepForm(@PathVariable UUID id, @Valid @RequestBody FormRequest request) {
+    ingestions.keepForm(id, request.form());
   }
 
   /** The only way from a draft into the collection. */

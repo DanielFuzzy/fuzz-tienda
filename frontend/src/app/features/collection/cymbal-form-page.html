@@ -13,9 +13,15 @@
   <p>This draft was discarded. <a routerLink="/register">Register a cymbal</a></p>
 } @else if (ready()) {
   @if (session.value(); as current) {
-    <cv-draft-panel [draft]="current" (used)="fill($event)" (changed)="session.reload()" />
+    <cv-draft-panel
+      [draft]="current"
+      [earlier]="earlier()"
+      [isEmpty]="isEmpty"
+      (used)="fill($event)"
+      (changed)="session.reload()"
+    />
   } @else if (!id()) {
-    <cv-draft-starter />
+    <cv-draft-starter [prepare]="keepTyped" />
   }
 
   <section class="panel" aria-labelledby="model-heading">
@@ -133,6 +139,18 @@
 
   @if (error(); as message) {
     <p class="notice error" role="alert">{{ message }}</p>
+  }
+  @if (draft()) {
+    <p class="muted" role="status">
+      @if (kept() === false) {
+        What you type can't be saved as a draft right now.
+      } @else if (kept()) {
+        What you type is kept as a draft until you register the cymbal.
+      }
+    </p>
+  }
+  @if (addingModel()) {
+    <p class="muted">Finish the model above first: press “Add model”, or cancel to choose one.</p>
   }
   <div class="actions">
     <button form="registration" class="button primary" [disabled]="busy() || addingModel()">

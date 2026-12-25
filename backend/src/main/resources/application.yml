@@ -69,5 +69,7 @@ cymbal-vault:
     password-hash: ${CYMBAL_OWNER_PASSWORD_HASH}
   # Optional. Without a key the vault works, but offers no suggestions.
   ai:
+    # openai or claude
+    provider: ${CYMBAL_AI_PROVIDER:openai}
     api-key: ${CYMBAL_AI_API_KEY:}
-    model: ${CYMBAL_AI_MODEL:claude-opus-5-6}
+    model: ${CYMBAL_AI_MODEL:}

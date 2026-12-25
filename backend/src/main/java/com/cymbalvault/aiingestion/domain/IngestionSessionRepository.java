@@ -13,6 +13,12 @@ public interface IngestionSessionRepository {
 
   Optional<IngestionSession> findById(UUID id);
 
+  /** What the owner typed so far, or null. It is not part of the session's rules or its version. */
+  String findForm(UUID id);
+
+  /** Does nothing for a finished session. */
+  void saveForm(UUID id, String form);
+
   /** Neither confirmed nor discarded, newest first. */
   List<IngestionSession> findUnfinished();
 }

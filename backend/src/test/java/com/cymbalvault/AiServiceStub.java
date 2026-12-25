@@ -12,7 +12,10 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.test.context.DynamicPropertyRegistrar;
 import tools.jackson.databind.json.JsonMapper;
 
-/** Speaks the HTTP format of Anthropic's Messages API. The answers are written by the tests. */
+/**
+ * Speaks the HTTP formats of OpenAI's Responses and Anthropic's Messages APIs. The answers are
+ * written by the tests.
+ */
 public class AiServiceStub {
 
   @TestConfiguration(proxyBeanMethods = false)
@@ -35,7 +38,15 @@ public class AiServiceStub {
   public final List<String> requests = new CopyOnWriteArrayList<>();
   public volatile String authorization;
   public volatile int status;
+
+  /** For Anthropic. */
   public volatile String stopReason;
+
+  /** For OpenAI, as are the two below. */
+  public volatile String responseStatus;
+
+  public volatile String incompleteReason;
+  public volatile String errorCode;
   public volatile String answer;
 
   private final HttpServer server;
@@ -51,6 +62,9 @@ public class AiServiceStub {
     requests.clear();
     status = 200;
     stopReason = "end_turn";
+    responseStatus = "completed";
+    incompleteReason = null;
+    errorCode = "some_error";
     answer = "{\"findings\":[]}";
   }
 
@@ -65,15 +79,19 @@ public class AiServiceStub {
   private void reply(HttpExchange exchange) throws IOException {
     authorization = exchange.getRequestHeaders().getFirst("Authorization");
     requests.add(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
+    boolean openAi = exchange.getRequestURI().getPath().endsWith("/responses");
     String body =
-        status == 200
-            ? """
-            {"id":"msg_1","type":"message","role":"assistant","model":"claude-opus-5-6",
-             "content":[{"type":"text","text":%s}],"stop_reason":"%s","stop_sequence":null,
-             "usage":{"input_tokens":1,"output_tokens":1}}
-            """
-                .formatted(JsonMapper.shared().writeValueAsString(answer), stopReason)
-            : "{\"type\":\"error\",\"error\":{\"type\":\"some_error\",\"message\":\"Stub\"}}";
+        status != 200
+            ? "{\"type\":\"error\",\"error\":{\"type\":\"some_error\",\"code\":\"%s\",\"message\":\"Stub\"}}"
+                .formatted(errorCode)
+            : openAi
+                ? openAiAnswer()
+                : """
+                {"id":"msg_1","type":"message","role":"assistant","model":"claude-opus-5-6",
+                 "content":[{"type":"text","text":%s}],"stop_reason":"%s","stop_sequence":null,
+                 "usage":{"input_tokens":1,"output_tokens":1}}
+                """
+                    .formatted(JsonMapper.shared().writeValueAsString(answer), stopReason);
     byte[] content = body.getBytes(StandardCharsets.UTF_8);
     exchange.getResponseHeaders().add("Content-Type", "application/json");
     // Keeps the SDK from repeating the request, so that tests don't wait.
@@ -81,5 +99,24 @@ public class AiServiceStub {
     exchange.sendResponseHeaders(status, content.length);
     exchange.getResponseBody().write(content);
     exchange.close();
+  }
+
+  private String openAiAnswer() {
+    return """
+    {"id":"resp_1","object":"response","created_at":1,"model":"gpt-6.3-astra","status":"%s",
+     "error":null,"incomplete_details":%s,"instructions":null,"metadata":{},"tools":[],
+     "tool_choice":"auto","parallel_tool_calls":true,"temperature":null,"top_p":null,
+     "output":[{"type":"message","id":"msg_1","role":"assistant","status":"%s",
+       "content":[%s]}]}
+    """
+        .formatted(
+            responseStatus,
+            incompleteReason == null ? "null" : "{\"reason\":\"" + incompleteReason + "\"}",
+            responseStatus,
+            answer == null
+                ? "{\"type\":\"refusal\",\"refusal\":\"No\"}"
+                : "{\"type\":\"output_text\",\"annotations\":[],\"logprobs\":[],\"text\":"
+                    + JsonMapper.shared().writeValueAsString(answer)
+                    + "}");
   }
 }

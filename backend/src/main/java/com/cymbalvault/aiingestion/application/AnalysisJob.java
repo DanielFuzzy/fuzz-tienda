@@ -1,5 +1,6 @@
 package com.cymbalvault.aiingestion.application;
 
+import com.cymbalvault.aiingestion.application.CymbalAnalyst.Analysis;
 import com.cymbalvault.aiingestion.application.CymbalAnalyst.AnalysisImpossibleException;
 import com.cymbalvault.aiingestion.application.CymbalAnalyst.Material;
 import com.cymbalvault.aiingestion.application.CymbalAnalyst.SourceFile;
@@ -82,13 +83,17 @@ class AnalysisJob implements OutboxHandler {
                     content.bytes());
               })
               .toList();
+      Analysis analysis = analyst.analyze(new Material(waiting.get().sourceText(), sources));
       List<Proposal> found =
-          check(
-              analyst.analyze(new Material(waiting.get().sourceText(), sources)),
-              files,
-              waiting.get().sourceText() != null);
+          check(analysis.suggestions(), files, waiting.get().sourceText() != null);
       finish(
-          sessionId, session -> session.completeAnalysis(found, analyst.name(), clock.instant()));
+          sessionId,
+          session -> {
+            session.completeAnalysis(found, analyst.name(), clock.instant());
+            if (analysis.mainPhoto() >= 1 && analysis.mainPhoto() <= files.size()) {
+              intake.suggestCover(sessionId, files.get(analysis.mainPhoto() - 1).mediaId());
+            }
+          });
     } catch (AnalysisImpossibleException exception) {
       finish(sessionId, session -> session.failAnalysis(exception.getMessage()));
     }

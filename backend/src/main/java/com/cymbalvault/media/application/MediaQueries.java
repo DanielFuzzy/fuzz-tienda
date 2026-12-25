@@ -3,7 +3,6 @@ package com.cymbalvault.media.application;
 import com.cymbalvault.media.application.MediaView.Links;
 import com.cymbalvault.media.domain.MediaAsset;
 import com.cymbalvault.media.domain.MediaAssetRepository;
-import com.cymbalvault.media.domain.MediaKind;
 import com.cymbalvault.media.domain.MediaStatus;
 import com.cymbalvault.media.domain.Variant;
 import com.cymbalvault.media.domain.VariantFacts;
@@ -37,7 +36,10 @@ public class MediaQueries {
   }
 
   public List<MediaView> ofCymbal(UUID cymbalId) {
-    List<MediaAsset> all = assets.findUploaded(List.of(cymbalId));
+    return withCover(assets.findUploaded(List.of(cymbalId)));
+  }
+
+  private List<MediaView> withCover(List<MediaAsset> all) {
     UUID cover = coverOf(all).map(MediaAsset::id).orElse(null);
     return all.stream().map(asset -> view(asset, asset.id().equals(cover))).toList();
   }
@@ -47,7 +49,7 @@ public class MediaQueries {
   }
 
   public List<MediaView> ofIntake(UUID intakeId) {
-    return assets.findIntake(intakeId).stream().map(asset -> view(asset, false)).toList();
+    return withCover(assets.findIntake(intakeId));
   }
 
   public MediaStatus statusOf(UUID mediaId) {
@@ -70,9 +72,7 @@ public class MediaQueries {
   }
 
   private static Optional<MediaAsset> coverOf(List<MediaAsset> ofOneCymbal) {
-    return ofOneCymbal.stream()
-        .filter(asset -> asset.kind() == MediaKind.PHOTO && asset.status() == MediaStatus.READY)
-        .min(COVER_ORDER);
+    return ofOneCymbal.stream().filter(MediaAsset::canBeCover).min(COVER_ORDER);
   }
 
   private MediaView view(MediaAsset asset, boolean cover) {

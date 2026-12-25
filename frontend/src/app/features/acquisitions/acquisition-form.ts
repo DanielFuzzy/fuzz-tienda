@@ -145,6 +145,20 @@ export class AcquisitionForm implements OnInit {
     }
   }
 
+  /** What the form shows right now, valid or not. */
+  current(): Partial<AcquisitionInput> {
+    return { ...this.form.getRawValue(), currency: this.currency() || null };
+  }
+
+  /** Whether the owner has not entered anything for this value. */
+  isEmpty(name: keyof AcquisitionInput): boolean {
+    if (name === 'currency') {
+      return this.form.controls.price.value === null;
+    }
+    const control = this.form.controls[name];
+    return name === 'source' ? control.pristine : (control.value ?? '') === '';
+  }
+
   protected submit(): void {
     const details = this.read();
     if (details) {

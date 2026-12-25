@@ -1,6 +1,16 @@
 import { DecimalPipe } from '@angular/common';
 import { httpResource } from '@angular/common/http';
-import { Component, computed, effect, inject, input, signal, viewChild } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { describeError } from '../../core/api/problem';
@@ -9,6 +19,7 @@ import { AcquisitionInput, Source } from '../acquisitions/acquisitions.api';
 import { DraftPanel } from '../ingestion/draft-panel';
 import { DraftStarter } from '../ingestion/draft-starter';
 import {
+  Decided,
   Draft,
   IngestionApi,
   MODEL_FIELDS,
@@ -29,6 +40,29 @@ import {
   Manufacturer,
 } from './collection.api';
 import { ModelEditor, ModelSuggestion, sameText } from './model-editor';
+
+const KEEP_MILLISECONDS = 1000;
+
+const PURCHASE_NAMES: Partial<Record<ProposedField, keyof AcquisitionInput>> = {
+  SOURCE: 'source',
+  ACQUIRED_ON: 'acquiredOn',
+  CURRENCY: 'currency',
+  PRICE: 'price',
+  SHIPPING: 'shipping',
+  FEES_AND_TAXES: 'feesAndTaxes',
+  SELLER: 'seller',
+  ADVERTISED_CONDITION: 'advertisedCondition',
+};
+
+/** Everything typed so far, as it is kept in a draft. */
+interface Typed {
+  details: ReturnType<CymbalFormPage['form']['getRawValue']>;
+  /** Null while the section is closed. */
+  assessment: ReturnType<ReturnType<typeof assessmentGroup>['getRawValue']> | null;
+  purchase: Partial<AcquisitionInput> | null;
+  model: ModelSuggestion | null;
+  decided: Decided;
+}
 
 /**
  * Registers a cymbal, or edits one when the route carries an id. With a draft, files come first and
@@ -68,6 +102,7 @@ export class CymbalFormPage {
   protected readonly suggestedPurchase = signal<Partial<AcquisitionInput> | undefined>(undefined);
   private readonly panel = viewChild(DraftPanel);
   private readonly purchase = viewChild(AcquisitionForm);
+  private readonly modelEditor = viewChild(ModelEditor);
 
   protected readonly models = httpResource<CymbalModel[]>(() => '/api/cymbal-models');
   protected readonly manufacturers = httpResource<Manufacturer[]>(() => '/api/manufacturers');
@@ -114,7 +149,31 @@ export class CymbalFormPage {
     notes: new FormControl('', { nonNullable: true }),
   });
 
+  private readonly typedBefore = computed<Typed | null>(() => {
+    const form = this.session.hasValue() ? this.session.value().form : null;
+    return form ? (JSON.parse(form) as Typed) : null;
+  });
+  protected readonly earlier = computed(() => this.typedBefore()?.decided ?? {});
+  /** Null until the first attempt to keep what was typed. */
+  protected readonly kept = signal<boolean | null>(null);
+  private restored = false;
+
   constructor() {
+    effect(() => {
+      if (this.session.hasValue() && !this.restored) {
+        this.restored = true;
+        const before = this.typedBefore();
+        if (before) {
+          untracked(() => this.restore(before));
+        }
+      }
+    });
+    const timer = setInterval(() => void this.keep(), KEEP_MILLISECONDS);
+    inject(DestroyRef).onDestroy(() => {
+      clearInterval(timer);
+      this.pauses = 0;
+      void this.keep();
+    });
     // Receipts need a purchase to belong to.
     effect(() => {
       if (this.panel()?.hasEvidence()) {
@@ -150,10 +209,96 @@ export class CymbalFormPage {
     const values = new Map(chosen.map((each) => [each.field, each.value]));
     if (chosen.some((each) => MODEL_FIELDS.includes(each.field))) {
       this.fillModel(values);
-    } else if (chosen.some((each) => PURCHASE_FIELDS.includes(each.field))) {
+    }
+    if (chosen.some((each) => PURCHASE_FIELDS.includes(each.field))) {
       this.fillPurchase(values);
-    } else {
-      chosen.forEach((each) => this.fillField(each));
+    }
+    chosen.forEach((each) => this.fillField(each));
+  }
+
+  protected readonly isEmpty = (field: ProposedField): boolean => {
+    if (MODEL_FIELDS.includes(field)) {
+      return !this.form.controls.modelId.value && !this.addingModel();
+    }
+    const purchase = PURCHASE_NAMES[field];
+    if (purchase) {
+      return this.purchase()?.isEmpty(purchase) ?? true;
+    }
+    const { finish, markings, serialNumber, notes, weightGrams, productionYear } =
+      this.form.controls;
+    const control = {
+      FINISH: finish,
+      MARKINGS: markings,
+      SERIAL_NUMBER: serialNumber,
+      NOTES: notes,
+      WEIGHT_GRAMS: weightGrams,
+      PRODUCTION_YEAR: productionYear,
+      CONDITION_GRADE: this.assessment.controls.grade,
+    }[field as string];
+    return (control?.value ?? '') === '';
+  };
+
+  private typed(): Typed {
+    return {
+      details: this.form.getRawValue(),
+      assessment: this.assessing() ? this.assessment.getRawValue() : null,
+      purchase: this.purchasing()
+        ? (this.purchase()?.current() ?? this.suggestedPurchase() ?? {})
+        : null,
+      model: this.addingModel()
+        ? (this.modelEditor()?.current() ?? this.suggestedModel() ?? {})
+        : null,
+      decided: this.panel()?.decided() ?? {},
+    };
+  }
+
+  private restore({ details, assessment, purchase, model }: Typed): void {
+    this.form.patchValue(details);
+    if (assessment) {
+      this.assessing.set(true);
+      this.assessment.patchValue(assessment);
+      assessment.defects.forEach((each) =>
+        this.assessment.controls.defects.push(defectGroup(each.type, each.description)),
+      );
+    }
+    if (purchase) {
+      this.purchasing.set(true);
+      this.suggestedPurchase.set(purchase);
+    }
+    if (model) {
+      this.suggestedModel.set(model);
+      this.addingModel.set(true);
+    }
+  }
+
+  /** Text typed before the photos were chosen moves into the new draft. */
+  protected readonly keepTyped = (draft: string): Promise<unknown> =>
+    this.ingestions.keepForm(draft, JSON.stringify(this.typed()));
+
+  private lastKept: string | null = null;
+  private pauses = 0;
+
+  /** Looks once a second, which covers every field without listening to each. */
+  private async keep(): Promise<void> {
+    const draft = this.draft();
+    const session = this.session.hasValue() ? this.session.value() : null;
+    const finished = session?.status === 'CONFIRMED' || session?.status === 'DISCARDED';
+    if (!draft || !this.ready() || !this.restored || finished || this.busy() || this.pauses-- > 0) {
+      return;
+    }
+    const now = JSON.stringify(this.typed());
+    if (now === (this.lastKept ?? session?.form)) {
+      this.pauses = 0;
+      return;
+    }
+    this.pauses = 5;
+    try {
+      await this.ingestions.keepForm(draft, now);
+      this.lastKept = now;
+      this.kept.set(true);
+      this.pauses = 0;
+    } catch {
+      this.kept.set(false);
     }
   }
 

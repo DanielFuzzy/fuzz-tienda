@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -92,7 +93,7 @@ class IngestionApiIT {
         body(
             session()
                 .andExpect(jsonPath("$.status").value("ANALYZED"))
-                .andExpect(jsonPath("$.analyzedBy").value("Claude (Anthropic)"))
+                .andExpect(jsonPath("$.analyzedBy").value("OpenAI"))
                 .andExpect(jsonPath("$.proposals.length()").value(3))
                 .andExpect(jsonPath("$.proposals[0].mediaId").value(photo))
                 .andExpect(jsonPath("$.proposals[1].value").value("250"))
@@ -133,6 +134,50 @@ class IngestionApiIT {
   }
 
   @Test
+  void scanPicksTheMainPictureUnlessTheOwnerDid() throws Exception {
+    byte[] picture = new ClassPathResource("media/plain.png").getContentAsByteArray();
+    upload("PHOTO", "blurry.png", "image/png", picture);
+    String best = upload("PHOTO", "whole.png", "image/png", picture);
+    worker.drain();
+    files().andExpect(jsonPath("$[0].cover").value(true));
+    ai.answer = "{\"findings\":[],\"mainPhoto\":2}";
+    analyze("null").andExpect(status().isAccepted());
+    worker.drain();
+    files()
+        .andExpect(jsonPath("$[1].id").value(best))
+        .andExpect(jsonPath("$[1].cover").value(true));
+
+    String first = read(files(), "$[0].id");
+    send(post("/api/media/" + first + "/cover"), "").andExpect(status().isNoContent());
+    analyze("null").andExpect(status().isAccepted());
+    worker.drain();
+    files().andExpect(jsonPath("$[0].cover").value(true));
+
+    String cymbal = read(confirm("'notes':null", "null", ""), "$.cymbalId");
+    mvc.perform(get("/api/cymbals/" + cymbal + "/media"))
+        .andExpect(jsonPath("$[?(@.cover == true)].id").value(first));
+  }
+
+  @Test
+  void whatWasTypedIsKeptUntilTheDraftIsFinished() throws Exception {
+    session().andExpect(jsonPath("$.form").isEmpty());
+    keepForm("half a form").andExpect(status().isNoContent());
+    session().andExpect(jsonPath("$.form").value("half a form"));
+    keepForm("x".repeat(60_001)).andExpect(status().isBadRequest());
+    confirm("'notes':null", "null", "").andExpect(status().isCreated());
+    session().andExpect(jsonPath("$.form").isEmpty());
+    assertCode(keepForm("too late"), 409, "ingestion_finished");
+  }
+
+  private ResultActions keepForm(String form) throws Exception {
+    return send(put("/api/ingestions/" + draft + "/form"), "{'form':'" + form + "'}");
+  }
+
+  private ResultActions files() throws Exception {
+    return mvc.perform(get("/api/ingestions/" + draft + "/files"));
+  }
+
+  @Test
   void confirmationIsAllOrNothing() throws Exception {
     upload("EVIDENCE", "receipt.pdf", "application/pdf", PDF);
     assertCode(confirm("'notes':null", "null", ""), 422, "evidence_needs_acquisition");
@@ -157,7 +202,7 @@ class IngestionApiIT {
         .andExpect(jsonPath("$.text").value("Crash for sale"))
         .andExpect(
             jsonPath("$.failure")
-                .value("Claude did not accept the API key. Check the setup of the vault"));
+                .value("OpenAI did not accept the API key. Check the setup of the vault"));
     assertThat(ai.requests).as("a refused key is not tried again").hasSize(1);
 
     ai.status = 503;
@@ -169,9 +214,7 @@ class IngestionApiIT {
     }
     session()
         .andExpect(jsonPath("$.status").value("OPEN"))
-        .andExpect(
-            jsonPath("$.failure")
-                .value("Claude (Anthropic) could not be reached. Try again later"));
+        .andExpect(jsonPath("$.failure").value("OpenAI could not be reached. Try again later"));
     confirm("'notes':null", "null", "").andExpect(status().isCreated());
   }
 

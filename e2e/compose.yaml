@@ -1,0 +1,23 @@
+# Added to the main file for tests: a stand-in for the AI provider, so that nothing leaves the
+# computer and nothing costs money.
+services:
+  ai:
+    image: node:24-alpine
+    command: ['node', '/ai-stand-in.mjs']
+    init: true
+    profiles: [app]
+    volumes:
+      - ./e2e/ai-stand-in.mjs:/ai-stand-in.mjs:ro
+    healthcheck:
+      test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:9911/']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  app:
+    environment:
+      CYMBAL_AI_PROVIDER: openai
+      CYMBAL_AI_API_KEY: stand-in
+      CYMBAL_VAULT_AI_URL: http://ai:9911/v1
+    depends_on:
+      ai: { condition: service_healthy }

@@ -27,8 +27,7 @@ purchase.
 Left out of valuation so far: what a sale brought in, the value of the whole collection over time, and
 automatic market prices (issue 15).
 
-Left out of AI ingestion so far: suggestions for cymbals that are already registered, and keeping what
-was typed into the form of an unfinished draft.
+Left out of AI ingestion so far: suggestions for cymbals that are already registered.
 
 ## Before the first production deployment
 
@@ -48,7 +47,7 @@ was typed into the form of an unfinished draft.
 |---|---|
 | Account model | One owner, see [ADR 0003](adr/0003-single-owner-access.md) |
 | One or several collectors | One. Several would add an owner id to every aggregate |
-| AI provider | Claude, behind a port, see [ADR 0010](adr/0010-ai-ingestion.md). No account yet |
+| AI provider | OpenAI, or Claude by a setting, see [ADR 0013](adr/0013-scan-a-cymbal.md). No key yet |
 | Reporting currency | A setting on the Acquisitions page, empty until chosen |
 | Storage case dimensions | Entered as data, never hardcoded |
 | Retention of original images | Kept until a policy is approved, also after removal in the app |

@@ -89,6 +89,7 @@ public class IngestionService {
         session.analyzedBy(),
         session.cymbalId(),
         analystView(),
+        sessions.findForm(id),
         session.proposals().stream()
             .map(each ->
                 new ProposalView(
@@ -124,7 +125,7 @@ public class IngestionService {
   public void analyze(UUID id, String text) {
     if (!analyst.available()) {
       throw new RuleViolationException(
-          "analysis_not_set_up", "Suggestions are not set up. Fill in the details yourself");
+          "analysis_not_set_up", "Scanning is not set up. Fill in the details yourself");
     }
     IngestionSession session = load(id);
     session.startAnalysis(text);
@@ -163,6 +164,12 @@ public class IngestionService {
     sessions.save(session);
     events.publishEventsOf(session);
     return cymbalId;
+  }
+
+  /** Keeps what the owner has typed, so that the draft can be continued later. */
+  public void keepForm(UUID id, String form) {
+    load(id).requireUnfinished();
+    sessions.saveForm(id, form);
   }
 
   public void discard(UUID id) {

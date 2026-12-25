@@ -1,4 +1,5 @@
 import { Page, expect, test } from '@playwright/test';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
 const PHOTO = path.join(__dirname, 'cymbal.png');
@@ -32,6 +33,53 @@ async function signIn(page: Page, address = '/'): Promise<void> {
   await page.getByRole('button', { name: 'Sign in' }).click();
 }
 
+test('a scan fills in the form, and only the owner registers', async ({ page }) => {
+  await signIn(page);
+  await page
+    .locator('cv-scan-button input')
+    .first()
+    .setInputFiles(
+      ['cymbal.png', 'whole.png'].map((name) => ({
+        name,
+        mimeType: 'image/png',
+        buffer: readFileSync(PHOTO),
+      })),
+    );
+
+  // Uploading and analyzing need no further click.
+  await expect(page.getByRole('heading', { name: 'What the scan found' })).toBeVisible();
+  const line = page.locator('#model-line');
+  await expect(line).toHaveValue(/^Scan \d+$/);
+  const name = await line.inputValue();
+  await expect(page.locator('#finish')).toHaveValue('Brilliant');
+  await expect(page.locator('#serial')).toHaveValue('');
+  await expect(page.locator('#assessed-grade')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /as main picture/ })).toHaveCount(1);
+  await expect(page.getByRole('button', { name: 'Use cymbal.png as main picture' })).toBeVisible();
+
+  await page.locator('#nickname').fill('Scanned');
+  await expect(page.getByText('What you type is kept')).toBeVisible();
+  const kept = page.waitForResponse((response) => response.url().endsWith('/form'));
+  await page.locator('#nickname').fill('Scanned twice');
+  await kept;
+  await page.reload();
+  await expect(page.locator('#nickname')).toHaveValue('Scanned twice');
+  await expect(line).toHaveValue(name);
+
+  await page.locator('#model-diameter').fill('18');
+  await page.getByRole('button', { name: 'Add model' }).click();
+  await expect(page.locator('#model')).toBeVisible();
+  await page.getByRole('button', { name: 'Register cymbal' }).click();
+  await expect(page).toHaveURL(/\/cymbals\/[0-9a-f-]+$/);
+  await expect(page.getByRole('heading', { level: 1 })).toContainText(name);
+  const media = await page.evaluate(async () => {
+    const id = location.pathname.split('/').at(-1);
+    return (await fetch(`/api/cymbals/${id}/media`)).json();
+  });
+  expect(media.find((each: { cover: boolean }) => each.cover).fileName).toBe('whole.png');
+  expect(complaints).toEqual([]);
+});
+
 test('a cymbal goes from photo and receipt to label, value and archive', async ({ page }) => {
   // Every run uses its own model, so it doesn't matter what the database already holds.
   const line = `Line ${Date.now()}`;
@@ -39,7 +87,7 @@ test('a cymbal goes from photo and receipt to label, value and archive', async (
   await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
 
   await page.goto('/register');
-  await page.getByRole('button', { name: 'Add files' }).click();
+  await page.getByRole('button', { name: 'Start with a receipt' }).click();
   await page.getByLabel('Add photos of the cymbal').setInputFiles(PHOTO);
   await page.getByLabel('Add a receipt or screenshot').setInputFiles(RECEIPT);
   // Uploaded to the bucket, and turned into a preview by libvips.

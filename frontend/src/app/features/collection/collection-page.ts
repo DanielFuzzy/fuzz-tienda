@@ -7,12 +7,13 @@ import { debounceTime, map } from 'rxjs';
 import { describeError } from '../../core/api/problem';
 import { CYMBAL_TYPES, CymbalSummary, GRADES, Manufacturer, Page, options } from './collection.api';
 import { CymbalList } from './cymbal-list';
+import { ScanButton } from '../ingestion/scan-button';
 
 const PAGE_SIZE = 24;
 
 @Component({
   selector: 'cv-collection-page',
-  imports: [CymbalList, ReactiveFormsModule, RouterLink],
+  imports: [CymbalList, ReactiveFormsModule, RouterLink, ScanButton],
   templateUrl: './collection-page.html',
   styleUrl: './collection-page.scss',
 })

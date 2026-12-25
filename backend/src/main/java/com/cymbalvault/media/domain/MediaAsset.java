@@ -199,9 +199,13 @@ public final class MediaAsset extends AggregateRoot {
     details = newDetails;
   }
 
+  public boolean canBeCover() {
+    return kind == MediaKind.PHOTO && status == MediaStatus.READY;
+  }
+
   /** The most recently chosen photo represents the cymbal. */
   public void chooseAsCover(Instant now) {
-    if (kind != MediaKind.PHOTO || status != MediaStatus.READY) {
+    if (!canBeCover()) {
       throw new RuleViolationException(
           "cover_not_possible", "Only a finished photo can represent the cymbal");
     }

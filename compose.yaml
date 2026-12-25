@@ -25,12 +25,12 @@ services:
     command:
       - >-
         mkdir -p /data/cymbal-vault-dev &&
-        exec versitygw --cors-allow-origin '*' --health /health posix /data
+        exec versitygw --cors-allow-origin '*' --port :${CYMBAL_S3_PORT:-7070} --health /health posix /data
     environment:
       ROOT_ACCESS_KEY: dev-access
       ROOT_SECRET_KEY: dev-secret-key
     ports:
-      - "127.0.0.1:${CYMBAL_S3_PORT:-7070}:7070"
+      - "127.0.0.1:${CYMBAL_S3_PORT:-7070}:${CYMBAL_S3_PORT:-7070}"
     volumes:
       - media-data:/data
     networks:
@@ -38,7 +38,7 @@ services:
         # Browsers resolve this name to the own computer, containers to this service.
         aliases: [files.localhost]
     healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:7070/health"]
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:${CYMBAL_S3_PORT:-7070}/health"]
       interval: 2s
       timeout: 3s
       retries: 30
@@ -59,13 +59,17 @@ services:
       CYMBAL_DB_PASSWORD: cymbal_vault
       CYMBAL_OWNER_USERNAME: owner
       CYMBAL_OWNER_PASSWORD_HASH: "$$2y$$10$$CpEmh8W.49phnxaxf7QqxubGSlgUmYz4ziXB80U6E/BTSVlmNRa0S"
-      CYMBAL_PUBLIC_URL: http://localhost:8080
+      CYMBAL_PUBLIC_URL: http://localhost:${CYMBAL_APP_PORT:-8080}
       CYMBAL_CLIENT_ADDRESS_HEADER: X-Real-IP
       CYMBAL_MEDIA_BUCKET: cymbal-vault-dev
       CYMBAL_MEDIA_REGION: us-east-1
+      # From your shell or from a file named .env beside this one, which Git ignores.
+      CYMBAL_AI_API_KEY: ${CYMBAL_AI_API_KEY:-}
+      CYMBAL_AI_PROVIDER: ${CYMBAL_AI_PROVIDER:-openai}
+      CYMBAL_AI_MODEL: ${CYMBAL_AI_MODEL:-}
       # The stand-in instead of AWS.
-      CYMBAL_VAULT_MEDIA_ENDPOINT: http://files.localhost:7070
-      CYMBAL_VAULT_FILE_ORIGINS: http://files.localhost:7070
+      CYMBAL_VAULT_MEDIA_ENDPOINT: http://files.localhost:${CYMBAL_S3_PORT:-7070}
+      CYMBAL_VAULT_FILE_ORIGINS: http://files.localhost:${CYMBAL_S3_PORT:-7070}
       AWS_ACCESS_KEY_ID: dev-access
       AWS_SECRET_ACCESS_KEY: dev-secret-key
     ports:

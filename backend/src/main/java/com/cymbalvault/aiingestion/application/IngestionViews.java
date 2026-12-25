@@ -35,5 +35,6 @@ public interface IngestionViews {
       String analyzedBy,
       UUID cymbalId,
       Analyst analyst,
+      String form,
       List<ProposalView> proposals) {}
 }

@@ -57,6 +57,12 @@ export const PURCHASE_FIELDS: readonly ProposedField[] = [
   'ADVERTISED_CONDITION',
 ];
 
+/** Never filled in without a click: an assessment is a lasting record of what the owner saw. */
+export const CONDITION_FIELDS: readonly ProposedField[] = ['CONDITION_GRADE', 'DEFECT'];
+
+/** What became of a suggestion, by its id. */
+export type Decided = Record<string, 'used' | 'ignored'>;
+
 export const CONFIDENCES = {
   HIGH: 'Clear',
   MEDIUM: 'Likely',
@@ -86,6 +92,8 @@ export interface Draft {
   failure: string | null;
   cymbalId: string | null;
   analyst: Analyst;
+  /** What was typed so far, in the format of the registration page. */
+  form: string | null;
   proposals: Proposal[];
 }
 
@@ -136,6 +144,10 @@ export class IngestionApi {
 
   analyze(id: string, text: string | null): Promise<unknown> {
     return firstValueFrom(this.http.post(`/api/ingestions/${id}/analysis`, { text }));
+  }
+
+  keepForm(id: string, form: string): Promise<unknown> {
+    return firstValueFrom(this.http.put(`/api/ingestions/${id}/form`, { form }));
   }
 
   async confirm(id: string, confirmation: Confirmation): Promise<string> {
