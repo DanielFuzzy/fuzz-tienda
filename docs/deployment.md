@@ -101,7 +101,9 @@ On Railway, add a second service to the same project, from the same repository a
 | Watch path | `/cutout/**`, so that other changes don't build it again |
 | Health check | `/health` |
 | Public domain | **None** |
-| Memory limit | At least 4 GB |
+| Memory limit | 8 GB. With 4 GB and a thread for every core of the host, it ran out of memory |
+| `CUTOUT_THREADS` | `8`, or the number of cores the service may use |
+| `MALLOC_ARENA_MAX` | `2` |
 | `PORT` | `8000` |
 | `CUTOUT_TOKEN` | A random secret of at least 20 characters, for example from `openssl rand -hex 32` |
 
@@ -112,7 +114,7 @@ Then set in the service of the vault:
 | `CYMBAL_CUTOUT_URL` | `http://${{cutout.RAILWAY_PRIVATE_DOMAIN}}:8000` |
 | `CYMBAL_CUTOUT_TOKEN` | `${{cutout.CUTOUT_TOKEN}}` |
 
-It uses about 3 GB while it works on a photo and a few megabytes otherwise. "cut.py ended with -9" in its log
+It uses 3 to 4 GB while it works on a photo and a few megabytes otherwise. "cut.py ended with -9" in its log
 means that the memory ran out.
 
 To try it on a computer with enough free memory:

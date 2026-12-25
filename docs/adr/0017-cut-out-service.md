@@ -34,7 +34,8 @@ pass unseen.
 
 ## Consequences
 
-A photo took from 17 seconds to almost two minutes on a laptop that was short of memory. Railway has not been measured yet.
+A photo took from 17 seconds to almost two minutes on a laptop that was short of memory. On
+Railway the first one took less than a minute with 8 threads, and up to 3.6 GB were measured.
 
 Not recognised yet: counters and text on the cymbal, and a stand arm that touches the rim in a close-up. The
 page asks for photos without the first, and the review has to catch the second. There is no way to correct a
