@@ -3,7 +3,7 @@
 **Nothing has been deployed yet.** The production image and the backups are tested on a developer's
 computer and in CI. The steps for Railway and AWS follow their documentation, but have not been run.
 
-One image holds the backend, the built frontend and libvips. It needs PostgreSQL 17, a private S3
+One image holds the backend, the built frontend and libvips. It needs PostgreSQL 17 or 18, a private S3
 bucket and an https address in front of it. See [ADR 0012](adr/0012-deployment.md).
 
 ## Try the production image locally
@@ -16,47 +16,71 @@ cd e2e && npm ci && npx playwright install chromium && npm test
 It runs with production settings, a local database and a stand-in for S3. Use Chrome or Firefox:
 Safari does not keep secure cookies on `http://localhost`.
 
-## First deployment
+## First deployment on Railway
 
 This repository is public. Real values belong only in the settings of the host.
 
-1. **Address.** Choose it first ([issue 10](https://github.com/DanielFuzzy/fuzz-tienda/issues/10)).
-   Printed labels contain it for good.
-2. **Bucket.** Follow [Media storage](media-storage.md), with that address in the CORS rules.
-3. **Owner account.** Choose a long, unique password and create its hash with
-   `htpasswd -nBC 12 owner` (the part after `owner:`).
-4. **Railway.** [`.railway/railway.ts`](../.railway/railway.ts) describes the database and the
-   application.
+Railway provides the database, the private bucket and the https address, so no other account is needed. Use at
+least the Hobby plan: free services sleep and get too little memory.
+
+1. Create an empty project, and let Railway's GitHub app read this repository.
+2. Paste the [prompt](railway-agent-prompt.md) into the Railway Agent, then review and deploy the staged
+   changes.
+
+### After the agent has finished
+
+1. Check in the settings of the bucket that **Browser access (CORS)** names the address of the application.
+   Without it, uploads fail.
+2. **Password.** Choose a long, unique one and create its hash. The command asks for the password:
 
    ```sh
-   cd .railway && npm ci && cd ..
-   railway login
-   railway init                 # a new project, for the vault alone
-   railway config plan          # read it: it must only create things
-   railway config apply
+   htpasswd -nBC 12 owner | cut -d: -f2
    ```
 
-   > `apply` makes the project match the file, and **deletes** what the file does not name, databases
-   > included. Never run it while linked to a project that holds anything else. `railway status` shows
-   > which one is linked.
+   Put the result, which starts with `$2y$`, into `CYMBAL_OWNER_PASSWORD_HASH` of the service `app`. Until
+   then nobody can sign in, not even you.
+3. **OpenAI key.** Put it into `CYMBAL_AI_API_KEY`. Seal both variables, so that nobody can read them again.
+4. Deploy the change, sign in as `owner`, and upload a photo, a recording and a PDF. Railway's bucket has
+   not been tried yet, only a stand-in that behaves like it.
+5. Turn on backups, see below, before entering the collection.
+6. **Before printing labels**, decide on the address. Labels contain it for good. For a domain of your own,
+   add it to the service, set `CYMBAL_PUBLIC_URL` to it and add it to the bucket's CORS rule.
 
-5. **Variables.** Set those marked `preserve()` in the settings of the `app` service. Until then the
-   application stops at startup and names what is missing.
-6. **Domain.** Add the address as `domains: ['vault.example.com']` to the service in `railway.ts`, then
-   plan and apply again. Railway shows the DNS record to create.
-7. **Check.** Sign in, upload a photo, a recording and a PDF, then print one label and scan it with a
-   phone.
-8. **Backups.** Turn them on, see below, before entering the collection.
+### Without the agent
+
+[`.railway/railway.ts`](../.railway/railway.ts) describes the same project for the command line:
+
+```sh
+cd .railway && npm ci && cd ..
+railway login
+railway init                 # a new project, for the vault alone
+railway config plan          # read it: it must only create things
+railway config apply
+```
+
+> `apply` makes the project match the file, and **deletes** what the file does not name, databases
+> included. Never run it in a project that holds anything else. `railway status` shows which one is linked.
+
+Then generate a domain for `app` with port 8080, deploy again, allow it in the bucket's CORS settings, and go on
+as above.
+
+### AWS instead of Railway's bucket
+
+Follow [Media storage](media-storage.md), leave out `CYMBAL_MEDIA_ENDPOINT` and enter the bucket, region and
+keys yourself. AWS adds what Railway's buckets lack: old versions of files, and a key that can't delete
+originals.
 
 ### Variables
 
 | Variable | Value |
 |---|---|
-| `CYMBAL_DB_URL`, `_USERNAME`, `_PASSWORD` | Filled from the database by `railway.ts` |
+| `CYMBAL_DB_URL`, `_USERNAME`, `_PASSWORD` | From the database |
 | `CYMBAL_PUBLIC_URL` | The https address, without a slash at the end |
-| `CYMBAL_OWNER_USERNAME`, `CYMBAL_OWNER_PASSWORD_HASH` | From step 3 |
-| `CYMBAL_MEDIA_BUCKET`, `CYMBAL_MEDIA_REGION` | From step 2 |
-| `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | A user with only `infra/s3/iam-policy.json` |
+| `CYMBAL_OWNER_PASSWORD_HASH` | From above. Empty or `change-me`: nobody can sign in |
+| `CYMBAL_OWNER_USERNAME` | `owner` unless set |
+| `CYMBAL_MEDIA_BUCKET`, `CYMBAL_MEDIA_REGION` | From the bucket |
+| `CYMBAL_MEDIA_ENDPOINT`, `CYMBAL_MEDIA_PATH_STYLE` | Only for services other than AWS. Path style is `false` unless set |
+| `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | From the bucket, whoever provides it |
 | `CYMBAL_CLIENT_ADDRESS_HEADER` | The header in which the host passes on the client's address, `X-Real-IP` on Railway. Leave it out where no proxy sets it |
 | `CYMBAL_AI_API_KEY` | Optional, turns on "Scan a cymbal" |
 | `CYMBAL_AI_PROVIDER`, `CYMBAL_AI_MODEL` | Optional: `openai` (the default) or `claude`, and a model other than the usual one |
@@ -100,8 +124,12 @@ DATABASE_URL='postgresql://…new…' infra/database/restore.sh backups/<file>
 
 It refuses a database that already holds a collection. Point the application at the new one.
 
-Photos and recordings are not part of this. The bucket keeps originals, the application may not delete
-them, and versioning protects against accidents outside it, see [Media storage](media-storage.md).
+For a database of version 18, put `POSTGRES_IMAGE=postgres:18-alpine` in front of these commands.
+
+Photos and recordings are not part of this. The application never deletes originals, but **Railway neither
+backs up its buckets nor keeps old versions**, and a deleted bucket can be recovered for 52 hours only. Keep
+the pictures you can't replace somewhere else too. On AWS, versioning covers this, see
+[Media storage](media-storage.md).
 
 ## When something goes wrong
 
@@ -110,6 +138,7 @@ them, and versioning protects against accidents outside it, see [Media storage](
 | The application stops at startup | The last lines of the log name the missing or invalid variable |
 | `/actuator/health/readiness` is not `UP` | The database can't be reached |
 | "Too many attempts to sign in" | 10 failures from one address or 100 altogether within 15 minutes. Wait, or restart the application. Open sessions go on working |
+| Nobody can sign in, and the log says "The vault is locked" | `CYMBAL_OWNER_PASSWORD_HASH` is not set |
 | Uploads fail at once | The address in the bucket's CORS rules is not the one in the browser |
 | Pictures stay on "Preparing" | See [Media storage](media-storage.md#when-something-goes-wrong) |
 | An amount has no conversion | The rate service was unreachable. The page offers to try again |

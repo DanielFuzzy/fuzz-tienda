@@ -1,4 +1,4 @@
-import { database, defineRailway, github, preserve, project, service } from 'railway/iac';
+import { bucket, database, defineRailway, github, preserve, project, service } from 'railway/iac';
 
 /**
  * Everything the vault needs on Railway. Read docs/deployment.md first: whatever a project holds
@@ -14,6 +14,13 @@ export default defineRailway(() => {
     defaultMountPath: '/var/lib/postgresql/data',
   });
 
+  // Browsers may upload only after the address of the application is allowed in the bucket's
+  // settings, see docs/deployment.md. Rules that are not named here stay as they are.
+  const media = bucket('media', {
+    region: 'iad',
+    expiryRules: [{ prefix: 'temporary/', days: 2 }],
+  });
+
   const app = service('app', {
     source: github('DanielFuzzy/fuzz-tienda', { branch: 'main' }),
     build: { builder: 'DOCKERFILE', dockerfilePath: 'Dockerfile' },
@@ -21,7 +28,7 @@ export default defineRailway(() => {
     replicas: 1,
     deploy: {
       healthcheckPath: '/actuator/health/readiness',
-      healthcheckTimeout: 180,
+      healthcheckTimeout: 300,
       restartPolicyType: 'ON_FAILURE',
       restartPolicyMaxRetries: 10,
       // The application gives running requests 30 seconds to finish.
@@ -33,18 +40,20 @@ export default defineRailway(() => {
       CYMBAL_DB_USERNAME: db.env.PGUSER,
       CYMBAL_DB_PASSWORD: db.env.PGPASSWORD,
       CYMBAL_CLIENT_ADDRESS_HEADER: 'X-Real-IP',
-      CYMBAL_PUBLIC_URL: preserve(),
-      CYMBAL_OWNER_USERNAME: preserve(),
+      PORT: '8080',
+      CYMBAL_PUBLIC_URL: 'https://${{RAILWAY_PUBLIC_DOMAIN}}',
+      CYMBAL_OWNER_USERNAME: 'owner',
       CYMBAL_OWNER_PASSWORD_HASH: preserve(),
-      CYMBAL_MEDIA_BUCKET: preserve(),
-      CYMBAL_MEDIA_REGION: preserve(),
-      AWS_ACCESS_KEY_ID: preserve(),
-      AWS_SECRET_ACCESS_KEY: preserve(),
+      CYMBAL_MEDIA_BUCKET: '${{media.BUCKET}}',
+      CYMBAL_MEDIA_REGION: '${{media.REGION}}',
+      CYMBAL_MEDIA_ENDPOINT: '${{media.ENDPOINT}}',
+      AWS_ACCESS_KEY_ID: '${{media.ACCESS_KEY_ID}}',
+      AWS_SECRET_ACCESS_KEY: '${{media.SECRET_ACCESS_KEY}}',
       CYMBAL_AI_API_KEY: preserve(),
-      CYMBAL_AI_PROVIDER: preserve(),
+      CYMBAL_AI_PROVIDER: 'openai',
       CYMBAL_AI_MODEL: preserve(),
     },
   });
 
-  return project('cymbal-vault', { resources: [db, app] });
+  return project('cymbal-vault', { resources: [db, media, app] });
 });

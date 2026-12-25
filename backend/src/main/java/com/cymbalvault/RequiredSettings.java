@@ -19,8 +19,6 @@ class RequiredSettings implements ApplicationContextInitializer<ConfigurableAppl
           "CYMBAL_DB_USERNAME",
           "CYMBAL_DB_PASSWORD",
           "CYMBAL_PUBLIC_URL",
-          "CYMBAL_OWNER_USERNAME",
-          "CYMBAL_OWNER_PASSWORD_HASH",
           "CYMBAL_MEDIA_BUCKET",
           "CYMBAL_MEDIA_REGION");
 
@@ -46,7 +44,10 @@ class RequiredSettings implements ApplicationContextInitializer<ConfigurableAppl
     }
   }
 
+  /** Includes the address that a host makes up before it has given the service a domain. */
   private static boolean isPlaceholder(String value) {
-    return value.equals("change-me") || value.endsWith("//vault.example.com");
+    return value.equals("change-me")
+        || value.endsWith("//vault.example.com")
+        || value.equals("https://");
   }
 }

@@ -59,7 +59,9 @@ test('a scan fills in the form, and only the owner registers', async ({ page }) 
 
   await page.locator('#nickname').fill('Scanned');
   await expect(page.getByText('What you type is kept')).toBeVisible();
-  const kept = page.waitForResponse((response) => response.url().endsWith('/form'));
+  const kept = page.waitForResponse((response) =>
+    Boolean(response.request().postData()?.includes('Scanned twice')),
+  );
   await page.locator('#nickname').fill('Scanned twice');
   await kept;
   await page.reload();

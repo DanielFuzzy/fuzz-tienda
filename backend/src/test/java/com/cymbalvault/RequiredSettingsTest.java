@@ -15,8 +15,6 @@ class RequiredSettingsTest {
           .withProperty("CYMBAL_DB_USERNAME", "vault")
           .withProperty("CYMBAL_DB_PASSWORD", "secret-value")
           .withProperty("CYMBAL_PUBLIC_URL", "https://cymbals.test")
-          .withProperty("CYMBAL_OWNER_USERNAME", "somebody")
-          .withProperty("CYMBAL_OWNER_PASSWORD_HASH", "hash")
           .withProperty("CYMBAL_MEDIA_BUCKET", "bucket")
           .withProperty("CYMBAL_MEDIA_REGION", "eu-central-1");
 
@@ -37,6 +35,12 @@ class RequiredSettingsTest {
         .hasMessageContaining("CYMBAL_MEDIA_BUCKET, CYMBAL_PUBLIC_URL, AWS_ACCESS_KEY_ID")
         .hasMessageNotContaining("CYMBAL_DB_URL")
         .hasMessageNotContaining("secret-value");
+  }
+
+  @Test
+  void rejectsAnAddressWithoutADomain() {
+    settings.setProperty("CYMBAL_PUBLIC_URL", "https://");
+    assertThatThrownBy(() -> check(settings)).hasMessageContaining("CYMBAL_PUBLIC_URL");
   }
 
   private static void check(MockEnvironment environment) {

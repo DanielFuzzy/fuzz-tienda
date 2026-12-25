@@ -58,15 +58,15 @@ cymbal-vault:
   public-url: ${CYMBAL_PUBLIC_URL}
   # Where the proxy in front of the application puts the address of the client.
   client-address-header: ${CYMBAL_CLIENT_ADDRESS_HEADER:}
-  # The browser may load files from here and nowhere else. AWS uses both forms.
-  file-origins: "https://${CYMBAL_MEDIA_BUCKET}.s3.${CYMBAL_MEDIA_REGION}.amazonaws.com,\
-    https://${CYMBAL_MEDIA_BUCKET}.s3.amazonaws.com"
   media:
     bucket: ${CYMBAL_MEDIA_BUCKET}
     region: ${CYMBAL_MEDIA_REGION}
+    # Only for services other than AWS.
+    endpoint: ${CYMBAL_MEDIA_ENDPOINT:}
+    path-style: ${CYMBAL_MEDIA_PATH_STYLE:false}
   owner:
-    username: ${CYMBAL_OWNER_USERNAME}
-    password-hash: ${CYMBAL_OWNER_PASSWORD_HASH}
+    username: ${CYMBAL_OWNER_USERNAME:owner}
+    password-hash: ${CYMBAL_OWNER_PASSWORD_HASH:}
   # Optional. Without a key the vault works, but offers no suggestions.
   ai:
     # openai or claude

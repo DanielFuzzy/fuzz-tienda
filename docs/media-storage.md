@@ -19,6 +19,12 @@ intake/{draftId}/{mediaId}/…                          uploaded before the cymb
 `docker compose up` starts [Versity S3 Gateway](https://github.com/versity/versitygw) as a stand-in
 for S3, and a container with libvips. Nothing here needs an AWS account.
 
+## On Railway
+
+A bucket from Railway needs no AWS account, see [Deployment](deployment.md). It speaks S3 at the address in
+`CYMBAL_MEDIA_ENDPOINT`. It keeps no old versions, and its key could delete originals, which the application
+never does.
+
 ## Setting up AWS
 
 **These steps have not been run against AWS yet.** The application is tested only against the
@@ -45,7 +51,7 @@ aws s3api put-bucket-lifecycle-configuration --bucket BUCKET \
 - The production image contains libvips with HEIC support. `backend/imaging/Dockerfile` has the same
   packages for development.
 - The browser may load files only from the bucket's own address, which follows from the bucket and region.
-  For another address, such as a CDN, set `CYMBAL_VAULT_FILE_ORIGINS`.
+  For services other than AWS it follows from `CYMBAL_MEDIA_ENDPOINT`. For yet another address, such as a CDN, set `CYMBAL_VAULT_FILE_ORIGINS`.
 
 ## When something goes wrong
 
