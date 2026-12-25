@@ -6,6 +6,8 @@ import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
 import software.amazon.awssdk.auth.credentials.AwsCredentialsProvider;
 import software.amazon.awssdk.auth.credentials.DefaultCredentialsProvider;
 import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
+import software.amazon.awssdk.core.checksums.RequestChecksumCalculation;
+import software.amazon.awssdk.core.checksums.ResponseChecksumValidation;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.S3Configuration;
@@ -20,7 +22,16 @@ class MediaStoreConfiguration {
         .region(Region.of(media.region()))
         .credentialsProvider(credentials(media))
         .endpointOverride(media.endpoint())
-        .forcePathStyle(media.endpoint() != null)
+        .forcePathStyle(media.pathStyle())
+        // Newer checksums are an addition by AWS that other services may not know.
+        .requestChecksumCalculation(
+            media.endpoint() == null
+                ? RequestChecksumCalculation.WHEN_SUPPORTED
+                : RequestChecksumCalculation.WHEN_REQUIRED)
+        .responseChecksumValidation(
+            media.endpoint() == null
+                ? ResponseChecksumValidation.WHEN_SUPPORTED
+                : ResponseChecksumValidation.WHEN_REQUIRED)
         .build();
   }
 
@@ -31,9 +42,9 @@ class MediaStoreConfiguration {
         .credentialsProvider(credentials(media))
         .endpointOverride(media.endpoint())
         .s3Client(client)
-        // Not taken over from the client. AWS wants the bucket in the host name, the stand-in not.
+        // Not taken over from the client.
         .serviceConfiguration(
-            S3Configuration.builder().pathStyleAccessEnabled(media.endpoint() != null).build())
+            S3Configuration.builder().pathStyleAccessEnabled(media.pathStyle()).build())
         .build();
   }
 

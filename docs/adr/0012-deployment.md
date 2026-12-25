@@ -1,6 +1,6 @@
 # 12. One image, one address
 
-Status: accepted, 2026-12-24
+Status: accepted, extended by [ADR 0014](0014-railway-bucket-and-locked-start.md), 2026-12-24
 
 ## Context
 

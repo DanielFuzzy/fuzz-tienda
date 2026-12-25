@@ -23,8 +23,8 @@ when two of them are the same model. The repository is called `fuzz-tienda` for 
   comparison with what you paid.
 - Search and filters, a cymbal profile, and a dashboard with counts and cost.
 
-The app has **not been deployed** yet. The production image is ready, see
-[Deployment and operation](docs/deployment.md) and the [roadmap](docs/roadmap.md).
+The app has **not been deployed** yet. It is ready for Railway, with a
+[prompt for its agent](docs/railway-agent-prompt.md), see [Deployment and operation](docs/deployment.md) and the [roadmap](docs/roadmap.md).
 
 ## Run it locally
 

@@ -1,5 +1,7 @@
 package com.cymbalvault.access;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -25,6 +27,8 @@ import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWrite
 @Configuration(proxyBeanMethods = false)
 class SecurityConfiguration {
 
+  private static final Logger log = LoggerFactory.getLogger(SecurityConfiguration.class);
+
   static final String LOGIN = "/api/auth/login";
 
   @Bean
@@ -33,7 +37,7 @@ class SecurityConfiguration {
       OwnerSessions sessions,
       SignInAttempts attempts,
       @Value("${cymbal-vault.client-address-header:}") String addressHeader,
-      @Value("${cymbal-vault.file-origins}") String fileOrigins)
+      FileOrigins fileOrigins)
       throws Exception {
     return http.authorizeHttpRequests(requests ->
             requests
@@ -76,8 +80,8 @@ class SecurityConfiguration {
   }
 
   /** Pictures and recordings come straight from the bucket, and uploads go straight to it. */
-  private static String policy(String fileOrigins) {
-    String files = String.join(" ", fileOrigins.split("\\s*,\\s*"));
+  private static String policy(FileOrigins fileOrigins) {
+    String files = String.join(" ", fileOrigins.all());
     return String.join(
         "; ",
         "default-src 'none'",
@@ -100,6 +104,12 @@ class SecurityConfiguration {
 
   @Bean
   UserDetailsService ownerAccount(OwnerProperties owner) {
+    if (!owner.hasPassword()) {
+      log.warn(
+          "The vault is locked: nobody can sign in until CYMBAL_OWNER_PASSWORD_HASH is set, see"
+              + " docs/deployment.md");
+      return new InMemoryUserDetailsManager();
+    }
     return new InMemoryUserDetailsManager(
         User.withUsername(owner.username()).password(owner.passwordHash()).roles("OWNER").build());
   }

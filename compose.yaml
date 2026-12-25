@@ -68,8 +68,8 @@ services:
       CYMBAL_AI_PROVIDER: ${CYMBAL_AI_PROVIDER:-openai}
       CYMBAL_AI_MODEL: ${CYMBAL_AI_MODEL:-}
       # The stand-in instead of AWS.
-      CYMBAL_VAULT_MEDIA_ENDPOINT: http://files.localhost:${CYMBAL_S3_PORT:-7070}
-      CYMBAL_VAULT_FILE_ORIGINS: http://files.localhost:${CYMBAL_S3_PORT:-7070}
+      CYMBAL_MEDIA_PATH_STYLE: "true"
+      CYMBAL_MEDIA_ENDPOINT: http://files.localhost:${CYMBAL_S3_PORT:-7070}
       AWS_ACCESS_KEY_ID: dev-access
       AWS_SECRET_ACCESS_KEY: dev-secret-key
     ports:

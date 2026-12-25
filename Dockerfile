@@ -35,5 +35,6 @@ ENV CYMBAL_VAULT_WEB_APP_DIRECTORY=/app/web \
     VIPS_BLOCK_UNTRUSTED=1
 USER vault
 EXPOSE 8080
-# Leaves memory for libvips, which runs beside Java. After running out, a restart is the best cure.
-CMD ["/opt/java/bin/java", "-XX:MaxRAMPercentage=60", "-XX:+ExitOnOutOfMemoryError", "-jar", "cymbal-vault.jar"]
+# Plenty for one collection, and fixed, because some hosts offer far more memory and charge for its use.
+# libvips runs beside Java and needs some too. After running out, a restart is the best cure.
+CMD ["/opt/java/bin/java", "-Xmx512m", "-XX:+ExitOnOutOfMemoryError", "-jar", "cymbal-vault.jar"]

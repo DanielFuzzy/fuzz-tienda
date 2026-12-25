@@ -23,6 +23,7 @@ import java.util.HexFormat;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
@@ -40,6 +41,9 @@ class AccessIT {
   RequestMappingHandlerMapping mappings;
 
   @LocalServerPort int port;
+
+  @Value("${cymbal-vault.media.endpoint}")
+  String bucketEndpoint;
 
   @Test
   void healthIsPublicAndRevealsNoDetails() throws Exception {
@@ -107,7 +111,7 @@ class AccessIT {
             header()
                 .string(
                     "Content-Security-Policy",
-                    containsString("connect-src 'self' http://localhost:7070")))
+                    containsString("connect-src 'self' " + bucketEndpoint)))
         .andExpect(header().string("X-Content-Type-Options", "nosniff"))
         .andExpect(header().string("X-Frame-Options", "DENY"));
   }
