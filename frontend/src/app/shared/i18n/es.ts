@@ -349,8 +349,8 @@ export const INTERFACE = {
   '{0}, cut out': '{0}, recortado',
   'Cutting out {0}…': 'Recortando {0}…',
   'Accepted. Waiting for the studio background.': 'Aceptada. A la espera del fondo de estudio.',
-  'Check the rim, the hole and any damage, then say what it shows.':
-    'Revisa el borde, el agujero y los daños, y después indica qué muestra.',
+  'Check that nothing of the cymbal is missing and nothing of the stand is left, then say what it shows.':
+    'Comprueba que no falte nada del platillo ni quede nada del soporte, y después indica qué muestra.',
   'What it shows': 'Qué muestra',
   'Choose…': 'Elige…',
   'Try again to cut out {0}': 'Intentar recortar {0} de nuevo',

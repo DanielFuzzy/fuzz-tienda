@@ -31,6 +31,8 @@
 
   img {
     padding: 0.5rem;
+    // Neither metal nor stands have this colour, so leftovers and missing parts stand out.
+    background: #8cc4f2;
     object-fit: contain;
   }
 

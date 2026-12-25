@@ -43,7 +43,10 @@
                     <p class="concern">{{ concernTexts[concern] }}</p>
                   }
                   <p class="muted">
-                    {{ 'Check the rim, the hole and any damage, then say what it shows.' | t }}
+                    {{
+                      'Check that nothing of the cymbal is missing and nothing of the stand is left, then say what it shows.'
+                        | t
+                    }}
                   </p>
                 }
                 @if (photo.choices.length) {
