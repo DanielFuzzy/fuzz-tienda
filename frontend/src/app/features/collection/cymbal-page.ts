@@ -6,6 +6,7 @@ import { describeError } from '../../core/api/problem';
 import { Disc } from '../../shared/disc';
 import { CymbalAcquisition } from '../acquisitions/cymbal-acquisition';
 import { CymbalMedia } from '../media/cymbal-media';
+import { CymbalStudio } from '../studio/cymbal-studio';
 import { MediaItem } from '../media/media.api';
 import { CymbalLabel } from '../qr/cymbal-label';
 import { CymbalStorage } from '../storage/cymbal-storage';
@@ -37,6 +38,7 @@ import { LocalDatePipe, LocalNumberPipe, TranslatePipe, t } from '../../shared/i
     CymbalAcquisition,
     CymbalLabel,
     CymbalMedia,
+    CymbalStudio,
     CymbalStorage,
     CymbalValuation,
     LocalDatePipe,
@@ -69,6 +71,7 @@ export class CymbalPage {
   protected readonly draft = signal<AssessmentGroup | null>(null);
   protected readonly archiving = signal(false);
   protected readonly cover = signal<MediaItem | null>(null);
+  protected readonly media = signal<MediaItem[] | null>(null);
   protected readonly reason = new FormControl<ArchiveReason>('SOLD', { nonNullable: true });
   protected readonly error = signal<string | null>(null);
   protected readonly busy = signal(false);

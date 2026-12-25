@@ -56,6 +56,35 @@ jobs:
       - run: npm test -- --watch=false
       - run: npm run build
 
+  # The real model on the reference photos. Everything else talks to a stand-in.
+  cut-out:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: cutout
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: cutout/requirements.txt
+      - run: pip install --require-hashes -r requirements.txt
+      - name: Rules
+        run: python -m unittest discover tests
+      - name: Build the image
+        run: docker build -t cut-out .
+      - name: Refuses to start without a secret
+        run: '! docker run --rm cut-out'
+      - name: Cut out the reference photos
+        run: |
+          docker run -d --name cut-out --memory 4g -p 8000:8000 -e CUTOUT_TOKEN=token-for-this-run-only cut-out
+          curl -s --retry 20 --retry-connrefused --retry-delay 1 http://127.0.0.1:8000/health
+          python tests/check_service.py http://127.0.0.1:8000 token-for-this-run-only
+      - if: failure()
+        run: docker logs cut-out
+
   # The production image with production settings, stand-ins for AWS, and a real browser.
   end-to-end:
     runs-on: ubuntu-latest

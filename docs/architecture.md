@@ -17,6 +17,7 @@ Browser ── Angular ── /api ── Spring Boot ── PostgreSQL
                                ├─ currency     reporting currency, exchange rates
                                ├─ aiingestion  drafts, suggestions, review
                                ├─ valuation    dated estimates, comparison with cost
+                               ├─ studio       cutting cymbals out of photos, review ── cutout (own service)
                                └─ shared       kernel: events, outbox, errors, clock, API problems
 ```
 
@@ -32,6 +33,7 @@ Browser ── Angular ── /api ── Spring Boot ── PostgreSQL
 | Currency | `currency` | Reporting currency, archive of exchange rates | Built |
 | AI ingestion | `aiingestion` | IngestionSession with its proposals and their review | Built |
 | Valuation | `valuation` | Dated estimates with their evidence, conversions | Built, without realized sales |
+| Studio | `studio` | StudioPhoto with its measurements and review | Cutting out and review; no finished pictures yet |
 
 Packages for planned contexts do not exist yet. Each arrives with its first working feature.
 `access` and `webapp` are technical, not business contexts. In production one image holds everything,
@@ -56,7 +58,7 @@ see [ADR 0012](adr/0012-deployment.md).
 - A module uses another one only through its `api` package, without cycles.
 
 In the database each context owns a schema (`collection`, `identity`, `storage`, `media`,
-`acquisition`, `currency`, `aiingestion`, `valuation`), the outbox lives in `messaging` and sessions in
+`acquisition`, `currency`, `aiingestion`, `valuation`, `studio`), the outbox lives in `messaging` and sessions in
 `access`. Foreign keys never cross schemas; other contexts keep the plain UUID.
 
 ## The collection model
@@ -108,11 +110,18 @@ See [ADR 0007](adr/0007-storage.md).
 Photos, inspection pictures and recordings are kept apart. The main photo is the one chosen last, or
 the first one, and never an inspection picture. Signed links are secrets: they are never logged.
 
-`StudioPictures` in the `media` API is the groundwork for studio pictures: new pictures made from a photo,
-which stays as it is. Nothing makes them yet.
+See [ADR 0008](adr/0008-media.md) and [Media storage](media-storage.md).
 
-See [ADR 0008](adr/0008-media.md), [ADR 0016](adr/0016-studio-pictures.md) and
-[Media storage](media-storage.md).
+## Studio
+
+- A **StudioPhoto** is the way of one photo towards a studio picture. Its photo is never changed.
+- `CymbalCutter` is the port to the service in the folder `cutout`, which returns a mask, a preview and
+  measurements. The work runs through the slow queue of the outbox.
+- The owner checks every cut-out and says what it shows. Measurements only suggest and warn.
+- `StudioPictures` in the `media` API hands out photos and will take the finished pictures. Nothing makes
+  those yet: the backgrounds and the logo are missing.
+
+See [ADR 0016](adr/0016-studio-pictures.md) and [ADR 0017](adr/0017-cut-out-service.md).
 
 ## Acquisitions and currencies
 

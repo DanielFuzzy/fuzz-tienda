@@ -21,6 +21,20 @@ export default defineRailway(() => {
     expiryRules: [{ prefix: 'temporary/', days: 2 }],
   });
 
+  // Cuts cymbals out of photos. Reachable only from this project. It needs about 3 GB, but only while
+  // it works on a photo.
+  const cutout = service('cutout', {
+    source: github('DanielFuzzy/fuzz-tienda', { branch: 'main', rootDirectory: 'cutout' }),
+    build: { builder: 'DOCKERFILE', dockerfilePath: 'Dockerfile', watchPatterns: ['/cutout/**'] },
+    replicas: 1,
+    deploy: {
+      healthcheckPath: '/health',
+      restartPolicyType: 'ON_FAILURE',
+      restartPolicyMaxRetries: 10,
+    },
+    env: { PORT: '8000', CUTOUT_TOKEN: preserve() },
+  });
+
   const app = service('app', {
     source: github('DanielFuzzy/fuzz-tienda', { branch: 'main' }),
     build: { builder: 'DOCKERFILE', dockerfilePath: 'Dockerfile' },
@@ -52,8 +66,10 @@ export default defineRailway(() => {
       CYMBAL_AI_API_KEY: preserve(),
       CYMBAL_AI_PROVIDER: 'openai',
       CYMBAL_AI_MODEL: preserve(),
+      CYMBAL_CUTOUT_URL: 'http://${{cutout.RAILWAY_PRIVATE_DOMAIN}}:8000',
+      CYMBAL_CUTOUT_TOKEN: '${{cutout.CUTOUT_TOKEN}}',
     },
   });
 
-  return project('cymbal-vault', { resources: [db, media, app] });
+  return project('cymbal-vault', { resources: [db, media, cutout, app] });
 });

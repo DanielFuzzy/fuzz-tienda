@@ -16,6 +16,8 @@ import com.cymbalvault.media.api.MediaUploaded;
 import com.cymbalvault.media.api.StudioPictures;
 import com.cymbalvault.shared.infrastructure.OutboxWorker;
 import com.jayway.jsonpath.JsonPath;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -23,14 +25,12 @@ import java.net.http.HttpRequest.BodyPublishers;
 import java.net.http.HttpResponse;
 import java.net.http.HttpResponse.BodyHandlers;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
+import javax.imageio.ImageIO;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -217,7 +217,7 @@ class MediaApiIT {
   }
 
   @Test
-  void studioPictureJoinsTheCymbalAndLeavesItsSourceAlone(@TempDir Path folder) throws Exception {
+  void studioPictureJoinsTheCymbalAndLeavesItsSourceAlone() throws Exception {
     byte[] photo = fixture("sideways.jpg");
     String source = upload("PHOTO", "sideways.jpg", "image/jpeg", photo);
     complete(source);
@@ -225,9 +225,11 @@ class MediaApiIT {
 
     UUID sourceId = UUID.fromString(source);
     assertThat(studio.source(sourceId).orElseThrow().cymbalId()).hasToString(cymbal);
-    Path original = folder.resolve("original");
-    studio.copyOriginal(sourceId, original);
-    assertThat(Files.readAllBytes(original)).isEqualTo(photo);
+    byte[] working = studio.workingPicture(sourceId, 240);
+    BufferedImage decoded = ImageIO.read(new ByteArrayInputStream(working));
+    assertThat(decoded.getWidth()).as("upright and shrunk").isEqualTo(160);
+    assertThat(decoded.getHeight()).isEqualTo(240);
+    assertThat(new String(working, StandardCharsets.ISO_8859_1)).doesNotContain("Exif", "eXIf");
 
     byte[] png = fixture("plain.png");
     UUID made = UUID.randomUUID();

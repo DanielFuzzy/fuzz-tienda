@@ -78,3 +78,7 @@ cymbal-vault:
     provider: ${CYMBAL_AI_PROVIDER:openai}
     api-key: ${CYMBAL_AI_API_KEY:}
     model: ${CYMBAL_AI_MODEL:}
+  # Optional. The service in the folder cutout, which separates cymbals from their surroundings.
+  cut-out:
+    url: ${CYMBAL_CUTOUT_URL:}
+    token: ${CYMBAL_CUTOUT_TOKEN:}

@@ -27,6 +27,7 @@ import org.springframework.test.context.event.RecordApplicationEvents;
   MediaContainersConfiguration.class,
   OutboxProbe.Configuration.class,
   RateServiceStub.Configuration.class,
-  AiServiceStub.Configuration.class
+  AiServiceStub.Configuration.class,
+  CutOutServiceStub.Configuration.class
 })
 public @interface IntegrationTest {}

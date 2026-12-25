@@ -78,7 +78,15 @@
     </section>
   }
 
-  <cv-cymbal-media [cymbalId]="item.id" [readOnly]="archived" (coverChanged)="cover.set($event)" />
+  <cv-cymbal-media
+    [cymbalId]="item.id"
+    [readOnly]="archived"
+    (coverChanged)="cover.set($event)"
+    (loaded)="media.set($event)"
+  />
+  @if (media(); as files) {
+    <cv-cymbal-studio [cymbalId]="item.id" [readOnly]="archived" [media]="files" />
+  }
 
   <div class="columns">
     <div class="side">

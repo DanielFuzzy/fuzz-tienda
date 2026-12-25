@@ -297,6 +297,11 @@ public final class MediaAsset extends AggregateRoot {
     return folder() + variant.name().toLowerCase(Locale.ROOT) + ".webp";
   }
 
+  /** A file that belongs to work on this picture. The original beside it stays untouched. */
+  public String workFileKey(UUID workId, String name) {
+    return folder() + "studio/" + workId + "/" + name;
+  }
+
   private String folder() {
     if (intakeId != null) {
       return "intake/" + intakeId + "/" + id + "/";

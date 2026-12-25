@@ -1,0 +1,156 @@
+import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { describeError } from '../../core/api/problem';
+import { FromServerPipe, TranslatePipe } from '../../shared/i18n/i18n';
+import { MediaItem } from '../media/media.api';
+import {
+  CONCERN_TEXTS,
+  Studio,
+  StudioApi,
+  StudioPhoto,
+  StudioView,
+  VIEW_NAMES,
+} from './studio.api';
+
+const POLL_MILLISECONDS = 3000;
+const LARGEST_BATCH = 20;
+
+/** Chooses photos of one cymbal, has them cut out and lets the owner check every result. */
+@Component({
+  selector: 'cv-cymbal-studio',
+  imports: [TranslatePipe, FromServerPipe],
+  templateUrl: './cymbal-studio.html',
+  styleUrl: './cymbal-studio.scss',
+})
+export class CymbalStudio {
+  private readonly api = inject(StudioApi);
+
+  readonly cymbalId = input.required<string>();
+  /** Everything the cymbal has. Only finished pictures are offered. */
+  readonly media = input.required<MediaItem[]>();
+  readonly readOnly = input(false);
+
+  protected readonly viewNames = VIEW_NAMES;
+  protected readonly concernTexts = CONCERN_TEXTS;
+  protected readonly studio = signal<Studio | null>(null);
+  protected readonly picked = signal<ReadonlySet<string>>(new Set());
+  /** What the owner has chosen but not accepted yet. */
+  protected readonly chosen = signal<Readonly<Record<string, StudioView>>>({});
+  protected readonly error = signal<string | null>(null);
+  protected readonly busy = signal(false);
+
+  protected readonly offered = computed(() => {
+    const taken = new Set(this.studio()?.photos.map((photo) => photo.sourceId));
+    return this.media().filter(
+      (item) =>
+        (item.kind === 'PHOTO' || item.kind === 'INSPECTION') &&
+        item.status === 'READY' &&
+        !taken.has(item.id),
+    );
+  });
+  protected readonly canStart = computed(
+    () => this.picked().size > 0 && this.picked().size <= LARGEST_BATCH && !this.busy(),
+  );
+  private lastRefresh = 0;
+
+  constructor() {
+    // A removed photo takes its cut-out with it, so the list follows the photos.
+    effect(() => {
+      this.cymbalId();
+      this.media();
+      untracked(() => this.load());
+    });
+    effect((onCleanup) => {
+      if (this.studio()?.photos.some((photo) => photo.status === 'ANALYZING')) {
+        const timer = setInterval(() => this.poll(), POLL_MILLISECONDS);
+        onCleanup(() => clearInterval(timer));
+      }
+    });
+  }
+
+  protected toggle(id: string): void {
+    const next = new Set(this.picked());
+    if (!next.delete(id)) {
+      next.add(id);
+    }
+    this.picked.set(next);
+  }
+
+  protected start(): Promise<void> {
+    return this.run(async () => {
+      await this.api.start(this.cymbalId(), [...this.picked()]);
+      this.picked.set(new Set());
+    });
+  }
+
+  protected viewOf(photo: StudioPhoto): StudioView | null {
+    return this.chosen()[photo.id] ?? photo.view;
+  }
+
+  protected choose(photo: StudioPhoto, view: string): void {
+    this.chosen.update((all) => ({ ...all, [photo.id]: view as StudioView }));
+  }
+
+  /** An accepted photo offers this only after its view was changed. */
+  protected canAccept(photo: StudioPhoto): boolean {
+    const view = this.viewOf(photo);
+    return !!view && (photo.status !== 'ACCEPTED' || view !== photo.view);
+  }
+
+  protected accept(photo: StudioPhoto): Promise<void> {
+    return this.run(() => this.api.accept(photo, this.viewOf(photo)!));
+  }
+
+  protected reject(photo: StudioPhoto): Promise<void> {
+    return this.run(() => this.api.reject(photo.id));
+  }
+
+  protected retry(photo: StudioPhoto): Promise<void> {
+    return this.run(() => this.api.retry(photo.id));
+  }
+
+  /** Links expire, so a picture that fails to load gets a new one, but not again and again. */
+  protected refreshLinks(): void {
+    if (Date.now() - this.lastRefresh > 30_000) {
+      this.lastRefresh = Date.now();
+      void this.load();
+    }
+  }
+
+  private async load(): Promise<void> {
+    const cymbal = this.cymbalId();
+    try {
+      const fresh = await this.api.load(cymbal);
+      if (cymbal === this.cymbalId()) {
+        this.studio.set(fresh);
+      }
+    } catch (error) {
+      this.error.set(describeError(error));
+    }
+  }
+
+  /** New links would load every picture again, so only a new state counts. */
+  private async poll(): Promise<void> {
+    const cymbal = this.cymbalId();
+    const states = (studio: Studio | null) =>
+      studio?.photos.map((photo) => photo.id + photo.status).join();
+    const fresh = await this.api.load(cymbal).catch(() => null);
+    if (fresh && cymbal === this.cymbalId() && states(fresh) !== states(this.studio())) {
+      this.studio.set(fresh);
+    }
+  }
+
+  private async run(action: () => Promise<unknown>): Promise<void> {
+    if (this.busy()) {
+      return;
+    }
+    this.busy.set(true);
+    this.error.set(null);
+    try {
+      await action();
+    } catch (error) {
+      this.error.set(describeError(error));
+    }
+    await this.load();
+    this.busy.set(false);
+  }
+}
