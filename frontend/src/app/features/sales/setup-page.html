@@ -1,0 +1,124 @@
+<div class="page-head">
+  <h1>{{ 'Setup for ZapLister' | t }}</h1>
+  <a routerLink="/sales">{{ 'Back to sales' | t }}</a>
+</div>
+<p class="muted intro">
+  {{
+    'ZapLister publishes on Facebook from your own computer. It can only import files, so the vault makes one and you import it.'
+      | t
+  }}
+</p>
+
+@if (saved.error(); as problem) {
+  <p class="notice error" role="alert">{{ describeError(problem) }}</p>
+} @else if (saved.hasValue()) {
+  @let values = setup();
+  <form (submit)="$event.preventDefault(); save()">
+    <section class="panel" aria-labelledby="usual-heading">
+      <h2 id="usual-heading">{{ 'For every new listing' | t }}</h2>
+      <div class="fields">
+        <div class="field">
+          <label for="setup-location">{{ 'Location' | t }}</label>
+          <input
+            id="setup-location"
+            #location
+            maxlength="200"
+            [value]="values.location ?? ''"
+            (input)="write('location', location.value)"
+          />
+          <small>{{ 'The city, as Facebook shows it. Empty: the one of your account.' | t }}</small>
+        </div>
+        <div class="field">
+          <label for="setup-category">{{ 'Category' | t }}</label>
+          <input
+            id="setup-category"
+            #category
+            maxlength="120"
+            placeholder="Musical Instruments"
+            [value]="values.category ?? ''"
+            (input)="write('category', category.value)"
+          />
+          <small>{{ 'Exactly as Facebook names it when you create a listing there.' | t }}</small>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="file-heading">
+      <h2 id="file-heading">{{ 'For the file' | t }}</h2>
+      <div class="field folder">
+        <label for="setup-folder">{{ 'Folder on the computer with ZapLister' | t }}</label>
+        <input
+          id="setup-folder"
+          #folder
+          maxlength="500"
+          placeholder="/Users/ana/ZapLister"
+          [value]="values.photoFolder ?? ''"
+          (input)="write('photoFolder', folder.value)"
+        />
+        <small>
+          {{ 'Unpack every download here. ZapLister looks for the photos in it.' | t }}
+        </small>
+      </div>
+
+      <h3>{{ 'Columns' | t }}</h3>
+      <p>
+        {{
+          'In ZapLister, open Items and download its CSV template. Then choose that file here, so that the vault uses exactly the same columns.'
+            | t
+        }}
+      </p>
+      <label class="button">
+        {{ (values.template ? 'Choose another template' : 'Choose the template') | t }}
+        <input
+          #file
+          type="file"
+          class="visually-hidden"
+          accept=".csv,text/csv"
+          [disabled]="busy()"
+          (change)="read(file)"
+        />
+      </label>
+
+      @if (values.template; as template) {
+        <p class="muted">
+          {{ 'Check what goes into each column. Empty ones stay empty in the file.' | t }}
+        </p>
+        <ul>
+          @for (column of template.columns; track $index) {
+            <li>
+              <label [for]="'column-' + $index">{{ column.name || '–' }}</label>
+              <select #content [id]="'column-' + $index" (change)="fill($index, content.value)">
+                <option value="" [selected]="!column.field">{{ 'Leave empty' | t }}</option>
+                @for (field of fields; track field.value) {
+                  <option [value]="field.value" [selected]="field.value === column.field">
+                    {{ field.label }}
+                  </option>
+                }
+              </select>
+            </li>
+          }
+        </ul>
+        @if (missing().length) {
+          <p class="notice">
+            {{ 'No column yet for:' | t }}
+            @for (field of missing(); track field) {
+              {{ names[field] }}{{ $last ? '.' : ', ' }}
+            }
+          </p>
+        }
+      }
+    </section>
+
+    @if (error(); as message) {
+      <p class="notice error" role="alert">{{ message }}</p>
+    }
+    <div class="actions">
+      <button class="button primary" [disabled]="busy()">{{ 'Save the setup' | t }}</button>
+      @if (done()) {
+        <span role="status">{{ 'Saved.' | t }}</span>
+      }
+    </div>
+  </form>
+} @else {
+  <p class="muted" role="status">{{ 'Loading…' | t }}</p>
+}

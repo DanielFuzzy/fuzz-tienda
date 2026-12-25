@@ -25,6 +25,9 @@ public interface PictureOptimizer {
    */
   byte[] losslessCopy(Path original, int maxPixels);
 
+  /** Makes an upright sRGB JPEG without metadata, for programs that can't read WebP. */
+  byte[] jpegCopy(Path original, int maxPixels);
+
   /** Makes an upright sRGB version without metadata, and reads it back to be sure it is sound. */
   Rendition render(Path original, Variant variant);
 }

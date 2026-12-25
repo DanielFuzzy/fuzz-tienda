@@ -21,6 +21,7 @@
       @if (!archived) {
         <div class="actions">
           <a class="button" [routerLink]="['/cymbals', item.id, 'edit']">{{ 'Edit' | t }}</a>
+          <cv-sell-button [cymbalId]="item.id" (failed)="error.set($event)" />
           <button
             type="button"
             class="button"

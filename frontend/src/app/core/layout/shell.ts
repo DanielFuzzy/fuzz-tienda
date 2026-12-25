@@ -28,6 +28,7 @@ export class Shell {
     { path: '/register', label: text('Register'), exact: false },
     { path: '/acquisitions', label: text('Acquisitions'), exact: false },
     { path: '/valuation', label: text('Valuation'), exact: false },
+    { path: '/sales', label: text('Sales'), exact: false },
     { path: '/catalog', label: text('Catalog'), exact: false },
   ];
   protected readonly menuOpen = signal(false);

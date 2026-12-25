@@ -740,6 +740,118 @@ export const INTERFACE = {
   'Asking price': 'Precio pedido',
   'Sold for': 'Vendido por',
   'Estimates over time, from {0} to {1}': 'Estimaciones a lo largo del tiempo, de {0} a {1}',
+
+  // Sales
+  Sales: 'Ventas',
+  Listing: 'Anuncio',
+  'Setup for ZapLister': 'Configurar ZapLister',
+  'Put up for sale': 'Poner a la venta',
+  'Open the listing': 'Abrir el anuncio',
+  Draft: 'Borrador',
+  Approved: 'Aprobado',
+  'Exported, not confirmed': 'Exportado, sin confirmar',
+  Refused: 'Rechazado',
+  Published: 'Publicado',
+  Paused: 'En pausa',
+  Reserved: 'Apartado',
+  Withdrawn: 'Retirado',
+  'It is published': 'Ya está publicado',
+  'It was refused': 'Lo rechazaron',
+  'It is reserved': 'Está apartado',
+  'It is paused': 'Está en pausa',
+  'It is sold': 'Ya se vendió',
+  'Withdraw it': 'Retirarlo',
+  New: 'Nuevo',
+  'Used, like new': 'Usado, como nuevo',
+  'Used, good': 'Usado, buen estado',
+  'Used, fair': 'Usado, aceptable',
+  Category: 'Categoría',
+  Description: 'Descripción',
+  Location: 'Ubicación',
+  'Folder with the photos': 'Carpeta con las fotos',
+  'Reference of the vault': 'Referencia de la aplicación',
+  'To finish': 'Por terminar',
+  'For ZapLister': 'Para ZapLister',
+  'On the marketplace': 'En Marketplace',
+  Finished: 'Terminados',
+  'Downloaded {0}. The rest happens on your computer:':
+    'Se descargó {0}. Lo demás se hace en tu computadora:',
+  'Unpack it into {0}.': 'Descomprímelo en {0}.',
+  'Import listings.csv in ZapLister, under Items, and publish from there.':
+    'Importa listings.csv en ZapLister, en Artículos, y publica desde ahí.',
+  'Come back and say which listings were published.': 'Vuelve y di qué anuncios se publicaron.',
+  'Export {0}': 'Exportar {0}',
+  'Cymbal archived': 'Platillo archivado',
+  'No price yet': 'Aún sin precio',
+  'Preparing the photos…': 'Preparando las fotos…',
+  'Download for ZapLister': 'Descargar para ZapLister',
+  'At most {0} at a time.': 'Como máximo {0} a la vez.',
+  'Finish the setup for ZapLister to download these.':
+    'Termina de configurar ZapLister para descargarlos.',
+  'Go to the setup': 'Ir a la configuración',
+  'Nothing for sale': 'Nada a la venta',
+  'Open a cymbal and choose “Put up for sale”. The listing is written from what you recorded.':
+    'Abre un platillo y elige «Poner a la venta». El anuncio se escribe con lo que registraste.',
+  'Back to sales': 'Volver a ventas',
+  'ZapLister publishes on Facebook from your own computer. It can only import files, so the vault makes one and you import it.':
+    'ZapLister publica en Facebook desde tu propia computadora. Solo puede importar archivos, así que la aplicación prepara uno y tú lo importas.',
+  'For every new listing': 'Para cada anuncio nuevo',
+  'The city, as Facebook shows it. Empty: the one of your account.':
+    'La ciudad, como la muestra Facebook. Vacío: la de tu cuenta.',
+  'Exactly as Facebook names it when you create a listing there.':
+    'Exactamente como la llama Facebook al crear un anuncio allí.',
+  'For the file': 'Para el archivo',
+  'Folder on the computer with ZapLister': 'Carpeta en la computadora con ZapLister',
+  'Unpack every download here. ZapLister looks for the photos in it.':
+    'Descomprime aquí cada descarga. ZapLister busca las fotos en ella.',
+  Columns: 'Columnas',
+  'In ZapLister, open Items and download its CSV template. Then choose that file here, so that the vault uses exactly the same columns.':
+    'En ZapLister, abre Artículos y descarga su plantilla CSV. Después elige aquí ese archivo, para que la aplicación use exactamente las mismas columnas.',
+  'Choose another template': 'Elegir otra plantilla',
+  'Choose the template': 'Elegir la plantilla',
+  'Check what goes into each column. Empty ones stay empty in the file.':
+    'Revisa qué va en cada columna. Las vacías quedan vacías en el archivo.',
+  'Leave empty': 'Dejar vacía',
+  'No column yet for:': 'Aún no hay columna para:',
+  'Save the setup': 'Guardar la configuración',
+  'Saved.': 'Guardado.',
+  'This listing is in a file for ZapLister. The vault can’t see whether it was published, so tell it below.':
+    'Este anuncio está en un archivo para ZapLister. La aplicación no puede ver si se publicó, así que indícalo abajo.',
+  'The cymbal is still in your collection. Archive it as sold when it has left.':
+    'El platillo sigue en tu colección. Archívalo como vendido cuando lo hayas entregado.',
+  'Open the cymbal': 'Abrir el platillo',
+  'Written from what you recorded. The serial number and your notes are left out.':
+    'Escrito con lo que registraste. No incluye el número de serie ni tus notas.',
+  'Recorded damage buyers should know about:': 'Daños registrados que el comprador debe conocer:',
+  'ZapLister gets only the number. Check that Facebook shows the right currency.':
+    'ZapLister solo recibe el número. Comprueba que Facebook muestre la moneda correcta.',
+  'You estimated {0} on {1}.': 'Lo valoraste en {0} el {1}.',
+  'Room to negotiate, %': 'Margen para negociar, %',
+  'Suggested from your latest assessment. Facebook has only these four.':
+    'Sugerido por tu última evaluación. Facebook solo tiene estos cuatro.',
+  'This cymbal was never assessed, so nothing is suggested.':
+    'Este platillo nunca se evaluó, así que no se sugiere nada.',
+  'The first one is what buyers see in the results. At most {0}.':
+    'La primera es la que se ve en los resultados. Como máximo {0}.',
+  'This photo is no longer there.': 'Esta foto ya no está.',
+  'Move photo {0} forward': 'Adelantar la foto {0}',
+  Forward: 'Adelantar',
+  'Leave out photo {0}': 'Dejar fuera la foto {0}',
+  'Leave out': 'Dejar fuera',
+  'No photos chosen.': 'No hay fotos elegidas.',
+  'Not in the listing': 'Fuera del anuncio',
+  'Add {0}': 'Añadir {0}',
+  Add: 'Añadir',
+  'Approve for export': 'Aprobar para exportar',
+  'Go to the export': 'Ir a la exportación',
+  Address: 'Dirección',
+  'What happened': 'Lo que ha pasado',
+  'Address on Facebook, if you have it': 'Dirección en Facebook, si la tienes',
+  Note: 'Nota',
+  'Record: {0}': 'Registrar: {0}',
+  'This only updates the vault. Nothing changes on Facebook.':
+    'Esto solo actualiza la aplicación. En Facebook no cambia nada.',
+  Title: 'Título',
 } as const;
 
 /**
@@ -1010,4 +1122,36 @@ export const SERVER: Readonly<Record<string, string>> = {
     'La cuenta de OpenAI no tiene saldo o ha llegado a su límite. Revísala en OpenAI',
   '{0} could not work with this request. The log of the vault says why':
     '{0} no pudo con esta petición. El registro de la aplicación dice por qué',
+
+  // Sales
+  'Listing not found': 'Anuncio no encontrado',
+  'This cymbal already has a listing': 'Este platillo ya tiene un anuncio',
+  'This cymbal is archived. Restore it before selling it':
+    'Este platillo está archivado. Devuélvelo a la colección antes de venderlo',
+  'One of the photos is no longer there. Choose the photos again':
+    'Una de las fotos ya no está. Elige las fotos de nuevo',
+  'The price must be more than zero': 'El precio debe ser mayor que cero',
+  'A listing has at most {0} photos': 'Un anuncio tiene como máximo {0} fotos',
+  'Each photo can be used once': 'Cada foto se puede usar una vez',
+  'Enter the price you are asking': 'Escribe el precio que pides',
+  'Enter the category': 'Escribe la categoría',
+  'Choose the condition': 'Elige el estado',
+  'Choose at least one photo': 'Elige al menos una foto',
+  'This listing is already published. Change it on the marketplace':
+    'Este anuncio ya está publicado. Cámbialo en Marketplace',
+  'Approve “{0}” before exporting it': 'Aprueba «{0}» antes de exportarlo',
+  'This listing is no longer in the expected state. Reload it':
+    'Este anuncio ya no está en el estado esperado. Vuelve a cargarlo',
+  'This file has no column names in its first line':
+    'Este archivo no tiene nombres de columnas en su primera línea',
+  "Two columns can't have the same content": 'Dos columnas no pueden tener el mismo contenido',
+  'Enter the complete folder, such as /Users/ana/ZapLister or C:\\ZapLister':
+    'Escribe la carpeta completa, como /Users/ana/ZapLister o C:\\ZapLister',
+  'Finish the setup for ZapLister on the Sales page first':
+    'Termina antes de configurar ZapLister en la página Ventas',
+  Description: 'Descripción',
+  Category: 'Categoría',
+  Location: 'Ubicación',
+  Folder: 'Carpeta',
+  Note: 'Nota',
 };

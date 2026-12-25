@@ -158,6 +158,37 @@ test('a cymbal goes from photo and receipt to label, value and archive', async (
   await value.getByRole('button', { name: 'Save estimate' }).click();
   await expect(value.getByRole('heading', { name: '€180.00' })).toBeVisible();
 
+  // The names of the columns are made up. The real ones come from ZapLister's own template.
+  await page.goto('/sales/setup');
+  await page.locator('#setup-category').fill('Musical Instruments');
+  await page.locator('#setup-folder').fill('/Users/ana/ZapLister');
+  await page.locator('input[type=file]').setInputFiles({
+    name: 'template.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.from('title,price,category,condition,description,photo_folder,photo_urls\n'),
+  });
+  await expect(page.getByLabel('photo_folder')).toHaveValue('PHOTO_FOLDER');
+  await page.getByRole('button', { name: 'Save the setup' }).click();
+  await expect(page.getByText('Saved.')).toBeVisible();
+
+  await page.goto(address);
+  await page.getByRole('button', { name: 'Put up for sale' }).click();
+  await expect(page).toHaveURL(/\/sales\/[0-9a-f-]+$/);
+  await expect(page.locator('#listing-title')).toHaveValue(new RegExp(line));
+  await expect(page.locator('.photos').first().locator('img')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Use €198.00' }).click();
+  await page.locator('#listing-condition').selectOption({ label: 'Used, good' });
+  await page.getByRole('button', { name: 'Approve for export' }).click();
+  await page.getByRole('link', { name: 'Go to the export' }).click();
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download for ZapLister' }).click();
+  expect((await download).suggestedFilename()).toMatch(/^cymbal-vault-[0-9a-f]{8}\.zip$/);
+  await page.getByRole('link', { name: new RegExp(line) }).click();
+  await page.getByRole('button', { name: 'It is published' }).click();
+  await page.getByRole('button', { name: 'Record: Published' }).click();
+  await expect(page.getByRole('button', { name: 'It is sold' })).toBeVisible();
+  await page.goto(address);
+
   // The server answers this address with the application, not with an error.
   await page.reload();
   await expect(page).toHaveURL(address);

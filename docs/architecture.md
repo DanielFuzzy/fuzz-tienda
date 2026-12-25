@@ -18,6 +18,7 @@ Browser ── Angular ── /api ── Spring Boot ── PostgreSQL
                                ├─ aiingestion  drafts, suggestions, review
                                ├─ valuation    dated estimates, comparison with cost
                                ├─ studio       studio pictures from photos, review ── cutout (own service)
+                               ├─ sales        listings, files for ZapLister
                                └─ shared       kernel: events, outbox, errors, clock, API problems
 ```
 
@@ -34,6 +35,7 @@ Browser ── Angular ── /api ── Spring Boot ── PostgreSQL
 | AI ingestion | `aiingestion` | IngestionSession with its proposals and their review | Built |
 | Valuation | `valuation` | Dated estimates with their evidence, conversions | Built, without realized sales |
 | Studio | `studio` | StudioPhoto with its measurements and reviews, the look | Built, without recognising the view by AI |
+| Sales | `sales` | MarketplaceListing with its history, the setup for ZapLister | Built, publishing stays in ZapLister |
 
 Packages for planned contexts do not exist yet. Each arrives with its first working feature.
 `access` and `webapp` are technical, not business contexts. In production one image holds everything,
@@ -162,6 +164,17 @@ See [ADR 0010](adr/0010-ai-ingestion.md) and [ADR 0013](adr/0013-scan-a-cymbal.m
 
 See [ADR 0011](adr/0011-valuation.md).
 
+## Sales
+
+- A **MarketplaceListing** is one attempt to sell one cymbal. Only one can be active per cymbal, which the
+  database enforces too. A change after the approval needs a new approval.
+- Everything after "exported" is what the owner reports. The vault never claims that something was published.
+- `ListingWriter` writes title and description from recorded facts, damage included. Serial number and notes
+  never leave `collection`: its `CymbalDescriptions` interface doesn't have them.
+- `MarketplaceListingProvider` is the port to a publishing program. `ZapListerFiles` is the only adapter.
+
+See [ADR 0019](adr/0019-selling-with-zaplister.md).
+
 ## Reads, writes and errors
 
 Commands load an aggregate through its repository port, apply a business method, save, and publish
@@ -179,7 +192,7 @@ Published today: `CymbalRegistered`, `CymbalDetailsUpdated`, `ConditionAssessed`
 `CymbalRestored`, `QrLabelRegistered`, `QrLabelAssigned`, `QrLabelReleased`, `CymbalMoved`,
 `MediaUploaded`, `MediaProcessingCompleted`, `MediaProcessingFailed`, `AcquisitionRecorded`,
 `AcquisitionCorrected`, `ReportingCurrencyChanged`, `IngestionAnalysisCompleted`,
-`IngestionConfirmed` and `ValuationRecorded`. They are dispatched in-process inside the
+`IngestionConfirmed`, `ValuationRecorded`, `ListingCreated` and `ListingStatusChanged`. They are dispatched in-process inside the
 transaction. Storage listens to `CymbalArchived` to free the place, and acquisition listens to
 `ReportingCurrencyChanged` to convert totals. The others have no subscriber yet.
 

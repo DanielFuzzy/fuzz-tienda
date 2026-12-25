@@ -1,0 +1,59 @@
+.intro {
+  max-width: 65ch;
+  margin-bottom: 1.25rem;
+}
+
+.panel {
+  margin-bottom: 1.25rem;
+
+  h2 {
+    margin-bottom: 1rem;
+  }
+
+  h3 {
+    margin-top: 1.5rem;
+  }
+
+  p {
+    max-width: 65ch;
+  }
+
+  .button:focus-within {
+    outline: 3px solid var(--bronze-bright);
+    outline-offset: 2px;
+  }
+}
+
+.folder {
+  max-width: 34rem;
+}
+
+ul {
+  max-width: 40rem;
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1rem;
+  align-items: center;
+  padding: 0.4rem 0;
+  border-top: 1px solid var(--line);
+
+  label {
+    overflow-wrap: anywhere;
+    font-weight: 600;
+  }
+
+  select {
+    width: 100%;
+    min-height: 2.75rem;
+    padding: 0.5rem 0.7rem;
+    border: 1px solid var(--field-line);
+    border-radius: var(--radius);
+    background: var(--surface);
+  }
+}

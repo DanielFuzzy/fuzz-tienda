@@ -1,0 +1,94 @@
+<div class="page-head">
+  <h1>{{ 'Sales' | t }}</h1>
+  <a class="button" routerLink="/sales/setup">{{ 'Setup for ZapLister' | t }}</a>
+</div>
+
+@if (error(); as message) {
+  <p class="notice error" role="alert">{{ message }}</p>
+}
+@if (exported(); as name) {
+  <div class="notice" role="status">
+    <p>{{ 'Downloaded {0}. The rest happens on your computer:' | t: name }}</p>
+    <ol>
+      <li>{{ 'Unpack it into {0}.' | t: setup.value()?.photoFolder }}</li>
+      <li>{{ 'Import listings.csv in ZapLister, under Items, and publish from there.' | t }}</li>
+      <li>{{ 'Come back and say which listings were published.' | t }}</li>
+    </ol>
+  </div>
+}
+
+@if (listings.error(); as problem) {
+  <p class="notice error" role="alert">{{ describeError(problem) }}</p>
+} @else if (listings.hasValue()) {
+  @for (group of groups(); track group.title) {
+    <section class="panel" [attr.aria-label]="group.title">
+      <h2>{{ group.title }}</h2>
+      <ul>
+        @for (listing of group.listings; track listing.id) {
+          <li>
+            @if (exportable(listing) && ready()) {
+              <input
+                type="checkbox"
+                [attr.aria-label]="'Export {0}' | t: listing.content.title"
+                [checked]="chosen().includes(listing.id)"
+                (change)="toggle(listing.id)"
+              />
+            }
+            @if (cover(listing); as photo) {
+              <img [src]="photo" alt="" />
+            } @else {
+              <span class="no-photo"></span>
+            }
+            <div>
+              <a [routerLink]="['/sales', listing.id]">{{ listing.content.title }}</a>
+              <p class="muted">
+                {{ statuses[listing.status] }} · {{ listing.updatedAt | date: 'mediumDate' }}
+                @if (listing.cymbal.archived) {
+                  · {{ 'Cymbal archived' | t }}
+                }
+              </p>
+            </div>
+            <strong>{{
+              listing.content.price ? money(listing.content.price) : ('No price yet' | t)
+            }}</strong>
+          </li>
+        }
+      </ul>
+      @if (group.listings.some(exportable)) {
+        @if (ready()) {
+          <div class="actions">
+            <button
+              type="button"
+              class="button primary"
+              [disabled]="busy() || !chosen().length || tooMany()"
+              (click)="export()"
+            >
+              {{ (busy() ? 'Preparing the photos…' : 'Download for ZapLister') | t }}
+            </button>
+            @if (tooMany()) {
+              <span class="muted">{{ 'At most {0} at a time.' | t: most }}</span>
+            }
+          </div>
+        } @else if (setup.hasValue()) {
+          <p class="notice">
+            {{ 'Finish the setup for ZapLister to download these.' | t }}
+            <a routerLink="/sales/setup">{{ 'Go to the setup' | t }}</a>
+          </p>
+        }
+      }
+    </section>
+  } @empty {
+    <section class="panel">
+      <h2>{{ 'Nothing for sale' | t }}</h2>
+      <p>
+        {{
+          'Open a cymbal and choose “Put up for sale”. The listing is written from what you recorded.'
+            | t
+        }}
+      </p>
+      <a class="button" routerLink="/collection">{{ 'Go to the collection' | t }}</a>
+    </section>
+  }
+} @else {
+  <p class="muted" role="status">{{ 'Loading…' | t }}</p>
+}

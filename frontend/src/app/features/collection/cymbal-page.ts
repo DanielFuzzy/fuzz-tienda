@@ -9,6 +9,7 @@ import { CymbalMedia } from '../media/cymbal-media';
 import { CymbalStudio } from '../studio/cymbal-studio';
 import { MediaItem } from '../media/media.api';
 import { CymbalLabel } from '../qr/cymbal-label';
+import { SellButton } from '../sales/sell-button';
 import { CymbalStorage } from '../storage/cymbal-storage';
 import { CymbalValuation } from '../valuation/cymbal-valuation';
 import {
@@ -46,6 +47,7 @@ import { LocalDatePipe, LocalNumberPipe, TranslatePipe, t } from '../../shared/i
     Disc,
     ReactiveFormsModule,
     RouterLink,
+    SellButton,
   ],
   templateUrl: './cymbal-page.html',
   styleUrl: './cymbal-page.scss',
