@@ -36,7 +36,7 @@ export interface StudioPhoto {
   id: string;
   sourceId: string;
   fileName: string;
-  status: 'ANALYZING' | 'NEEDS_REVIEW' | 'ACCEPTED' | 'FAILED';
+  status: 'ANALYZING' | 'NEEDS_REVIEW' | 'ACCEPTED' | 'COMPOSING' | 'COMPOSED' | 'READY' | 'FAILED';
   /** Before the review a suggestion, or null. */
   view: StudioView | null;
   choices: StudioView[];
@@ -44,6 +44,8 @@ export interface StudioPhoto {
   failure: string | null;
   /** Stops working after a few minutes. */
   preview: string | null;
+  /** The finished picture. Stops working after a few minutes too. */
+  result: string | null;
   version: number;
 }
 
@@ -51,6 +53,22 @@ export interface Studio {
   /** False until the cut-out service has been set up. */
   available: boolean;
   photos: StudioPhoto[];
+}
+
+export type LookPart = 'STRAIGHT' | 'ANGLED' | 'LOGO';
+
+/** Centre and longest side of a whole cymbal, as shares of the picture. */
+export interface Placement {
+  x: number;
+  y: number;
+  size: number;
+}
+
+export interface LookPartView {
+  part: LookPart;
+  picture: string;
+  /** Null for the logo. */
+  placement: Placement | null;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -69,6 +87,28 @@ export class StudioApi {
     return firstValueFrom(
       this.http.post(`/api/studio/photos/${photo.id}/acceptance`, { view, version: photo.version }),
     );
+  }
+
+  compose(id: string): Promise<unknown> {
+    return firstValueFrom(this.http.post(`/api/studio/photos/${id}/composition`, null));
+  }
+
+  approve(photo: StudioPhoto): Promise<unknown> {
+    return firstValueFrom(
+      this.http.post(`/api/studio/photos/${photo.id}/approval`, { version: photo.version }),
+    );
+  }
+
+  replaceLook(part: LookPart, file: File): Promise<unknown> {
+    return firstValueFrom(
+      this.http.put(`/api/studio/look/${part}`, file, {
+        headers: { 'content-type': 'application/octet-stream' },
+      }),
+    );
+  }
+
+  place(part: LookPart, placement: Placement): Promise<unknown> {
+    return firstValueFrom(this.http.put(`/api/studio/look/${part}/placement`, placement));
   }
 
   reject(id: string): Promise<unknown> {

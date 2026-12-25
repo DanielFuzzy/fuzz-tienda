@@ -1,6 +1,7 @@
 import { Page, expect, test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
+import { greyPng } from '../png.mjs';
 
 const PHOTO = path.join(__dirname, 'cymbal.png');
 const RECEIPT = {
@@ -88,6 +89,24 @@ test('a cymbal goes from photo and receipt to label, value and archive', async (
   await signIn(page);
   await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
 
+  await page.goto('/studio');
+  const background = page.getByRole('region', { name: 'Background, straight on' });
+  await background.locator('input[type=file]').setInputFiles({
+    name: 'studio.png',
+    mimeType: 'image/png',
+    buffer: greyPng(1600, 1200, (x: number) => (x / 1600) * 120),
+  });
+  await expect(background.locator('img')).toBeVisible();
+  await page
+    .getByRole('region', { name: 'Logo' })
+    .locator('input[type=file]')
+    .setInputFiles({
+      name: 'logo.png',
+      mimeType: 'image/png',
+      buffer: greyPng(300, 100, () => 90),
+    });
+  await expect(page.getByRole('region', { name: 'Logo' }).locator('img')).toBeVisible();
+
   await page.goto('/register');
   await page.getByRole('button', { name: 'Start with a receipt' }).click();
   await page.getByLabel('Add photos of the cymbal').setInputFiles(PHOTO);
@@ -124,7 +143,13 @@ test('a cymbal goes from photo and receipt to label, value and archive', async (
   await studio.getByRole('button', { name: 'Cut out the chosen photos' }).click();
   await studio.getByLabel('What it shows').selectOption({ label: 'Front, whole' });
   await studio.getByRole('button', { name: 'Accept cymbal.png' }).click();
-  await expect(studio.getByText('Waiting for the studio background')).toBeVisible();
+  await expect(studio.getByRole('img', { name: 'cymbal.png, finished picture' })).toBeVisible();
+  await studio.getByRole('button', { name: 'Approve the picture of cymbal.png' }).click();
+  const finished = page.locator('section[aria-labelledby=media-STUDIO] img');
+  await expect(finished).toBeVisible();
+  await expect
+    .poll(() => finished.evaluate((img: HTMLImageElement) => img.naturalWidth))
+    .toBeGreaterThan(0);
 
   const value = page.locator('cv-cymbal-valuation');
   await value.getByRole('button', { name: 'Estimate its value' }).click();

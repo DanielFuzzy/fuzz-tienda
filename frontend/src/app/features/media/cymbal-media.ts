@@ -27,13 +27,27 @@ import {
 } from '../../shared/i18n/i18n';
 
 const SOUNDS = 'audio/*,.wav,.flac,.aif,.aiff,.mp3,.m4a,.ogg,.opus';
-const SECTIONS: { kind: MediaKind; title: Phrase; add: Phrase; empty: Phrase; accept: string }[] = [
+const SECTIONS: {
+  kind: MediaKind;
+  title: Phrase;
+  /** Null for pictures that the vault makes itself. */
+  add: Phrase | null;
+  empty: Phrase;
+  accept: string;
+}[] = [
   {
     kind: 'PHOTO',
     title: text('Photos'),
     add: text('Add photos'),
     empty: text('No photos yet. The first one also represents the cymbal in your collection.'),
     accept: PICTURE_FILES,
+  },
+  {
+    kind: 'STUDIO',
+    title: text('Studio pictures'),
+    add: null,
+    empty: text('Photos'),
+    accept: '',
   },
   {
     kind: 'INSPECTION',
@@ -126,6 +140,10 @@ export class CymbalMedia {
         dialog.close();
       }
     });
+  }
+
+  reload(): void {
+    this.media.reload();
   }
 
   protected of(kind: MediaKind): MediaItem[] {

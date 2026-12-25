@@ -1,6 +1,7 @@
 import { provideHttpClient, withXhr } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { MediaItem } from '../media/media.api';
 import { CymbalStudio } from './cymbal-studio';
 import { StudioPhoto } from './studio.api';
@@ -41,6 +42,7 @@ const photo = (change: Partial<StudioPhoto>): StudioPhoto => ({
   concerns: [],
   failure: null,
   preview: 'p',
+  result: null,
   version: 1,
   ...change,
 });
@@ -52,7 +54,7 @@ describe('CymbalStudio', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(withXhr()), provideHttpClientTesting()],
+      providers: [provideHttpClient(withXhr()), provideHttpClientTesting(), provideRouter([])],
     });
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(CymbalStudio);
@@ -119,8 +121,25 @@ describe('CymbalStudio', () => {
     expect(sent.request.body).toEqual({ view: 'BACK', version: 1 });
     sent.flush(null);
     await answer([photo({ status: 'ACCEPTED', view: 'BACK', version: 2 })]);
-    expect(page.textContent).toContain('Waiting for the studio background');
+    expect(page.textContent).toContain('Cut-out accepted');
     expect(button('Accept')).toBeUndefined();
+  });
+
+  it('approves a finished picture and tells the page', async () => {
+    const approved = vi.fn();
+    fixture.componentInstance.approved.subscribe(approved);
+    const finished = photo({ status: 'COMPOSED', view: 'FRONT', result: 'r', version: 4 });
+    await open([item('m1')], [finished]);
+    expect(page.querySelector('.finished')!.getAttribute('src')).toBe('r');
+    expect(page.querySelector('.facts a')!.getAttribute('href')).toBe('d');
+    button('Approve')!.click();
+    const sent = http.expectOne('/api/studio/photos/s1/approval');
+    expect(sent.request.body).toEqual({ version: 4 });
+    sent.flush(null);
+    await answer([photo({ ...finished, status: 'READY', version: 5 })]);
+    expect(approved).toHaveBeenCalledOnce();
+    expect(button('Approve')).toBeUndefined();
+    expect(button('Make it again')).toBeDefined();
   });
 
   it('asks again while a photo is being cut out', async () => {

@@ -2,6 +2,7 @@ package com.cymbalvault.studio.infrastructure;
 
 import com.cymbalvault.studio.domain.Measurements;
 import com.cymbalvault.studio.domain.StudioPhoto;
+import com.cymbalvault.studio.domain.StudioPhoto.Result;
 import com.cymbalvault.studio.domain.StudioPhotoRepository;
 import com.cymbalvault.studio.domain.StudioStatus;
 import com.cymbalvault.studio.domain.StudioView;
@@ -45,6 +46,7 @@ class JdbcStudioPhotoRepository implements StudioPhotoRepository {
   @Override
   public void save(StudioPhoto photo) {
     Measurements measured = photo.measurements();
+    Result result = photo.result();
     int changed =
         jdbc.sql(
                 """
@@ -52,7 +54,8 @@ class JdbcStudioPhotoRepository implements StudioPhotoRepository {
                     status = :status, view = :view, failure = :failure,
                     width = :width, height = :height, subject_share = :subjectShare,
                     rim_in_sight = :rimInSight, roundness = :roundness, hole_found = :holeFound,
-                    edge_width = :edgeWidth, fingerprint = :fingerprint, version = version + 1
+                    edge_width = :edgeWidth, fingerprint = :fingerprint,
+                    result_id = :result, background_id = :background, logo_id = :logo, version = version + 1
                 where id = :id and version = :version
                 """)
             .param("status", photo.status().name())
@@ -66,6 +69,9 @@ class JdbcStudioPhotoRepository implements StudioPhotoRepository {
             .param("holeFound", measured == null ? null : measured.holeFound())
             .param("edgeWidth", measured == null ? null : measured.edgeWidth())
             .param("fingerprint", measured == null ? null : measured.fingerprint())
+            .param("result", result == null ? null : result.id())
+            .param("background", result == null ? null : result.backgroundId())
+            .param("logo", result == null ? null : result.logoId().orElse(null))
             .param("id", photo.id())
             .param("version", photo.version())
             .update();
@@ -96,6 +102,7 @@ class JdbcStudioPhotoRepository implements StudioPhotoRepository {
 
   private static StudioPhoto photo(ResultSet rs) throws SQLException {
     String view = rs.getString("view");
+    UUID resultId = rs.getObject("result_id", UUID.class);
     Measurements measured =
         rs.getObject("width") == null
             ? null
@@ -117,6 +124,12 @@ class JdbcStudioPhotoRepository implements StudioPhotoRepository {
         view == null ? null : StudioView.valueOf(view),
         measured,
         rs.getString("failure"),
+        resultId == null
+            ? null
+            : new Result(
+                resultId,
+                rs.getObject("background_id", UUID.class),
+                Optional.ofNullable(rs.getObject("logo_id", UUID.class))),
         rs.getLong("version"));
   }
 }

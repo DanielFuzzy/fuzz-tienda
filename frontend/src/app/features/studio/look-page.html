@@ -1,0 +1,99 @@
+<div class="page-head">
+  <h1>{{ 'Background and logo' | t }}</h1>
+</div>
+<p class="muted intro">
+  {{
+    'Every studio picture uses these. Changes count for new pictures; finished ones stay as they are.'
+      | t
+  }}
+</p>
+
+@if (look.error(); as error) {
+  <p class="notice error" role="alert">
+    {{ describeError(error) }}
+    <button type="button" class="text-button" (click)="look.reload()">
+      {{ 'Try again' | t }}
+    </button>
+  </p>
+}
+
+<div class="parts">
+  @for (each of parts; track each.part) {
+    <section class="panel" [attr.aria-labelledby]="'look-' + each.part">
+      <h2 [id]="'look-' + each.part">{{ each.title | t }}</h2>
+      <p class="muted">{{ each.hint | t }}</p>
+      @if (problem()?.part === each.part) {
+        <p class="notice error" role="alert">{{ problem()?.message }}</p>
+      }
+
+      @if (current(each.part); as shown) {
+        <div class="stage" [class.logo]="each.part === 'LOGO'">
+          <img [src]="shown.picture" alt="" />
+          @if (placement(each.part); as place) {
+            <span
+              class="spot"
+              [style.left.%]="(place.x - place.size / 2) * 100"
+              [style.top.%]="(place.y - place.size / 2) * 100"
+              [style.width.%]="place.size * 100"
+            ></span>
+            <span class="corner"></span>
+          }
+        </div>
+        @if (placement(each.part); as place) {
+          <p class="muted">
+            {{
+              'The circle shows where a whole cymbal goes, the white corner is for the logo.' | t
+            }}
+          </p>
+          @for (slider of sliders; track slider.key) {
+            <label class="slider">
+              <span>{{ slider.label | t }}</span>
+              <input
+                type="range"
+                [min]="slider.key === 'size' ? 30 : place.size * 50"
+                [max]="slider.key === 'size' ? 100 : 100 - place.size * 50"
+                [value]="place[slider.key] * 100"
+                (input)="move(each.part, slider.key, +$any($event.target).value)"
+              />
+            </label>
+          }
+          @if (moved()[each.part]) {
+            <div class="actions">
+              <button
+                type="button"
+                class="button primary"
+                [disabled]="busy()"
+                (click)="save(each.part)"
+              >
+                {{ 'Save the position' | t }}
+              </button>
+              <button type="button" class="text-button" (click)="reset(each.part)">
+                {{ 'Cancel' | t }}
+              </button>
+            </div>
+          }
+        }
+      }
+
+      <label class="button" [class.primary]="!current(each.part)">
+        {{
+          (busy() === each.part
+            ? 'Saving…'
+            : current(each.part)
+              ? 'Choose another picture'
+              : 'Choose a picture'
+          ) | t
+        }}
+        <input
+          #file
+          type="file"
+          class="visually-hidden"
+          [accept]="accept"
+          [disabled]="busy()"
+          [attr.aria-describedby]="'look-' + each.part"
+          (change)="replace(each.part, file)"
+        />
+      </label>
+    </section>
+  }
+</div>

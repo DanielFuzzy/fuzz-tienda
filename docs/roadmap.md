@@ -16,9 +16,9 @@
 ## Next increments
 
 1. **First deployment**, with the list below.
-2. **Studio pictures**, see [issue 25](https://github.com/DanielFuzzy/fuzz-tienda/issues/25). Photos can
-   be cut out and reviewed. Still missing: backgrounds and logo from the owner, the finished pictures, and
-   recognising the view by AI.
+2. **Studio pictures**, see [issue 25](https://github.com/DanielFuzzy/fuzz-tienda/issues/25). Built with
+   the owner's own background and logo. Still missing: recognising the view and counters by AI, and a test on
+   more cymbals.
 3. **Selling with ZapLister**, see [issue 17](https://github.com/DanielFuzzy/fuzz-tienda/issues/17).
 
 Left out of media so far: duration, codec, sample rate and channels of recordings, resumable uploads,
