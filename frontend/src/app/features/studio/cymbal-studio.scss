@@ -1,0 +1,132 @@
+:host {
+  display: block;
+
+  &:has(section) {
+    margin-bottom: 1.25rem;
+  }
+}
+
+.panel > p {
+  max-width: 65ch;
+  margin: 0.5rem 0 0;
+}
+
+.results {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+  gap: 1.25rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+
+  img,
+  .empty {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1;
+    border-radius: var(--radius);
+    background: var(--vault);
+    color: var(--on-vault);
+  }
+
+  img {
+    padding: 0.5rem;
+    // Neither metal nor stands have this colour, so leftovers and missing parts stand out.
+    background: #8cc4f2;
+    object-fit: contain;
+  }
+
+  .empty {
+    display: grid;
+    place-items: center;
+    padding: 1rem;
+    overflow-wrap: anywhere;
+    text-align: center;
+  }
+}
+
+.facts {
+  display: grid;
+  gap: 0.6rem;
+  margin-top: 0.75rem;
+
+  p {
+    margin: 0;
+  }
+}
+
+.concern {
+  padding-left: 0.75rem;
+  border-left: 3px solid var(--bronze-bright);
+}
+
+.problem {
+  color: var(--danger);
+}
+
+.done {
+  font-weight: 600;
+}
+
+fieldset {
+  min-width: 0;
+  margin: 1.25rem 0 0;
+  padding: 1rem 0 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+
+  .button {
+    margin-right: 0.75rem;
+  }
+}
+
+legend {
+  float: left;
+  width: 100%;
+  margin-bottom: 0.75rem;
+  padding: 0;
+  font-weight: 600;
+}
+
+.choices {
+  display: grid;
+  clear: both;
+  grid-template-columns: repeat(auto-fill, minmax(min(30%, 7rem), 1fr));
+  gap: 0.6rem;
+  margin-bottom: 1rem;
+
+  label {
+    position: relative;
+    display: block;
+    overflow: hidden;
+    border: 3px solid transparent;
+    border-radius: var(--radius);
+    cursor: pointer;
+
+    &.picked {
+      border-color: var(--bronze-bright);
+    }
+
+    &:focus-within {
+      outline: 3px solid var(--bronze-bright);
+      outline-offset: 2px;
+    }
+  }
+
+  img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1;
+    object-fit: cover;
+  }
+
+  input {
+    position: absolute;
+    top: 0.4rem;
+    left: 0.4rem;
+    width: 1.5rem;
+    height: 1.5rem;
+    min-height: 0;
+    margin: 0;
+  }
+}

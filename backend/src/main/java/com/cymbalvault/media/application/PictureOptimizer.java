@@ -19,6 +19,12 @@ public interface PictureOptimizer {
   /** Checks that the picture can be handled and returns the day it was taken, or null. */
   LocalDate inspect(Path original);
 
+  /**
+   * Makes an upright sRGB PNG without metadata. Apart from shrinking to the given size, nothing is
+   * lost.
+   */
+  byte[] losslessCopy(Path original, int maxPixels);
+
   /** Makes an upright sRGB version without metadata, and reads it back to be sure it is sound. */
   Rendition render(Path original, Variant variant);
 }

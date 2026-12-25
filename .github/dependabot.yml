@@ -11,13 +11,17 @@ updates:
     schedule: { interval: monthly }
     groups: { npm: { patterns: ["*"] } }
   - package-ecosystem: docker
-    directories: [/, /backend/imaging]
+    directories: [/, /backend/imaging, /cutout]
     schedule: { interval: monthly }
     groups: { images: { patterns: ["*"] } }
     ignore:
       # Goes together with "engines" in frontend/package.json, by hand.
       - dependency-name: node
         update-types: [version-update:semver-major]
+  - package-ecosystem: pip
+    directory: /cutout
+    schedule: { interval: monthly }
+    groups: { cutout: { patterns: ["*"] } }
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: monthly }

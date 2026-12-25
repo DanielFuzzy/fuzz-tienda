@@ -342,6 +342,42 @@ export const INTERFACE = {
   'Receipts and screenshots': 'Recibos y capturas de pantalla',
   'Remove file': 'Quitar archivo',
 
+  // Studio pictures
+  'Studio pictures': 'Fotos de estudio',
+  'So far this cuts the cymbal out of its photo. The shared studio background and the watermark come later. Your photos are never changed.':
+    'Por ahora esto recorta el platillo de su foto. El fondo de estudio común y la marca de agua llegarán más adelante. Tus fotos nunca se modifican.',
+  '{0}, cut out': '{0}, recortado',
+  'Cutting out {0}…': 'Recortando {0}…',
+  'Accepted. Waiting for the studio background.': 'Aceptada. A la espera del fondo de estudio.',
+  'Check that nothing of the cymbal is missing and nothing of the stand is left, then say what it shows.':
+    'Comprueba que no falte nada del platillo ni quede nada del soporte, y después indica qué muestra.',
+  'What it shows': 'Qué muestra',
+  'Choose…': 'Elige…',
+  'Try again to cut out {0}': 'Intentar recortar {0} de nuevo',
+  Accept: 'Aceptar',
+  'Accept {0}': 'Aceptar {0}',
+  Discard: 'Descartar',
+  'Discard the cut-out of {0}': 'Descartar el recorte de {0}',
+  'Choose photos, without counters or text on the cymbal':
+    'Elige fotos sin contadores ni textos sobre el platillo',
+  'Cut out the chosen photos': 'Recortar las fotos elegidas',
+  '{0} chosen, up to 20 at a time': '{0} elegidas, hasta 20 a la vez',
+  'Front, whole': 'De frente, entero',
+  'At an angle, whole': 'En ángulo, entero',
+  'Back, whole': 'Por detrás, entero',
+  'Close-up of the edge': 'Detalle del borde',
+  'Close-up of the surface': 'Detalle de la superficie',
+  'Close-up of a logo or stamp': 'Detalle de un logotipo o sello',
+  'Close-up of damage': 'Detalle de un daño',
+  'Part of the rim is hidden. Check that nothing is missing.':
+    'Parte del borde está tapada. Comprueba que no falte nada.',
+  'The hole in the middle was not found, so it still shows the old background.':
+    'No se ha encontrado el agujero central, así que aún muestra el fondo antiguo.',
+  'The edge is blurred. Look at it closely.': 'El borde está borroso. Míralo con atención.',
+  'This photo is small. The original from the camera would be better.':
+    'Esta foto es pequeña. Sería mejor la original de la cámara.',
+  'Another photo looks almost the same.': 'Otra foto es casi igual.',
+
   // Labels
   'QR label': 'Etiqueta QR',
   'Print labels': 'Imprimir etiquetas',
@@ -838,6 +874,27 @@ export const SERVER: Readonly<Record<string, string>> = {
   'The picture could not be prepared': 'No se pudo preparar la imagen',
   'The picture has more than 150 megapixels': 'La imagen tiene más de 150 megapíxeles',
   "The picture is damaged or can't be read": 'La imagen está dañada o no se puede leer',
+
+  // Studio pictures
+  'Cutting out is not set up': 'El recorte no está configurado',
+  'No cymbal was found in this photo': 'No se ha encontrado ningún platillo en esta foto',
+  'The photo could not be cut out. Try again later':
+    'No se ha podido recortar la foto. Inténtalo más tarde',
+  'The cut-out service refused the vault. Check the setup':
+    'El servicio de recorte ha rechazado la aplicación. Revisa la configuración',
+  "The picture can't be read": 'No se puede leer la imagen',
+  'The picture is too small': 'La imagen es demasiado pequeña',
+  'The photo was removed': 'La foto se ha eliminado',
+  'Photo not found': 'No se encuentra la foto',
+  'No complete rim was found, so this photo can only be used as a close-up':
+    'No se ha encontrado el borde completo, así que esta foto solo sirve como detalle',
+  "This photo shows a whole cymbal and can't be used as a close-up":
+    'Esta foto muestra un platillo entero y no sirve como detalle',
+  'This photo is still being cut out': 'Esta foto todavía se está recortando',
+  'This photo was changed in the meantime. Reload it':
+    'Esta foto ha cambiado mientras tanto. Vuelve a cargarla',
+  "Studio pictures are made from photos and can't be uploaded":
+    'Las fotos de estudio se hacen a partir de fotos y no se pueden subir',
 
   // Acquisitions and exchange rates
   'Acquisition not found': 'Adquisición no encontrada',

@@ -119,6 +119,13 @@ test('a cymbal goes from photo and receipt to label, value and archive', async (
   await page.getByRole('button', { name: 'Generate a QR label' }).click();
   await expect(page.locator('cv-cymbal-label img, cv-cymbal-label svg').first()).toBeVisible();
 
+  const studio = page.locator('cv-cymbal-studio');
+  await studio.getByRole('checkbox', { name: 'cymbal.png' }).check();
+  await studio.getByRole('button', { name: 'Cut out the chosen photos' }).click();
+  await studio.getByLabel('What it shows').selectOption({ label: 'Front, whole' });
+  await studio.getByRole('button', { name: 'Accept cymbal.png' }).click();
+  await expect(studio.getByText('Waiting for the studio background')).toBeVisible();
+
   const value = page.locator('cv-cymbal-valuation');
   await value.getByRole('button', { name: 'Estimate its value' }).click();
   await value.getByLabel('What it is worth').fill('180');

@@ -1,0 +1,134 @@
+@if (studio(); as state) {
+  @if (state.photos.length || (state.available && !readOnly() && offered().length)) {
+    <section class="panel" aria-labelledby="studio-heading">
+      <h2 id="studio-heading">{{ 'Studio pictures' | t }}</h2>
+      <p class="muted">
+        {{
+          'So far this cuts the cymbal out of its photo. The shared studio background and the watermark come later. Your photos are never changed.'
+            | t
+        }}
+      </p>
+      @if (error(); as message) {
+        <p class="notice error" role="alert">{{ message }}</p>
+      }
+
+      @if (state.photos.length) {
+        <ul class="results">
+          @for (photo of state.photos; track photo.id) {
+            <li>
+              @if (photo.preview) {
+                <img
+                  [src]="photo.preview"
+                  [alt]="'{0}, cut out' | t: photo.fileName"
+                  (error)="refreshLinks()"
+                />
+              } @else {
+                <div class="empty">
+                  @if (photo.status === 'ANALYZING') {
+                    <span role="status">{{ 'Cutting out {0}…' | t: photo.fileName }}</span>
+                  } @else {
+                    <span>{{ photo.fileName }}</span>
+                  }
+                </div>
+              }
+              <div class="facts">
+                @if (photo.status === 'FAILED') {
+                  <p class="problem">{{ photo.failure ?? '' | fromServer }}</p>
+                }
+                @if (photo.status === 'ACCEPTED') {
+                  <p class="done">{{ 'Accepted. Waiting for the studio background.' | t }}</p>
+                }
+                @if (photo.status === 'NEEDS_REVIEW') {
+                  @for (concern of photo.concerns; track concern) {
+                    <p class="concern">{{ concernTexts[concern] }}</p>
+                  }
+                  <p class="muted">
+                    {{
+                      'Check that nothing of the cymbal is missing and nothing of the stand is left, then say what it shows.'
+                        | t
+                    }}
+                  </p>
+                }
+                @if (photo.choices.length) {
+                  <div class="field">
+                    <label [for]="'studio-view-' + photo.id">{{ 'What it shows' | t }}</label>
+                    <select
+                      [id]="'studio-view-' + photo.id"
+                      [disabled]="readOnly() || busy()"
+                      (change)="choose(photo, $any($event.target).value)"
+                    >
+                      <option value="" disabled [selected]="!viewOf(photo)">
+                        {{ 'Choose…' | t }}
+                      </option>
+                      @for (view of photo.choices; track view) {
+                        <option [value]="view" [selected]="viewOf(photo) === view">
+                          {{ viewNames[view] }}
+                        </option>
+                      }
+                    </select>
+                  </div>
+                }
+                @if (!readOnly() && photo.status !== 'ANALYZING') {
+                  <div class="actions">
+                    @if (photo.status === 'FAILED') {
+                      <button
+                        type="button"
+                        class="button"
+                        [disabled]="busy()"
+                        [attr.aria-label]="'Try again to cut out {0}' | t: photo.fileName"
+                        (click)="retry(photo)"
+                      >
+                        {{ 'Try again' | t }}
+                      </button>
+                    } @else if (photo.status === 'NEEDS_REVIEW' || canAccept(photo)) {
+                      <button
+                        type="button"
+                        class="button primary"
+                        [disabled]="busy() || !canAccept(photo)"
+                        [attr.aria-label]="'Accept {0}' | t: photo.fileName"
+                        (click)="accept(photo)"
+                      >
+                        {{ 'Accept' | t }}
+                      </button>
+                    }
+                    <button
+                      type="button"
+                      class="text-button"
+                      [disabled]="busy()"
+                      [attr.aria-label]="'Discard the cut-out of {0}' | t: photo.fileName"
+                      (click)="reject(photo)"
+                    >
+                      {{ 'Discard' | t }}
+                    </button>
+                  </div>
+                }
+              </div>
+            </li>
+          }
+        </ul>
+      }
+
+      @if (state.available && !readOnly() && offered().length) {
+        <fieldset>
+          <legend>{{ 'Choose photos, without counters or text on the cymbal' | t }}</legend>
+          <div class="choices">
+            @for (item of offered(); track item.id) {
+              <label [class.picked]="picked().has(item.id)">
+                <input
+                  type="checkbox"
+                  [checked]="picked().has(item.id)"
+                  (change)="toggle(item.id)"
+                />
+                <img [src]="item.links.thumbnail" [alt]="item.details.caption || item.fileName" />
+              </label>
+            }
+          </div>
+          <button type="button" class="button" [disabled]="!canStart()" (click)="start()">
+            {{ 'Cut out the chosen photos' | t }}
+          </button>
+          <span class="muted">{{ '{0} chosen, up to 20 at a time' | t: picked().size }}</span>
+        </fieldset>
+      }
+    </section>
+  }
+}

@@ -67,6 +67,9 @@ services:
       CYMBAL_AI_API_KEY: ${CYMBAL_AI_API_KEY:-}
       CYMBAL_AI_PROVIDER: ${CYMBAL_AI_PROVIDER:-openai}
       CYMBAL_AI_MODEL: ${CYMBAL_AI_MODEL:-}
+      # The service in the folder cutout, see docs/deployment.md. Without it, nothing is cut out.
+      CYMBAL_CUTOUT_URL: ${CYMBAL_CUTOUT_URL:-}
+      CYMBAL_CUTOUT_TOKEN: ${CYMBAL_CUTOUT_TOKEN:-}
       # The stand-in instead of AWS.
       CYMBAL_MEDIA_PATH_STYLE: "true"
       CYMBAL_MEDIA_ENDPOINT: http://files.localhost:${CYMBAL_S3_PORT:-7070}

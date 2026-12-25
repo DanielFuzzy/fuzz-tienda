@@ -1,20 +1,28 @@
 package com.cymbalvault.media.api;
 
-import java.nio.file.Path;
 import java.util.Optional;
 import java.util.UUID;
 
 /** Lets another module make new pictures of a cymbal out of the photos that are already there. */
 public interface StudioPictures {
 
-  /** An uploaded photo of a registered cymbal that a studio picture can be made from. */
+  /** A finished photo of a registered cymbal that a studio picture can be made from. */
   record Source(UUID mediaId, UUID cymbalId, String fileName) {}
 
   /** Empty for unknown and removed files, and for everything that is no photo of a cymbal. */
   Optional<Source> source(UUID mediaId);
 
-  /** Copies the original as it was uploaded, with everything the camera wrote into it. */
-  void copyOriginal(UUID mediaId, Path target);
+  /**
+   * The original as a PNG: upright, in sRGB, without location, and shrunk if it is larger than the
+   * given size. Otherwise its pixels are untouched.
+   */
+  byte[] workingPicture(UUID mediaId, int maxPixels);
+
+  /** Keeps a file that belongs to the work on a photo. Saving it again replaces it. */
+  void keepWorkFile(UUID sourceId, UUID workId, String name, byte[] content, String contentType);
+
+  /** A short-lived link to such a file. It is a secret: never log it. */
+  String linkToWorkFile(UUID sourceId, UUID workId, String name);
 
   /**
    * Stores a finished picture beside its source and prepares it like any other picture. The source

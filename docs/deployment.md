@@ -83,9 +83,45 @@ originals.
 | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | From the bucket, whoever provides it |
 | `CYMBAL_CLIENT_ADDRESS_HEADER` | The header in which the host passes on the client's address, `X-Real-IP` on Railway. Leave it out where no proxy sets it |
 | `CYMBAL_AI_API_KEY` | Optional, turns on "Scan a cymbal" |
+| `CYMBAL_CUTOUT_URL`, `CYMBAL_CUTOUT_TOKEN` | Optional: the cut-out service, see below |
 | `CYMBAL_AI_PROVIDER`, `CYMBAL_AI_MODEL` | Optional: `openai` (the default) or `claude`, and a model other than the usual one |
 
 Never set `SPRING_PROFILES_ACTIVE=dev` on a reachable host. That profile has a public password.
+
+## The cut-out service
+
+Optional. It separates cymbals from their surroundings for studio pictures. Without it, that part of the app
+stays hidden. See [ADR 0017](adr/0017-cut-out-service.md).
+
+On Railway, add a second service to the same project, from the same repository and branch:
+
+| Setting | Value |
+|---|---|
+| Root directory | `cutout` |
+| Watch path | `/cutout/**`, so that other changes don't build it again |
+| Health check | `/health` |
+| Public domain | **None** |
+| Memory limit | At least 4 GB |
+| `PORT` | `8000` |
+| `CUTOUT_TOKEN` | A random secret of at least 20 characters, for example from `openssl rand -hex 32` |
+
+Then set in the service of the vault:
+
+| Variable | Value |
+|---|---|
+| `CYMBAL_CUTOUT_URL` | `http://${{cutout.RAILWAY_PRIVATE_DOMAIN}}:8000` |
+| `CYMBAL_CUTOUT_TOKEN` | `${{cutout.CUTOUT_TOKEN}}` |
+
+It uses about 3 GB while it works on a photo and a few megabytes otherwise. "cut.py ended with -9" in its log
+means that the memory ran out.
+
+To try it on a computer with enough free memory:
+
+```sh
+docker build -t cut-out cutout
+docker run --rm -p 8000:8000 -e CUTOUT_TOKEN=any-secret-of-20-characters cut-out
+python cutout/tests/check_service.py http://127.0.0.1:8000 any-secret-of-20-characters
+```
 
 ## Updates
 

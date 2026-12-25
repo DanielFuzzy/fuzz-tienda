@@ -1,7 +1,7 @@
 # 16. Studio pictures: groundwork and first comparison
 
-Status: accepted for the groundwork, 2026-12-24. How cymbals are cut out and where backgrounds come from
-is still open, see [issue 25](https://github.com/DanielFuzzy/fuzz-tienda/issues/25)
+Status: accepted, 2026-12-24. [ADR 0017](0017-cut-out-service.md) decides how cymbals are cut out. Where
+backgrounds come from is still open, see [issue 25](https://github.com/DanielFuzzy/fuzz-tienda/issues/25)
 
 ## Context
 

@@ -74,6 +74,9 @@ export class CymbalMedia {
   /** The photo that represents the cymbal, or null. */
   readonly coverChanged = output<MediaItem | null>();
 
+  /** Every file of the cymbal, whenever the list was loaded. */
+  readonly loaded = output<MediaItem[]>();
+
   protected readonly describeError = describeError;
   protected readonly sections = SECTIONS;
   protected readonly media = httpResource<MediaItem[]>(
@@ -110,6 +113,7 @@ export class CymbalMedia {
   constructor() {
     effect(() => {
       if (this.media.hasValue()) {
+        this.loaded.emit(this.media.value());
         this.coverChanged.emit(this.media.value().find((item) => item.cover) ?? null);
       }
     });
