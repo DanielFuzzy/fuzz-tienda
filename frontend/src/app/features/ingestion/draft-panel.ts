@@ -12,6 +12,7 @@ import {
 import { Router } from '@angular/router';
 import { describeError } from '../../core/api/problem';
 import { MediaApi, MediaItem, PICTURE_FILES } from '../media/media.api';
+import { EmailCard } from './email-card';
 import { UploadList } from '../media/upload-list';
 import { Upload, UploadQueue } from '../media/upload-queue';
 import { watchProcessing } from '../media/watch-processing';
@@ -43,7 +44,7 @@ interface Suggestion {
 /** The files of a cymbal that is not registered yet, and what they suggest about it. */
 @Component({
   selector: 'cv-draft-panel',
-  imports: [FromServerPipe, TranslatePipe, UploadList],
+  imports: [EmailCard, FromServerPipe, TranslatePipe, UploadList],
   templateUrl: './draft-panel.html',
   styleUrl: './draft-panel.scss',
 })
@@ -215,7 +216,9 @@ export class DraftPanel {
   protected sourceOf(proposal: Proposal): string {
     return proposal.mediaId
       ? (this.items().find((item) => item.id === proposal.mediaId)?.fileName ?? t('A removed file'))
-      : t('Text of the listing');
+      : this.draft().email
+        ? t('Text of the email')
+        : t('Text of the listing');
   }
 
   protected linkOf(item: MediaItem): string {

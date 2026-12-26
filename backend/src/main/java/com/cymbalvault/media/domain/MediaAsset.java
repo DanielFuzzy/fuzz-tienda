@@ -92,7 +92,8 @@ public final class MediaAsset extends AggregateRoot {
       throw new RuleViolationException(
           "evidence_needs_acquisition", "Evidence belongs to an acquisition");
     }
-    return request(null, cymbalId, acquisitionId, kind, fileName, claimed, sizeBytes, now);
+    return request(
+        UUID.randomUUID(), null, cymbalId, acquisitionId, kind, fileName, claimed, sizeBytes, now);
   }
 
   /** For a file that arrives before its cymbal is registered. */
@@ -103,10 +104,37 @@ public final class MediaAsset extends AggregateRoot {
       FileFormat claimed,
       long sizeBytes,
       Instant now) {
-    return request(intakeId, null, null, kind, fileName, claimed, sizeBytes, now);
+    return request(
+        UUID.randomUUID(), intakeId, null, null, kind, fileName, claimed, sizeBytes, now);
+  }
+
+  /** For a file that the application received itself, such as an attachment of an email. */
+  public static MediaAsset receiveForIntake(
+      UUID id,
+      UUID intakeId,
+      MediaKind kind,
+      String fileName,
+      FileFormat actual,
+      long sizeBytes,
+      Instant now) {
+    String name = Text.shortened(fileName, 255);
+    MediaAsset asset =
+        request(
+            id,
+            intakeId,
+            null,
+            null,
+            kind,
+            name == null ? "attachment" : name,
+            actual,
+            sizeBytes,
+            now);
+    asset.confirmUpload(actual, now);
+    return asset;
   }
 
   private static MediaAsset request(
+      UUID id,
       UUID intakeId,
       UUID cymbalId,
       UUID acquisitionId,
@@ -124,7 +152,7 @@ public final class MediaAsset extends AggregateRoot {
           "media_too_large", "The file can be at most " + kind.maxMegabytes() + " MB");
     }
     return new MediaAsset(
-        UUID.randomUUID(),
+        id,
         intakeId,
         null,
         cymbalId,

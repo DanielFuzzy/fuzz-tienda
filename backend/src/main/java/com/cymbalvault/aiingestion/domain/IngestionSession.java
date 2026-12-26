@@ -66,6 +66,22 @@ public final class IngestionSession extends AggregateRoot {
         0);
   }
 
+  /** The draft gets the id of the email. Nobody has asked for an analysis yet. */
+  public static IngestionSession startFromEmail(
+      UUID emailId, String text, OwnerLanguage language, Instant now) {
+    return new IngestionSession(
+        emailId,
+        SessionStatus.OPEN,
+        Text.optional(text, "Email text", 10_000),
+        language,
+        null,
+        null,
+        now,
+        null,
+        List.of(),
+        0);
+  }
+
   public void requireAcceptsFiles() {
     requireUnfinished();
     requireNotAnalyzing();

@@ -83,6 +83,7 @@ originals.
 | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | From the bucket, whoever provides it |
 | `CYMBAL_CLIENT_ADDRESS_HEADER` | The header in which the host passes on the client's address, `X-Real-IP` on Railway. Leave it out where no proxy sets it |
 | `CYMBAL_AI_API_KEY` | Optional, turns on "Scan a cymbal" |
+| `CYMBAL_MAIL_API_KEY`, `_WEBHOOK_SECRET`, `_ADDRESS`, `_APPROVED_SENDERS` | Optional: purchases by email, see below |
 | `CYMBAL_CUTOUT_URL`, `CYMBAL_CUTOUT_TOKEN` | Optional: the cut-out service, see below |
 | `CYMBAL_AI_PROVIDER`, `CYMBAL_AI_MODEL` | Optional: `openai` (the default) or `claude`, and a model other than the usual one |
 
@@ -124,6 +125,33 @@ docker build -t cut-out cutout
 docker run --rm -p 8000:8000 -e CUTOUT_TOKEN=any-secret-of-20-characters cut-out
 python cutout/tests/check_service.py http://127.0.0.1:8000 any-secret-of-20-characters
 ```
+
+## Purchases by email
+
+Optional. The owner forwards the email of a purchase, and it becomes a draft to review. See
+[ADR 0020](adr/0020-purchases-by-email.md). Not yet tried with a real account ([issue 35](https://github.com/DanielFuzzy/fuzz-tienda/issues/35)).
+
+1. Create a free account at [resend.com](https://resend.com). A domain of your own is not needed.
+2. Under **Emails → Receiving**, open the menu with the three dots and choose **Receiving address**. It ends in
+   `.resend.app`. Anything may stand before the `@`; choose something that is hard to guess.
+3. Under **API Keys**, create a key with **Full access**. A key that can only send is refused.
+4. Under **Webhooks**, add `https://<your address>/api/mail/received` for the event `email.received`, and copy its
+   signing secret, which starts with `whsec_`.
+5. Set these in the service of the vault, seal the first two, and deploy:
+
+| Variable | Value |
+|---|---|
+| `CYMBAL_MAIL_API_KEY` | The key |
+| `CYMBAL_MAIL_WEBHOOK_SECRET` | The signing secret |
+| `CYMBAL_MAIL_ADDRESS` | The address from step 2, as you want to see it in the app |
+| `CYMBAL_MAIL_APPROVED_SENDERS` | Your own address. Several are separated by commas |
+
+The page "Register a cymbal" then shows the address. Drafts appear there a little after forwarding.
+
+**With a filter that forwards by itself**, the shop stays the sender, so add its domain, for example
+`you@example.com,@ebay.com`. Look at the sender in a real email first: `@ebay.com` does not include
+`@reply.ebay.com` or `@ebay.es`. Mail providers send a code to a new forwarding address first. The vault ignores
+that email; read it in Resend under Emails → Receiving.
 
 ## Updates
 
@@ -179,10 +207,11 @@ the pictures you can't replace somewhere else too. On AWS, versioning covers thi
 | Nobody can sign in, and the log says "The vault is locked" | `CYMBAL_OWNER_PASSWORD_HASH` is not set |
 | Uploads fail at once | The address in the bucket's CORS rules is not the one in the browser |
 | Pictures stay on "Preparing" | See [Media storage](media-storage.md#when-something-goes-wrong) |
+| A forwarded email does not appear | The page "Register a cymbal" lists ignored emails and why. If it is not there either, look at the webhook in Resend: 401 means a wrong signing secret, 404 that a variable is missing |
 | An amount has no conversion | The rate service was unreachable. The page offers to try again |
 
 **A password got out.** Set a new `CYMBAL_OWNER_PASSWORD_HASH`. The restart ends every session.
-**An AWS or AI key got out.** Revoke it at the provider first, then set a new one.
+**An AWS, AI or mail key got out.** Revoke it at the provider first, then set a new one.
 
 ## Regular care
 

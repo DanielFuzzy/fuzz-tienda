@@ -19,6 +19,8 @@ when two of them are the same model. The repository is called `fuzz-tienda` for 
   converted at the rate of the day of purchase.
 - **Scan a cymbal**: take or choose photos, and OpenAI (or Claude) fills in the registration form and picks
   the main picture. You check it, and nothing enters the collection until you register it. Needs an API key.
+- **Forward the email of a purchase**, and it becomes a draft to review. Needs a free account with a mail
+  service, see [Deployment](docs/deployment.md#purchases-by-email).
 - Dated estimates of what each cymbal is worth, with comparable listings, their history, and a
   comparison with what you paid.
 - Listings for Facebook Marketplace, written from what is recorded, as a file that ZapLister imports.
@@ -87,7 +89,8 @@ The accounts and keys there are placeholders. These issues track replacing them:
 [public address](https://github.com/DanielFuzzy/fuzz-tienda/issues/10). Only the AI key is optional.
 [Hosting](https://github.com/DanielFuzzy/fuzz-tienda/issues/11) and the
 [exchange rate service](https://github.com/DanielFuzzy/fuzz-tienda/issues/12) have issues too, as does a
-[source of market prices](https://github.com/DanielFuzzy/fuzz-tienda/issues/15).
+[source of market prices](https://github.com/DanielFuzzy/fuzz-tienda/issues/15) and the
+[service that receives purchase emails](https://github.com/DanielFuzzy/fuzz-tienda/issues/35).
 
 ### Turning on "Scan a cymbal"
 

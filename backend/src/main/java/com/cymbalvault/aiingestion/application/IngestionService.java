@@ -4,6 +4,7 @@ import com.cymbalvault.acquisition.api.AcquisitionRecording;
 import com.cymbalvault.acquisition.api.AcquisitionRecording.NewAcquisition;
 import com.cymbalvault.aiingestion.application.IngestionViews.Analyst;
 import com.cymbalvault.aiingestion.application.IngestionViews.DraftView;
+import com.cymbalvault.aiingestion.application.IngestionViews.EmailView;
 import com.cymbalvault.aiingestion.application.IngestionViews.Overview;
 import com.cymbalvault.aiingestion.application.IngestionViews.ProposalView;
 import com.cymbalvault.aiingestion.application.IngestionViews.SessionView;
@@ -42,6 +43,7 @@ public class IngestionService {
   private final IngestionSessionRepository sessions;
   private final MediaIntake intake;
   private final CymbalAnalyst analyst;
+  private final PurchaseEmails emails;
   private final CymbalRegistration registration;
   private final AcquisitionRecording acquisitions;
   private final Outbox outbox;
@@ -52,6 +54,7 @@ public class IngestionService {
       IngestionSessionRepository sessions,
       MediaIntake intake,
       CymbalAnalyst analyst,
+      PurchaseEmails emails,
       CymbalRegistration registration,
       AcquisitionRecording acquisitions,
       Outbox outbox,
@@ -60,6 +63,7 @@ public class IngestionService {
     this.sessions = sessions;
     this.intake = intake;
     this.analyst = analyst;
+    this.emails = emails;
     this.registration = registration;
     this.acquisitions = acquisitions;
     this.outbox = outbox;
@@ -73,10 +77,14 @@ public class IngestionService {
         sessions.findUnfinished().stream()
             .map(each ->
                 new DraftView(
-                    each.id(), each.createdAt(), each.status(), intake.files(each.id()).size()))
-            .filter(draft -> draft.files() > 0)
+                    each.id(),
+                    each.createdAt(),
+                    each.status(),
+                    intake.files(each.id()).size(),
+                    emails.of(each.id()).map(EmailView::subject).orElse(null)))
+            .filter(draft -> draft.files() > 0 || draft.subject() != null)
             .toList();
-    return new Overview(analystView(), drafts);
+    return new Overview(analystView(), drafts, emails.mailbox());
   }
 
   @Transactional(readOnly = true)
@@ -91,6 +99,7 @@ public class IngestionService {
         session.cymbalId(),
         analystView(),
         sessions.findForm(id),
+        emails.of(id).orElse(null),
         session.proposals().stream()
             .map(each ->
                 new ProposalView(
@@ -122,7 +131,10 @@ public class IngestionService {
     return intake.allowUpload(id, purpose, fileName, contentType, sizeBytes);
   }
 
-  /** Sends the files to the provider. Only ever called because the owner asked for it. */
+  /**
+   * Sends the files to the provider, because the owner asked for it. Only forwarded emails are read
+   * without asking again, see {@link EmailJob}.
+   */
   public void analyze(UUID id, String text, OwnerLanguage language) {
     if (!analyst.available()) {
       throw new RuleViolationException(

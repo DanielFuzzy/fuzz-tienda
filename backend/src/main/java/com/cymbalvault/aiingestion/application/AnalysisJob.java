@@ -69,8 +69,12 @@ class AnalysisJob implements OutboxHandler {
     if (waiting.isEmpty()) {
       return;
     }
-    List<IntakeFile> files =
-        intake.files(sessionId).stream().filter(file -> file.state() == State.USABLE).toList();
+    List<IntakeFile> all = intake.files(sessionId);
+    // Only possible for emails. Their pictures are ahead in the queue, unless one had to wait.
+    if (all.stream().anyMatch(file -> file.state() == State.PREPARING)) {
+      throw new IllegalStateException("Some pictures are not prepared yet");
+    }
+    List<IntakeFile> files = all.stream().filter(file -> file.state() == State.USABLE).toList();
     try {
       List<SourceFile> sources =
           files.stream()

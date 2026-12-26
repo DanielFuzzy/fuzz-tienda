@@ -7,24 +7,40 @@ import com.cymbalvault.media.domain.MediaAssetRepository;
 import com.cymbalvault.media.domain.MediaKind;
 import com.cymbalvault.media.domain.MediaStatus;
 import com.cymbalvault.media.domain.Variant;
+import com.cymbalvault.shared.application.DomainEventPublisher;
+import com.cymbalvault.shared.application.Outbox;
 import com.cymbalvault.shared.domain.NotFoundException;
 import java.time.Clock;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Consumer;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 @Service
 class IntakeService implements MediaIntake {
 
   private final MediaAssetRepository assets;
   private final MediaStore store;
+  private final Outbox outbox;
+  private final DomainEventPublisher events;
+  private final TransactionTemplate transaction;
   private final Clock clock;
 
-  IntakeService(MediaAssetRepository assets, MediaStore store, Clock clock) {
+  IntakeService(
+      MediaAssetRepository assets,
+      MediaStore store,
+      Outbox outbox,
+      DomainEventPublisher events,
+      PlatformTransactionManager transactions,
+      Clock clock) {
     this.assets = assets;
     this.store = store;
+    this.outbox = outbox;
+    this.events = events;
+    this.transaction = new TransactionTemplate(transactions);
     this.clock = clock;
   }
 
@@ -46,6 +62,31 @@ class IntakeService implements MediaIntake {
     var permission = store.allowUpload(asset.temporaryKey(), claimed.contentType(), sizeBytes);
     return new Permission(
         asset.id(), permission.url(), permission.headers(), permission.expiresAt());
+  }
+
+  /** The file is stored first. If the rest fails, the next attempt writes to the same place. */
+  @Override
+  public boolean store(UUID newMediaId, UUID intakeId, String fileName, byte[] content) {
+    FileFormat format = FileFormat.detect(content).orElse(null);
+    MediaKind kind = format == FileFormat.PDF ? MediaKind.EVIDENCE : MediaKind.PHOTO;
+    if (format == null || !kind.accepts(format) || content.length > kind.maxBytes()) {
+      return false;
+    }
+    if (assets.exists(newMediaId)) {
+      return true;
+    }
+    MediaAsset asset =
+        MediaAsset.receiveForIntake(
+            newMediaId, intakeId, kind, fileName, format, content.length, clock.instant());
+    store.put(asset.originalKey(), content, format.contentType());
+    transaction.executeWithoutResult(_ -> {
+      assets.add(asset);
+      events.publishEventsOf(asset);
+      if (asset.status() == MediaStatus.PROCESSING) {
+        outbox.add(PictureJob.TOPIC, asset.id());
+      }
+    });
+    return true;
   }
 
   @Override

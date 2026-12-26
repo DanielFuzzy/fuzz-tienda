@@ -51,6 +51,7 @@ const PURCHASE_NAMES: Partial<Record<ProposedField, keyof AcquisitionInput>> = {
   SHIPPING: 'shipping',
   FEES_AND_TAXES: 'feesAndTaxes',
   SELLER: 'seller',
+  ORDER_NUMBER: 'notes',
   ADVERTISED_CONDITION: 'advertisedCondition',
 };
 
@@ -336,6 +337,8 @@ export class CymbalFormPage {
   }
 
   private fillPurchase(values: Map<ProposedField, string>): void {
+    const order = values.get('ORDER_NUMBER');
+    const notes = this.purchase()?.current().notes ?? this.suggestedPurchase()?.notes;
     this.purchasing.set(true);
     this.suggestedPurchase.set(
       present({
@@ -347,6 +350,8 @@ export class CymbalFormPage {
         feesAndTaxes: numberOf(values.get('FEES_AND_TAXES')),
         seller: values.get('SELLER'),
         advertisedCondition: values.get('ADVERTISED_CONDITION'),
+        // A purchase has no field of its own for it. The owner's notes stay.
+        notes: order && [notes, t('Order number: {0}', order)].filter(Boolean).join('\n'),
       }),
     );
   }
@@ -406,6 +411,7 @@ export class CymbalFormPage {
       SHIPPING: purchase?.shipping,
       FEES_AND_TAXES: purchase?.feesAndTaxes,
       SELLER: purchase?.seller,
+      ORDER_NUMBER: purchase?.notes?.includes(suggested) ? suggested : null,
       ADVERTISED_CONDITION: purchase?.advertisedCondition,
     };
     return values[field]?.toString() || null;

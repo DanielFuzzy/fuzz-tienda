@@ -293,6 +293,38 @@ export const INTERFACE = {
   'Nothing could be read from these files. Fill in the details yourself.':
     'No se pudo leer nada en estos archivos. Rellena los datos tú.',
   'A removed file': 'Un archivo quitado',
+
+  // Emails of purchases
+  'Or forward the email of a purchase': 'O reenvía el correo de una compra',
+  'Forward it to': 'Reenvíalo a',
+  'It becomes a draft here, with its pictures and PDF files. Nothing is registered until you check it.':
+    'Aquí se convierte en un borrador, con sus imágenes y archivos PDF. No se registra nada hasta que lo revises.',
+  '{0} reads the text and the attachments as soon as the email arrives.':
+    '{0} lee el texto y los archivos adjuntos en cuanto llega el correo.',
+  'Only emails from these senders are read: {0}':
+    'Solo se leen los correos de estos remitentes: {0}',
+  'Recently ignored:': 'Ignorados hace poco:',
+  'Unknown sender': 'Remitente desconocido',
+  'Not set up yet: the vault needs an account with a service that receives emails. The deployment guide explains how.':
+    'Aún no está configurado: la aplicación necesita una cuenta en un servicio que reciba correos. La guía de despliegue explica cómo.',
+  'the sender is not on your list': 'el remitente no está en tu lista',
+  'nothing proves that it really came from this address':
+    'nada demuestra que venga de verdad de esta dirección',
+  'it could not be read. Forward it again': 'no se pudo leer. Reenvíalo otra vez',
+  'the mail service refused the API key. Check the setup':
+    'el servicio de correo rechazó la clave de API. Revisa la configuración',
+  'email from {0}': 'correo del {0}',
+  'Email without a subject': 'Correo sin asunto',
+  'Forwarded by {0}, {1}': 'Reenviado por {0}, {1}',
+  'Order number': 'Número de pedido',
+  'Order number: {0}': 'Número de pedido: {0}',
+  'This order has arrived before. If it is about the same cymbal, discard this draft.':
+    'Este pedido ya había llegado. Si se trata del mismo platillo, descarta este borrador.',
+  'already registered': 'ya registrado',
+  'draft from {0}': 'borrador del {0}',
+  '{0} attachments are not here. Only pictures and PDF files up to 18 MB in total are kept.':
+    'Archivos adjuntos que no están aquí: {0}. Solo se guardan imágenes y archivos PDF, hasta 18 MB en total.',
+  'Text of the email': 'Texto del correo',
   'Possible damage': 'Posible daño',
   'Where it came from': 'De dónde viene',
   'Date of purchase': 'Fecha de compra',
@@ -1106,6 +1138,7 @@ export const SERVER: Readonly<Record<string, string>> = {
   'The PDF files are too large to analyze. Use screenshots instead':
     'Los PDF son demasiado grandes para analizarlos. Usa capturas de pantalla',
   'Draft not found': 'Borrador no encontrado',
+  'Receiving emails is not set up': 'La recepción de correos no está configurada',
   'This cymbal is already registered': 'Este platillo ya está registrado',
   'This draft was discarded': 'Este borrador se descartó',
   'Wait until the analysis has finished': 'Espera a que termine el análisis',

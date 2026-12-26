@@ -1,4 +1,5 @@
 import { Page, expect, test } from '@playwright/test';
+import { createHmac } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { greyPng } from '../png.mjs';
@@ -80,6 +81,46 @@ test('a scan fills in the form, and only the owner registers', async ({ page }) 
     return (await fetch(`/api/cymbals/${id}/media`)).json();
   });
   expect(media.find((each: { cover: boolean }) => each.cover).fileName).toBe('whole.png');
+  expect(complaints).toEqual([]);
+});
+
+test('a forwarded email becomes a draft', async ({ page, request }) => {
+  await signIn(page);
+  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+  const order = `ORDER-${Date.now()}`;
+  const body = JSON.stringify({ type: 'email.received', data: { email_id: order } });
+  const time = Math.floor(Date.now() / 1000);
+  const signature = createHmac('sha256', 'for browser tests only')
+    .update(`msg_1.${time}.${body}`)
+    .digest('base64');
+  const announce = (proof: string) =>
+    request.post('/api/mail/received', {
+      data: body,
+      headers: {
+        'content-type': 'application/json',
+        'svix-id': 'msg_1',
+        'svix-timestamp': String(time),
+        'svix-signature': proof,
+      },
+    });
+  expect((await announce('v1,wrong')).status()).toBe(401);
+  expect((await announce(`v1,${signature}`)).status()).toBe(204);
+
+  const draft = page.getByRole('link', { name: `Fwd: ${order}` });
+  await expect(async () => {
+    await page.goto('/register');
+    await expect(draft).toBeVisible({ timeout: 2000 });
+  }).toPass();
+  await expect(page.getByText('purchases@vault.test')).toBeVisible();
+  await draft.click();
+  await expect(page.getByText(`Order number: ${order}`).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'What the scan found' })).toBeVisible();
+  await expect(page.locator('#finish')).toHaveValue('Brilliant');
+  await expect(page.locator('cv-draft-panel img')).toHaveCount(1);
+  await expect(page.locator('#listing-text')).toHaveValue(/US \$310\.00/);
+  await page.getByRole('button', { name: 'Discard this draft' }).click();
+  await page.getByRole('button', { name: 'Discard draft' }).click();
+  await expect(page).toHaveURL(/\/register$/);
   expect(complaints).toEqual([]);
 });
 

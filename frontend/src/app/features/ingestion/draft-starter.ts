@@ -4,12 +4,13 @@ import { Router, RouterLink } from '@angular/router';
 import { describeError } from '../../core/api/problem';
 import { DraftOverview, IngestionApi } from './ingestion.api';
 import { ScanButton } from './scan-button';
+import { MailboxHint } from './mailbox-hint';
 import { LocalDatePipe, TranslatePipe } from '../../shared/i18n/i18n';
 
 /** Offers to begin with files, and to continue what was interrupted. */
 @Component({
   selector: 'cv-draft-starter',
-  imports: [TranslatePipe, LocalDatePipe, RouterLink, ScanButton],
+  imports: [TranslatePipe, LocalDatePipe, MailboxHint, RouterLink, ScanButton],
   template: `
     <section class="panel" aria-labelledby="starter-heading">
       <div>
@@ -37,6 +38,12 @@ import { LocalDatePipe, TranslatePipe } from '../../shared/i18n/i18n';
       @if (error() ?? (overview.error() && describeError(overview.error())); as message) {
         <p class="notice error" role="alert">{{ message }}</p>
       }
+      @if (overview.hasValue()) {
+        <cv-mailbox-hint
+          [mailbox]="overview.value().mailbox"
+          [analyst]="overview.value().analyst"
+        />
+      }
       @if (overview.hasValue() && overview.value().drafts.length) {
         <div class="drafts">
           <h3>{{ 'Continue where you left off' | t }}</h3>
@@ -44,8 +51,12 @@ import { LocalDatePipe, TranslatePipe } from '../../shared/i18n/i18n';
             @for (draft of overview.value().drafts; track draft.id) {
               <li>
                 <a [routerLink]="['/register', draft.id]">{{
-                  'Draft from {0}' | t: (draft.createdAt | date: 'medium')
-                }}</a>, {{ draft.files === 1 ? ('1 file' | t) : ('{0} files' | t: draft.files) }}
+                  draft.subject ?? ('Draft from {0}' | t: (draft.createdAt | date: 'medium'))
+                }}</a>,
+                @if (draft.subject) {
+                  {{ 'email from {0}' | t: (draft.createdAt | date: 'medium') }},
+                }
+                {{ draft.files === 1 ? ('1 file' | t) : ('{0} files' | t: draft.files) }}
               </li>
             }
           </ul>
@@ -67,7 +78,11 @@ import { LocalDatePipe, TranslatePipe } from '../../shared/i18n/i18n';
     p {
       margin: 0.25rem 0 0;
     }
+    li {
+      overflow-wrap: anywhere;
+    }
     .notice,
+    cv-mailbox-hint,
     .drafts {
       flex-basis: 100%;
     }

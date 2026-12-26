@@ -1,4 +1,4 @@
-# Added to the main file for tests: stand-ins for the AI provider and the cut-out service, so that
+# Added to the main file for tests: stand-ins for the AI, cut-out and mail services, so that
 # nothing leaves the computer and nothing costs money or much memory.
 services:
   ai:
@@ -28,8 +28,28 @@ services:
       timeout: 3s
       retries: 30
 
+  mail:
+    image: node:24-alpine
+    command: ['node', '/mail-stand-in.mjs']
+    init: true
+    profiles: [app]
+    volumes:
+      - ./e2e/mail-stand-in.mjs:/mail-stand-in.mjs:ro
+      - ./e2e/tests/cymbal.png:/cymbal.png:ro
+    healthcheck:
+      test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:9913/']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
   app:
     environment:
+      CYMBAL_MAIL_API_KEY: stand-in
+      # "for browser tests only", the same as in the test.
+      CYMBAL_MAIL_WEBHOOK_SECRET: whsec_Zm9yIGJyb3dzZXIgdGVzdHMgb25seQ==
+      CYMBAL_MAIL_ADDRESS: purchases@vault.test
+      CYMBAL_MAIL_APPROVED_SENDERS: ana@example.com
+      CYMBAL_VAULT_MAIL_URL: http://mail:9913
       CYMBAL_CUTOUT_URL: http://cut-out:9912
       CYMBAL_CUTOUT_TOKEN: stand-in-token
       CYMBAL_AI_PROVIDER: openai
@@ -38,3 +58,4 @@ services:
     depends_on:
       ai: { condition: service_healthy }
       cut-out: { condition: service_healthy }
+      mail: { condition: service_healthy }

@@ -82,3 +82,10 @@ cymbal-vault:
   cut-out:
     url: ${CYMBAL_CUTOUT_URL:}
     token: ${CYMBAL_CUTOUT_TOKEN:}
+  # Optional. Emails about purchases, received by Resend. Off until all four are set.
+  mail:
+    api-key: ${CYMBAL_MAIL_API_KEY:}
+    webhook-secret: ${CYMBAL_MAIL_WEBHOOK_SECRET:}
+    address: ${CYMBAL_MAIL_ADDRESS:}
+    # Addresses, or @domain for everybody there, separated by commas
+    approved-senders: ${CYMBAL_MAIL_APPROVED_SENDERS:}
