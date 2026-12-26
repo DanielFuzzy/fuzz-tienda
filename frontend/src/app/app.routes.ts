@@ -65,6 +65,21 @@ export const routes: Routes = [
         loadComponent: () => import('./features/studio/look-page').then((m) => m.LookPage),
       },
       {
+        path: 'sales',
+        title: text('Sales'),
+        loadComponent: () => import('./features/sales/sales-page').then((m) => m.SalesPage),
+      },
+      {
+        path: 'sales/setup',
+        title: text('Setup for ZapLister'),
+        loadComponent: () => import('./features/sales/setup-page').then((m) => m.SetupPage),
+      },
+      {
+        path: 'sales/:id',
+        title: text('Listing'),
+        loadComponent: () => import('./features/sales/listing-page').then((m) => m.ListingPage),
+      },
+      {
         path: 'acquisitions',
         title: text('Acquisitions'),
         loadComponent: () =>

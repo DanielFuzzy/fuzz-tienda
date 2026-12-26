@@ -97,6 +97,20 @@ class VipsPictureOptimizer implements PictureOptimizer {
         ".png[compression=1,keep=none]");
   }
 
+  @Override
+  public byte[] jpegCopy(Path original, int maxPixels) {
+    return run(
+        original,
+        "vipsthumbnail",
+        "stdin[fail_on=truncated]",
+        "--size",
+        maxPixels + "x" + maxPixels + ">",
+        "--output-profile",
+        "srgb",
+        "--output",
+        ".jpg[Q=90,keep=none,background=255]");
+  }
+
   private String header(Path picture) {
     return new String(run(picture, "vipsheader", "-a", "stdin"), StandardCharsets.UTF_8);
   }

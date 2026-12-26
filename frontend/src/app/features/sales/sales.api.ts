@@ -1,0 +1,206 @@
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
+import { Phrase, labels, text } from '../../shared/i18n/i18n';
+import { Money } from '../../shared/money';
+import { DefectType, Grade } from '../collection/collection.api';
+
+export const LONGEST_TITLE = 99;
+export const MOST_PHOTOS = 10;
+export const MOST_EXPORTED = 10;
+
+export const LISTING_STATUSES = labels({
+  DRAFT: 'Draft',
+  READY: 'Approved',
+  EXPORTED: 'Exported, not confirmed',
+  FAILED: 'Refused',
+  PUBLISHED: 'Published',
+  PAUSED: 'Paused',
+  RESERVED: 'Reserved',
+  SOLD: 'Sold',
+  REMOVED: 'Withdrawn',
+});
+export type ListingStatus = keyof typeof LISTING_STATUSES;
+
+/** What the owner reports, in the order the buttons appear. */
+export const REPORTS: { status: ListingStatus; label: Phrase }[] = [
+  { status: 'PUBLISHED', label: text('It is published') },
+  { status: 'FAILED', label: text('It was refused') },
+  { status: 'RESERVED', label: text('It is reserved') },
+  { status: 'PAUSED', label: text('It is paused') },
+  { status: 'SOLD', label: text('It is sold') },
+  { status: 'REMOVED', label: text('Withdraw it') },
+];
+
+export const SALE_CONDITIONS = labels({
+  NEW: 'New',
+  LIKE_NEW: 'Used, like new',
+  GOOD: 'Used, good',
+  FAIR: 'Used, fair',
+});
+export type SaleCondition = keyof typeof SALE_CONDITIONS;
+
+export const EXPORT_FIELDS = labels({
+  TITLE: 'Title',
+  PRICE: 'Price',
+  CATEGORY: 'Category',
+  CONDITION: 'Condition',
+  PHOTO_FOLDER: 'Folder with the photos',
+  DESCRIPTION: 'Description',
+  LOCATION: 'Location',
+  REFERENCE: 'Reference of the vault',
+});
+export type ExportField = keyof typeof EXPORT_FIELDS;
+export const REQUIRED_FIELDS: ExportField[] = [
+  'TITLE',
+  'PRICE',
+  'CATEGORY',
+  'CONDITION',
+  'PHOTO_FOLDER',
+];
+
+export interface ListingContent {
+  title: string;
+  description: string | null;
+  price: Money | null;
+  category: string | null;
+  condition: SaleCondition | null;
+  location: string | null;
+  photos: string[];
+}
+
+export interface Listing {
+  id: string;
+  cymbal: { id: string; displayName: string; archived: boolean };
+  status: ListingStatus;
+  content: ListingContent;
+  url: string | null;
+  createdAt: string;
+  updatedAt: string;
+  exportedAt: string | null;
+  publishedAt: string | null;
+  next: ListingStatus[];
+  editable: boolean;
+  version: number;
+}
+
+export interface ListingDetail {
+  listing: Listing;
+  usablePhotos: string[];
+  condition: {
+    grade: Grade;
+    assessedOn: string;
+    damage: { type: DefectType; description: string | null }[];
+  } | null;
+  estimate: { amount: Money; valuedOn: string } | null;
+  history: { status: ListingStatus; note: string | null; at: string }[];
+}
+
+export interface ExportTemplate {
+  columns: { name: string; field: ExportField | null }[];
+  separator: string;
+}
+
+export interface SellingSetup {
+  location: string | null;
+  category: string | null;
+  photoFolder: string | null;
+  template: ExportTemplate | null;
+}
+
+export function isExportable(listing: Listing): boolean {
+  return ['READY', 'EXPORTED', 'FAILED'].includes(listing.status) && !listing.cymbal.archived;
+}
+
+export function isComplete(setup: SellingSetup): boolean {
+  const filled = setup.template?.columns.map((column) => column.field) ?? [];
+  return Boolean(setup.photoFolder) && REQUIRED_FIELDS.every((field) => filled.includes(field));
+}
+
+/** The estimate plus room to negotiate, without cents. */
+export function askingPrice(estimate: number, marginPercent: number): number {
+  return Math.round(estimate * (1 + marginPercent / 100));
+}
+
+@Injectable({ providedIn: 'root' })
+export class SalesApi {
+  private readonly http = inject(HttpClient);
+
+  async start(cymbalId: string): Promise<string> {
+    const created = this.http.post<{ id: string }>(`/api/cymbals/${cymbalId}/listings`, null);
+    return (await firstValueFrom(created)).id;
+  }
+
+  load(id: string): Promise<ListingDetail> {
+    return firstValueFrom(this.http.get<ListingDetail>(`/api/listings/${id}`));
+  }
+
+  edit(id: string, version: number, content: ListingContent): Promise<unknown> {
+    const { price, ...rest } = content;
+    return firstValueFrom(
+      this.http.put(`/api/listings/${id}`, {
+        ...rest,
+        version,
+        price: price?.amount ?? null,
+        currency: price?.currency ?? null,
+      }),
+    );
+  }
+
+  approve(id: string, version: number): Promise<unknown> {
+    return firstValueFrom(this.http.post(`/api/listings/${id}/approval`, { version }));
+  }
+
+  report(
+    listing: Listing,
+    status: ListingStatus,
+    url: string | null,
+    note: string | null,
+  ): Promise<unknown> {
+    return firstValueFrom(
+      this.http.post(`/api/listings/${listing.id}/status`, {
+        version: listing.version,
+        status,
+        url,
+        note,
+      }),
+    );
+  }
+
+  /** The file for ZapLister, with the name the server gave it. */
+  async export(listings: string[]): Promise<{ name: string; file: Blob }> {
+    try {
+      const answer = await firstValueFrom(
+        this.http.post(
+          '/api/listings/export',
+          { listings },
+          { observe: 'response', responseType: 'blob' },
+        ),
+      );
+      const name = /filename="([^"]+)"/.exec(answer.headers.get('content-disposition') ?? '');
+      return { name: name?.[1] ?? 'cymbal-vault.zip', file: answer.body! };
+    } catch (error) {
+      // What went wrong arrives as a file too.
+      if (error instanceof HttpErrorResponse && error.error instanceof Blob) {
+        const problem = await error.error.text();
+        throw new HttpErrorResponse({
+          status: error.status,
+          error: problem.startsWith('{') ? JSON.parse(problem) : null,
+        });
+      }
+      throw error;
+    }
+  }
+
+  saveSetup(setup: SellingSetup): Promise<unknown> {
+    return firstValueFrom(this.http.put('/api/sales/setup', setup));
+  }
+
+  readTemplate(file: File): Promise<ExportTemplate> {
+    return firstValueFrom(
+      this.http.post<ExportTemplate>('/api/sales/setup/template', file, {
+        headers: { 'content-type': 'application/octet-stream' },
+      }),
+    );
+  }
+}

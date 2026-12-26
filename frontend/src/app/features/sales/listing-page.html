@@ -1,0 +1,331 @@
+@if (detail.error(); as problem) {
+  <p class="notice error" role="alert">{{ describeError(problem) }}</p>
+  <a routerLink="/sales">{{ 'Back to sales' | t }}</a>
+} @else if (detail.hasValue() && draft()) {
+  @let data = detail.value();
+  @let listing = data.listing;
+  @let text = draft()!;
+  <div class="page-head">
+    <div>
+      <h1>{{ listing.content.title }}</h1>
+      <p class="muted">
+        {{ statuses[listing.status] }} ·
+        <a [routerLink]="['/cymbals', listing.cymbal.id]">{{ listing.cymbal.displayName }}</a>
+      </p>
+    </div>
+    <a routerLink="/sales">{{ 'Back to sales' | t }}</a>
+  </div>
+
+  @if (error(); as message) {
+    <p class="notice error" role="alert">{{ message }}</p>
+  }
+  @if (listing.status === 'EXPORTED') {
+    <p class="notice">
+      {{
+        'This listing is in a file for ZapLister. The vault can’t see whether it was published, so tell it below.'
+          | t
+      }}
+    </p>
+  }
+  @if (listing.status === 'SOLD' && !listing.cymbal.archived) {
+    <p class="notice">
+      {{ 'The cymbal is still in your collection. Archive it as sold when it has left.' | t }}
+      <a [routerLink]="['/cymbals', listing.cymbal.id]">{{ 'Open the cymbal' | t }}</a>
+    </p>
+  }
+
+  @if (listing.editable) {
+    <form class="panel" (submit)="$event.preventDefault(); save(listing)">
+      <div class="fields">
+        <div class="field wide">
+          <label for="listing-title">{{ 'Title' | t }}</label>
+          <input
+            id="listing-title"
+            #title
+            required
+            [maxLength]="longestTitle"
+            [value]="text.title"
+            (input)="write({ title: title.value })"
+          />
+          <small>{{ '{0} of {1}' | t: text.title.length : longestTitle }}</small>
+        </div>
+        <div class="field wide">
+          <label for="listing-description">{{ 'Description' | t }}</label>
+          <textarea
+            id="listing-description"
+            #description
+            rows="11"
+            maxlength="5000"
+            [value]="text.description ?? ''"
+            (input)="write({ description: description.value || null })"
+          ></textarea>
+          <small>
+            {{
+              'Written from what you recorded. The serial number and your notes are left out.' | t
+            }}
+          </small>
+          @if (data.condition?.damage?.length) {
+            <p class="notice damage">
+              {{ 'Recorded damage buyers should know about:' | t }}
+              @for (each of data.condition!.damage; track $index) {
+                {{ defects[each.type] }}{{ each.description ? ' (' + each.description + ')' : ''
+                }}{{ $last ? '.' : ', ' }}
+              }
+            </p>
+          }
+        </div>
+
+        <div class="field">
+          <label for="listing-price">{{ 'Asking price' | t }}</label>
+          <input
+            id="listing-price"
+            #price
+            type="number"
+            inputmode="decimal"
+            min="0"
+            step="any"
+            [value]="text.amount"
+            (input)="write({ amount: price.value })"
+          />
+          <small>
+            {{
+              'ZapLister gets only the number. Check that Facebook shows the right currency.' | t
+            }}
+          </small>
+        </div>
+        <div class="field">
+          <label for="listing-currency">{{ 'Currency' | t }}</label>
+          <cv-currency-select
+            controlId="listing-currency"
+            [known]="currencies.value()?.known ?? []"
+            [value]="text.currency"
+            (valueChange)="write({ currency: $event })"
+          />
+        </div>
+        @if (suggested(); as price) {
+          <div class="estimate wide">
+            <span>
+              {{
+                'You estimated {0} on {1}.'
+                  | t: money(data.estimate!.amount) : (data.estimate!.valuedOn | date: 'mediumDate')
+              }}
+            </span>
+            <label>
+              {{ 'Room to negotiate, %' | t }}
+              <input
+                #room
+                type="number"
+                min="0"
+                max="100"
+                [value]="margin()"
+                (input)="margin.set(+room.value)"
+              />
+            </label>
+            <button type="button" class="button" (click)="useSuggested()">
+              {{ 'Use {0}' | t: money(price) }}
+            </button>
+          </div>
+        }
+
+        <div class="field">
+          <label for="listing-condition">{{ 'Condition' | t }}</label>
+          <select id="listing-condition" #condition (change)="chooseCondition(condition.value)">
+            <option value="" [selected]="!text.condition">{{ 'Choose' | t }}</option>
+            @for (option of conditions; track option.value) {
+              <option [value]="option.value" [selected]="option.value === text.condition">
+                {{ option.label }}
+              </option>
+            }
+          </select>
+          <small>
+            {{
+              (data.condition
+                ? 'Suggested from your latest assessment. Facebook has only these four.'
+                : 'This cymbal was never assessed, so nothing is suggested.'
+              ) | t
+            }}
+          </small>
+        </div>
+        <div class="field">
+          <label for="listing-category">{{ 'Category' | t }}</label>
+          <input
+            id="listing-category"
+            #category
+            maxlength="120"
+            placeholder="Musical Instruments"
+            [value]="text.category ?? ''"
+            (input)="write({ category: category.value || null })"
+          />
+          <small>{{ 'Exactly as Facebook names it when you create a listing there.' | t }}</small>
+        </div>
+        <div class="field">
+          <label for="listing-location">{{ 'Location' | t }}</label>
+          <input
+            id="listing-location"
+            #location
+            maxlength="200"
+            [value]="text.location ?? ''"
+            (input)="write({ location: location.value || null })"
+          />
+          <small>{{ 'The city, as Facebook shows it. Empty: the one of your account.' | t }}</small>
+        </div>
+      </div>
+
+      <h2>{{ 'Photos' | t }}</h2>
+      <p class="muted">
+        {{ 'The first one is what buyers see in the results. At most {0}.' | t: mostPhotos }}
+      </p>
+      <ol class="photos">
+        @for (id of text.photos; track id) {
+          <li>
+            @if (photo(id); as file) {
+              <img [src]="file.links.thumbnail" [alt]="file.details.caption || file.fileName" />
+            } @else {
+              <span class="empty">{{ 'This photo is no longer there.' | t }}</span>
+            }
+            <div class="actions">
+              @if (!$first) {
+                <button
+                  type="button"
+                  class="text-button"
+                  [attr.aria-label]="'Move photo {0} forward' | t: $index + 1"
+                  (click)="moveEarlier($index)"
+                >
+                  {{ 'Forward' | t }}
+                </button>
+              }
+              <button
+                type="button"
+                class="text-button"
+                [attr.aria-label]="'Leave out photo {0}' | t: $index + 1"
+                (click)="removePhoto(id)"
+              >
+                {{ 'Leave out' | t }}
+              </button>
+            </div>
+          </li>
+        } @empty {
+          <li class="none">{{ 'No photos chosen.' | t }}</li>
+        }
+      </ol>
+      @if (otherPhotos().length) {
+        <h3>{{ 'Not in the listing' | t }}</h3>
+        <ul class="photos small">
+          @for (id of otherPhotos(); track id) {
+            <li>
+              @if (photo(id); as file) {
+                <img [src]="file.links.thumbnail" [alt]="file.details.caption || file.fileName" />
+                <button
+                  type="button"
+                  class="text-button"
+                  [disabled]="text.photos.length >= mostPhotos"
+                  [attr.aria-label]="'Add {0}' | t: file.fileName"
+                  (click)="addPhoto(id)"
+                >
+                  {{ 'Add' | t }}
+                </button>
+              }
+            </li>
+          }
+        </ul>
+      }
+
+      <div class="actions end">
+        @if (listing.status === 'DRAFT' || changed()) {
+          <button
+            type="button"
+            class="button primary"
+            [disabled]="busy()"
+            (click)="approve(listing)"
+          >
+            {{ 'Approve for export' | t }}
+          </button>
+        } @else {
+          <a class="button primary" routerLink="/sales">{{ 'Go to the export' | t }}</a>
+        }
+        <button class="button" [disabled]="busy() || !changed()">{{ 'Save changes' | t }}</button>
+      </div>
+    </form>
+  } @else {
+    <section class="panel">
+      <dl>
+        <div>
+          <dt>{{ 'Asking price' | t }}</dt>
+          <dd>{{ listing.content.price ? money(listing.content.price) : '–' }}</dd>
+        </div>
+        <div>
+          <dt>{{ 'Condition' | t }}</dt>
+          <dd>{{ listing.content.condition ? conditionNames[listing.content.condition] : '–' }}</dd>
+        </div>
+        @if (listing.url) {
+          <div>
+            <dt>{{ 'Address' | t }}</dt>
+            <dd>
+              <a [href]="listing.url" target="_blank" rel="noopener noreferrer">{{
+                listing.url
+              }}</a>
+            </dd>
+          </div>
+        }
+      </dl>
+      <p class="description">{{ listing.content.description }}</p>
+    </section>
+  }
+
+  <section class="panel" aria-labelledby="progress-heading">
+    <h2 id="progress-heading">{{ 'What happened' | t }}</h2>
+    <ol class="history">
+      @for (step of data.history; track $index) {
+        <li>
+          <strong>{{ statuses[step.status] }}</strong>
+          <span class="muted">{{ step.at | date: 'medium' }}</span>
+          @if (step.note) {
+            <p>{{ step.note }}</p>
+          }
+        </li>
+      }
+    </ol>
+    @if (reporting(); as next) {
+      <form (submit)="$event.preventDefault(); report(listing, address.value, note.value)">
+        <div class="fields">
+          <div class="field" [hidden]="next !== 'PUBLISHED'">
+            <label for="report-url">{{ 'Address on Facebook, if you have it' | t }}</label>
+            <input id="report-url" #address type="url" maxlength="2000" />
+          </div>
+          <div class="field">
+            <label for="report-note">{{ 'Note' | t }}</label>
+            <input id="report-note" #note maxlength="500" />
+          </div>
+        </div>
+        <div class="actions">
+          <button class="button primary" [disabled]="busy()">
+            {{ 'Record: {0}' | t: statuses[next] }}
+          </button>
+          <button type="button" class="text-button" (click)="reporting.set(null)">
+            {{ 'Cancel' | t }}
+          </button>
+        </div>
+      </form>
+    } @else if (reports().length) {
+      <div class="actions">
+        @for (each of reports(); track each.status) {
+          <button
+            type="button"
+            class="button"
+            [disabled]="busy()"
+            (click)="reporting.set(each.status)"
+          >
+            {{ each.label | t }}
+          </button>
+        }
+      </div>
+      @if (listing.status !== 'DRAFT' && listing.status !== 'READY') {
+        <p class="muted">
+          {{ 'This only updates the vault. Nothing changes on Facebook.' | t }}
+        </p>
+      }
+    }
+  </section>
+} @else {
+  <p class="muted" role="status">{{ 'Loading…' | t }}</p>
+}

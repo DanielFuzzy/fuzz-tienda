@@ -19,7 +19,8 @@
 2. **Studio pictures**, see [issue 25](https://github.com/DanielFuzzy/fuzz-tienda/issues/25). Built with
    the owner's own background and logo. Still missing: recognising the view and counters by AI, and a test on
    more cymbals.
-3. **Selling with ZapLister**, see [issue 17](https://github.com/DanielFuzzy/fuzz-tienda/issues/17).
+3. **Selling with ZapLister**, see [issue 17](https://github.com/DanielFuzzy/fuzz-tienda/issues/17). Built up
+   to the file that ZapLister imports. Still missing: a test with ZapLister's real template and program.
 
 Left out of media so far: duration, codec, sample rate and channels of recordings, resumable uploads,
 and a library page across all cymbals.
@@ -29,6 +30,9 @@ purchase.
 
 Left out of valuation so far: what a sale brought in, the value of the whole collection over time, and
 automatic market prices (issue 15).
+
+Left out of sales so far: texts written by AI, a price that changed after publishing, and the amount a sale
+brought in.
 
 Left out of AI ingestion so far: suggestions for cymbals that are already registered.
 

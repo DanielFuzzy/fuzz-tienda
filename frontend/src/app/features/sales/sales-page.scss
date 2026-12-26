@@ -1,0 +1,58 @@
+.panel {
+  margin-bottom: 1.25rem;
+}
+
+ul {
+  margin: 0.75rem 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+li {
+  ul > & {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    padding: 0.75rem 0;
+    border-top: 1px solid var(--line);
+  }
+
+  input {
+    flex: none;
+    width: 1.35rem;
+    height: 1.35rem;
+    accent-color: var(--vault);
+  }
+
+  img,
+  .no-photo {
+    flex: none;
+    width: 3.5rem;
+    aspect-ratio: 1;
+    border-radius: var(--radius);
+    background: var(--ground);
+    object-fit: cover;
+  }
+
+  div {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  p {
+    margin: 0;
+  }
+}
+
+.notice {
+  p {
+    margin: 0;
+  }
+
+  ol {
+    margin: 0.5rem 0 0;
+    padding-left: 1.25rem;
+    overflow-wrap: anywhere;
+  }
+}

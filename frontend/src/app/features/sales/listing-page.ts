@@ -1,0 +1,183 @@
+import { httpResource } from '@angular/common/http';
+import { Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { describeError } from '../../core/api/problem';
+import { LocalDatePipe, TranslatePipe } from '../../shared/i18n/i18n';
+import { formatMoney } from '../../shared/money';
+import { CurrencySelect } from '../acquisitions/currency-select';
+import { DEFECTS, options } from '../collection/collection.api';
+import { MediaItem } from '../media/media.api';
+import {
+  LISTING_STATUSES,
+  LONGEST_TITLE,
+  Listing,
+  ListingContent,
+  ListingDetail,
+  ListingStatus,
+  MOST_PHOTOS,
+  REPORTS,
+  SALE_CONDITIONS,
+  SaleCondition,
+  SalesApi,
+  askingPrice,
+} from './sales.api';
+
+/** What the owner types. The price is text until it is saved. */
+interface Draft extends Omit<ListingContent, 'price'> {
+  amount: string;
+  currency: string;
+}
+
+/** One listing: written here, approved here, and followed until it is sold. */
+@Component({
+  selector: 'cv-listing-page',
+  imports: [CurrencySelect, LocalDatePipe, RouterLink, TranslatePipe],
+  templateUrl: './listing-page.html',
+  styleUrl: './listing-page.scss',
+})
+export class ListingPage {
+  private readonly api = inject(SalesApi);
+
+  readonly id = input.required<string>();
+
+  protected readonly describeError = describeError;
+  protected readonly money = formatMoney;
+  protected readonly statuses = LISTING_STATUSES;
+  protected readonly conditions = options(SALE_CONDITIONS);
+  protected readonly conditionNames = SALE_CONDITIONS;
+  protected readonly defects = DEFECTS;
+  protected readonly longestTitle = LONGEST_TITLE;
+  protected readonly mostPhotos = MOST_PHOTOS;
+
+  protected readonly detail = httpResource<ListingDetail>(() => `/api/listings/${this.id()}`);
+  protected readonly currencies = httpResource<{ reporting: string | null; known: string[] }>(
+    () => '/api/currencies',
+  );
+  private readonly media = httpResource<MediaItem[]>(() => {
+    const cymbal = this.detail.value()?.listing.cymbal.id;
+    return cymbal && `/api/cymbals/${cymbal}/media`;
+  });
+
+  private readonly saved = computed<Draft | null>(() => {
+    const detail = this.detail.value();
+    if (!detail) {
+      return null;
+    }
+    const { price, ...rest } = detail.listing.content;
+    return {
+      ...rest,
+      amount: price ? String(price.amount) : '',
+      currency:
+        price?.currency ??
+        detail.estimate?.amount.currency ??
+        this.currencies.value()?.reporting ??
+        '',
+    };
+  });
+  protected readonly draft = linkedSignal<Draft | null>(() => this.saved());
+  protected readonly changed = computed(
+    () => JSON.stringify(this.draft()) !== JSON.stringify(this.saved()),
+  );
+  protected readonly margin = signal(10);
+  protected readonly suggested = computed(() => {
+    const estimate = this.detail.value()?.estimate?.amount;
+    return estimate ? { ...estimate, amount: askingPrice(estimate.amount, this.margin()) } : null;
+  });
+  protected readonly otherPhotos = computed(() =>
+    (this.detail.value()?.usablePhotos ?? []).filter((id) => !this.draft()?.photos.includes(id)),
+  );
+  protected readonly reports = computed(() => {
+    const next = this.detail.value()?.listing.next ?? [];
+    return REPORTS.filter((each) => next.includes(each.status));
+  });
+
+  /** The report being written, if any. */
+  protected readonly reporting = signal<ListingStatus | null>(null);
+  protected readonly busy = signal(false);
+  protected readonly error = signal<string | null>(null);
+
+  protected photo(id: string): MediaItem | undefined {
+    return this.media.hasValue() ? this.media.value().find((each) => each.id === id) : undefined;
+  }
+
+  protected write(change: Partial<Draft>): void {
+    this.draft.update((draft) => draft && { ...draft, ...change });
+  }
+
+  protected chooseCondition(value: string): void {
+    this.write({ condition: (value || null) as SaleCondition | null });
+  }
+
+  protected useSuggested(): void {
+    const price = this.suggested();
+    if (price) {
+      this.write({ amount: String(price.amount), currency: price.currency });
+    }
+  }
+
+  protected addPhoto(id: string): void {
+    this.write({ photos: [...this.draft()!.photos, id] });
+  }
+
+  protected removePhoto(id: string): void {
+    this.write({ photos: this.draft()!.photos.filter((each) => each !== id) });
+  }
+
+  protected moveEarlier(index: number): void {
+    const photos = [...this.draft()!.photos];
+    [photos[index - 1], photos[index]] = [photos[index], photos[index - 1]];
+    this.write({ photos });
+  }
+
+  protected save(listing: Listing): Promise<void> {
+    return this.run(() => this.send(listing));
+  }
+
+  protected approve(listing: Listing): Promise<void> {
+    return this.run(async () => {
+      let version = listing.version;
+      if (this.changed()) {
+        await this.send(listing);
+        version++;
+      }
+      await this.api.approve(listing.id, version);
+    });
+  }
+
+  protected report(listing: Listing, url: string, note: string): Promise<void> {
+    return this.run(async () => {
+      await this.api.report(listing, this.reporting()!, url.trim() || null, note.trim() || null);
+      this.reporting.set(null);
+    });
+  }
+
+  private send(listing: Listing): Promise<unknown> {
+    const { amount, currency, ...rest } = this.draft()!;
+    return this.api.edit(listing.id, listing.version, {
+      ...rest,
+      price: amount ? { amount: Number(amount), currency } : null,
+    });
+  }
+
+  private async run(action: () => Promise<unknown>): Promise<void> {
+    if (this.busy()) {
+      return;
+    }
+    this.busy.set(true);
+    this.error.set(null);
+    const typed = this.draft();
+    try {
+      await action();
+      this.detail.reload();
+    } catch (error) {
+      this.error.set(describeError(error));
+      // Saving may have worked and only the approval failed. What was typed stays either way.
+      const now = await this.api.load(this.id()).catch(() => null);
+      if (now) {
+        this.detail.set(now);
+        this.draft.set(typed);
+      }
+    }
+    this.busy.set(false);
+  }
+}
