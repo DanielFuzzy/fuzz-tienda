@@ -35,7 +35,7 @@ class ValueObjectsTest {
   @ParameterizedTest
   @ValueSource(ints = {0, -5, 100_001})
   void rejectsImplausibleWeights(int grams) {
-    assertThatThrownBy(() -> new CymbalSpecification(grams, null, null, null))
+    assertThatThrownBy(() -> new CymbalSpecification(grams, null, null, null, null))
         .isInstanceOf(RuleViolationException.class);
   }
 }

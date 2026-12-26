@@ -5,6 +5,7 @@ import com.cymbalvault.collection.api.CymbalArchived;
 import com.cymbalvault.collection.api.CymbalDetailsUpdated;
 import com.cymbalvault.collection.api.CymbalRegistered;
 import com.cymbalvault.collection.api.CymbalRestored;
+import com.cymbalvault.collection.api.CymbalWeightRecorded;
 import com.cymbalvault.shared.domain.AggregateRoot;
 import com.cymbalvault.shared.domain.ConflictException;
 import com.cymbalvault.shared.domain.RuleViolationException;
@@ -12,6 +13,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -72,8 +74,32 @@ public final class CymbalAsset extends AggregateRoot {
     if (newDetails.equals(details)) {
       return;
     }
+    CymbalSpecification before = details.specification();
     details = newDetails;
     raise(new CymbalDetailsUpdated(UUID.randomUUID(), now, id));
+    CymbalSpecification after = details.specification();
+    if (!Objects.equals(before.weightGrams(), after.weightGrams())
+        || before.weightSource() != after.weightSource()) {
+      raise(
+          new CymbalWeightRecorded(
+              UUID.randomUUID(),
+              now,
+              id,
+              after.weightGrams(),
+              after.weightSource() == WeightSource.MEASURED));
+    }
+  }
+
+  /** Both are null when the weight turns out to be unknown. */
+  public void recordWeight(Integer grams, WeightSource source, Instant now) {
+    updateDetails(
+        new CymbalDetails(
+            details.modelId(),
+            details.nickname(),
+            details.serialNumber(),
+            details.specification().withWeight(grams, source),
+            details.notes()),
+        now);
   }
 
   public ConditionAssessment assessCondition(

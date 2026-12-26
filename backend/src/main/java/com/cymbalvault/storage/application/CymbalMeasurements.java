@@ -15,7 +15,15 @@ final class CymbalMeasurements {
   private CymbalMeasurements() {}
 
   static Map<UUID, CymbalFacts> of(CymbalDirectory directory, List<StorageUnit> units) {
-    return directory.physicalFacts(contents(units)).values().stream()
+    return ofIds(directory, contents(units));
+  }
+
+  static Map<UUID, CymbalFacts> ofIds(CymbalDirectory directory, List<UUID> ids) {
+    return translate(directory.physicalFacts(ids));
+  }
+
+  static Map<UUID, CymbalFacts> translate(Map<UUID, PhysicalFacts> cymbals) {
+    return cymbals.values().stream()
         .map(CymbalMeasurements::translate)
         .collect(Collectors.toMap(CymbalFacts::id, facts -> facts));
   }
@@ -29,6 +37,10 @@ final class CymbalMeasurements {
 
   static CymbalFacts translate(PhysicalFacts facts) {
     return new CymbalFacts(
-        facts.cymbal().id(), facts.type(), facts.diameterInches(), facts.weightGrams());
+        facts.cymbal().id(),
+        facts.type(),
+        facts.diameterInches(),
+        facts.weightGrams(),
+        facts.weightMeasured());
   }
 }

@@ -9,6 +9,7 @@ import com.cymbalvault.storage.application.PlacementHistory.Placement;
 import com.cymbalvault.storage.domain.PlacementAdvisor;
 import com.cymbalvault.storage.domain.PlacementAdvisor.Advice;
 import com.cymbalvault.storage.domain.Stack;
+import com.cymbalvault.storage.domain.StorageDrawerRepository;
 import com.cymbalvault.storage.domain.StorageUnit;
 import com.cymbalvault.storage.domain.StorageUnitRepository;
 import java.util.HashSet;
@@ -31,11 +32,17 @@ public class StorageQueries implements StorageViews {
   private static final int RECENT = 5;
 
   private final StorageUnitRepository units;
+  private final StorageDrawerRepository drawers;
   private final PlacementHistory history;
   private final CymbalDirectory cymbals;
 
-  StorageQueries(StorageUnitRepository units, PlacementHistory history, CymbalDirectory cymbals) {
+  StorageQueries(
+      StorageUnitRepository units,
+      StorageDrawerRepository drawers,
+      PlacementHistory history,
+      CymbalDirectory cymbals) {
     this.units = units;
+    this.drawers = drawers;
     this.history = history;
     this.cymbals = cymbals;
   }
@@ -53,7 +60,9 @@ public class StorageQueries implements StorageViews {
     return new CymbalStorageView(
         location,
         history.of(cymbalId).stream()
-            .map(p -> new PlacementView(p.unitName(), p.stackName(), p.placedAt(), p.endedAt()))
+            .map(p ->
+                new PlacementView(
+                    p.unitName(), p.stackName(), p.placedAt(), p.endedAt(), p.inDrawer()))
             .toList());
   }
 
@@ -101,6 +110,7 @@ public class StorageQueries implements StorageViews {
   public StorageSummary summary() {
     List<StorageUnit> all = units.findAll();
     Set<UUID> stored = new HashSet<>(CymbalMeasurements.contents(all));
+    drawers.findAll().forEach(drawer -> stored.addAll(drawer.cymbals()));
     int capacity =
         all.stream()
             .flatMap(unit -> unit.stacks().stream())

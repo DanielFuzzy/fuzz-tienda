@@ -7,9 +7,14 @@ import java.util.UUID;
 /** Read port for past and present placements. */
 public interface PlacementHistory {
 
-  /** The end is null while the cymbal is still there. */
+  /** The end is null while the cymbal is still there. A drawer has columns instead of stacks. */
   record Placement(
-      UUID cymbalId, String unitName, String stackName, Instant placedAt, Instant endedAt) {}
+      UUID cymbalId,
+      String unitName,
+      String stackName,
+      Instant placedAt,
+      Instant endedAt,
+      boolean inDrawer) {}
 
   /** Newest first. */
   List<Placement> of(UUID cymbalId);

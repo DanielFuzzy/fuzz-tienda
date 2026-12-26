@@ -10,6 +10,7 @@ import com.cymbalvault.collection.domain.CymbalModelRepository;
 import com.cymbalvault.collection.domain.CymbalSpecification;
 import com.cymbalvault.collection.domain.Defect;
 import com.cymbalvault.collection.domain.DefectType;
+import com.cymbalvault.collection.domain.WeightSource;
 import com.cymbalvault.shared.application.DomainEventPublisher;
 import com.cymbalvault.shared.domain.Choice;
 import com.cymbalvault.shared.domain.NotFoundException;
@@ -66,7 +67,13 @@ public class CymbalService implements CymbalRegistration {
             cymbal.nickname(),
             cymbal.serialNumber(),
             new CymbalSpecification(
-                cymbal.weightGrams(), cymbal.productionYear(), cymbal.finish(), cymbal.markings()),
+                cymbal.weightGrams(),
+                cymbal.weightSource() == null
+                    ? null
+                    : Choice.of(WeightSource.class, cymbal.weightSource(), "Weight source"),
+                cymbal.productionYear(),
+                cymbal.finish(),
+                cymbal.markings()),
             cymbal.notes()),
         first == null
             ? null
@@ -90,6 +97,11 @@ public class CymbalService implements CymbalRegistration {
           requireModel(details.modelId());
           cymbal.updateDetails(details, clock.instant());
         });
+  }
+
+  /** For when the cymbal is on the scale, without touching anything else. */
+  public void recordWeight(UUID id, Integer grams, WeightSource source) {
+    change(id, cymbal -> cymbal.recordWeight(grams, source, clock.instant()));
   }
 
   public void archive(UUID id, ArchiveReason reason) {

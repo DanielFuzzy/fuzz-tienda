@@ -6,6 +6,7 @@ import com.cymbalvault.collection.domain.ConditionGrade;
 import com.cymbalvault.collection.domain.CymbalStatus;
 import com.cymbalvault.collection.domain.CymbalType;
 import com.cymbalvault.collection.domain.DefectType;
+import com.cymbalvault.collection.domain.WeightSource;
 import com.cymbalvault.shared.application.PageResult;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -172,6 +173,7 @@ class JdbcCollectionQueries implements CollectionQueries {
                 rs.getString("nickname"),
                 rs.getString("serial_number"),
                 rs.getObject("weight_grams", Integer.class),
+                enumValue(WeightSource.class, rs.getString("weight_source")),
                 rs.getObject("production_year", Integer.class),
                 rs.getString("finish"),
                 rs.getString("markings"),

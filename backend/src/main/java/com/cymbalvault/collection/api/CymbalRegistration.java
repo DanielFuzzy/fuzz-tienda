@@ -11,12 +11,13 @@ public interface CymbalRegistration {
 
   record FirstAssessment(LocalDate assessedOn, String grade, List<Damage> damage, String notes) {}
 
-  /** The assessment is null when the owner made none. */
+  /** The assessment is null when the owner made none, the weight source when it is not known. */
   record NewCymbal(
       UUID modelId,
       String nickname,
       String serialNumber,
       Integer weightGrams,
+      String weightSource,
       Integer productionYear,
       String finish,
       String markings,

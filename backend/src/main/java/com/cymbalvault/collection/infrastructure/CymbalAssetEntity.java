@@ -1,6 +1,7 @@
 package com.cymbalvault.collection.infrastructure;
 
 import com.cymbalvault.collection.domain.ArchiveReason;
+import com.cymbalvault.collection.domain.WeightSource;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -19,6 +20,10 @@ class CymbalAssetEntity {
   String nickname;
   String serialNumber;
   Integer weightGrams;
+
+  @Enumerated(EnumType.STRING)
+  WeightSource weightSource;
+
   Integer productionYear;
   String finish;
   String markings;

@@ -5,6 +5,7 @@ import com.cymbalvault.collection.domain.ConditionGrade;
 import com.cymbalvault.collection.domain.CymbalStatus;
 import com.cymbalvault.collection.domain.CymbalType;
 import com.cymbalvault.collection.domain.DefectType;
+import com.cymbalvault.collection.domain.WeightSource;
 import com.cymbalvault.shared.application.PageResult;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -67,6 +68,7 @@ public interface CollectionQueries {
       String nickname,
       String serialNumber,
       Integer weightGrams,
+      WeightSource weightSource,
       Integer productionYear,
       String finish,
       String markings,
