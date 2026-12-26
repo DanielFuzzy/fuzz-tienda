@@ -456,6 +456,105 @@ test('a cymbal is stored, found, taken out and returned in the drawers', async (
   expect(complaints).toEqual([]);
 });
 
+test('seven cymbals are registered together, planned together and put away', async ({ page }) => {
+  test.setTimeout(120_000);
+  const measured = async () => {
+    const all = await page.evaluate(async () => (await fetch('/api/storage/drawers')).json());
+    return { cymbals: all.load.cymbals, grams: all.load.measuredGrams };
+  };
+  await signIn(page);
+  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+  await page.goto('/register');
+  await page.getByRole('link', { name: 'Register several at once' }).click();
+  const before = await measured();
+  await page.locator('input[type=file]').setInputFiles(
+    Array.from({ length: 8 }, (_, i) => ({
+      name: `photo-${i + 1}.png`,
+      mimeType: 'image/png',
+      buffer: readFileSync(PHOTO),
+    })),
+  );
+
+  // The suggestion can be corrected by hand before anything becomes a cymbal.
+  const suggest = page.getByRole('button', { name: 'Let OpenAI sort all photos' });
+  await expect(suggest).toBeEnabled({ timeout: 40_000 });
+  await suggest.click();
+  await expect(page.getByText('The same stain near the bell')).toBeVisible();
+  await expect(page.locator('section.group')).toHaveCount(7);
+  await page.getByRole('button', { name: 'Select photo-2.png' }).click();
+  await page
+    .locator('section.group')
+    .nth(1)
+    .getByRole('button', { name: /^Move the/ })
+    .click();
+  await expect(page.locator('section.group').nth(1).locator('.photo')).toHaveCount(2);
+  await page.getByRole('button', { name: 'These are 7 cymbals. Go on' }).click();
+  await expect(page.locator('.sheets li')).toHaveCount(7);
+  await expect(page.getByText('Its photos are being read…')).toHaveCount(0, { timeout: 30_000 });
+
+  await page.getByRole('link', { name: 'Check', exact: true }).first().click();
+  const sizes = [20, 20, 18, 18, 14, 14, 10];
+  for (const [i, inches] of sizes.entries()) {
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(`Check cymbal ${i + 1} of 7`);
+    await expect(page.locator('#model-line')).toHaveValue(/^Scan \d+$/);
+    await page.locator('#model-name').fill(`Batch ${i} ${Date.now()}`);
+    await page.locator('#model-diameter').fill(String(inches));
+    await page.getByRole('button', { name: 'Add model' }).click();
+    await expect(page.locator('#model')).toBeVisible();
+    // The last one was not weighed.
+    if (i < 6) {
+      await page.locator('#weight').fill(String(1000 + i * 100));
+      await page.locator('#weight-source').selectOption('MEASURED');
+    }
+    await page.getByRole('button', { name: 'Looks right, go on' }).click();
+  }
+
+  await expect(page).toHaveURL(/\/bulk\/[0-9a-f-]+\/review$/);
+  const places = page.locator('.cards .where');
+  await expect(places).toHaveCount(7);
+  await expect(page.locator('.cymbal.preview')).toHaveCount(7);
+  await expect(page.locator('.cards .weight.unknown')).toHaveCount(1);
+  await expect(page.getByText('New cymbals of unknown weight: 1.')).toBeVisible();
+  await expect(page.locator('.cards img')).toHaveCount(7);
+
+  // One place is changed, and the others keep theirs.
+  const others = (await places.allInnerTexts()).slice(1);
+  const first = page.locator('.cards > li').first();
+  await first.getByRole('button', { name: /^Change the place of/ }).click();
+  await first.getByLabel('Drawer and column').selectOption('2-5');
+  await expect(places.first()).toContainText('Drawer 2, C5');
+  await expect(first.getByText('You chose this place.')).toBeVisible();
+  expect((await places.allInnerTexts()).slice(1).map((each) => each.slice(0, 12))).toEqual(
+    others.map((each) => each.slice(0, 12)),
+  );
+  expect(await measured()).toEqual(before);
+
+  await page.getByRole('button', { name: 'Register 7 cymbals' }).click();
+  await expect(page).toHaveURL(/\/storage\/plans\//);
+  await expect(page.getByText('0 of 7 are in their place')).toBeVisible();
+  expect(await measured()).toEqual(before);
+  await page.goto('/storage');
+  await page.getByRole('link', { name: 'Show me where' }).first().click();
+
+  await page
+    .getByRole('button', { name: /is there now$/ })
+    .first()
+    .click();
+  await expect(page.getByText('1 of 7 are in their place')).toBeVisible();
+  expect((await measured()).cymbals).toBe(before.cymbals + 1);
+  await page.locator('.tick input').nth(0).check();
+  await page.locator('.tick input').nth(1).check();
+  await page.getByRole('button', { name: 'The 2 selected are there now' }).click();
+  await expect(page.getByText('3 of 7 are in their place')).toBeVisible();
+  await page.getByRole('button', { name: 'All 4 are in their places' }).click();
+  await expect(page.getByRole('heading', { name: 'Everything is in its place' })).toBeVisible();
+  expect(await measured()).toEqual({
+    cymbals: before.cymbals + 7,
+    grams: before.grams + 7500,
+  });
+  expect(complaints).toEqual([]);
+});
+
 test('visitors see nothing, and come back to their page after signing in', async ({
   page,
   request,

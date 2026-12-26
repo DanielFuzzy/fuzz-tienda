@@ -6,6 +6,7 @@ import com.cymbalvault.aiingestion.application.IngestionService;
 import com.cymbalvault.aiingestion.application.IngestionViews.Confirmed;
 import com.cymbalvault.aiingestion.application.IngestionViews.Overview;
 import com.cymbalvault.aiingestion.application.IngestionViews.SessionView;
+import com.cymbalvault.aiingestion.application.Sheet;
 import com.cymbalvault.aiingestion.domain.OwnerLanguage;
 import com.cymbalvault.collection.api.CymbalRegistration.Damage;
 import com.cymbalvault.collection.api.CymbalRegistration.FirstAssessment;
@@ -137,7 +138,29 @@ class IngestionController {
       @Valid AssessmentRequest initialAssessment,
       @Valid AcquisitionRequest acquisition,
       @NotNull @Size(max = 100) List<@NotNull @Valid DecisionRequest> decisions,
-      Boolean prepareListing) {}
+      Boolean prepareListing) {
+
+    Sheet toSheet() {
+      // Not a collector, because those reject null values.
+      Map<UUID, String> finalValues = new HashMap<>();
+      decisions.forEach(each -> finalValues.put(each.proposalId(), each.finalValue()));
+      return new Sheet(
+          new NewCymbal(
+              details.modelId(),
+              details.nickname(),
+              details.serialNumber(),
+              details.weightGrams(),
+              details.weightSource(),
+              details.productionYear(),
+              details.finish(),
+              details.markings(),
+              details.notes(),
+              initialAssessment == null ? null : initialAssessment.toAssessment()),
+          acquisition == null ? null : acquisition.toAcquisition(),
+          finalValues,
+          Boolean.TRUE.equals(prepareListing));
+    }
+  }
 
   /** The listing is null unless one was asked for. */
   record ConfirmedResponse(UUID cymbalId, UUID listingId) {}
@@ -194,28 +217,7 @@ class IngestionController {
   @ResponseStatus(HttpStatus.CREATED)
   ConfirmedResponse confirm(
       @PathVariable UUID id, @Valid @RequestBody ConfirmationRequest request, Locale locale) {
-    CymbalRequest details = request.details();
-    AssessmentRequest assessment = request.initialAssessment();
-    // Not a collector, because those reject null values.
-    Map<UUID, String> finalValues = new HashMap<>();
-    request.decisions().forEach(each -> finalValues.put(each.proposalId(), each.finalValue()));
-    Confirmed confirmed =
-        ingestions.confirm(
-            id,
-            new NewCymbal(
-                details.modelId(),
-                details.nickname(),
-                details.serialNumber(),
-                details.weightGrams(),
-                details.weightSource(),
-                details.productionYear(),
-                details.finish(),
-                details.markings(),
-                details.notes(),
-                assessment == null ? null : assessment.toAssessment()),
-            request.acquisition() == null ? null : request.acquisition().toAcquisition(),
-            finalValues,
-            Boolean.TRUE.equals(request.prepareListing()) ? locale : null);
+    Confirmed confirmed = ingestions.confirm(id, request.toSheet(), locale);
     return new ConfirmedResponse(confirmed.cymbalId(), confirmed.listingId());
   }
 

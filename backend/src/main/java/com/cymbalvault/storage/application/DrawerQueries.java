@@ -272,7 +272,7 @@ public class DrawerQueries implements DrawerViews {
         facts.weightMeasured());
   }
 
-  private static LoadView view(Load load) {
+  static LoadView view(Load load) {
     return new LoadView(
         load.cymbals(),
         load.measuredGrams(),

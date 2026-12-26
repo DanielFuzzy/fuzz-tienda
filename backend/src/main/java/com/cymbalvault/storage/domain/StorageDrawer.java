@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Function;
 import java.util.function.UnaryOperator;
 
 /**
@@ -142,9 +143,24 @@ public final class StorageDrawer extends AggregateRoot {
     return StorageMovement.of(cymbalId, kind, from, to, reason, now);
   }
 
+  /** A copy to think with. What happens to it is never stored and raises no events. */
+  StorageDrawer copy() {
+    return new StorageDrawer(id, number, settings, compartments, version);
+  }
+
+  /** For a copy only: a cymbal that would stand there. */
+  void imagine(UUID cymbalId, int compartment, int index) {
+    replace(compartment, current -> current.with(cymbalId, index));
+  }
+
   /** Checks only limits that are set, and only against weights that were measured. */
   public Optional<Obstacle> obstacleTo(
       CymbalFacts cymbal, int compartment, Map<UUID, CymbalFacts> facts) {
+    return obstacleTo(cymbal, compartment, (StorageCompartment each) -> load(each, facts));
+  }
+
+  Optional<Obstacle> obstacleTo(
+      CymbalFacts cymbal, int compartment, Function<StorageCompartment, Load> loads) {
     StorageCompartment target = compartment(compartment).without(cymbal.id());
     CompartmentLimits limits = target.limits();
     if (limits.maxDiameterInches() != null
@@ -155,10 +171,14 @@ public final class StorageDrawer extends AggregateRoot {
       return obstacle("compartment_full", "This column is full");
     }
     if (limits.maxWeightGrams() != null
-        && exceeds(load(target, facts).plus(cymbal), limits.maxWeightGrams())) {
+        && exceeds(loads.apply(target).plus(cymbal), limits.maxWeightGrams())) {
       return obstacle("compartment_too_heavy", "The column would exceed its weight limit");
     }
-    if (exceeds(loadWithout(cymbal.id(), facts).plus(cymbal), settings.limitGrams())) {
+    Load all = cymbal.measured() ? Load.of(List.of(cymbal)) : Load.NONE;
+    for (StorageCompartment each : compartments) {
+      all = all.plus(loads.apply(each.without(cymbal.id())));
+    }
+    if (exceeds(all, settings.limitGrams())) {
       return obstacle("drawer_too_heavy", "The drawer would exceed its weight limit");
     }
     return Optional.empty();

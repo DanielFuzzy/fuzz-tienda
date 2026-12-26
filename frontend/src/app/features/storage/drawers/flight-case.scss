@@ -65,6 +65,28 @@ svg {
   stroke-dasharray: 7 4;
   vector-effect: non-scaling-stroke;
   pointer-events: none;
+
+  &.highlighted {
+    stroke: #fff;
+    stroke-width: 5;
+    stroke-dasharray: none;
+  }
+}
+
+.mark {
+  pointer-events: none;
+
+  circle {
+    fill: #10141c;
+    stroke: #f0b93a;
+    stroke-width: 1.5;
+  }
+
+  text {
+    fill: #f0b93a;
+    font-size: 14px;
+    font-weight: 750;
+  }
 }
 
 /* A finger is too wide for a cymbal. The list beside the case leads to each one. */

@@ -1,5 +1,16 @@
 <div class="page-head">
-  <h1>{{ id() ? ('Edit cymbal' | t) : ('Register a cymbal' | t) }}</h1>
+  @if (batch()) {
+    <h1>
+      @if (counted(); as here) {
+        {{ 'Check cymbal {0} of {1}' | t: here.number : here.count }}
+      } @else {
+        {{ 'Check each cymbal' | t }}
+      }
+    </h1>
+    <a class="button" [routerLink]="['/bulk', batch()]">{{ 'Back to the cymbals' | t }}</a>
+  } @else {
+    <h1>{{ id() ? ('Edit cymbal' | t) : ('Register a cymbal' | t) }}</h1>
+  }
 </div>
 
 @if (loadError(); as error) {
@@ -18,6 +29,7 @@
   @if (session.value(); as current) {
     <cv-draft-panel
       [draft]="current"
+      [batch]="batch()"
       [earlier]="earlier()"
       [isEmpty]="isEmpty"
       (used)="fill($event)"
@@ -202,11 +214,15 @@
   }
   <div class="actions">
     <button form="registration" class="button primary" [disabled]="busy() || addingModel()">
-      {{ id() ? ('Save changes' | t) : ('Register cymbal' | t) }}
+      {{
+        id() ? ('Save changes' | t) : batch() ? ('Looks right, go on' | t) : ('Register cymbal' | t)
+      }}
     </button>
-    <a class="button" [routerLink]="id() ? ['/cymbals', id()] : ['/collection']">{{
-      'Cancel' | t
-    }}</a>
+    @if (!batch()) {
+      <a class="button" [routerLink]="id() ? ['/cymbals', id()] : ['/collection']">{{
+        'Cancel' | t
+      }}</a>
+    }
   </div>
 } @else {
   <p class="muted" role="status">{{ 'Loading…' | t }}</p>

@@ -33,6 +33,12 @@ export interface PreviewCymbal {
   frontToBack: number;
 }
 
+/** A cymbal of a plan. Its index counts everybody of the plan who will stand in the column. */
+export interface ProposedCymbal extends PreviewCymbal {
+  displayName: string;
+  weightKnown: boolean;
+}
+
 /**
  * One of the owner's flight cases, open and seen from the front, with its real contents. It only
  * shows what it is given and says what was chosen, so every page that needs the case uses this one.
@@ -50,6 +56,12 @@ export class FlightCase {
   readonly selected = input<number | null>(null);
   readonly recommended = input<number | null>(null);
   readonly preview = input<PreviewCymbal | null>(null);
+  /** Several cymbals at once. Unlike a preview they can be chosen. */
+  readonly proposed = input<readonly ProposedCymbal[]>([]);
+  /** The proposed cymbal whose outline stands out. */
+  readonly highlighted = input<string | null>(null);
+  /** Puts a question mark on every cymbal of unknown weight. */
+  readonly marksUnknown = input(false);
   readonly columnChosen = output<number>();
   readonly cymbalChosen = output<string>();
 
@@ -68,7 +80,16 @@ export class FlightCase {
         column,
         description: this.describe(column),
         // The one in front is drawn last, over the others.
-        cymbals: cymbals.map((each, i) => ({ ...each, ...drawing(each.id, shapes[i]) })).reverse(),
+        cymbals: cymbals
+          .map((each, i) => ({
+            ...each,
+            ...drawing(each.id, shapes[i]),
+            mark:
+              this.marksUnknown() && each.weightUnknown
+                ? `translate(${shapes[i].x.toFixed(1)} ${(shapes[i].y - shapes[i].ry + 6).toFixed(1)})`
+                : null,
+          }))
+          .reverse(),
       };
     }),
   );
@@ -78,23 +99,52 @@ export class FlightCase {
     const preview = this.preview();
     const cymbals = column.cymbals
       .filter((each) => each.id !== preview?.id)
-      .map((each) => ({ ...each, preview: false }));
-    if (preview?.column === column.number) {
-      const { id, diameterInches } = preview;
-      cymbals.splice(preview.frontToBack, 0, {
+      .map(({ id, diameterInches, displayName, weightGrams }) => ({
         id,
         diameterInches,
+        displayName,
+        weightUnknown: weightGrams === null,
+        imagined: false,
+        choosable: true,
+      }));
+    if (preview?.column === column.number) {
+      cymbals.splice(preview.frontToBack, 0, {
+        id: preview.id,
+        diameterInches: preview.diameterInches,
         displayName: t('It would stand here'),
-        preview: true,
-      } as (typeof cymbals)[number]);
+        weightUnknown: false,
+        imagined: true,
+        choosable: false,
+      });
+    }
+    // From the front to the back, because every index counts the ones before it.
+    for (const each of this.proposedIn(column.number)) {
+      cymbals.splice(each.frontToBack, 0, {
+        id: each.id,
+        diameterInches: each.diameterInches,
+        displayName: t('{0}, proposed', each.displayName),
+        weightUnknown: !each.weightKnown,
+        imagined: true,
+        choosable: true,
+      });
     }
     return cymbals;
+  }
+
+  private proposedIn(column: number): ProposedCymbal[] {
+    return this.proposed()
+      .filter((each) => each.column === column)
+      .sort((a, b) => a.frontToBack - b.frontToBack);
   }
 
   private describe(column: Column): string {
     const parts = [`C${column.number}`, countCymbals(column.load.cymbals)];
     if (column.load.cymbals) {
       parts.push(describeLoad(column.load), t('load: {0}', LOAD_LEVELS[column.level]));
+    }
+    const proposed = this.proposedIn(column.number).length;
+    if (proposed) {
+      parts.push(t('{0} proposed', proposed));
     }
     if (column.number === this.recommended()) {
       parts.push(t('Recommended'));

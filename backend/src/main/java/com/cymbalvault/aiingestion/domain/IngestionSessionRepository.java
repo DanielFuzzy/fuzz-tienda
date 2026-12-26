@@ -22,6 +22,6 @@ public interface IngestionSessionRepository {
   /** The language of the newest draft that has been analyzed. */
   Optional<OwnerLanguage> findLastLanguage();
 
-  /** Neither confirmed nor discarded, newest first. */
+  /** Neither confirmed nor discarded, newest first. Drafts of a batch are left to the batch. */
   List<IngestionSession> findUnfinished();
 }

@@ -1,7 +1,9 @@
 package com.cymbalvault.aiingestion.infrastructure;
 
 import com.cymbalvault.aiingestion.application.CymbalAnalyst;
+import com.cymbalvault.aiingestion.domain.OwnerLanguage;
 import com.cymbalvault.aiingestion.infrastructure.Briefing.Answer;
+import com.cymbalvault.aiingestion.infrastructure.Briefing.Grouping;
 import com.openai.client.OpenAIClient;
 import com.openai.client.okhttp.OpenAIOkHttpClient;
 import com.openai.errors.BadRequestException;
@@ -79,12 +81,34 @@ class OpenAiAnalyst implements CymbalAnalyst, DisposableBean {
 
   @Override
   public Analysis analyze(Material material) {
+    return answer(
+            Answer.class,
+            Briefing.INSTRUCTIONS,
+            material.files(),
+            material.text(),
+            Briefing.request(material.language()))
+        .toAnalysis();
+  }
+
+  @Override
+  public List<SuggestedGroup> group(List<SourceFile> photos, OwnerLanguage language) {
+    return answer(
+            Grouping.class,
+            Briefing.GROUPING_INSTRUCTIONS,
+            photos,
+            null,
+            Briefing.groupingRequest(language))
+        .toGroups();
+  }
+
+  private <T> T answer(
+      Class<T> shape, String instructions, List<SourceFile> files, String text, String request) {
     if (client == null) {
       throw new AnalysisImpossibleException("Scanning is not set up");
     }
-    StructuredResponse<Answer> response = ask(request(material));
+    StructuredResponse<T> response = ask(request(shape, instructions, files, text, request));
     try {
-      List<StructuredResponseOutputMessage.Content<Answer>> content =
+      List<StructuredResponseOutputMessage.Content<T>> content =
           response.output().orElse(List.of()).stream()
               .flatMap(item -> item.message().stream())
               .flatMap(message -> message.content().stream())
@@ -100,7 +124,6 @@ class OpenAiAnalyst implements CymbalAnalyst, DisposableBean {
       return content.stream()
           .flatMap(part -> part.outputText().stream())
           .reduce((_, last) -> last)
-          .map(Answer::toAnalysis)
           .orElseThrow(OpenAiAnalyst::unusable);
     } catch (OpenAIInvalidDataException exception) {
       log.warn("Analysis could not be read", exception);
@@ -108,7 +131,7 @@ class OpenAiAnalyst implements CymbalAnalyst, DisposableBean {
     }
   }
 
-  private static boolean filtered(StructuredResponse<Answer> response) {
+  private static boolean filtered(StructuredResponse<?> response) {
     return response
         .incompleteDetails()
         .flatMap(IncompleteDetails::reason)
@@ -121,7 +144,7 @@ class OpenAiAnalyst implements CymbalAnalyst, DisposableBean {
   }
 
   /** Only failures that waiting can fix leave this method as they are. */
-  private StructuredResponse<Answer> ask(StructuredResponseCreateParams<Answer> request) {
+  private <T> StructuredResponse<T> ask(StructuredResponseCreateParams<T> request) {
     try {
       return client.responses().create(request);
     } catch (UnauthorizedException | PermissionDeniedException exception) {
@@ -143,10 +166,11 @@ class OpenAiAnalyst implements CymbalAnalyst, DisposableBean {
     }
   }
 
-  private StructuredResponseCreateParams<Answer> request(Material material) {
+  private <T> StructuredResponseCreateParams<T> request(
+      Class<T> shape, String instructions, List<SourceFile> files, String text, String request) {
     var message = ResponseInputItem.Message.builder().role(ResponseInputItem.Message.Role.USER);
     int number = 1;
-    for (SourceFile file : material.files()) {
+    for (SourceFile file : files) {
       message.addContent(text(Briefing.heading(number++, file)));
       String data =
           "data:"
@@ -164,13 +188,13 @@ class OpenAiAnalyst implements CymbalAnalyst, DisposableBean {
                 .build());
       }
     }
-    if (material.text() != null) {
-      message.addContent(text(Briefing.heading(material.text())));
+    if (text != null) {
+      message.addContent(text(Briefing.heading(text)));
     }
-    message.addContent(text(Briefing.request(material.language())));
+    message.addContent(text(request));
     return ResponseCreateParams.builder()
         .model(properties.model())
-        .instructions(Briefing.INSTRUCTIONS)
+        .instructions(instructions)
         .input(
             ResponseCreateParams.Input.ofResponse(
                 List.of(ResponseInputItem.ofMessage(message.build()))))
@@ -178,7 +202,7 @@ class OpenAiAnalyst implements CymbalAnalyst, DisposableBean {
         .maxOutputTokens(16_000L)
         // Nothing has to be looked up later, so OpenAI need not keep the answer.
         .store(false)
-        .text(Answer.class)
+        .text(shape)
         .build();
   }
 

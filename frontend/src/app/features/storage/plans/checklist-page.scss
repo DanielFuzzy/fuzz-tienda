@@ -1,0 +1,96 @@
+.page-head p {
+  margin: 0.35rem 0 0;
+}
+
+.intro {
+  margin: 0 0 1.25rem;
+}
+
+.done {
+  margin-bottom: 1.25rem;
+
+  .actions {
+    margin-top: 1rem;
+  }
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(20rem, 30rem) minmax(0, 1fr);
+  align-items: start;
+  gap: 1.25rem;
+}
+
+.list {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.9rem;
+    padding: 0.8rem 1rem;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--surface);
+  }
+
+  .looking {
+    border-color: var(--violet-bright);
+  }
+}
+
+.tick {
+  display: grid;
+  place-items: center;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  margin-left: -0.75rem;
+
+  input {
+    width: 1.35rem;
+    height: 1.35rem;
+    accent-color: var(--violet-bright);
+  }
+}
+
+.what {
+  display: grid;
+  flex: 1 1 12rem;
+  justify-items: start;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.where {
+  min-height: 2.25rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--violet-bright);
+  font-weight: 700;
+  text-align: left;
+}
+
+.problem {
+  color: var(--danger);
+}
+
+.ready {
+  margin: 1.5rem 0 0.75rem;
+}
+
+.check {
+  color: var(--good);
+  font-weight: 750;
+}
+
+@media (max-width: 70rem) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

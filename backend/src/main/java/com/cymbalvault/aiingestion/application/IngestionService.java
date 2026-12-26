@@ -1,7 +1,6 @@
 package com.cymbalvault.aiingestion.application;
 
 import com.cymbalvault.acquisition.api.AcquisitionRecording;
-import com.cymbalvault.acquisition.api.AcquisitionRecording.NewAcquisition;
 import com.cymbalvault.acquisition.api.CymbalDeliveries;
 import com.cymbalvault.acquisition.api.CymbalDeliveries.News;
 import com.cymbalvault.aiingestion.application.IngestionViews.Analyst;
@@ -14,10 +13,8 @@ import com.cymbalvault.aiingestion.application.IngestionViews.SessionView;
 import com.cymbalvault.aiingestion.domain.IngestionSession;
 import com.cymbalvault.aiingestion.domain.IngestionSessionRepository;
 import com.cymbalvault.aiingestion.domain.OwnerLanguage;
-import com.cymbalvault.aiingestion.domain.Proposal;
 import com.cymbalvault.aiingestion.domain.ProposedField;
 import com.cymbalvault.collection.api.CymbalRegistration;
-import com.cymbalvault.collection.api.CymbalRegistration.NewCymbal;
 import com.cymbalvault.media.api.MediaIntake;
 import com.cymbalvault.media.api.MediaIntake.IntakeFile;
 import com.cymbalvault.media.api.MediaIntake.Permission;
@@ -31,10 +28,8 @@ import com.cymbalvault.shared.domain.NotFoundException;
 import com.cymbalvault.shared.domain.RuleViolationException;
 import java.time.Clock;
 import java.time.LocalDate;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -179,25 +174,20 @@ public class IngestionService {
    * Registers what the owner confirmed: the cymbal, its purchase if there is one, and the files.
    * Either all of it happens or nothing.
    *
-   * @param finalValues what became of each reviewed proposal; null means it was not used
-   * @param listingLanguage for a listing that is written at once, or null for none
+   * @param language for a listing that is written at once
    */
-  public Confirmed confirm(
-      UUID id,
-      NewCymbal cymbal,
-      NewAcquisition acquisition,
-      Map<UUID, String> finalValues,
-      Locale listingLanguage) {
+  public Confirmed confirm(UUID id, Sheet sheet, Locale language) {
     IngestionSession session = load(id);
     session.requireUnfinished();
-    UUID cymbalId = registration.register(cymbal);
-    UUID acquisitionId = acquisition == null ? null : acquisitions.record(cymbalId, acquisition);
+    UUID cymbalId = registration.register(sheet.cymbal());
+    UUID acquisitionId =
+        sheet.acquisition() == null ? null : acquisitions.record(cymbalId, sheet.acquisition());
     intake.attach(id, cymbalId, acquisitionId);
-    session.confirm(cymbalId, finalValues, clock.instant());
+    session.confirm(cymbalId, sheet.finalValues(), clock.instant());
     sessions.save(session);
     events.publishEventsOf(session);
     return new Confirmed(
-        cymbalId, listingLanguage == null ? null : listings.start(cymbalId, listingLanguage));
+        cymbalId, sheet.prepareListing() ? listings.start(cymbalId, language) : null);
   }
 
   /**
@@ -214,10 +204,10 @@ public class IngestionService {
       throw new RuleViolationException(
           "other_order", "This email is not about an order of that cymbal");
     }
-    String from = proposed(session, ProposedField.EXPECTED_FROM);
-    String by = proposed(session, ProposedField.EXPECTED_BY);
-    String carrier = proposed(session, ProposedField.CARRIER);
-    String tracking = proposed(session, ProposedField.TRACKING_NUMBER);
+    String from = session.proposed(ProposedField.EXPECTED_FROM);
+    String by = session.proposed(ProposedField.EXPECTED_BY);
+    String carrier = session.proposed(ProposedField.CARRIER);
+    String tracking = session.proposed(ProposedField.TRACKING_NUMBER);
     if (from == null && by == null && carrier == null && tracking == null) {
       throw new RuleViolationException(
           "no_delivery_news", "Nothing about a delivery was found in this email");
@@ -230,15 +220,6 @@ public class IngestionService {
     }
     deliveries.update(cymbalId, new News(first, last, carrier, tracking));
     discard(id);
-  }
-
-  /** The clearest suggestion for a field, or null. */
-  private static String proposed(IngestionSession session, ProposedField field) {
-    return session.proposals().stream()
-        .filter(each -> each.field() == field)
-        .min(Comparator.comparing(Proposal::confidence))
-        .map(Proposal::value)
-        .orElse(null);
   }
 
   /** Keeps what the owner has typed, so that the draft can be continued later. */

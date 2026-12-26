@@ -44,10 +44,12 @@
         @for (cymbal of bay.cymbals; track cymbal.id) {
           <g
             class="cymbal"
-            [class.preview]="cymbal.preview"
+            [class.preview]="cymbal.imagined"
             [attr.data-cymbal]="cymbal.id"
             [attr.transform]="cymbal.transform"
-            (click)="cymbal.preview ? columnChosen.emit(bay.number) : cymbalChosen.emit(cymbal.id)"
+            (click)="
+              cymbal.choosable ? cymbalChosen.emit(cymbal.id) : columnChosen.emit(bay.number)
+            "
           >
             <title>{{ cymbal.displayName }}</title>
             <!-- In the units of the pictures, in which every cymbal has a radius of 250. -->
@@ -63,13 +65,20 @@
         }
         <!-- Its outline can be seen through those in front of it. -->
         @for (cymbal of bay.cymbals; track cymbal.id) {
-          @if (cymbal.preview) {
+          @if (cymbal.imagined) {
             <ellipse
               class="edge"
+              [class.highlighted]="cymbal.id === highlighted()"
               ry="250"
               [attr.rx]="cymbal.width + 4"
               [attr.transform]="cymbal.transform"
             />
+          }
+          @if (cymbal.mark) {
+            <g class="mark" [attr.transform]="cymbal.mark" aria-hidden="true">
+              <circle r="9" />
+              <text y="5" text-anchor="middle">?</text>
+            </g>
           }
         }
       </g>

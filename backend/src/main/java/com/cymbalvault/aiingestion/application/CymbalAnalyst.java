@@ -36,6 +36,14 @@ public interface CymbalAnalyst {
    */
   record Analysis(List<Suggestion> suggestions, int mainPhoto) {}
 
+  /**
+   * Photos that seem to show the same physical cymbal. Unchecked, too.
+   *
+   * @param files positions in the list of photos, starting at 1
+   * @param evidence what they have in common
+   */
+  record SuggestedGroup(List<Integer> files, Confidence confidence, String evidence) {}
+
   /** False until the owner has set up an account with the provider. */
   boolean available();
 
@@ -44,4 +52,7 @@ public interface CymbalAnalyst {
 
   /** Any other exception means "try again later". */
   Analysis analyze(Material material);
+
+  /** Sorts photos of several cymbals. Fails in the same ways as {@link #analyze}. */
+  List<SuggestedGroup> group(List<SourceFile> photos, OwnerLanguage language);
 }

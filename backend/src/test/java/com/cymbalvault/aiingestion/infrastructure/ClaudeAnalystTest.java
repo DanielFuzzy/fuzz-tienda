@@ -7,6 +7,7 @@ import com.cymbalvault.AiServiceStub;
 import com.cymbalvault.aiingestion.application.CymbalAnalyst.AnalysisImpossibleException;
 import com.cymbalvault.aiingestion.application.CymbalAnalyst.Material;
 import com.cymbalvault.aiingestion.application.CymbalAnalyst.SourceFile;
+import com.cymbalvault.aiingestion.application.CymbalAnalyst.SuggestedGroup;
 import com.cymbalvault.aiingestion.application.CymbalAnalyst.Suggestion;
 import com.cymbalvault.aiingestion.domain.Confidence;
 import com.cymbalvault.aiingestion.domain.OwnerLanguage;
@@ -141,5 +142,22 @@ class ClaudeAnalystTest {
     analyst.analyze(new Material("Buen estado", List.of(), OwnerLanguage.SPANISH));
     assertThat(service.requests.getFirst()).doesNotContain("in Spanish");
     assertThat(service.requests.getLast()).contains("in Spanish");
+  }
+
+  @Test
+  void sortsPhotosIntoCymbals() {
+    service.answer =
+        """
+        {"groups":[{"files":[1,3],"confidence":"HIGH","evidence":"Same stain"},
+          {"files":[2],"confidence":"LOW","evidence":"Another logo"}]}
+        """;
+    SourceFile photo = new SourceFile("a.jpg", false, "image/webp", new byte[] {1});
+    assertThat(analyst.group(List.of(photo, photo, photo), OwnerLanguage.SPANISH))
+        .containsExactly(
+            new SuggestedGroup(List.of(1, 3), Confidence.HIGH, "Same stain"),
+            new SuggestedGroup(List.of(2), Confidence.LOW, "Another logo"));
+    assertThat(service.requests.getFirst())
+        .contains("one physical cymbal", "File 3, photo of the cymbal", "in Spanish")
+        .doesNotContain("CONDITION_GRADE");
   }
 }

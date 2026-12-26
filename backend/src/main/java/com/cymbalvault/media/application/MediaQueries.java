@@ -21,6 +21,8 @@ public class MediaQueries {
 
   public record Cover(UUID cymbalId, String thumbnail) {}
 
+  public record IntakeCover(UUID intakeId, String thumbnail) {}
+
   /** The latest choice wins. Without any choice, the first photo does. */
   private static final Comparator<MediaAsset> COVER_ORDER =
       Comparator.comparing(
@@ -68,6 +70,20 @@ public class MediaQueries {
         .map(MediaQueries::coverOf)
         .flatMap(Optional::stream)
         .map(asset -> new Cover(asset.cymbalId(), store.link(asset.variantKey(Variant.THUMBNAIL))))
+        .toList();
+  }
+
+  /** The same for cymbals that may not be registered yet. */
+  public List<IntakeCover> coversOfIntakes(Collection<UUID> intakeIds) {
+    Map<UUID, List<MediaAsset>> byIntake =
+        assets.findIntakes(intakeIds).stream()
+            .collect(Collectors.groupingBy(MediaAsset::currentIntake));
+    return byIntake.entrySet().stream()
+        .flatMap(each ->
+            coverOf(each.getValue())
+                .map(asset ->
+                    new IntakeCover(each.getKey(), store.link(asset.variantKey(Variant.THUMBNAIL))))
+                .stream())
         .toList();
   }
 

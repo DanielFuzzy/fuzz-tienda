@@ -2,6 +2,7 @@ package com.cymbalvault.media.presentation;
 
 import com.cymbalvault.media.application.MediaQueries;
 import com.cymbalvault.media.application.MediaQueries.Cover;
+import com.cymbalvault.media.application.MediaQueries.IntakeCover;
 import com.cymbalvault.media.application.MediaService;
 import com.cymbalvault.media.application.MediaService.Upload;
 import com.cymbalvault.media.application.MediaView;
@@ -158,6 +159,11 @@ class MediaController {
   @ResponseStatus(HttpStatus.NO_CONTENT)
   void remove(@PathVariable UUID id) {
     media.remove(id);
+  }
+
+  @GetMapping("/ingestions/covers")
+  List<IntakeCover> coversOfIntakes(@RequestParam @Size(max = 100) List<UUID> ids) {
+    return queries.coversOfIntakes(ids);
   }
 
   @GetMapping("/media/covers")

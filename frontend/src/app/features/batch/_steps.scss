@@ -1,0 +1,14 @@
+/* Where the owner is on the way from photos to registered cymbals. */
+.steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1.75rem;
+  margin: 0 0 1.25rem;
+  padding-left: 1.2rem;
+  color: var(--ink-muted);
+
+  .current {
+    color: var(--ink);
+    font-weight: 700;
+  }
+}

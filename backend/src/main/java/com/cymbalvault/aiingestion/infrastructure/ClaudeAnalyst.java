@@ -19,11 +19,14 @@ import com.anthropic.models.beta.messages.MessageCreateParams;
 import com.anthropic.models.beta.messages.StructuredMessage;
 import com.anthropic.models.beta.messages.StructuredMessageCreateParams;
 import com.cymbalvault.aiingestion.application.CymbalAnalyst;
+import com.cymbalvault.aiingestion.domain.OwnerLanguage;
 import com.cymbalvault.aiingestion.infrastructure.Briefing.Answer;
+import com.cymbalvault.aiingestion.infrastructure.Briefing.Grouping;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
+import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.DisposableBean;
@@ -66,10 +69,34 @@ class ClaudeAnalyst implements CymbalAnalyst, DisposableBean {
 
   @Override
   public Analysis analyze(Material material) {
+    return answer(
+            Answer.class,
+            Briefing.INSTRUCTIONS,
+            material.files(),
+            material.text(),
+            Briefing.request(material.language()))
+        .map(Answer::toAnalysis)
+        .orElseGet(() -> new Analysis(List.of(), 0));
+  }
+
+  @Override
+  public List<SuggestedGroup> group(List<SourceFile> photos, OwnerLanguage language) {
+    return answer(
+            Grouping.class,
+            Briefing.GROUPING_INSTRUCTIONS,
+            photos,
+            null,
+            Briefing.groupingRequest(language))
+        .map(Grouping::toGroups)
+        .orElseGet(List::of);
+  }
+
+  private <T> Optional<T> answer(
+      Class<T> shape, String instructions, List<SourceFile> files, String text, String request) {
     if (client == null) {
       throw new AnalysisImpossibleException("Scanning is not set up");
     }
-    StructuredMessage<Answer> response = ask(request(material));
+    StructuredMessage<T> response = ask(request(shape, instructions, files, text, request));
     BetaStopReason stop = response.stopReason().orElse(null);
     if (BetaStopReason.REFUSAL.equals(stop)) {
       throw new AnalysisImpossibleException("Claude declined to analyze these files");
@@ -82,8 +109,7 @@ class ClaudeAnalyst implements CymbalAnalyst, DisposableBean {
       return response.content().stream()
           .flatMap(block -> block.text().stream())
           .reduce((_, last) -> last)
-          .map(text -> text.text().toAnalysis())
-          .orElseGet(() -> new Analysis(List.of(), 0));
+          .map(block -> block.text());
     } catch (AnthropicInvalidDataException exception) {
       log.warn("Analysis could not be read", exception);
       throw new AnalysisImpossibleException("The analysis gave no usable answer. Try it again");
@@ -91,7 +117,7 @@ class ClaudeAnalyst implements CymbalAnalyst, DisposableBean {
   }
 
   /** Only failures that waiting can fix leave this method as they are. */
-  private StructuredMessage<Answer> ask(StructuredMessageCreateParams<Answer> request) {
+  private <T> StructuredMessage<T> ask(StructuredMessageCreateParams<T> request) {
     try {
       return client.beta().messages().create(request);
     } catch (UnauthorizedException | PermissionDeniedException exception) {
@@ -109,26 +135,27 @@ class ClaudeAnalyst implements CymbalAnalyst, DisposableBean {
     }
   }
 
-  private StructuredMessageCreateParams<Answer> request(Material material) {
+  private <T> StructuredMessageCreateParams<T> request(
+      Class<T> shape, String instructions, List<SourceFile> files, String text, String request) {
     List<BetaContentBlockParam> content = new ArrayList<>();
     int number = 1;
-    for (SourceFile file : material.files()) {
+    for (SourceFile file : files) {
       content.add(BetaContentBlockParam.ofText(Briefing.heading(number++, file)));
       content.add(block(file));
     }
-    if (material.text() != null) {
-      content.add(BetaContentBlockParam.ofText(Briefing.heading(material.text())));
+    if (text != null) {
+      content.add(BetaContentBlockParam.ofText(Briefing.heading(text)));
     }
-    content.add(BetaContentBlockParam.ofText(Briefing.request(material.language())));
+    content.add(BetaContentBlockParam.ofText(request));
     return MessageCreateParams.builder()
         .model(properties.model())
         .maxTokens(16_000L)
-        .system(Briefing.INSTRUCTIONS)
+        .system(instructions)
         .addUserMessageOfContentBlockParams(content)
         // If a safety filter stops the model by mistake, Anthropic lets another one answer.
         .addBeta(AnthropicBeta.SERVER_SIDE_FALLBACK_2026_07_01)
         .fallbacksDefault()
-        .outputConfig(Answer.class, BetaOutputConfig.Effort.MEDIUM)
+        .outputConfig(shape, BetaOutputConfig.Effort.MEDIUM)
         .build();
   }
 

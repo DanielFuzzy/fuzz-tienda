@@ -67,7 +67,8 @@ class JdbcMediaAssetRepository implements MediaAssetRepository {
         jdbc.sql(
                 """
                 update media.asset set
-                    cymbal_id = :cymbal, acquisition_id = :acquisition,
+                    sorted_into = :sortedInto, cymbal_id = :cymbal,
+                    acquisition_id = :acquisition,
                     status = :status, format = :format, uploaded_at = :uploadedAt,
                     failure = :failure, caption = :caption, taken_on = :takenOn,
                     microphone = :microphone, distance = :distance, room = :room,
@@ -76,6 +77,7 @@ class JdbcMediaAssetRepository implements MediaAssetRepository {
                 where id = :id and version = :version
                 """)
             .param("status", asset.status().name())
+            .param("sortedInto", asset.sortedInto())
             .param("cymbal", asset.cymbalId())
             .param("acquisition", asset.acquisitionId())
             .param("format", asset.format() == null ? null : asset.format().name())
@@ -140,8 +142,8 @@ class JdbcMediaAssetRepository implements MediaAssetRepository {
   }
 
   @Override
-  public List<MediaAsset> findIntake(UUID intakeId) {
-    return load("intake_id in (:ids) and status <> 'PENDING'", List.of(intakeId));
+  public List<MediaAsset> findIntakes(Collection<UUID> intakeIds) {
+    return load("waits_in in (:ids) and status <> 'PENDING'", intakeIds);
   }
 
   @Override
@@ -182,6 +184,7 @@ class JdbcMediaAssetRepository implements MediaAssetRepository {
     return new MediaAsset(
         id,
         rs.getObject("intake_id", UUID.class),
+        rs.getObject("sorted_into", UUID.class),
         rs.getObject("derived_from_id", UUID.class),
         rs.getObject("cymbal_id", UUID.class),
         rs.getObject("acquisition_id", UUID.class),

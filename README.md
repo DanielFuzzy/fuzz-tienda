@@ -21,6 +21,8 @@ when two of them are the same model. The repository is called `fuzz-tienda` for 
   converted at the rate of the day of purchase.
 - **Scan a cymbal**: take or choose photos, and OpenAI (or Claude) fills in the registration form and picks
   the main picture. You check it, and nothing enters the collection until you register it. Needs an API key.
+- **Register several cymbals at once**: add all photos, sort them by cymbal (the AI can suggest it), check each
+  one, and see a place for all of them, planned together. A checklist then leads you through putting them away.
 - **Forward the email of a purchase**, and it becomes a draft to review. Needs a free account with a mail
   service, see [Deployment](docs/deployment.md#purchases-by-email).
 - Dated estimates of what each cymbal is worth, with comparable listings, their history, and a

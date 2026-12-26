@@ -12,6 +12,7 @@ import com.cymbalvault.shared.application.Outbox;
 import com.cymbalvault.shared.domain.NotFoundException;
 import java.time.Clock;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.function.Consumer;
 import org.springframework.stereotype.Service;
@@ -132,6 +133,19 @@ class IntakeService implements MediaIntake {
           asset.chooseAsCover(clock.instant());
           assets.save(asset);
         });
+  }
+
+  @Override
+  @Transactional
+  public void sort(UUID fromIntakeId, Map<UUID, List<UUID>> mediaIdsByIntake) {
+    List<MediaAsset> waiting = assets.findIntake(fromIntakeId);
+    mediaIdsByIntake.forEach((intakeId, mediaIds) ->
+        waiting.stream()
+            .filter(asset -> mediaIds.contains(asset.id()))
+            .forEach(asset -> {
+              asset.sortInto(intakeId);
+              assets.save(asset);
+            }));
   }
 
   @Override

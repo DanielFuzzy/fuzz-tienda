@@ -28,6 +28,7 @@ public final class MediaAsset extends AggregateRoot {
   private final Instant requestedAt;
   private final long version;
 
+  private UUID sortedInto;
   private UUID cymbalId;
   private UUID acquisitionId;
   private MediaStatus status;
@@ -43,6 +44,7 @@ public final class MediaAsset extends AggregateRoot {
   public MediaAsset(
       UUID id,
       UUID intakeId,
+      UUID sortedInto,
       UUID derivedFromId,
       UUID cymbalId,
       UUID acquisitionId,
@@ -61,6 +63,7 @@ public final class MediaAsset extends AggregateRoot {
       long version) {
     this.id = id;
     this.intakeId = intakeId;
+    this.sortedInto = sortedInto;
     this.derivedFromId = derivedFromId;
     this.cymbalId = cymbalId;
     this.acquisitionId = acquisitionId;
@@ -155,6 +158,7 @@ public final class MediaAsset extends AggregateRoot {
         id,
         intakeId,
         null,
+        null,
         cymbalId,
         acquisitionId,
         kind,
@@ -192,6 +196,7 @@ public final class MediaAsset extends AggregateRoot {
     MediaAsset made =
         new MediaAsset(
             newId,
+            null,
             null,
             id,
             cymbalId,
@@ -286,6 +291,14 @@ public final class MediaAsset extends AggregateRoot {
     coverChosenAt = now;
   }
 
+  /** Moves a waiting file to another intake. Its keys keep the one it arrived in. */
+  public void sortInto(UUID otherIntakeId) {
+    if (intakeId == null || cymbalId != null) {
+      throw new ConflictException("media_attached", "This file already belongs to a cymbal");
+    }
+    sortedInto = otherIntakeId;
+  }
+
   /** Gives a file from an intake its place. Its keys stay the same, so nothing is moved. */
   public void attach(UUID newCymbalId, UUID newAcquisitionId) {
     if (intakeId == null || cymbalId != null) {
@@ -358,9 +371,19 @@ public final class MediaAsset extends AggregateRoot {
     return id;
   }
 
-  /** Null for a file that was uploaded straight to a cymbal. */
+  /** Where the file arrived. Null for one that was uploaded straight to a cymbal. */
   public UUID intakeId() {
     return intakeId;
+  }
+
+  /** The intake it belongs to now, even after its cymbal is registered. */
+  public UUID currentIntake() {
+    return sortedInto == null ? intakeId : sortedInto;
+  }
+
+  /** The intake it was moved to, or null while it is still in the first one. */
+  public UUID sortedInto() {
+    return sortedInto;
   }
 
   /** The picture a studio picture was made from. Null for everything else. */

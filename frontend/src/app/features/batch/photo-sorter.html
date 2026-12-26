@@ -1,0 +1,156 @@
+@if (error() ?? (files.error() && describeError(files.error())); as message) {
+  <p class="notice error" role="alert">{{ message }}</p>
+}
+<ol class="steps">
+  <li class="current">{{ 'Sort the photos' | t }}</li>
+  <li>{{ 'Check each cymbal' | t }}</li>
+  <li>{{ 'See their places and register' | t }}</li>
+</ol>
+
+@if (grouping()) {
+  <p class="notice" role="status">
+    {{ '{0} is sorting the photos…' | t: batch().analyst.name }}
+  </p>
+}
+
+<ng-template #photo let-item>
+  <button
+    type="button"
+    class="photo"
+    [attr.aria-pressed]="picked().has(item.id)"
+    [attr.aria-label]="'Select {0}' | t: item.fileName"
+    [disabled]="grouping() || busy()"
+    (click)="toggle(item.id)"
+  >
+    @if (item.links.thumbnail) {
+      <img [src]="item.links.thumbnail" alt="" (error)="refreshLinks()" />
+    } @else {
+      <span class="blank">{{
+        item.status === 'PROCESSING' ? ('preparing…' | t) : ('no preview' | t)
+      }}</span>
+    }
+  </button>
+</ng-template>
+
+@if (unsorted().length) {
+  <section class="panel" aria-labelledby="unsorted-heading">
+    <h2 id="unsorted-heading">{{ 'Not sorted yet' | t }}</h2>
+    <p class="muted">
+      {{ 'Tap the photos that show the same cymbal, then choose “New cymbal”.' | t }}
+    </p>
+    <div class="photos">
+      @for (item of unsorted(); track item.id) {
+        <ng-container [ngTemplateOutlet]="photo" [ngTemplateOutletContext]="{ $implicit: item }" />
+      }
+    </div>
+    <div class="actions">
+      @if (batch().analyst.available) {
+        <button
+          type="button"
+          class="button primary"
+          [disabled]="busy() || grouping() || uploading() || preparing()"
+          (click)="suggest()"
+        >
+          {{ 'Let {0} sort all photos' | t: batch().analyst.name }}
+        </button>
+      }
+      <button
+        type="button"
+        class="button"
+        [disabled]="busy() || grouping() || uploading()"
+        (click)="oneEach()"
+      >
+        {{ 'Each photo is a cymbal of its own' | t }}
+      </button>
+    </div>
+  </section>
+}
+
+@for (group of filled(); track group.id) {
+  <section class="panel group" [attr.aria-labelledby]="'group-' + group.id">
+    <div class="head">
+      <h2 [id]="'group-' + group.id">{{ 'Cymbal {0}' | t: $index + 1 }}</h2>
+      @if (group.confidence) {
+        <p class="muted">
+          <span class="confidence" [class.low]="group.confidence === 'LOW'">{{
+            confidences[group.confidence]
+          }}</span>: {{ group.evidence ?? '' | fromServer }}
+        </p>
+      }
+    </div>
+    <div class="photos">
+      @for (item of group.items; track item.id) {
+        <ng-container [ngTemplateOutlet]="photo" [ngTemplateOutletContext]="{ $implicit: item }" />
+      }
+    </div>
+    @if (canTake(group.items)) {
+      <button type="button" class="button" [disabled]="grouping()" (click)="move(group.id)">
+        {{ 'Move the selected photos here' | t }}
+      </button>
+    }
+  </section>
+}
+
+@if (picked().size) {
+  <div class="bar" role="toolbar" [attr.aria-label]="'Selected photos' | t">
+    <span>{{ '{0} selected' | t: picked().size }}</span>
+    <button type="button" class="button primary" (click)="newGroup()">
+      {{ 'New cymbal' | t }}
+    </button>
+    <button type="button" class="button" (click)="move(null)">
+      {{ 'Take out of its group' | t }}
+    </button>
+    <button type="button" class="button danger" [disabled]="busy()" (click)="removePicked()">
+      {{ 'Delete' | t }}
+    </button>
+    <button type="button" class="text-button" (click)="picked.set(emptySet)">
+      {{ 'Clear selection' | t }}
+    </button>
+  </div>
+}
+
+<section class="panel">
+  <label class="button">
+    {{ 'Add more photos' | t }}
+    <input
+      #more
+      type="file"
+      multiple
+      class="visually-hidden"
+      [accept]="pictureFiles"
+      [disabled]="grouping()"
+      (change)="queue.add('PHOTO', more, send)"
+    />
+  </label>
+  @if (queue.uploads().length) {
+    <cv-upload-list
+      [uploads]="queue.uploads()"
+      (again)="queue.again($event, send)"
+      (dismissed)="queue.dismiss($event)"
+    />
+  }
+</section>
+
+@if (filled().length) {
+  @if (batch().analyst.available) {
+    <label class="check">
+      <input #read type="checkbox" [checked]="scan()" (change)="scan.set(read.checked)" />
+      {{ 'Let {0} read the details of each cymbal from its photos' | t: batch().analyst.name }}
+    </label>
+  }
+  @if (obstacle(); as reason) {
+    <p class="muted" role="status">{{ reason }}</p>
+  }
+  <button
+    type="button"
+    class="button primary"
+    [disabled]="busy() || grouping() || !!obstacle()"
+    (click)="confirm()"
+  >
+    {{
+      filled().length === 1
+        ? ('This is 1 cymbal. Go on' | t)
+        : ('These are {0} cymbals. Go on' | t: filled().length)
+    }}
+  </button>
+}
