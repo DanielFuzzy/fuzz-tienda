@@ -5,6 +5,7 @@ import { describeError } from '../../core/api/problem';
 import { LocalDatePipe, TranslatePipe, t } from '../../shared/i18n/i18n';
 import { formatMoney } from '../../shared/money';
 import { Cover } from '../media/media.api';
+import { describeWait } from '../deliveries/deliveries.api';
 import {
   LISTING_STATUSES,
   Listing,
@@ -73,6 +74,10 @@ export class SalesPage {
   protected cover(listing: Listing): string | null {
     const covers = this.covers.hasValue() ? this.covers.value() : [];
     return covers.find((each) => each.cymbalId === listing.cymbal.id)?.thumbnail ?? null;
+  }
+
+  protected wait({ arrival }: Listing): string {
+    return describeWait({ status: 'ORDERED', ...arrival });
   }
 
   protected toggle(id: string): void {

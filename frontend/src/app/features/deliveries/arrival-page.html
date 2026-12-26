@@ -1,0 +1,106 @@
+@if (cymbal.error(); as problem) {
+  <p class="notice error" role="alert">{{ describeError(problem) }}</p>
+} @else if (cymbal.hasValue()) {
+  @let item = cymbal.value();
+  @let steps = done();
+  <div class="page-head">
+    <div>
+      <h1>{{ 'It has arrived' | t }}</h1>
+      <p>
+        <a [routerLink]="['/cymbals', item.id]"
+          >{{ item.model.manufacturerName }} {{ item.model.productLine }} {{ item.model.name }}
+          {{ item.model.diameterInches }}″</a
+        >
+      </p>
+    </div>
+    @if (arrival()) {
+      <button type="button" class="text-button" [disabled]="busy()" (click)="notArrived()">
+        {{ 'It is not here after all' | t }}
+      </button>
+    }
+  </div>
+  <p class="muted" role="status">
+    @if (arrivedOn(); as day) {
+      {{ 'Arrived {0}.' | t: (day | date: 'longDate') }}
+    }
+    {{ left() ? ('Steps left: {0}. You can stop and come back.' | t: left()) : ('All done.' | t) }}
+  </p>
+  @if (error(); as message) {
+    <p class="notice error" role="alert">{{ message }}</p>
+  }
+
+  <ol>
+    <li [class.done]="steps.photos">
+      <h2>{{ 'Take your own photos' | t }}</h2>
+      <p class="muted">
+        {{ 'Front, back, edge and any damage. The ones from before are the seller’s.' | t }}
+      </p>
+      <cv-cymbal-media [cymbalId]="item.id" (loaded)="media.set($event)" />
+    </li>
+    <li [class.done]="steps.weight">
+      <h2>{{ 'Weigh it' | t }}</h2>
+      <form (submit)="$event.preventDefault(); weigh(grams.valueAsNumber)">
+        <div class="field">
+          <label for="arrival-weight">{{ 'Weight on your scale, in grams' | t }}</label>
+          <input
+            id="arrival-weight"
+            #grams
+            type="number"
+            inputmode="numeric"
+            min="1"
+            max="100000"
+            step="1"
+            required
+            [value]="steps.weight ? item.weightGrams : ''"
+          />
+        </div>
+        <button class="button" [disabled]="busy()">{{ 'Save the weight' | t }}</button>
+      </form>
+    </li>
+    <li [class.done]="steps.condition">
+      <h2>{{ 'Check its condition' | t }}</h2>
+      @if (steps.condition) {
+        <p>{{ 'Assessed since it arrived.' | t }}</p>
+      } @else {
+        <form (submit)="$event.preventDefault(); assess()">
+          <cv-assessment-fields [group]="assessment()" />
+          <button class="button" [disabled]="busy()">{{ 'Save assessment' | t }}</button>
+        </form>
+      }
+    </li>
+    @if (listing(); as sale) {
+      <li [class.done]="steps.listing">
+        <h2>{{ 'Update the listing' | t }}</h2>
+        <p>
+          {{
+            (steps.listing
+              ? 'The text fits. Check that it shows your own photos.'
+              : 'It still says that you are waiting for the cymbal, and shows the photos from before.'
+            ) | t
+          }}
+        </p>
+        <a class="button" [routerLink]="['/sales', sale.id]">{{ 'Open the listing' | t }}</a>
+      </li>
+    }
+    <li [class.done]="steps.place">
+      <h2>{{ 'Put it in its place' | t }}</h2>
+      <p>
+        {{
+          (steps.place ? 'It has a place in the drawers.' : 'The vault suggests a column for it.')
+            | t
+        }}
+      </p>
+      @if (!steps.place) {
+        <a class="button primary" [routerLink]="['/storage/place', item.id]">{{
+          'Find a place' | t
+        }}</a>
+      }
+    </li>
+    <li class="optional">
+      <h2>{{ 'Stick a label on its sleeve, if you want' | t }}</h2>
+      <cv-cymbal-label [cymbalId]="item.id" />
+    </li>
+  </ol>
+} @else {
+  <p class="muted" role="status">{{ 'Loading…' | t }}</p>
+}

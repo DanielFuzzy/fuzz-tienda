@@ -101,7 +101,11 @@ class SalesController {
   }
 
   record SetupBody(
-      String location, String category, String photoFolder, @Valid TemplateBody template) {}
+      String location,
+      String category,
+      Integer marginPercent,
+      String photoFolder,
+      @Valid TemplateBody template) {}
 
   private final SalesService sales;
   private final ExportService exports;
@@ -140,6 +144,17 @@ class SalesController {
     sales.approve(id, request.version());
   }
 
+  /**
+   * Brings the line about the delivery up to date. A published listing keeps its state, because the
+   * owner has already changed the text on the marketplace.
+   */
+  @PostMapping("/listings/{id}/delivery-note")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  void renewDeliveryNote(
+      @PathVariable UUID id, @Valid @RequestBody VersionRequest request, Locale locale) {
+    sales.renewDeliveryNote(id, request.version(), locale);
+  }
+
   /** The owner tells what happened on the marketplace. The vault can't see it. */
   @PostMapping("/listings/{id}/status")
   @ResponseStatus(HttpStatus.NO_CONTENT)
@@ -165,7 +180,11 @@ class SalesController {
   SetupBody setup() {
     SellingSetup setup = exports.setup();
     return new SetupBody(
-        setup.location(), setup.category(), setup.photoFolder(), TemplateBody.of(setup.template()));
+        setup.location(),
+        setup.category(),
+        setup.marginPercent(),
+        setup.photoFolder(),
+        TemplateBody.of(setup.template()));
   }
 
   @PutMapping("/sales/setup")
@@ -175,6 +194,7 @@ class SalesController {
         new SellingSetup(
             request.location(),
             request.category(),
+            request.marginPercent(),
             request.photoFolder(),
             request.template() == null ? null : request.template().toTemplate()));
   }

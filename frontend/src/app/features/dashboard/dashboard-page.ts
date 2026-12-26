@@ -5,6 +5,7 @@ import { describeError } from '../../core/api/problem';
 import { CYMBAL_TYPES, CollectionSummary, CymbalSummary, Page } from '../collection/collection.api';
 import { formatMoney } from '../../shared/money';
 import { Acquisition, AcquisitionSummary, sourceLabel } from '../acquisitions/acquisitions.api';
+import { OpenDelivery, describeWait } from '../deliveries/deliveries.api';
 import { ScanButton } from '../ingestion/scan-button';
 import { StorageSummary } from '../storage/storage.api';
 import { ValuationSummary } from '../valuation/valuation.api';
@@ -93,6 +94,22 @@ import { FromServerPipe, LocalDatePipe, TranslatePipe } from '../../shared/i18n/
             </div>
           }
         </dl>
+        @if (deliveries.hasValue() && deliveries.value().length) {
+          <section class="panel way" aria-labelledby="way-heading">
+            <div class="section-head">
+              <h2 id="way-heading">{{ 'On their way' | t }}</h2>
+              <a routerLink="/deliveries">{{ 'See all deliveries' | t }}</a>
+            </div>
+            <ul>
+              @for (item of deliveries.value().slice(0, 4); track item.acquisitionId) {
+                <li>
+                  <a [routerLink]="['/cymbals', item.cymbal.id]">{{ item.cymbal.displayName }}</a>
+                  <div class="muted">{{ describeWait(item.delivery) }}</div>
+                </li>
+              }
+            </ul>
+          </section>
+        }
         <section aria-labelledby="recent-heading">
           <div class="section-head">
             <h2 id="recent-heading">{{ 'Recently added' | t }}</h2>
@@ -171,11 +188,16 @@ import { FromServerPipe, LocalDatePipe, TranslatePipe } from '../../shared/i18n/
       font-weight: 700;
       line-height: 1.05;
     }
+    .way ul,
     .columns ul {
       margin: 0.75rem 0 0;
       padding: 0;
       list-style: none;
     }
+    .way {
+      margin-bottom: 2rem;
+    }
+    .way li,
     .columns li {
       padding: 0.5rem 0;
       border-top: 1px solid var(--line);
@@ -202,6 +224,8 @@ export class DashboardPage {
   protected readonly describeError = describeError;
   protected readonly summary = httpResource<CollectionSummary>(() => '/api/collection/summary');
   protected readonly storage = httpResource<StorageSummary>(() => '/api/storage/summary');
+  protected readonly deliveries = httpResource<OpenDelivery[]>(() => '/api/deliveries');
+  protected readonly describeWait = describeWait;
   protected readonly money = formatMoney;
   protected readonly sourceLabel = sourceLabel;
   private readonly spending = httpResource<AcquisitionSummary>(() => '/api/acquisitions/summary');

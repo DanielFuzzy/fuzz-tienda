@@ -1,7 +1,9 @@
 package com.cymbalvault.aiingestion.presentation;
 
 import com.cymbalvault.acquisition.api.AcquisitionRecording.NewAcquisition;
+import com.cymbalvault.acquisition.api.AcquisitionRecording.NewDelivery;
 import com.cymbalvault.aiingestion.application.IngestionService;
+import com.cymbalvault.aiingestion.application.IngestionViews.Confirmed;
 import com.cymbalvault.aiingestion.application.IngestionViews.Overview;
 import com.cymbalvault.aiingestion.application.IngestionViews.SessionView;
 import com.cymbalvault.aiingestion.domain.OwnerLanguage;
@@ -86,6 +88,17 @@ class IngestionController {
       String markings,
       String notes) {}
 
+  record DeliveryRequest(
+      boolean shipped,
+      LocalDate expectedFrom,
+      LocalDate expectedBy,
+      String carrier,
+      String trackingNumber) {
+    NewDelivery toDelivery() {
+      return new NewDelivery(shipped, expectedFrom, expectedBy, carrier, trackingNumber);
+    }
+  }
+
   record AcquisitionRequest(
       @NotBlank String source,
       String sourceName,
@@ -97,7 +110,8 @@ class IngestionController {
       String seller,
       String listingUrl,
       String advertisedCondition,
-      String notes) {
+      String notes,
+      @Valid DeliveryRequest delivery) {
     NewAcquisition toAcquisition() {
       return new NewAcquisition(
           source,
@@ -110,7 +124,8 @@ class IngestionController {
           seller,
           listingUrl,
           advertisedCondition,
-          notes);
+          notes,
+          delivery == null ? null : delivery.toDelivery());
     }
   }
 
@@ -121,9 +136,13 @@ class IngestionController {
       @NotNull @Valid CymbalRequest details,
       @Valid AssessmentRequest initialAssessment,
       @Valid AcquisitionRequest acquisition,
-      @NotNull @Size(max = 100) List<@NotNull @Valid DecisionRequest> decisions) {}
+      @NotNull @Size(max = 100) List<@NotNull @Valid DecisionRequest> decisions,
+      Boolean prepareListing) {}
 
-  record ConfirmedResponse(UUID cymbalId) {}
+  /** The listing is null unless one was asked for. */
+  record ConfirmedResponse(UUID cymbalId, UUID listingId) {}
+
+  record NewsRequest(@NotNull UUID cymbalId) {}
 
   private final IngestionService ingestions;
 
@@ -174,13 +193,13 @@ class IngestionController {
   @PostMapping("/{id}/confirmation")
   @ResponseStatus(HttpStatus.CREATED)
   ConfirmedResponse confirm(
-      @PathVariable UUID id, @Valid @RequestBody ConfirmationRequest request) {
+      @PathVariable UUID id, @Valid @RequestBody ConfirmationRequest request, Locale locale) {
     CymbalRequest details = request.details();
     AssessmentRequest assessment = request.initialAssessment();
     // Not a collector, because those reject null values.
     Map<UUID, String> finalValues = new HashMap<>();
     request.decisions().forEach(each -> finalValues.put(each.proposalId(), each.finalValue()));
-    return new ConfirmedResponse(
+    Confirmed confirmed =
         ingestions.confirm(
             id,
             new NewCymbal(
@@ -195,7 +214,16 @@ class IngestionController {
                 details.notes(),
                 assessment == null ? null : assessment.toAssessment()),
             request.acquisition() == null ? null : request.acquisition().toAcquisition(),
-            finalValues));
+            finalValues,
+            Boolean.TRUE.equals(request.prepareListing()) ? locale : null);
+    return new ConfirmedResponse(confirmed.cymbalId(), confirmed.listingId());
+  }
+
+  /** For a later email about an order: its news go to the cymbal, and the draft is finished. */
+  @PostMapping("/{id}/delivery-news")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  void applyNews(@PathVariable UUID id, @Valid @RequestBody NewsRequest request) {
+    ingestions.applyNews(id, request.cymbalId());
   }
 
   @DeleteMapping("/{id}")

@@ -1,7 +1,9 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { EmailCard } from './email-card';
-import { Mailbox, PurchaseEmail } from './ingestion.api';
+import { Mailbox, Proposal, PurchaseEmail } from './ingestion.api';
 import { MailboxHint } from './mailbox-hint';
 
 const MAILBOX: Mailbox = {
@@ -22,7 +24,11 @@ const EMAIL: PurchaseEmail = {
 };
 
 describe('emails of purchases', () => {
-  beforeEach(() => TestBed.configureTestingModule({ providers: [provideRouter([])] }));
+  beforeEach(() =>
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+    }),
+  );
 
   async function hint(mailbox: Mailbox, available: boolean): Promise<string> {
     const fixture = TestBed.createComponent(MailboxHint);
@@ -32,9 +38,11 @@ describe('emails of purchases', () => {
     return (fixture.nativeElement as HTMLElement).textContent;
   }
 
-  async function card(email: PurchaseEmail): Promise<HTMLElement> {
+  async function card(email: PurchaseEmail, proposals: Proposal[] = []): Promise<HTMLElement> {
     const fixture = TestBed.createComponent(EmailCard);
+    fixture.componentRef.setInput('draftId', 'd9');
     fixture.componentRef.setInput('email', email);
+    fixture.componentRef.setInput('proposals', proposals);
     await fixture.whenStable();
     return fixture.nativeElement as HTMLElement;
   }
@@ -71,5 +79,35 @@ describe('emails of purchases', () => {
       '/register/d1',
       '/cymbals/c1',
     ]);
+    expect(page.textContent).not.toContain('Update its delivery');
+  });
+
+  it('offers news about a delivery to a registered cymbal of that order', async () => {
+    const page = await card(
+      {
+        ...EMAIL,
+        sameOrder: [
+          { draftId: 'd2', subject: 'Order', receivedAt: EMAIL.receivedAt, cymbalId: 'c1' },
+        ],
+      },
+      [
+        {
+          id: 'p1',
+          field: 'EXPECTED_BY',
+          value: '2099-01-09',
+          confidence: 'HIGH',
+          mediaId: null,
+          evidence: 'By',
+        },
+      ],
+    );
+    expect(page.textContent).toContain('Expected by: 2099-01-09.');
+    [...page.querySelectorAll('button')]
+      .find((button) => button.textContent.includes('Update its delivery'))!
+      .click();
+    const request = TestBed.inject(HttpTestingController).expectOne(
+      '/api/ingestions/d9/delivery-news',
+    );
+    expect(request.request.body).toEqual({ cymbalId: 'c1' });
   });
 });

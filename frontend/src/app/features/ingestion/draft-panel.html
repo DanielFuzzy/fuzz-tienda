@@ -1,5 +1,5 @@
 @if (draft().email; as email) {
-  <cv-email-card [email]="email" />
+  <cv-email-card [draftId]="draft().id" [email]="email" [proposals]="draft().proposals" />
 }
 <section class="panel" aria-labelledby="files-heading">
   <h2 id="files-heading">{{ 'Photos and receipts' | t }}</h2>

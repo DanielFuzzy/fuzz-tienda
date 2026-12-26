@@ -66,6 +66,15 @@
             }
           </dl>
 
+          @if (item.delivery?.arrivedOn; as day) {
+            <p>
+              {{ 'Arrived {0}.' | t: (day | date: 'longDate') }}
+              <a [routerLink]="['/cymbals', cymbalId(), 'arrived']">{{
+                'What to do with it now' | t
+              }}</a>
+            </p>
+          }
+
           @if (item.reporting.state === 'WAITING') {
             <p class="muted" role="status">{{ 'Looking up the exchange rate…' | t }}</p>
           }
@@ -142,6 +151,16 @@
                 <button type="button" class="text-button" (click)="edit(item.id)">
                   {{ 'Edit acquisition' | t }}
                 </button>
+                @if (!item.delivery) {
+                  <button
+                    type="button"
+                    class="text-button"
+                    [disabled]="busy()"
+                    (click)="follow(item)"
+                  >
+                    {{ 'It is still on its way' | t }}
+                  </button>
+                }
                 <button type="button" class="text-button" (click)="removing.set(item.id)">
                   {{ 'Remove' | t }}
                 </button>

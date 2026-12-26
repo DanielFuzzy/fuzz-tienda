@@ -79,6 +79,12 @@
     </section>
   }
 
+  @if (!archived) {
+    @for (item of onItsWay(); track item.acquisitionId) {
+      <cv-delivery-card class="delivery" [open]="item" (changed)="deliveryChanged()" />
+    }
+  }
+
   <cv-cymbal-media
     #pictures
     [cymbalId]="item.id"
@@ -168,7 +174,11 @@
           </ol>
         }
       </section>
-      <cv-cymbal-acquisition [cymbalId]="item.id" [readOnly]="archived" />
+      <cv-cymbal-acquisition
+        [cymbalId]="item.id"
+        [readOnly]="archived"
+        (deliveryChanged)="deliveries.reload()"
+      />
       <cv-cymbal-valuation [cymbalId]="item.id" [readOnly]="archived" />
     </div>
   </div>

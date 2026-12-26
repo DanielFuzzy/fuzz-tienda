@@ -56,6 +56,7 @@ class SalesApiIT {
   @BeforeEach
   void setUpACymbal() throws Exception {
     jdbc.execute("truncate sales.listing cascade");
+    jdbc.execute("truncate acquisition.record, currency.setting cascade");
     jdbc.execute("truncate sales.setup, sales.template_column");
     jdbc.execute("truncate media.asset cascade");
     jdbc.execute("truncate messaging.outbox");
@@ -170,6 +171,51 @@ class SalesApiIT {
     mvc.perform(get("/api/sales/setup"))
         .andExpect(jsonPath("$.template.columns.length()").value(6))
         .andExpect(jsonPath("$.photoFolder").value("/Users/ana/Zap"));
+  }
+
+  @Test
+  void theCostAndTheUsualMarginAreThereToSuggestAPrice() throws Exception {
+    send(put("/api/sales/setup"), "{'marginPercent':30}").andExpect(status().isNoContent());
+    send(put("/api/currencies/reporting"), "{'currency':'MXN'}");
+    send(
+        post("/api/cymbals/" + cymbal + "/acquisitions"),
+        "{'source':'EBAY','currency':'MXN','price':1000,'shipping':200}");
+    String listing = id(start());
+    detail(listing)
+        .andExpect(jsonPath("$.cost.amount").value(1200))
+        .andExpect(jsonPath("$.marginPercent").value(30))
+        .andExpect(jsonPath("$.listing.content.price").doesNotExist());
+    assertCode(send(put("/api/sales/setup"), "{'marginPercent':-1}"), 422, "margin_invalid");
+  }
+
+  @Test
+  void buyersAreToldUntilItHasArrivedEvenAfterPublishing() throws Exception {
+    String purchase =
+        id(send(post("/api/cymbals/" + cymbal + "/acquisitions"), "{'source':'EBAY'}"));
+    String way = "/api/acquisitions/" + purchase + "/delivery";
+    send(put(way), "{'shipped':false,'expectedFrom':'2099-01-03','expectedBy':'2099-01-07'}")
+        .andExpect(status().isNoContent());
+    String listing = id(start());
+    detail(listing)
+        .andExpect(jsonPath("$.listing.arrival.onItsWay").value(true))
+        .andExpect(jsonPath("$.listing.arrival.expectedBy").value("2099-01-07"))
+        .andExpect(jsonPath("$.listing.arrival.noteCurrent").value(true));
+    assertThat(body(detail(listing)))
+        .contains("Not here yet: I expect it between January 3, 2099 and January 7, 2099.");
+    jdbc.update(
+        "update sales.listing set status = 'PUBLISHED', price = 1, currency = 'MXN',"
+            + " category = 'x', condition = 'GOOD'");
+
+    send(put(way + "/arrival"), "{'arrivedOn':'2026-01-02'}").andExpect(status().isNoContent());
+    detail(listing)
+        .andExpect(jsonPath("$.listing.arrival.onItsWay").value(false))
+        .andExpect(jsonPath("$.listing.arrival.noteCurrent").value(false));
+    send(post("/api/listings/" + listing + "/delivery-note"), "{'version':0}")
+        .andExpect(status().isNoContent());
+    detail(listing)
+        .andExpect(jsonPath("$.listing.status").value("PUBLISHED"))
+        .andExpect(jsonPath("$.listing.arrival.noteCurrent").value(true));
+    assertThat(body(detail(listing))).doesNotContain("Not here yet").contains("Meinl HCS Ride");
   }
 
   @Test
