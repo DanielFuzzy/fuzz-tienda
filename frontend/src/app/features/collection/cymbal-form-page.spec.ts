@@ -39,7 +39,11 @@ describe('CymbalFormPage', () => {
     http.expectOne('/api/manufacturers').flush([{ id: 'f1', name: 'Paiste' }]);
     await vi.waitFor(() => {
       fixture.detectChanges();
-      http.expectOne('/api/ingestions').flush({ analyst: { available: false }, drafts: [] });
+      http.expectOne('/api/ingestions').flush({
+        analyst: { available: false },
+        drafts: [],
+        mailbox: { available: false, address: null, approvedSenders: [], ignored: [] },
+      });
     });
     await fixture.whenStable();
   }
@@ -140,6 +144,7 @@ describe('CymbalFormPage', () => {
         cymbalId: null,
         analyst: { available, name: 'OpenAI' },
         form,
+        email: null,
         proposals,
       });
       await vi.waitFor(() => {
@@ -229,6 +234,17 @@ describe('CymbalFormPage', () => {
       await settle();
       expect(value('#notes')).toBe('Uncertain');
       expect(value('#defect-type-0')).toBe('CRACK');
+    });
+
+    it('puts the order number into the notes of the purchase', async () => {
+      await loadDraft(true, [suggestion('p1', 'ORDER_NUMBER', '14-12345-67890')]);
+      expect(value('#acq-notes')).toBe('Order number: 14-12345-67890');
+      fill('#model', 'm1');
+      await click('Register cymbal');
+      expect(http.expectOne('/api/ingestions/d1/confirmation').request.body).toMatchObject({
+        acquisition: { notes: 'Order number: 14-12345-67890' },
+        decisions: [{ proposalId: 'p1', finalValue: '14-12345-67890' }],
+      });
     });
 
     it('leaves sources that disagree to the owner', async () => {

@@ -33,6 +33,7 @@ export const FIELDS = labels({
   SHIPPING: 'Shipping',
   FEES_AND_TAXES: 'Fees and taxes',
   SELLER: 'Seller',
+  ORDER_NUMBER: 'Order number',
   ADVERTISED_CONDITION: 'Condition as advertised',
 });
 export type ProposedField = keyof typeof FIELDS;
@@ -55,6 +56,7 @@ export const PURCHASE_FIELDS: readonly ProposedField[] = [
   'SHIPPING',
   'FEES_AND_TAXES',
   'SELLER',
+  'ORDER_NUMBER',
   'ADVERTISED_CONDITION',
 ];
 
@@ -86,6 +88,37 @@ export interface Analyst {
   name: string;
 }
 
+export interface PurchaseEmail {
+  sender: string;
+  subject: string | null;
+  receivedAt: string;
+  orderNumber: string | null;
+  /** How many attachments could not be kept. */
+  leftOut: number;
+  /** Other emails about the same order. The cymbal is null while its draft is unfinished. */
+  sameOrder: {
+    draftId: string;
+    subject: string | null;
+    receivedAt: string;
+    cymbalId: string | null;
+  }[];
+}
+
+export const IGNORED = labels({
+  SENDER_NOT_APPROVED: 'the sender is not on your list',
+  SENDER_NOT_VERIFIED: 'nothing proves that it really came from this address',
+  NOT_FETCHED: 'it could not be read. Forward it again',
+  ACCESS_REFUSED: 'the mail service refused the API key. Check the setup',
+});
+
+/** Where emails about purchases can be forwarded to. */
+export interface Mailbox {
+  available: boolean;
+  address: string | null;
+  approvedSenders: string[];
+  ignored: { sender: string | null; receivedAt: string; reason: keyof typeof IGNORED }[];
+}
+
 export interface Draft {
   id: string;
   status: 'OPEN' | 'ANALYZING' | 'ANALYZED' | 'CONFIRMED' | 'DISCARDED';
@@ -95,12 +128,16 @@ export interface Draft {
   analyst: Analyst;
   /** What was typed so far, in the format of the registration page. */
   form: string | null;
+  /** The email that started this draft, if one did. */
+  email: PurchaseEmail | null;
   proposals: Proposal[];
 }
 
 export interface DraftOverview {
   analyst: Analyst;
-  drafts: { id: string; createdAt: string; files: number }[];
+  /** The subject is null unless an email started the draft. */
+  drafts: { id: string; createdAt: string; files: number; subject: string | null }[];
+  mailbox: Mailbox;
 }
 
 /** The value the owner ended up with, or null when the suggestion was not used. */

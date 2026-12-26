@@ -21,6 +21,9 @@
    more cymbals.
 3. **Selling with ZapLister**, see [issue 17](https://github.com/DanielFuzzy/fuzz-tienda/issues/17). Built up
    to the file that ZapLister imports. Still missing: a test with ZapLister's real template and program.
+4. **Purchases by email**, see [ADR 0020](adr/0020-purchases-by-email.md). Built. Still missing: a real account
+   ([issue 35](https://github.com/DanielFuzzy/fuzz-tienda/issues/35)).
+5. **Purchases from eBay** through its official interface, see [issue 34](https://github.com/DanielFuzzy/fuzz-tienda/issues/34). Not started.
 
 Left out of media so far: duration, codec, sample rate and channels of recordings, resumable uploads,
 and a library page across all cymbals.
@@ -34,7 +37,8 @@ automatic market prices (issue 15).
 Left out of sales so far: texts written by AI, a price that changed after publishing, and the amount a sale
 brought in.
 
-Left out of AI ingestion so far: suggestions for cymbals that are already registered.
+Left out of AI ingestion so far: suggestions for cymbals that are already registered, and pictures that an email
+only links to.
 
 ## Before the first production deployment
 

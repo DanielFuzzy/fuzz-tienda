@@ -8,7 +8,6 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
-import org.springframework.security.config.annotation.web.configurers.CsrfConfigurer;
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -31,6 +30,9 @@ class SecurityConfiguration {
 
   static final String LOGIN = "/api/auth/login";
 
+  /** For the service that receives emails. It has no session and signs what it sends instead. */
+  private static final String RECEIVED_MAIL = "/api/mail/received";
+
   @Bean
   SecurityFilterChain securityFilterChain(
       HttpSecurity http,
@@ -43,6 +45,8 @@ class SecurityConfiguration {
             requests
                 .requestMatchers("/actuator/health/**", "/api/auth/session", "/error")
                 .permitAll()
+                .requestMatchers(HttpMethod.POST, RECEIVED_MAIL)
+                .permitAll()
                 .requestMatchers("/api/**", "/actuator/**", "/v3/**", "/swagger-ui/**")
                 .authenticated()
                 .requestMatchers(HttpMethod.GET, "/**")
@@ -51,7 +55,7 @@ class SecurityConfiguration {
                 .permitAll()
                 .anyRequest()
                 .authenticated())
-        .csrf(CsrfConfigurer::spa)
+        .csrf(csrf -> csrf.spa().ignoringRequestMatchers(RECEIVED_MAIL))
         .securityContext(context -> context.securityContextRepository(sessions))
         .addFilterBefore(
             new SignInLimitFilter(attempts, addressHeader),

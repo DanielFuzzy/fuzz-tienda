@@ -32,7 +32,7 @@ Browser ── Angular ── /api ── Spring Boot ── PostgreSQL
 | Media | `media` | MediaAsset, its variants, uploads and processing | Built |
 | Acquisition | `acquisition` | Purchases in their original currency, conversions | Built |
 | Currency | `currency` | Reporting currency, archive of exchange rates | Built |
-| AI ingestion | `aiingestion` | IngestionSession with its proposals and their review | Built |
+| AI ingestion | `aiingestion` | IngestionSession with its proposals and their review, ReceivedEmail | Built |
 | Valuation | `valuation` | Dated estimates with their evidence, conversions | Built, without realized sales |
 | Studio | `studio` | StudioPhoto with its measurements and reviews, the look | Built, without recognising the view by AI |
 | Sales | `sales` | MarketplaceListing with its history, the setup for ZapLister | Built, publishing stays in ZapLister |
@@ -153,7 +153,11 @@ See [ADR 0009](adr/0009-acquisitions-and-currencies.md).
 - The owner's confirmation registers the cymbal, its purchase and the files in one transaction,
   through the `api` packages of the modules that own them.
 
-See [ADR 0010](adr/0010-ai-ingestion.md) and [ADR 0013](adr/0013-scan-a-cymbal.md).
+- A forwarded email starts a draft with the same id. A signed request announces it, a worker fetches it, and
+  only approved senders that passed DMARC get a draft. Everything else is listed as ignored.
+
+See [ADR 0010](adr/0010-ai-ingestion.md), [ADR 0013](adr/0013-scan-a-cymbal.md) and
+[ADR 0020](adr/0020-purchases-by-email.md).
 
 ## Valuation
 

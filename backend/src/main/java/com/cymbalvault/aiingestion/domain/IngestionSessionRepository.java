@@ -19,6 +19,9 @@ public interface IngestionSessionRepository {
   /** Does nothing for a finished session. */
   void saveForm(UUID id, String form);
 
+  /** The language of the newest draft that has been analyzed. */
+  Optional<OwnerLanguage> findLastLanguage();
+
   /** Neither confirmed nor discarded, newest first. */
   List<IngestionSession> findUnfinished();
 }

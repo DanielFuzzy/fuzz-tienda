@@ -40,6 +40,14 @@ public interface MediaIntake {
   Permission allowUpload(
       UUID intakeId, Purpose purpose, String fileName, String contentType, long sizeBytes);
 
+  /**
+   * Keeps a file that the application received itself. A picture becomes a photo, a PDF evidence.
+   * Storing the same id again changes nothing.
+   *
+   * @return false when it is neither, or too large
+   */
+  boolean store(UUID newMediaId, UUID intakeId, String fileName, byte[] content);
+
   /** Everything that has arrived, oldest first. */
   List<IntakeFile> files(UUID intakeId);
 

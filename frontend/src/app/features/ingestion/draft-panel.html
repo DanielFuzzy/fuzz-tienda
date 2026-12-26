@@ -1,3 +1,6 @@
+@if (draft().email; as email) {
+  <cv-email-card [email]="email" />
+}
 <section class="panel" aria-labelledby="files-heading">
   <h2 id="files-heading">{{ 'Photos and receipts' | t }}</h2>
   @if (error() ?? (files.error() && describeError(files.error())); as message) {
@@ -93,7 +96,9 @@
   @if (draft().analyst.available) {
     <div class="analysis">
       <div class="field">
-        <label for="listing-text">{{ 'Text of the listing (optional)' | t }}</label>
+        <label for="listing-text">{{
+          draft().email ? ('Text of the email' | t) : ('Text of the listing (optional)' | t)
+        }}</label>
         <textarea
           id="listing-text"
           #listing

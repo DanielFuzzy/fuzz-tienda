@@ -32,11 +32,14 @@ class JdbcIngestionSessionRepository implements IngestionSessionRepository {
   public void add(IngestionSession session) {
     jdbc.sql(
             """
-            insert into aiingestion.session (id, status, created_at, version)
-            values (:id, :status, :createdAt, 0)
+            insert into aiingestion.session
+                (id, status, source_text, language, created_at, version)
+            values (:id, :status, :text, :language, :createdAt, 0)
             """)
         .param("id", session.id())
         .param("status", session.status().name())
+        .param("text", session.sourceText())
+        .param("language", session.language().name())
         .param("createdAt", session.createdAt().atOffset(ZoneOffset.UTC))
         .update();
   }
@@ -120,6 +123,18 @@ class JdbcIngestionSessionRepository implements IngestionSessionRepository {
         .param("form", form)
         .param("id", id)
         .update();
+  }
+
+  @Override
+  public Optional<OwnerLanguage> findLastLanguage() {
+    return jdbc.sql(
+            """
+            select language from aiingestion.session where analyzed_by is not null
+            order by created_at desc limit 1
+            """)
+        .query(String.class)
+        .optional()
+        .map(OwnerLanguage::valueOf);
   }
 
   @Override

@@ -2,6 +2,7 @@ package com.cymbalvault.aiingestion.application;
 
 import com.cymbalvault.aiingestion.domain.Confidence;
 import com.cymbalvault.aiingestion.domain.ProposedField;
+import com.cymbalvault.aiingestion.domain.ReceivedEmail.Outcome;
 import com.cymbalvault.aiingestion.domain.Review;
 import com.cymbalvault.aiingestion.domain.SessionStatus;
 import java.time.Instant;
@@ -13,9 +14,32 @@ public interface IngestionViews {
   /** Whether suggestions can be asked for, and who would receive the files. */
   record Analyst(boolean available, String name) {}
 
-  record DraftView(UUID id, Instant createdAt, SessionStatus status, int files) {}
+  /** The subject is null unless an email started the draft. */
+  record DraftView(UUID id, Instant createdAt, SessionStatus status, int files, String subject) {}
 
-  record Overview(Analyst analyst, List<DraftView> drafts) {}
+  /** An email that did not become a draft. The sender is null when it is not known. */
+  record IgnoredEmail(String sender, Instant receivedAt, Outcome reason) {}
+
+  /** Where purchases can be forwarded to. Without a setup only the first value means anything. */
+  record Mailbox(
+      boolean available,
+      String address,
+      List<String> approvedSenders,
+      List<IgnoredEmail> ignored) {}
+
+  record Overview(Analyst analyst, List<DraftView> drafts, Mailbox mailbox) {}
+
+  /** Another email about the same order. The cymbal is null while its draft is unfinished. */
+  record SameOrder(UUID draftId, String subject, Instant receivedAt, UUID cymbalId) {}
+
+  /** The email that started a draft. */
+  record EmailView(
+      String sender,
+      String subject,
+      Instant receivedAt,
+      String orderNumber,
+      int leftOut,
+      List<SameOrder> sameOrder) {}
 
   record ProposalView(
       UUID id,
@@ -36,5 +60,6 @@ public interface IngestionViews {
       UUID cymbalId,
       Analyst analyst,
       String form,
+      EmailView email,
       List<ProposalView> proposals) {}
 }

@@ -70,6 +70,7 @@ public enum ProposedField {
   SHIPPING(amount(), "Shipping cost"),
   FEES_AND_TAXES(amount(), "Fees and taxes added to the price"),
   SELLER(text(300), "Name of the shop or seller"),
+  ORDER_NUMBER(text(100), "Number of the order, exactly as written"),
   ADVERTISED_CONDITION(text(1000), "Condition in the seller's own words");
 
   @FunctionalInterface

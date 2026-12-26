@@ -43,14 +43,14 @@ final class Briefing {
   static final String INSTRUCTIONS =
       """
       You help the owner of a cymbal collection to register one cymbal. You get photos of it, \
-      evidence of its purchase such as receipts and screenshots of listings, or both. Suggest \
+      evidence of its purchase such as receipts, emails and screenshots of listings, or both. Suggest \
       values for the fields below. The owner checks every suggestion.
 
       Rules:
       - Suggest only what the material supports. Leave a field out rather than guess. Never invent \
       a model, a measurement, a price or a defect.
       - Don't estimate diameter or weight from a photo. They must be written somewhere.
-      - file is the number of the file a value comes from, or 0 for the pasted text.
+      - file is the number of the file a value comes from, or 0 for the text.
       - evidence says in one short sentence what you saw or read there, quoting text exactly.
       - confidence is HIGH when it is written or unmistakable, MEDIUM when it is likely, and LOW \
       when the owner should look closely.
@@ -89,6 +89,7 @@ final class Briefing {
   }
 
   static String heading(String pastedText) {
-    return "File 0, text of the listing, pasted by the owner:\n" + pastedText;
+    return "File 0, text from the owner, such as a listing or an email about the purchase:\n"
+        + pastedText;
   }
 }

@@ -70,6 +70,11 @@ services:
       # The service in the folder cutout, see docs/deployment.md. Without it, nothing is cut out.
       CYMBAL_CUTOUT_URL: ${CYMBAL_CUTOUT_URL:-}
       CYMBAL_CUTOUT_TOKEN: ${CYMBAL_CUTOUT_TOKEN:-}
+      # Purchases by email, see docs/deployment.md. A computer at home can't be announced to.
+      CYMBAL_MAIL_API_KEY: ${CYMBAL_MAIL_API_KEY:-}
+      CYMBAL_MAIL_WEBHOOK_SECRET: ${CYMBAL_MAIL_WEBHOOK_SECRET:-}
+      CYMBAL_MAIL_ADDRESS: ${CYMBAL_MAIL_ADDRESS:-}
+      CYMBAL_MAIL_APPROVED_SENDERS: ${CYMBAL_MAIL_APPROVED_SENDERS:-}
       # The stand-in instead of AWS.
       CYMBAL_MEDIA_PATH_STYLE: "true"
       CYMBAL_MEDIA_ENDPOINT: http://files.localhost:${CYMBAL_S3_PORT:-7070}
