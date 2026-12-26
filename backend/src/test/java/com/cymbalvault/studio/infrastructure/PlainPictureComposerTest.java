@@ -110,6 +110,22 @@ class PlainPictureComposerTest {
   }
 
   @Test
+  void faceIsTheCymbalAloneFromRimToRim() throws IOException {
+    BufferedImage photo = read(noise(700, 600));
+    BufferedImage face = read(composer.face(png(photo), disc(700, 600, 340, 310, 200)));
+    assertThat(face.getWidth()).as("never enlarged").isEqualTo(401);
+    assertThat(face.getRGB(0, 0) >>> 24).as("beside the cymbal").isZero();
+    for (int i = 0; i < 401; i++) {
+      assertThat(face.getRGB(i, 200)).isEqualTo(photo.getRGB(140 + i, 310));
+    }
+    assertThat(
+            read(composer.face(noise(2400, 2400), disc(2400, 2400, 1200, 1200, 1100))).getWidth())
+        .isEqualTo(PlainPictureComposer.FACE_SIDE);
+    assertThatThrownBy(() -> composer.face(noise(50, 50), picture(50, 50, (_, _) -> 0)))
+        .isInstanceOf(ComposingImpossibleException.class);
+  }
+
+  @Test
   void backgroundIsTheMiddleOfThePhoto() throws IOException {
     byte[] wide = picture(2400, 1200, (x, _) -> x < 600 || x >= 1800 ? 0xff0000 : BLUE);
     BufferedImage made = read(composer.background(wide));

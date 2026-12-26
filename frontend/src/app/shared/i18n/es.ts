@@ -1010,6 +1010,56 @@ export const INTERFACE = {
     'Solo se muestran los últimos {0}. Cada platillo conserva su historial completo.',
   'Nothing has been stored in the drawers yet.': 'Aún no se ha guardado nada en los cajones.',
 
+  // Looking into a column
+  'Choose a column to look into it.': 'Elige una columna para mirar dentro.',
+  'Back to the whole drawer': 'Volver al cajón completo',
+  'Nothing stands in this column.': 'No hay nada en esta columna.',
+  'place|Back': 'Fondo',
+  'Position in the row': 'Posición en la fila',
+  '{0} of {1}: {2}': '{0} de {1}: {2}',
+  'The chosen cymbal': 'El platillo elegido',
+  'C{0}, no. {1} from the front': 'C{0}, n.º {1} desde el frente',
+  'This is the middle of its photo.': 'Es la parte central de su foto.',
+  'Cut it out for a clean picture': 'Recórtalo para una imagen limpia',
+  'It has no photo yet, so a plain cymbal stands in for it.':
+    'Aún no tiene foto, así que lo representa un platillo genérico.',
+  'See the front': 'Ver el frente',
+  'See the back': 'Ver el reverso',
+  'Take out or reorder': 'Sacar o reordenar',
+  'See {0} in the column': 'Ver {0} en la columna',
+
+  // The collection for visitors
+  'Our collection': 'Nuestra colección',
+  'Public collection': 'Colección pública',
+  'See the collection without signing in': 'Ver la colección sin iniciar sesión',
+  'My application': 'Mi aplicación',
+  'Available to buy': 'Disponible para compra',
+  'In the collection · Not for sale': 'En colección · No disponible',
+  'On its way, expected by {0}': 'En camino, se espera antes del {0}',
+  'Explore our cymbal collection': 'Explora nuestra colección de platillos',
+  'Every one of them is a real cymbal, shown with its own photos.':
+    'Cada uno es un platillo real, con sus propias fotos.',
+  'How to browse': 'Cómo explorar',
+  'Look through': 'Explorar',
+  List: 'Lista',
+  'There is nothing on show yet.': 'Todavía no hay nada que mostrar.',
+  'Brand, model, type or size': 'Marca, modelo, tipo o tamaño',
+  Brand: 'Marca',
+  Availability: 'Disponibilidad',
+  'Clear the search': 'Limpiar filtros',
+  'No cymbal fits. Try fewer words or another filter.':
+    'Ningún platillo coincide. Prueba con menos palabras u otro filtro.',
+  'See details': 'Ver detalles',
+  'Available first': 'Disponibles primero',
+  'Smallest first': 'Más pequeños primero',
+  'No photo of this cymbal yet.': 'Aún no hay fotos de este platillo.',
+  'Ask or buy on Facebook': 'Preguntar o comprar en Facebook',
+  Line: 'Línea',
+  Year: 'Año',
+  'Photo {0}': 'Foto {0}',
+  'Approving also shows this price and text in your public collection.':
+    'Al aprobarlo, el precio y el texto también se muestran en tu colección pública.',
+
   // Finding a place in the drawers
   'Registered. Now find its place.': 'Registrado. Ahora busca su sitio.',
   'Store it later': 'Guardarlo después',
@@ -1421,6 +1471,8 @@ export const SERVER: Readonly<Record<string, string>> = {
   Location: 'Ubicación',
   Folder: 'Carpeta',
   Note: 'Nota',
+
+  'This cymbal is not on show': 'Este platillo no está expuesto',
 
   // The two drawers
   'Drawer {0}': 'Cajón {0}',

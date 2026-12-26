@@ -1,0 +1,77 @@
+@let one = cymbal();
+<div class="scene">
+  <cv-cymbal-row
+    [items]="items()"
+    [(current)]="current"
+    [attr.aria-label]="'Cymbals in this column' | t"
+    [frontLabel]="'Front' | t"
+    [backLabel]="'place|Back' | t"
+    (opened)="open($event)"
+    (pictureFailed)="renewLinks()"
+  />
+  <div class="where">
+    <button
+      type="button"
+      class="back"
+      [attr.aria-label]="'Back to the whole drawer' | t"
+      (click)="left.emit()"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" /></svg>
+    </button>
+    <span>{{ 'Drawer {0}' | t: drawer().number }}</span>
+    <span aria-hidden="true">›</span>
+    <strong>C{{ number() }}</strong>
+  </div>
+  @if (!one) {
+    <p class="nothing">{{ 'Nothing stands in this column.' | t }}</p>
+  }
+</div>
+
+@if (one) {
+  <section class="quick" [attr.aria-label]="'The chosen cymbal' | t">
+    @if (sides().shown; as picture) {
+      <img [src]="picture" [alt]="one.displayName" />
+    } @else {
+      <cv-disc [inches]="one.diameterInches" />
+    }
+    <div class="what">
+      <h3>{{ one.displayName }}</h3>
+      <p>{{ one.diameterInches | number }}″ · {{ types[one.type] }} · {{ describeWeight(one) }}</p>
+      <p class="muted">
+        {{ 'C{0}, no. {1} from the front' | t: number() : current() + 1 }}
+        · {{ grade() ? grades[grade()!] : ('Condition not assessed' | t) }}
+        @if (labelled(); as ids) {
+          · {{ ids.has(one.id) ? ('QR label' | t) : ('no QR label' | t) }}
+        }
+      </p>
+      @if (loaded() && !sides().front) {
+        <p class="muted small">
+          @if (sides().photo) {
+            {{ 'This is the middle of its photo.' | t }}
+            <a [routerLink]="['/cymbals', one.id]">{{ 'Cut it out for a clean picture' | t }}</a>
+          } @else {
+            {{ 'It has no photo yet, so a plain cymbal stands in for it.' | t }}
+            <a [routerLink]="['/cymbals', one.id]">{{ 'Add photos' | t }}</a>
+          }
+        </p>
+      }
+    </div>
+    <div class="actions">
+      <a class="button primary" [routerLink]="['/cymbals', one.id]">{{ 'Open the cymbal' | t }}</a>
+      @if (sides().back) {
+        <button
+          type="button"
+          class="button"
+          [attr.aria-pressed]="turned()"
+          (click)="turned.set(!turned())"
+        >
+          {{ (turned() ? 'See the front' : 'See the back') | t }}
+        </button>
+      }
+      <a class="button" [routerLink]="['/storage/place', one.id]">{{ 'Move cymbal' | t }}</a>
+      <button type="button" class="button" (click)="handled.emit(one.id)">
+        {{ 'Take out or reorder' | t }}
+      </button>
+    </div>
+  </section>
+}

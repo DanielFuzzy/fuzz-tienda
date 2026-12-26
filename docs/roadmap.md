@@ -28,6 +28,9 @@
    the real cases, and verified limits.
 7. **For sale before it arrives**, see [ADR 0022](adr/0022-for-sale-before-it-arrives.md). Built. Still missing:
    reminders for late parcels, and states fetched from carriers.
+8. **Looking into a column, and the public collection**, see
+   [ADR 0023](adr/0023-looking-into-a-column-and-the-public-collection.md). Built. Still missing: a way for visitors to
+   ask about a cymbal without Facebook.
 
 Left out of media so far: duration, codec, sample rate and channels of recordings, resumable uploads,
 and a library page across all cymbals.

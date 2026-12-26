@@ -1,0 +1,54 @@
+import { httpResource } from '@angular/common/http';
+import { Component, computed, input, linkedSignal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { describeError } from '../../core/api/problem';
+import { Disc } from '../../shared/disc';
+import { LocalDatePipe, LocalNumberPipe, TranslatePipe, t } from '../../shared/i18n/i18n';
+import { formatMoney } from '../../shared/money';
+import { CYMBAL_TYPES, GRADES } from '../collection/collection.api';
+import { AvailabilityBadge } from './availability-badge';
+import { ExhibitDetail, captionOf, describeArrival, nameOf, photoOf, sideOf } from './showroom.api';
+
+/** One cymbal for visitors. A side that was never photographed is simply not there. */
+@Component({
+  selector: 'cv-exhibit-page',
+  imports: [AvailabilityBadge, Disc, LocalDatePipe, LocalNumberPipe, RouterLink, TranslatePipe],
+  templateUrl: './exhibit-page.html',
+  styleUrl: './exhibit-page.scss',
+})
+export class ExhibitPage {
+  readonly id = input.required<string>();
+
+  protected readonly describeError = describeError;
+  protected readonly describeArrival = describeArrival;
+  protected readonly formatMoney = formatMoney;
+  protected readonly nameOf = nameOf;
+  protected readonly captionOf = captionOf;
+  protected readonly types = CYMBAL_TYPES;
+  protected readonly grades = GRADES;
+
+  protected readonly detail = httpResource<ExhibitDetail>(
+    () => `/api/showroom/cymbals/${this.id()}`,
+  );
+  protected readonly pictures = computed(() => {
+    if (!this.detail.hasValue()) {
+      return [];
+    }
+    const { exhibit, photos, backCutOut } = this.detail.value();
+    const side = (which: 'front' | 'back', label: string) => {
+      const address = sideOf(exhibit.id, which);
+      return { large: address, small: address, label };
+    };
+    return [
+      ...(exhibit.cutOut ? [side('front', t('Front'))] : []),
+      ...(backCutOut ? [side('back', t('place|Back'))] : []),
+      ...photos.map((photo, i) => ({
+        large: photoOf(exhibit.id, photo),
+        small: photoOf(exhibit.id, photo, true),
+        label: t('Photo {0}', i + 1),
+      })),
+    ];
+  });
+  protected readonly index = linkedSignal({ source: this.id, computation: () => 0 });
+  protected readonly picture = computed(() => this.pictures().at(this.index()));
+}

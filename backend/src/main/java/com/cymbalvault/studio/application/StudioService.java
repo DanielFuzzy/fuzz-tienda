@@ -99,6 +99,7 @@ public class StudioService {
             photo.compose(look);
           }
         });
+    outbox.add(FaceJob.TOPIC, photoId);
     if (possible) {
       outbox.add(ComposeJob.TOPIC, photoId);
     }

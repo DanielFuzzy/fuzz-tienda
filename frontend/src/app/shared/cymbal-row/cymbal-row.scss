@@ -1,0 +1,213 @@
+/* All heights are shares of the height of this picture, so it works in any size. */
+:host {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  container-type: size;
+  border-radius: 10px;
+  background: #05070a;
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.walls {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.cymbal {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: calc(var(--size) * 1cqh);
+  height: calc(var(--size) * 1cqh);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  transform: translate(-50%, calc(var(--y) * 1cqh - 50%)) perspective(140cqh) rotateX(var(--lean));
+  transition:
+    transform 280ms cubic-bezier(0.2, 0.7, 0.2, 1),
+    opacity 200ms;
+
+  &.away {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  &:focus-visible {
+    outline-offset: 4px;
+  }
+}
+
+/* Moves on its own. The button stays where it is, so the pointer never loses it. */
+.disc {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  pointer-events: none;
+  box-shadow: 0 -0.4cqh 2.5cqh rgb(0 0 0 / 75%);
+  filter: brightness(var(--light));
+  transition:
+    transform 180ms ease-out,
+    filter 180ms;
+
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: contain;
+  }
+
+  .photo {
+    object-fit: cover;
+  }
+
+  .stand-in {
+    opacity: 0.55;
+  }
+}
+
+.peeked .disc {
+  filter: brightness(1.12);
+  transform: translateY(-9cqh);
+}
+
+.current {
+  cursor: zoom-in;
+
+  .disc {
+    box-shadow:
+      0 0 0 2px var(--violet-bright),
+      0 0 4cqh rgb(165 139 255 / 45%),
+      0 1cqh 4cqh rgb(0 0 0 / 80%);
+  }
+}
+
+.tag {
+  position: absolute;
+  z-index: 200;
+  left: 50%;
+  top: clamp(0.5rem, calc(var(--y) * 1cqh - 4.6rem), 100cqh);
+  display: grid;
+  max-width: min(24rem, 80cqw);
+  margin: 0;
+  padding: 0.45rem 0.9rem;
+  border: 1px solid var(--violet-bright);
+  border-radius: 8px;
+  background: rgb(13 17 24 / 92%);
+  font-size: 0.875rem;
+  line-height: 1.35;
+  text-align: center;
+  pointer-events: none;
+  transform: translateX(-50%);
+
+  span {
+    color: var(--ink-muted);
+  }
+}
+
+.step,
+.rail,
+.count {
+  position: absolute;
+  z-index: 201;
+}
+
+.step {
+  top: 50%;
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  padding: 0;
+  border: 1px solid var(--field-line);
+  border-radius: 50%;
+  background: rgb(13 17 24 / 80%);
+
+  &:hover:not(:disabled) {
+    border-color: var(--violet-bright);
+  }
+
+  &:disabled {
+    opacity: 0.3;
+  }
+
+  svg {
+    width: 1.4rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+}
+
+.previous {
+  left: max(1rem, 12cqw);
+}
+
+.next {
+  right: max(1rem, 12cqw);
+}
+
+.rail {
+  left: 1rem;
+  top: 20%;
+  bottom: 20%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.8125rem;
+
+  input {
+    flex: 1;
+    min-height: 0;
+    width: 1.75rem;
+    margin: 0;
+    accent-color: var(--violet-bright);
+    direction: rtl;
+    writing-mode: vertical-lr;
+  }
+}
+
+.count {
+  right: 1rem;
+  top: 1rem;
+  margin: 0;
+  padding: 0.2rem 0.75rem;
+  border-radius: 99px;
+  background: rgb(13 17 24 / 80%);
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+
+@container (max-width: 36rem) {
+  .rail {
+    display: none;
+  }
+
+  .step {
+    top: auto;
+    bottom: 0.75rem;
+  }
+
+  .previous {
+    left: 0.75rem;
+  }
+
+  .next {
+    right: 0.75rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cymbal,
+  .disc {
+    transition: none;
+  }
+}

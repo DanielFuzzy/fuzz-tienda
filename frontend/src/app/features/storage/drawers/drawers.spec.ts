@@ -222,12 +222,21 @@ describe('DrawersPage', () => {
     expect(page.textContent).toContain('Approximate limit, not verified.');
   });
 
+  /** Looking into a column asks for pictures, which do not matter here. */
+  async function choose(bay: number): Promise<void> {
+    tap(bays(page)[bay]);
+    fixture.detectChanges();
+    http
+      .match((each) => /faces|covers|assessments/.test(each.url))
+      .forEach((each) => each.flush([]));
+    await fixture.whenStable();
+  }
+
   it('shows the chosen column with its real contents, from either drawer', async () => {
     const first = drawer(1, { 3: [cymbal('a', 14, 900), cymbal('b', 18, 1500, false)] });
     const second = drawer(2, { 8: [cymbal('c', 20, null)] });
     await open(state(first, second));
-    tap(bays(page)[2]);
-    await fixture.whenStable();
+    await choose(2);
     expect(panel()).toContain('Drawer 1 · Column 3');
     expect(panel()).toContain('0.9 kg measured, 1.5 kg estimated');
     expect(panel()).toMatch(/1\s*Cymbal a\s*14″ · 900 g · QR label\s*Front/);
@@ -236,8 +245,7 @@ describe('DrawersPage', () => {
     page.querySelectorAll<HTMLElement>('cv-drawer-card h2 button')[1].click();
     await fixture.whenStable();
     expect(bays(page)).toHaveLength(16);
-    tap(bays(page)[15]);
-    await fixture.whenStable();
+    await choose(15);
     expect(panel()).toContain('Drawer 2 · Column 8');
     expect(panel()).toContain('1 of unknown weight');
   });
@@ -272,11 +280,100 @@ describe('DrawersPage', () => {
     expect(page.querySelector('[role=alert]')!.textContent).toContain('It changed');
   });
 
-  it('opens the page of a cymbal in the picture', async () => {
-    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
-    await open(state(drawer(1, { 2: [cymbal('a', 14, 900)] }), drawer(2)));
-    tap(page.querySelector('.cymbal')!);
-    expect(navigate).toHaveBeenCalledWith(['/cymbals', 'a']);
+  describe('looking into a column', () => {
+    const three = [cymbal('a', 14, 900), cymbal('b', 18, null), cymbal('c', 16, 1200, false)];
+    const explorer = () => page.querySelector('cv-column-explorer');
+    const row = () =>
+      [...page.querySelectorAll('cv-cymbal-row .cymbal')].map((each) =>
+        each.getAttribute('data-cymbal'),
+      );
+    const quick = () => page.querySelector('.quick')!.textContent.replace(/\s+/g, ' ');
+    let navigate: ReturnType<typeof vi.spyOn>;
+
+    async function lookInto(contents: StandingCymbal[]): Promise<void> {
+      navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+      await open(state(drawer(1, { 8: contents }), drawer(2)));
+      tap(bays(page)[7]);
+      fixture.detectChanges();
+    }
+
+    async function answerPictures(): Promise<void> {
+      http
+        .expectOne('/api/studio/faces?cymbalIds=a,b,c')
+        .flush([{ cymbalId: 'a', front: '/a-front.webp', back: '/a-back.webp' }]);
+      http
+        .expectOne('/api/media/covers?cymbalIds=a,b,c')
+        .flush([{ cymbalId: 'b', thumbnail: '/b-photo.webp' }]);
+      http
+        .expectOne('/api/cymbals/a/condition-assessments')
+        .flush([{ id: '1', grade: 'EXCELLENT' }]);
+      await fixture.whenStable();
+    }
+
+    it('shows its cymbals from front to back, each with its own picture', async () => {
+      await lookInto(three);
+      await answerPictures();
+      expect(row()).toEqual(['a', 'b', 'c']);
+      expect(
+        [...page.querySelectorAll('cv-cymbal-row img')].map((each) => each.getAttribute('src')),
+      ).toEqual(['/a-front.webp', '/b-photo.webp', '/case/cymbal-face.webp']);
+      expect(quick()).toContain('Cymbal a');
+      expect(quick()).toContain('C8, no. 1 from the front · Excellent · QR label');
+      expect(page.querySelector<HTMLElement>('.camera')!.inert).toBe(true);
+      expect(navigate).toHaveBeenLastCalledWith(
+        [],
+        expect.objectContaining({
+          queryParams: { drawer: 1, column: 8, look: 1, cymbal: null },
+        }),
+      );
+    });
+
+    it('turns only the cymbal whose back was photographed', async () => {
+      await lookInto(three);
+      await answerPictures();
+      await click('See the back');
+      expect(page.querySelector('.current img')!.getAttribute('src')).toBe('/a-back.webp');
+      page.querySelectorAll<HTMLElement>('cv-cymbal-row .cymbal')[1].click();
+      fixture.detectChanges();
+      http.expectOne('/api/cymbals/b/condition-assessments').flush([]);
+      await fixture.whenStable();
+      expect(quick()).toContain('Condition not assessed');
+      expect(quick()).toContain('This is the middle of its photo.');
+      expect(quick()).not.toContain('See the back');
+    });
+
+    it('changes nothing in the storage, and leads out with Escape', async () => {
+      await lookInto(three);
+      await answerPictures();
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      await vi.waitFor(() => {
+        fixture.detectChanges();
+        expect(explorer()).toBeNull();
+      });
+      expect(page.querySelector<HTMLElement>('.camera')!.inert).toBe(false);
+      expect(navigate).toHaveBeenLastCalledWith(
+        [],
+        expect.objectContaining({ queryParams: { drawer: 1, column: 8 } }),
+      );
+      http.verify();
+    });
+
+    it('says so when the column is empty', async () => {
+      await lookInto([]);
+      await fixture.whenStable();
+      expect(explorer()!.textContent).toContain('Nothing stands in this column.');
+      expect(page.querySelector('.quick')).toBeNull();
+      http.verify();
+    });
+
+    it('begins with the cymbal that was pressed in the case', async () => {
+      navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+      await open(state(drawer(1, { 2: three }), drawer(2)));
+      tap(page.querySelector('[data-cymbal="b"]')!);
+      fixture.detectChanges();
+      expect(quick()).toContain('Cymbal b');
+      expect(quick()).toContain('C2, no. 2 from the front');
+    });
   });
 });
 

@@ -133,8 +133,13 @@ ol > li {
   border-radius: 8px;
   background: var(--ground);
 
-  &.active {
+  &.active,
+  &.seen {
     border-color: var(--violet-bright);
+  }
+
+  &.seen {
+    background: var(--violet-wash);
   }
 }
 
@@ -149,8 +154,10 @@ ol > li {
   display: grid;
   place-items: center;
   flex: none;
-  width: 1.5rem;
-  height: 1.5rem;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  border: 0;
   border-radius: 50%;
   background: var(--raised);
   font-size: 0.8125rem;

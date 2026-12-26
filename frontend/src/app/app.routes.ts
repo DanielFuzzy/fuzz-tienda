@@ -9,6 +9,24 @@ export const routes: Routes = [
     loadComponent: () => import('./features/auth/login-page').then((m) => m.LoginPage),
   },
   {
+    // The only pages for visitors. They read nothing but /api/showroom.
+    path: 'explore',
+    loadComponent: () => import('./features/showroom/showroom-frame').then((m) => m.ShowroomFrame),
+    children: [
+      {
+        path: '',
+        title: text('Our collection'),
+        loadComponent: () =>
+          import('./features/showroom/showroom-page').then((m) => m.ShowroomPage),
+      },
+      {
+        path: ':id',
+        title: text('Our collection'),
+        loadComponent: () => import('./features/showroom/exhibit-page').then((m) => m.ExhibitPage),
+      },
+    ],
+  },
+  {
     path: '',
     canActivate: [signedInGuard],
     loadComponent: () => import('./core/layout/shell').then((m) => m.Shell),

@@ -70,9 +70,16 @@
     <p class="muted small">{{ 'In the order you reach them, from front to back' | t }}</p>
     <ol>
       @for (cymbal of shown(); track cymbal.id; let i = $index) {
-        <li [class.active]="active() === cymbal.id">
+        <li [class.active]="active() === cymbal.id" [class.seen]="seen() === cymbal.id">
           <div class="row">
-            <span class="index">{{ i + 1 }}</span>
+            <button
+              type="button"
+              class="index"
+              [attr.aria-label]="'See {0} in the column' | t: cymbal.displayName"
+              (click)="shownInPicture.emit(cymbal.id)"
+            >
+              {{ i + 1 }}
+            </button>
             <cv-disc [inches]="cymbal.diameterInches" />
             <div class="what">
               <a [routerLink]="['/cymbals', cymbal.id]">{{ cymbal.displayName }}</a>

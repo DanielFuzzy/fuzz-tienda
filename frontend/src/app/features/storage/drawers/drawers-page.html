@@ -35,12 +35,34 @@
           [open]="open().has(drawer.number)"
           (toggled)="toggle(drawer.number)"
         >
-          <cv-flight-case
-            [drawer]="drawer"
-            [selected]="selected().drawer === drawer.number ? selected().column : null"
-            (columnChosen)="selected.set({ drawer: drawer.number, column: $event })"
-            (cymbalChosen)="openCymbal($event)"
-          />
+          @let here = selected().drawer === drawer.number;
+          <div class="stage">
+            <div
+              class="camera"
+              [class.close]="here && inside()"
+              [inert]="here && inside()"
+              [style.transform]="here && inside() ? closeUpOf(selected().column) : null"
+            >
+              <cv-flight-case
+                [drawer]="drawer"
+                [selected]="here ? selected().column : null"
+                (columnChosen)="enter(drawer.number, $event)"
+                (cymbalChosen)="enterAt(drawer, $event)"
+              />
+            </div>
+            @if (here && inside()) {
+              <cv-column-explorer
+                animate.enter="arriving"
+                animate.leave="leaving"
+                [drawer]="drawer"
+                [number]="selected().column"
+                [start]="start()"
+                [labelled]="labelled()"
+                (left)="leave()"
+                (handled)="handle($event)"
+              />
+            }
+          </div>
           <div class="under">
             <p class="muted">
               {{ balances[drawer.balance.state] | t
@@ -50,6 +72,7 @@
                   : ('. By number of cymbals, as weights are missing' | t)
               }}.
               {{ 'Seen from the front, where the latches are.' | t }}
+              {{ 'Choose a column to look into it.' | t }}
             </p>
             @if (drawer.notes) {
               <p class="notes">{{ drawer.notes }}</p>
@@ -81,6 +104,9 @@
         [drawer]="drawer"
         [number]="selected().column"
         [labelled]="labelled()"
+        [(active)]="handled"
+        [seen]="seen()"
+        (shownInPicture)="enterAt(drawer, $event)"
         (changed)="reload()"
       />
     }

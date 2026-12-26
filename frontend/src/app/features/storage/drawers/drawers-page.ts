@@ -1,11 +1,25 @@
 import { httpResource } from '@angular/common/http';
-import { Component, computed, effect, inject, input, linkedSignal, signal } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import {
+  Component,
+  Injector,
+  afterNextRender,
+  computed,
+  effect,
+  inject,
+  input,
+  linkedSignal,
+  signal,
+  viewChild,
+  viewChildren,
+} from '@angular/core';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { describeError } from '../../../core/api/problem';
 import { LocalDatePipe, TranslatePipe, t } from '../../../shared/i18n/i18n';
 import { Page } from '../../collection/collection.api';
 import { QrLabel } from '../../qr/qr.api';
 import { StorageUnit } from '../storage.api';
+import { closeUpOf } from './case-geometry';
+import { ColumnExplorer } from './column-explorer';
 import { ColumnPanel } from './column-panel';
 import { DrawerCard } from './drawer-card';
 import {
@@ -28,6 +42,7 @@ import { DrawerForm } from './limits-form';
 @Component({
   selector: 'cv-drawers-page',
   imports: [
+    ColumnExplorer,
     ColumnPanel,
     DrawerCard,
     DrawerForm,
@@ -42,16 +57,23 @@ import { DrawerForm } from './limits-form';
 export class DrawersPage {
   private readonly api = inject(DrawersApi);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  private readonly injector = inject(Injector);
 
   /** Query parameters, so that other pages can point to a column. */
   readonly drawer = input<string>();
   readonly column = input<string>();
+  /** Set while looking into the column, so that the browser's back button leads out of it. */
+  readonly look = input<string>();
+  /** The cymbal to begin with. */
+  readonly cymbal = input<string>();
 
   protected readonly describeError = describeError;
   protected readonly describeIndex = describeIndex;
   protected readonly describeLoad = describeLoad;
   protected readonly kilograms = kilograms;
   protected readonly balances = BALANCES;
+  protected readonly closeUpOf = closeUpOf;
 
   protected readonly state = httpResource<Drawers>(() => '/api/storage/drawers');
   protected readonly rebalance = httpResource<Rebalance | null>(
@@ -77,6 +99,13 @@ export class DrawersPage {
       column: column >= 1 && column <= 8 ? column : 1,
     };
   });
+  protected readonly inside = linkedSignal(() => !!this.look());
+  protected readonly start = linkedSignal(() => this.cymbal() ?? null);
+  /** The cymbal whose actions are open beside the picture. */
+  protected readonly handled = signal<string | null>(null);
+  private readonly explorer = viewChild(ColumnExplorer);
+  private readonly cases = viewChildren(FlightCase);
+  protected readonly seen = computed(() => this.explorer()?.cymbal()?.id ?? null);
   protected readonly open = signal<ReadonlySet<number>>(new Set([1]));
   protected readonly editing = signal<number | null>(null);
   protected readonly busy = signal(false);
@@ -111,6 +140,60 @@ export class DrawersPage {
     });
   }
 
+  protected enter(drawer: number, column: number, cymbal: string | null = null): void {
+    this.selected.set({ drawer, column });
+    this.start.set(cymbal);
+    this.inside.set(true);
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { drawer, column, look: 1, cymbal },
+      scroll: 'manual',
+    });
+  }
+
+  protected enterAt(drawer: Drawer, cymbal: string): void {
+    const explorer = this.explorer();
+    if (explorer) {
+      explorer.show(cymbal);
+      return;
+    }
+    const column = drawer.compartments.find((each) => each.cymbals.some((c) => c.id === cymbal));
+    if (column) {
+      this.enter(drawer.number, column.number, cymbal);
+    }
+  }
+
+  protected leave(): void {
+    if (!this.inside()) {
+      return;
+    }
+    const { drawer, column } = this.selected();
+    this.inside.set(false);
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { drawer, column },
+      replaceUrl: true,
+      scroll: 'manual',
+    });
+    afterNextRender(
+      () =>
+        this.cases()
+          .find((each) => each.drawer().number === drawer)
+          ?.focus(column),
+      { injector: this.injector },
+    );
+  }
+
+  /** The actions stay where they were: beside the picture, or below it on a small screen. */
+  protected handle(cymbal: string): void {
+    this.handled.set(cymbal);
+    afterNextRender(
+      () =>
+        document.querySelector('cv-column-panel li.active')?.scrollIntoView({ block: 'nearest' }),
+      { injector: this.injector },
+    );
+  }
+
   protected toggle(drawer: number): void {
     this.open.update((open) => {
       const next = new Set(open);
@@ -123,10 +206,6 @@ export class DrawersPage {
 
   protected share(drawer: Drawer): number {
     return Math.round((drawer.load.measuredGrams / drawer.limitGrams) * 100);
-  }
-
-  protected openCymbal(id: string): void {
-    void this.router.navigate(['/cymbals', id]);
   }
 
   protected reload(): void {

@@ -29,6 +29,12 @@ public interface PictureComposer {
   /** Never changes or enlarges the cymbal beyond shrinking it evenly. */
   byte[] compose(Task task);
 
+  /**
+   * The cymbal alone on a transparent ground, from rim to rim in the middle of a square. Its
+   * colours stay as they are.
+   */
+  byte[] face(byte[] photo, byte[] mask);
+
   /** The middle of a picture as a square of the size that finished pictures have. */
   byte[] background(byte[] picture);
 }

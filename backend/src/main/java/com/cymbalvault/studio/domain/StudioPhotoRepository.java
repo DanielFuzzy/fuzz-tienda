@@ -1,5 +1,7 @@
 package com.cymbalvault.studio.domain;
 
+import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -16,4 +18,10 @@ public interface StudioPhotoRepository {
 
   /** Everything that was not rejected, oldest first. */
   List<StudioPhoto> findCurrent(UUID cymbalId);
+
+  /** Notes that the cymbal of this photo was stored as a picture of its own. */
+  void faceMade(UUID photoId, Instant at);
+
+  /** Accepted photos of a front or back whose cymbal was stored on its own, newest first. */
+  List<StudioPhoto> findWithFace(Collection<UUID> cymbalIds);
 }

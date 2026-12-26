@@ -22,6 +22,7 @@ import org.springframework.stereotype.Component;
 class PlainPictureComposer implements PictureComposer {
 
   static final int SIDE = 1200;
+  static final int FACE_SIDE = 800;
 
   // Shares of the side, measured on the pictures the shop used before.
   private static final double PANEL_WIDTH = 0.298;
@@ -64,12 +65,7 @@ class PlainPictureComposer implements PictureComposer {
   @Override
   public byte[] compose(Task task) {
     Picture photo = read(task.photo());
-    Picture maskPicture = read(task.mask());
-    if (photo.width() != maskPicture.width() || photo.height() != maskPicture.height()) {
-      throw new ComposingImpossibleException(
-          "The cut-out doesn't fit the photo any more. Discard it and cut the photo out again");
-    }
-    float[] mask = maskPicture.colours()[0];
+    float[] mask = matching(task.mask(), photo).colours()[0];
     Cut cut = task.whole() ? around(mask, photo, task.placement()) : middle(photo);
     int side = cut.side();
     float[][] cymbal = colours(photo, cut);
@@ -105,8 +101,55 @@ class PlainPictureComposer implements PictureComposer {
     return write(result, side);
   }
 
-  /** Smaller photos give a smaller picture, because enlarging would invent detail. */
-  private static Cut around(float[] mask, Picture photo, Placement place) {
+  @Override
+  public byte[] face(byte[] photoFile, byte[] maskFile) {
+    Picture photo = read(photoFile);
+    float[] mask = matching(maskFile, photo).colours()[0];
+    Bounds bounds = bounds(mask, photo);
+    double longest = Math.max(bounds.width(), bounds.height());
+    int side = (int) Math.min(FACE_SIDE, longest);
+    double step = longest / side;
+    Cut cut = new Cut(bounds.middleX() - longest / 2, bounds.middleY() - longest / 2, step, side);
+    float[][] cymbal = colours(photo, cut);
+    float[] solid = shrink(mask, photo.width(), photo.height(), cut, false);
+    BufferedImage image = new BufferedImage(side, side, BufferedImage.TYPE_INT_ARGB);
+    int[] pixels = new int[side * side];
+    for (int i = 0; i < pixels.length; i++) {
+      pixels[i] = round(solid[i]) << 24 | colour(cymbal, i);
+    }
+    image.setRGB(0, 0, side, side, pixels, 0, side);
+    return png(image);
+  }
+
+  private static Picture matching(byte[] maskFile, Picture photo) {
+    Picture mask = read(maskFile);
+    if (photo.width() != mask.width() || photo.height() != mask.height()) {
+      throw new ComposingImpossibleException(
+          "The cut-out doesn't fit the photo any more. Discard it and cut the photo out again");
+    }
+    return mask;
+  }
+
+  /** The cymbal in a photo. The last column and row still belong to it. */
+  private record Bounds(int left, int right, int top, int bottom) {
+    int width() {
+      return right - left + 1;
+    }
+
+    int height() {
+      return bottom - top + 1;
+    }
+
+    double middleX() {
+      return (left + right + 1) / 2.0;
+    }
+
+    double middleY() {
+      return (top + bottom + 1) / 2.0;
+    }
+  }
+
+  private static Bounds bounds(float[] mask, Picture photo) {
     int left = photo.width();
     int right = -1;
     int top = photo.height();
@@ -124,12 +167,18 @@ class PlainPictureComposer implements PictureComposer {
     if (right < 0) {
       throw new ComposingImpossibleException("No cymbal was found in this photo");
     }
-    double longest = Math.max(right - left, bottom - top) + 1;
+    return new Bounds(left, right, top, bottom);
+  }
+
+  /** Smaller photos give a smaller picture, because enlarging would invent detail. */
+  private static Cut around(float[] mask, Picture photo, Placement place) {
+    Bounds bounds = bounds(mask, photo);
+    double longest = Math.max(bounds.width(), bounds.height());
     double wanted = longest / place.size();
     int side = (int) Math.min(SIDE, Math.floor(wanted));
     double step = side < SIDE ? 1 : wanted / side;
-    double x = (left + right + 1) / 2.0 - place.x() * side * step;
-    double y = (top + bottom + 1) / 2.0 - place.y() * side * step;
+    double x = bounds.middleX() - place.x() * side * step;
+    double y = bounds.middleY() - place.y() * side * step;
     // Whole steps keep every pixel exactly as it is.
     return side < SIDE ? new Cut(Math.rint(x), Math.rint(y), 1, side) : new Cut(x, y, step, side);
   }
@@ -331,9 +380,17 @@ class PlainPictureComposer implements PictureComposer {
     BufferedImage image = new BufferedImage(side, side, BufferedImage.TYPE_INT_RGB);
     int[] pixels = new int[side * side];
     for (int i = 0; i < pixels.length; i++) {
-      pixels[i] = round(colours[0][i]) << 16 | round(colours[1][i]) << 8 | round(colours[2][i]);
+      pixels[i] = colour(colours, i);
     }
     image.setRGB(0, 0, side, side, pixels, 0, side);
+    return png(image);
+  }
+
+  private static int colour(float[][] colours, int i) {
+    return round(colours[0][i]) << 16 | round(colours[1][i]) << 8 | round(colours[2][i]);
+  }
+
+  private static byte[] png(BufferedImage image) {
     ByteArrayOutputStream png = new ByteArrayOutputStream();
     try {
       ImageIO.write(image, "png", png);
