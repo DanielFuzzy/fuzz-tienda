@@ -39,15 +39,15 @@ import tools.jackson.databind.json.JsonMapper;
 class ZapListerFiles implements MarketplaceListingProvider {
 
   /**
-   * Names that a column may have, in lower case without spaces and signs. ZapLister documents only
-   * the ones for links and SKU. The others are guesses that the owner checks.
+   * Names that a column may have, in lower case without spaces and signs. The template of ZapLister
+   * 1.32.43 uses the English ones and calls the condition "state". The owner checks the match.
    */
   private static final Map<ExportField, Set<String>> KNOWN_NAMES =
       Map.of(
           ExportField.TITLE, Set.of("title", "titulo", "name", "nombre"),
           ExportField.PRICE, Set.of("price", "precio", "preco"),
           ExportField.CATEGORY, Set.of("category", "categoria"),
-          ExportField.CONDITION, Set.of("condition", "condicion", "estado", "condicao"),
+          ExportField.CONDITION, Set.of("condition", "condicion", "state", "estado", "condicao"),
           ExportField.PHOTO_FOLDER,
               Set.of(
                   "photofolder",
