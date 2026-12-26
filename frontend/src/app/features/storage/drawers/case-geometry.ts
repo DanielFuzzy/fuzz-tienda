@@ -1,59 +1,57 @@
 /**
- * The shape of the open flight case, seen from the front and a little from above. All numbers are
- * drawing units, chosen to look like the case. They are not measurements of it.
+ * Where things are in the picture of the open flight case (public/case/empty.webp). All numbers are
+ * points of that picture. They are not measurements of the case.
  */
-export const COLUMNS = 8;
+export const PICTURE = { width: 990, height: 560 };
 
-/** The inside of the case at its back and front edge. */
-const BACK = { y: 232, left: 92, right: 908 };
-const FRONT = { y: 442, left: 20, right: 980 };
-/** Where the cymbals stand, from the front of a column to its back. */
-const FLOOR = { front: 436, back: 352 };
+/** The inside of every column at its back edge and at its front edge: left, right. */
+const COLUMNS: readonly (readonly [number, number, number, number])[] = [
+  [98.7, 194, 42.7, 146.7],
+  [204, 290.7, 162, 260.7],
+  [302.7, 389.3, 276.7, 376.7],
+  [400.7, 488.3, 390.7, 487.3],
+  [499, 588.7, 500.7, 612],
+  [600, 686.7, 626.7, 725.3],
+  [698.7, 785.3, 742.3, 840],
+  [796, 879.3, 856.7, 954],
+];
+const BACK = 228.7;
+const FRONT = 453;
+/** The padded front edge hides everything below. */
+const PAD = 427;
+const FLOOR = 455;
 const LARGEST_INCHES = 24;
-
-type Point = readonly [number, number];
+const LARGEST_RADIUS = 112;
+/** How wide a cymbal looks for its height. The further from the middle, the more of it is seen. */
+const WIDTHS = [0.08, 0.15, 0.23, 0.31];
 
 const between = (from: number, to: number, share: number) => from + (to - from) * share;
-
-/** A point on the wall to the left of the column with this index. 0 is in front, 1 at the back. */
-function wall(index: number, depth: number): Point {
-  const share = index / COLUMNS;
-  return [
-    between(between(FRONT.left, FRONT.right, share), between(BACK.left, BACK.right, share), depth),
-    between(FRONT.y, BACK.y, depth),
-  ];
-}
-
-const path = (points: Point[]) =>
-  `M${points.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join('L')}Z`;
 
 export interface ColumnShape {
   number: number;
   /** The outline of the whole column. */
   outline: string;
-  /** The padded wall on its right, except for the last one. */
-  divider: string | null;
-  label: Point;
+  /** The part in which cymbals can be seen. */
+  opening: string;
+  label: readonly [number, number];
 }
 
-export const COLUMN_SHAPES: readonly ColumnShape[] = Array.from({ length: COLUMNS }, (_, i) => {
-  const [backX, backY] = wall(i + 1, 1);
-  const [frontX, frontY] = wall(i + 1, 0);
-  return {
-    number: i + 1,
-    outline: path([wall(i, 1), wall(i + 1, 1), wall(i + 1, 0), wall(i, 0)]),
-    divider:
-      i === COLUMNS - 1
-        ? null
-        : path([
-            [backX - 4, backY],
-            [backX + 4, backY],
-            [frontX + 8, frontY],
-            [frontX - 8, frontY],
-          ]),
-    label: [(wall(i, 0)[0] + wall(i + 1, 0)[0]) / 2, 459],
-  };
-});
+function shape(
+  [backLeft, backRight, frontLeft, frontRight]: (typeof COLUMNS)[number],
+  end: number,
+) {
+  const depth = (end - BACK) / (FRONT - BACK);
+  const left = between(backLeft, frontLeft, depth).toFixed(1);
+  const right = between(backRight, frontRight, depth).toFixed(1);
+  return `M${backLeft} ${BACK}H${backRight}L${right} ${end}H${left}Z`;
+}
+
+export const COLUMN_SHAPES: readonly ColumnShape[] = COLUMNS.map((column, i) => ({
+  number: i + 1,
+  outline: shape(column, FRONT),
+  opening: shape(column, PAD),
+  label: [between(column[2], column[3], 0.5), 440],
+}));
 
 /** A cymbal standing on its edge. */
 export interface StandingShape {
@@ -63,6 +61,10 @@ export interface StandingShape {
   ry: number;
   /** In degrees, because the columns run towards the middle of the picture. */
   tilt: number;
+  /** Which of the four views of a cymbal fits: 0 almost from the edge, 3 mostly from the side. */
+  view: number;
+  /** Right of the middle, the other side is seen. */
+  mirrored: boolean;
 }
 
 /**
@@ -70,22 +72,32 @@ export interface StandingShape {
  * distance between them is only there to tell them apart.
  */
 export function standingShapes(column: number, inches: readonly number[]): StandingShape[] {
+  const [backLeft, backRight, frontLeft, frontRight] = COLUMNS[column - 1];
+  const mirrored = column > COLUMNS.length / 2;
+  const view = mirrored ? column - 5 : 4 - column;
   const last = Math.max(inches.length - 1, 1);
-  const depthStep = Math.min(0.17, 0.75 / last);
-  const sideStep = Math.min(8, 34 / last);
+  const radius = (diameter: number) =>
+    (Math.min(diameter, LARGEST_INCHES) / LARGEST_INCHES) * LARGEST_RADIUS;
+  const widest = Math.max(0, ...inches.map(radius)) * WIDTHS[view];
+  const room = (backRight - backLeft) * 0.92 - 2 * widest;
+  const sideStep = Math.min(15, Math.max(room, 12) / last);
+  const depthStep = Math.min(1.5, 10 / last);
   return inches.map((diameter, index) => {
-    const depth = 0.08 + depthStep * index;
-    const middle = (wall(column - 1, depth)[0] + wall(column, depth)[0]) / 2;
-    const aside = (middle - 500) / 500;
-    const ry = (Math.min(diameter, LARGEST_INCHES) / LARGEST_INCHES) * 104 * (1 - 0.18 * depth);
-    // Those further back show on the side of the middle, where the view goes.
-    const spread = (index - (inches.length - 1) / 2) * sideStep * (aside < 0 ? 1 : -1);
+    const ry = radius(diameter);
+    const y = FLOOR - depthStep * index - ry;
+    const depth = (y - BACK) / (FRONT - BACK);
+    const middle =
+      (between(backLeft, frontLeft, depth) + between(backRight, frontRight, depth)) / 2;
+    // The one in front is the nearest to the middle of the case, where the view comes from.
+    const aside = ((inches.length - 1) / 2 - index) * sideStep * (mirrored ? -1 : 1);
     return {
-      x: middle + spread,
-      y: between(FLOOR.front, FLOOR.back, depth) - ry,
-      rx: ry * (0.11 + 0.12 * Math.abs(aside)),
+      x: middle + aside,
+      y,
+      rx: ry * WIDTHS[view],
       ry,
-      tilt: -7 * aside,
+      tilt: (mirrored ? -1 : 1) * (view + 0.5) * 2.2,
+      view,
+      mirrored,
     };
   });
 }

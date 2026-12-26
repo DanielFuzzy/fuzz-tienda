@@ -62,9 +62,14 @@ about safety**, and the page says that too.
 
 ### The picture
 
-The case is drawn as SVG from the stored state, not a photo with areas on top. Every column is a button for mouse,
+The empty case is a picture (`frontend/public/case/empty.webp`), made from the concept the owner approved: its
+cymbals, labels and selection were removed and the padding behind them restored. Everything in it is placed from
+the stored state: each cymbal in its column, in its order and at its relative size, with the level of its column.
+The cymbals are rendered pictures from four angles in three shades of metal. The shade follows from the id and
+only tells neighbours apart. It says nothing about the finish of the real cymbal. Every column is a button for mouse,
 touch and keyboard. On phones a row of eight larger buttons is added. Cymbals are drawn to scale with each other,
-but the case itself is not to scale because its dimensions are unknown.
+but the case itself is not to scale because its dimensions are unknown. Without a limit, the bar of a column shows
+its part of the weight in the drawer, and says so.
 
 ## Consequences
 

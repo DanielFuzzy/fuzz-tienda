@@ -88,12 +88,20 @@
 
   <dl class="summary">
     <div>
-      <dt>{{ 'Collection' | t }}</dt>
+      <dt>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 3l9 4.5-9 4.5-9-4.5zM3 12l9 4.5 9-4.5M3 16.5l9 4.5 9-4.5" /></svg
+        >{{ 'Collection' | t }}
+      </dt>
       <dd>{{ all.collection }}</dd>
       <dd class="muted">{{ '{0} in the drawers' | t: all.load.cymbals }}</dd>
     </div>
     <div>
-      <dt>{{ 'Measured weight' | t }}</dt>
+      <dt>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 3a2.5 2.5 0 1 1 0 5 2.5 2.5 0 1 1 0-5M6 8h12l3 12H3z" /></svg
+        >{{ 'Measured weight' | t }}
+      </dt>
       <dd>{{ kilograms(all.load.measuredGrams) }}</dd>
       <dd class="muted">
         {{ '{0} of {1} weighed' | t: all.load.withMeasuredWeight : all.load.cymbals }}
@@ -101,13 +109,21 @@
     </div>
     @for (drawer of all.drawers; track drawer.id) {
       <div>
-        <dt>{{ 'Drawer {0}' | t: drawer.number }}</dt>
+        <dt>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 9l3-4h12l3 4v10H3zM3 9h18M9 13h6" /></svg
+          >{{ 'Drawer {0}' | t: drawer.number }}
+        </dt>
         <dd>{{ kilograms(drawer.load.measuredGrams) }}</dd>
         <dd class="muted">{{ '{0}% of its limit' | t: share(drawer) }}</dd>
       </div>
     }
     <div>
-      <dt>{{ 'Balance' | t }}</dt>
+      <dt>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 4v16M7 20h10M4 7h16M4 7l-3 7h6zM20 7l-3 7h6z" /></svg
+        >{{ 'Balance' | t }}
+      </dt>
       <dd [class.good]="balance().balanced" class="balance">{{ balance().text }}</dd>
     </div>
   </dl>

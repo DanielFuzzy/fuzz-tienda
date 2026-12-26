@@ -94,7 +94,6 @@ describe('the shape of the case', () => {
     expect(COLUMN_SHAPES.map((each) => each.number)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
     const xs = COLUMN_SHAPES.map((each) => each.label[0]);
     expect(xs).toEqual([...xs].sort((a, b) => a - b));
-    expect(COLUMN_SHAPES.filter((each) => each.divider)).toHaveLength(7);
   });
 
   it('stands cymbals on their edge, to scale, the first one in front', () => {
@@ -109,8 +108,8 @@ describe('the shape of the case', () => {
 
   it('keeps many cymbals inside their column', () => {
     const shapes = standingShapes(1, Array(30).fill(14));
-    expect(Math.max(...shapes.map((each) => each.y + each.ry))).toBeLessThan(442);
-    expect(Math.min(...shapes.map((each) => each.y))).toBeGreaterThan(232);
+    expect(Math.max(...shapes.map((each) => each.y + each.ry))).toBeLessThan(456);
+    expect(Math.min(...shapes.map((each) => each.y))).toBeGreaterThan(228);
   });
 });
 
@@ -146,6 +145,12 @@ describe('FlightCase', () => {
     expect(bays(page)[4].getAttribute('aria-label')).toBe(
       'C5, 2 cymbals, 0.9 kg measured, 1 of unknown weight, load: Low',
     );
+
+    // The view of the case decides how much of the face is seen, and from which side.
+    expect(drawn[0].querySelector('image')!.getAttribute('href')).toMatch(
+      /^\/case\/cymbal-0-(gold|bronze|dark)\.webp$/,
+    );
+    expect(drawn[0].getAttribute('transform')).toContain('scale(-');
 
     const opened = vi.fn();
     fixture.componentInstance.cymbalChosen.subscribe(opened);

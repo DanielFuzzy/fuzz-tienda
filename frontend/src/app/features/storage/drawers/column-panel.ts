@@ -52,6 +52,11 @@ export class ColumnPanel {
   protected readonly describeLoad = describeLoad;
   protected readonly describeWeight = describeWeight;
 
+  /** Without a limit there is no share of it, but there is one of the weight in the drawer. */
+  protected readonly shareOfDrawer = computed(
+    () => (100 * this.column().load.measuredGrams) / (this.drawer().load.measuredGrams || 1),
+  );
+
   protected readonly whole = signal(false);
   protected readonly shown = computed(() =>
     this.whole() ? this.column().cymbals : this.column().cymbals.slice(0, FEW),
@@ -60,6 +65,11 @@ export class ColumnPanel {
   protected readonly editing = signal(false);
   /** The cymbal whose actions are open. */
   protected readonly active = signal<string | null>(null);
+  /** The one that was picked, or else the one in front. */
+  protected readonly toMove = computed(() => {
+    const cymbals = this.column().cymbals;
+    return cymbals.find((each) => each.id === this.active()) ?? cymbals.at(0) ?? null;
+  });
   protected readonly takingOut = signal(false);
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);

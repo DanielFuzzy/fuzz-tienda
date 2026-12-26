@@ -1,9 +1,29 @@
 import { Component, computed, input, output } from '@angular/core';
 import { TranslatePipe, t } from '../../../shared/i18n/i18n';
-import { COLUMN_SHAPES, standingShapes } from './case-geometry';
+import { COLUMN_SHAPES, PICTURE, StandingShape, standingShapes } from './case-geometry';
 import { Column, Drawer, LOAD_LEVELS, countCymbals, describeLoad } from './drawers.api';
 
 let created = 0;
+
+/** The pictures of a cymbal have this radius. */
+const PICTURE_RADIUS = 250;
+const METALS = ['gold', 'bronze', 'gold', 'dark'];
+
+/**
+ * How a cymbal is drawn. The shade of the metal only tells neighbours apart: it follows from the id,
+ * so it stays the same, and says nothing about the finish of the real cymbal.
+ */
+function drawing(id: string, shape: StandingShape) {
+  const metal = METALS[[...id].reduce((sum, each) => sum + each.charCodeAt(0), 0) % METALS.length];
+  const scale = shape.ry / PICTURE_RADIUS;
+  return {
+    picture: `/case/cymbal-${shape.view}-${metal}.webp`,
+    width: shape.rx / scale,
+    transform:
+      `translate(${shape.x.toFixed(1)} ${shape.y.toFixed(1)}) rotate(${shape.tilt.toFixed(1)}) ` +
+      `scale(${(shape.mirrored ? -scale : scale).toFixed(4)} ${scale.toFixed(4)})`,
+  };
+}
 
 /** A cymbal that would stand somewhere. The index counts from 0 at the front. */
 export interface PreviewCymbal {
@@ -32,7 +52,7 @@ export class FlightCase {
   readonly cymbalChosen = output<string>();
 
   protected readonly prefix = `case-${++created}-`;
-  protected readonly grooves = [0.86, 0.7, 0.54, 0.38];
+  protected readonly picture = PICTURE;
 
   protected readonly columns = computed(() =>
     this.drawer().compartments.map((column) => {
@@ -46,7 +66,7 @@ export class FlightCase {
         column,
         description: this.describe(column),
         // The one in front is drawn last, over the others.
-        cymbals: cymbals.map((each, i) => ({ ...each, shape: shapes[i] })).reverse(),
+        cymbals: cymbals.map((each, i) => ({ ...each, ...drawing(each.id, shapes[i]) })).reverse(),
       };
     }),
   );

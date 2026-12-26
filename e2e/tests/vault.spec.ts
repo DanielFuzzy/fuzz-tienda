@@ -315,7 +315,8 @@ test('a cymbal is stored, found, taken out and returned in the drawers', async (
   const panel = page.locator('cv-column-panel');
   const whole = panel.getByRole('button', { name: /See the whole column/ });
   if (await whole.isVisible()) await whole.click();
-  await expect(panel.getByRole('link', { name: new RegExp(line) })).toBeVisible();
+  await expect(panel.getByRole('link', { name: new RegExp(`^Brand ${line}`) })).toBeVisible();
+  await expect(panel.getByRole('link', { name: /^Move / })).toBeVisible();
   await panel.getByRole('button', { name: new RegExp(`What to do with .*${line}`) }).click();
   await panel.getByRole('button', { name: 'Take out' }).click();
   await panel.getByLabel('Reason (optional)').fill('A gig');
