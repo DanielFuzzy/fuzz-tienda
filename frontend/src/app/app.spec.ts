@@ -44,11 +44,12 @@ describe('access to the application', () => {
     expect(links).toEqual([
       'Dashboard',
       'Collection',
+      'Add cymbal',
       'Storage',
-      'QR labels',
-      'Register',
+      'Movements',
       'Acquisitions',
       'Valuation',
+      'QR labels',
       'Sales',
       'Catalog',
     ]);

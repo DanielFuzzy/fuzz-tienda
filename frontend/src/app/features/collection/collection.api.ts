@@ -101,11 +101,15 @@ export interface CymbalSummary {
   registeredAt: string;
 }
 
+export type WeightSource = 'MEASURED' | 'ESTIMATED';
+
 export interface CymbalDetails {
   modelId: string;
   nickname: string | null;
   serialNumber: string | null;
   weightGrams: number | null;
+  /** Null when nobody said where the weight comes from. */
+  weightSource: WeightSource | null;
   productionYear: number | null;
   finish: string | null;
   markings: string | null;

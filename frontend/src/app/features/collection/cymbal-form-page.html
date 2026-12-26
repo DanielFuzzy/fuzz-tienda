@@ -84,6 +84,15 @@
           }
         </div>
         <div class="field">
+          <label for="weight-source">{{ 'Where the weight comes from' | t }}</label>
+          <select id="weight-source" formControlName="weightSource">
+            <option value="">{{ 'Not stated' | t }}</option>
+            <option value="MEASURED">{{ 'I weighed it' | t }}</option>
+            <option value="ESTIMATED">{{ 'It is an estimate' | t }}</option>
+          </select>
+          <small>{{ 'Only measured weights count against the limits of a drawer.' | t }}</small>
+        </div>
+        <div class="field">
           <label for="year">{{ 'Production year' | t }}</label>
           <input id="year" type="number" inputmode="numeric" formControlName="productionYear" />
           @if (form.controls.productionYear.touched && form.controls.productionYear.invalid) {

@@ -26,16 +26,19 @@ import org.springframework.transaction.annotation.Transactional;
 public class StorageService {
 
   private final StorageUnitRepository units;
+  private final DrawerService drawers;
   private final CymbalDirectory cymbals;
   private final DomainEventPublisher events;
   private final Clock clock;
 
   StorageService(
       StorageUnitRepository units,
+      DrawerService drawers,
       CymbalDirectory cymbals,
       DomainEventPublisher events,
       Clock clock) {
     this.units = units;
+    this.drawers = drawers;
     this.cymbals = cymbals;
     this.events = events;
     this.clock = clock;
@@ -107,6 +110,7 @@ public class StorageService {
             .orElseThrow(() -> new NotFoundException("stack_not_found", "Stack not found"));
     target.requireVersion(expectedVersion);
 
+    drawers.leaveForStack(cymbalId, stackId);
     UUID fromOtherUnit = null;
     Optional<StorageUnit> source =
         units.findByCymbal(cymbalId).filter(unit -> !unit.id().equals(target.id()));

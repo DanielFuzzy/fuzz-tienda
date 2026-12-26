@@ -15,10 +15,14 @@ class JdbcPlacementHistory implements PlacementHistory {
 
   private static final String SELECT =
       """
-      select p.cymbal_id, u.name as unit_name, s.name as stack_name, p.placed_at, p.ended_at
+      select p.cymbal_id, coalesce(u.name, 'Drawer ' || d.number) as unit_name,
+        coalesce(s.name, 'C' || c.number) as stack_name, p.placed_at, p.ended_at,
+        p.compartment_id is not null as in_drawer
       from storage.placement p
-      join storage.stack s on s.id = p.stack_id
-      join storage.unit u on u.id = s.unit_id
+      left join storage.stack s on s.id = p.stack_id
+      left join storage.unit u on u.id = s.unit_id
+      left join storage.compartment c on c.id = p.compartment_id
+      left join storage.drawer d on d.id = c.drawer_id
       """;
 
   private final JdbcClient jdbc;
@@ -50,7 +54,8 @@ class JdbcPlacementHistory implements PlacementHistory {
         rs.getString("unit_name"),
         rs.getString("stack_name"),
         instant(rs, "placed_at"),
-        instant(rs, "ended_at"));
+        instant(rs, "ended_at"),
+        rs.getBoolean("in_drawer"));
   }
 
   private static Instant instant(ResultSet rs, String column) throws SQLException {

@@ -11,6 +11,8 @@ import { MediaItem } from '../media/media.api';
 import { CymbalLabel } from '../qr/cymbal-label';
 import { SellButton } from '../sales/sell-button';
 import { CymbalStorage } from '../storage/cymbal-storage';
+import { CymbalDrawer } from '../storage/drawers/cymbal-drawer';
+import { StorageUnit } from '../storage/storage.api';
 import { CymbalValuation } from '../valuation/cymbal-valuation';
 import {
   AssessmentFields,
@@ -37,6 +39,7 @@ import { LocalDatePipe, LocalNumberPipe, TranslatePipe, t } from '../../shared/i
     TranslatePipe,
     AssessmentFields,
     CymbalAcquisition,
+    CymbalDrawer,
     CymbalLabel,
     CymbalMedia,
     CymbalStudio,
@@ -69,6 +72,11 @@ export class CymbalPage {
     () => `/api/cymbals/${this.id()}/condition-assessments`,
   );
 
+  private readonly units = httpResource<StorageUnit[]>(() => '/api/storage/units');
+  protected readonly hasStacks = computed(
+    () => this.units.hasValue() && this.units.value().some((unit) => unit.stacks.length),
+  );
+
   /** The new assessment being written, if any. */
   protected readonly draft = signal<AssessmentGroup | null>(null);
   protected readonly archiving = signal(false);
@@ -88,7 +96,14 @@ export class CymbalPage {
       { label: t('Diameter'), value: `${cymbal.model.diameterInches}″` },
       { label: t('Alloy'), value: cymbal.model.alloy },
       { label: t('Finish'), value: cymbal.finish },
-      { label: t('Weight'), value: cymbal.weightGrams && `${cymbal.weightGrams} g` },
+      {
+        label: t('Weight'),
+        value:
+          cymbal.weightGrams &&
+          (cymbal.weightSource === 'MEASURED'
+            ? t('{0} g, measured', cymbal.weightGrams)
+            : t('{0} g, not measured', cymbal.weightGrams)),
+      },
       { label: t('Production year'), value: cymbal.productionYear },
       { label: t('Serial number'), value: cymbal.serialNumber },
       { label: t('Logos and markings'), value: cymbal.markings },

@@ -1,5 +1,8 @@
 <div class="page-head">
-  <h1>{{ 'Storage' | t }}</h1>
+  <div>
+    <a routerLink="/storage">{{ 'Back to the drawers' | t }}</a>
+    <h1>{{ 'Other storage' | t }}</h1>
+  </div>
   @if (editing() !== 'new') {
     <button type="button" class="button primary" (click)="edit('new')">
       {{ 'Add a storage unit' | t }}
@@ -152,7 +155,7 @@
         <h2>{{ 'Nowhere to put cymbals yet' | t }}</h2>
         <p>
           {{
-            'Add your first case, bag or rack. Then describe its stacks, and the vault can suggest where each cymbal goes.'
+            'The two drawers have their own page. Here you can add other bags, racks and shelves, whose cymbals lie in stacks.'
               | t
           }}
         </p>

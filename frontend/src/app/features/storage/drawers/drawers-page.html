@@ -1,0 +1,214 @@
+<div class="page-head">
+  <div>
+    <h1>{{ 'Storage' | t }}</h1>
+    <p class="muted">
+      {{ 'See, organise and look after where your cymbals physically are.' | t }}
+    </p>
+  </div>
+  <a class="button primary" routerLink="/register">+ {{ 'Add cymbal' | t }}</a>
+</div>
+
+@if (error(); as message) {
+  <p class="notice error" role="alert">{{ message }}</p>
+}
+@if (state.error(); as problem) {
+  <p class="notice error" role="alert">
+    {{ describeError(problem) }}
+    <button type="button" class="text-button" (click)="reload()">{{ 'Try again' | t }}</button>
+  </p>
+}
+
+@if (shown(); as all) {
+  @if (!all.load.cymbals) {
+    <p class="notice" role="status">
+      {{
+        'Both drawers are empty. Register a cymbal, or choose one below, and the app suggests where to put it.'
+          | t
+      }}
+    </p>
+  }
+  <div class="layout">
+    <div class="drawers">
+      @for (drawer of all.drawers; track drawer.id) {
+        <cv-drawer-card
+          [drawer]="drawer"
+          [open]="open().has(drawer.number)"
+          (toggled)="toggle(drawer.number)"
+        >
+          <cv-flight-case
+            [drawer]="drawer"
+            [selected]="selected().drawer === drawer.number ? selected().column : null"
+            (columnChosen)="selected.set({ drawer: drawer.number, column: $event })"
+            (cymbalChosen)="openCymbal($event)"
+          />
+          <div class="under">
+            <p class="muted">
+              {{ balances[drawer.balance.state] | t
+              }}{{
+                drawer.balance.byWeight
+                  ? ''
+                  : ('. By number of cymbals, as weights are missing' | t)
+              }}.
+              {{ 'Seen from the front, where the latches are.' | t }}
+            </p>
+            @if (drawer.notes) {
+              <p class="notes">{{ drawer.notes }}</p>
+            }
+            @if (editing() === drawer.number) {
+              <cv-drawer-form
+                [settings]="drawer"
+                [busy]="busy()"
+                (saved)="change(drawer, $event)"
+                (cancelled)="editing.set(null)"
+              />
+            } @else {
+              <button
+                type="button"
+                class="text-button"
+                [attr.aria-label]="'Change the limit of drawer {0}' | t: drawer.number"
+                (click)="editing.set(drawer.number)"
+              >
+                {{ 'Change the limit' | t }}
+              </button>
+            }
+          </div>
+        </cv-drawer-card>
+      }
+    </div>
+
+    @if (selectedDrawer(); as drawer) {
+      <cv-column-panel
+        [drawer]="drawer"
+        [number]="selected().column"
+        [labelled]="labelled()"
+        (changed)="reload()"
+      />
+    }
+  </div>
+
+  <dl class="summary">
+    <div>
+      <dt>{{ 'Collection' | t }}</dt>
+      <dd>{{ all.collection }}</dd>
+      <dd class="muted">{{ '{0} in the drawers' | t: all.load.cymbals }}</dd>
+    </div>
+    <div>
+      <dt>{{ 'Measured weight' | t }}</dt>
+      <dd>{{ kilograms(all.load.measuredGrams) }}</dd>
+      <dd class="muted">
+        {{ '{0} of {1} weighed' | t: all.load.withMeasuredWeight : all.load.cymbals }}
+      </dd>
+    </div>
+    @for (drawer of all.drawers; track drawer.id) {
+      <div>
+        <dt>{{ 'Drawer {0}' | t: drawer.number }}</dt>
+        <dd>{{ kilograms(drawer.load.measuredGrams) }}</dd>
+        <dd class="muted">{{ '{0}% of its limit' | t: share(drawer) }}</dd>
+      </div>
+    }
+    <div>
+      <dt>{{ 'Balance' | t }}</dt>
+      <dd [class.good]="balance().balanced" class="balance">{{ balance().text }}</dd>
+    </div>
+  </dl>
+
+  <p class="muted safety">
+    {{
+      'The limits are values you entered. The app has not checked the strength of the cases, and its colours and suggestions are no safety rating. Have the real limits verified.'
+        | t
+    }}
+  </p>
+
+  <div class="more">
+    @if (all.takenOut.length) {
+      <section class="panel" aria-labelledby="out-heading">
+        <h2 id="out-heading">{{ 'Out for now ({0})' | t: all.takenOut.length }}</h2>
+        <ul>
+          @for (out of all.takenOut; track out.cymbal.id) {
+            <li>
+              <div>
+                <a [routerLink]="['/cymbals', out.cymbal.id]">{{ out.cymbal.displayName }}</a>
+                <div class="muted">
+                  {{
+                    'From drawer {0}, C{1}, since {2}'
+                      | t
+                        : out.drawerNumber
+                        : out.compartment
+                        : (out.takenOutAt | date: 'mediumDate')
+                  }}{{ out.reason ? '. ' + out.reason : '' }}
+                </div>
+              </div>
+              <div class="actions">
+                <button
+                  type="button"
+                  class="button"
+                  [disabled]="busy()"
+                  [attr.aria-label]="'{0} is back in its place' | t: out.cymbal.displayName"
+                  (click)="putBack(out)"
+                >
+                  {{ "It's back in its place" | t }}
+                </button>
+                <a class="text-link" [routerLink]="['/storage/place', out.cymbal.id]">{{
+                  'Another place' | t
+                }}</a>
+              </div>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+    @if (all.notStored.length) {
+      <section class="panel" aria-labelledby="loose-heading">
+        <h2 id="loose-heading">{{ 'Not stored ({0})' | t: all.notStored.length }}</h2>
+        <ul>
+          @for (cymbal of all.notStored; track cymbal.id) {
+            <li>
+              <a [routerLink]="['/cymbals', cymbal.id]">{{ cymbal.displayName }}</a>
+              <a
+                class="button"
+                [routerLink]="['/storage/place', cymbal.id]"
+                [attr.aria-label]="'Find a place for {0}' | t: cymbal.displayName"
+                >{{ 'Find a place' | t }}</a
+              >
+            </li>
+          }
+        </ul>
+      </section>
+    }
+    @if (rebalance.hasValue() && rebalance.value(); as offer) {
+      <section class="panel" aria-labelledby="rebalance-heading">
+        <h2 id="rebalance-heading">{{ 'If you want to even things out' | t }}</h2>
+        <p>
+          {{
+            'Moving {0} from drawer {1}, C{2} to drawer {3}, C{4} would spread the load best.'
+              | t
+                : offer.cymbal.displayName
+                : offer.from.drawerNumber
+                : offer.from.compartment
+                : offer.to.drawerNumber
+                : offer.to.compartment
+          }}
+        </p>
+        <a class="button" [routerLink]="['/storage/place', offer.cymbal.id]">{{
+          'Look at this move' | t
+        }}</a>
+      </section>
+    }
+    <section class="panel" aria-labelledby="other-heading">
+      <h2 id="other-heading">{{ 'Other storage' | t }}</h2>
+      @if (otherUnits.hasValue() && otherUnits.value().length) {
+        <p>
+          {{
+            'Cases, bags and racks with stacks keep their own order, from bottom to top. Nothing in them was moved into the drawers.'
+              | t
+          }}
+        </p>
+      } @else {
+        <p class="muted">{{ 'For bags, racks and shelves beside the two drawers.' | t }}</p>
+      }
+      <a routerLink="/storage/other">{{ 'Go to the other storage' | t }}</a>
+    </section>
+  </div>
+} @else if (!state.error()) {
+  <p class="muted" role="status">{{ 'Loading…' | t }}</p>
+}

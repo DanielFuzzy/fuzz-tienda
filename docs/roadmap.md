@@ -24,6 +24,8 @@
 4. **Purchases by email**, see [ADR 0020](adr/0020-purchases-by-email.md). Built. Still missing: a real account
    ([issue 35](https://github.com/DanielFuzzy/fuzz-tienda/issues/35)).
 5. **Purchases from eBay** through its official interface, see [issue 34](https://github.com/DanielFuzzy/fuzz-tienda/issues/34). Not started.
+6. **The two drawers**, see [ADR 0021](adr/0021-drawers.md). Built. Still missing: a comparison with photos of
+   the real cases, and verified limits.
 
 Left out of media so far: duration, codec, sample rate and channels of recordings, resumable uploads,
 and a library page across all cymbals.
@@ -60,7 +62,8 @@ only links to.
 | One or several collectors | One. Several would add an owner id to every aggregate |
 | AI provider | OpenAI, or Claude by a setting, see [ADR 0013](adr/0013-scan-a-cymbal.md). No key yet |
 | Reporting currency | A setting on the Acquisitions page, empty until chosen |
-| Storage case dimensions | Entered as data, never hardcoded |
+| Storage case dimensions | Unknown. Limits of a column are entered as data, the drawing is not to scale |
+| Weight limit of a drawer | 300 kg, marked as not verified until the owner confirms it |
 | Retention of original images | Kept until a policy is approved, also after removal in the app |
 | Valuation data source | None yet. Estimates by hand, see [ADR 0011](adr/0011-valuation.md) |
 

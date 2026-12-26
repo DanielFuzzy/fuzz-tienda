@@ -32,6 +32,9 @@ export class CymbalStorage {
   /** An archived cymbal can only be taken out. */
   readonly readOnly = input(false);
 
+  /** Whether there are stacks at all. Without any, only a history is worth showing. */
+  readonly offered = input(true);
+
   protected readonly describeError = describeError;
   protected readonly describePosition = describePosition;
 
@@ -44,6 +47,12 @@ export class CymbalStorage {
     this.readOnly();
     return { url: `/api/cymbals/${this.cymbalId()}/storage` };
   });
+
+  /** The drawers have a section of their own. */
+  protected readonly stays = computed(() =>
+    this.storage.hasValue() ? this.storage.value().history.filter((stay) => !stay.inDrawer) : [],
+  );
+  protected readonly shown = computed(() => this.offered() || this.stays().length > 0);
 
   protected readonly choosing = signal(false);
   protected readonly manual = signal(false);

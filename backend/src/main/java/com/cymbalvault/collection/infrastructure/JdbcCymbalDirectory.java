@@ -21,6 +21,7 @@ class JdbcCymbalDirectory implements CymbalDirectory {
   private static final String SELECT =
       """
       select c.id, c.archived_at is not null as archived, m.type, m.diameter_inches, c.weight_grams,
+        coalesce(c.weight_source = 'MEASURED', false) as weight_measured,
         concat(f.name, ' ', m.product_line, ' ', m.name, ' ', trim_scale(m.diameter_inches), '″',
           case when c.nickname is not null then concat(' (', c.nickname, ')') end) as name
       from collection.cymbal_asset c
@@ -54,7 +55,8 @@ class JdbcCymbalDirectory implements CymbalDirectory {
                 reference(rs),
                 rs.getString("type"),
                 rs.getBigDecimal("diameter_inches"),
-                rs.getObject("weight_grams", Integer.class)))
+                rs.getObject("weight_grams", Integer.class),
+                rs.getBoolean("weight_measured")))
         .list()
         .stream()
         .collect(Collectors.toMap(facts -> facts.cymbal().id(), Function.identity()));

@@ -50,6 +50,7 @@ class JpaCymbalAssetRepository implements CymbalAssetRepository {
     entity.nickname = details.nickname();
     entity.serialNumber = details.serialNumber();
     entity.weightGrams = specification.weightGrams();
+    entity.weightSource = specification.weightSource();
     entity.productionYear = specification.productionYear();
     entity.finish = specification.finish();
     entity.markings = specification.markings();
@@ -89,7 +90,11 @@ class JpaCymbalAssetRepository implements CymbalAssetRepository {
             entity.nickname,
             entity.serialNumber,
             new CymbalSpecification(
-                entity.weightGrams, entity.productionYear, entity.finish, entity.markings),
+                entity.weightGrams,
+                entity.weightSource,
+                entity.productionYear,
+                entity.finish,
+                entity.markings),
             entity.notes),
         entity.registeredAt,
         entity.archiveReason,

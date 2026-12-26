@@ -17,6 +17,7 @@ import com.cymbalvault.collection.domain.CymbalStatus;
 import com.cymbalvault.collection.domain.CymbalType;
 import com.cymbalvault.collection.domain.Defect;
 import com.cymbalvault.collection.domain.DefectType;
+import com.cymbalvault.collection.domain.WeightSource;
 import com.cymbalvault.shared.application.PageResult;
 import com.cymbalvault.shared.domain.NotFoundException;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -50,6 +51,7 @@ class CymbalController {
       @Size(max = 120) String nickname,
       @Size(max = 120) String serialNumber,
       @Min(1) @Max(100_000) Integer weightGrams,
+      WeightSource weightSource,
       @Min(1600) @Max(9999) Integer productionYear,
       @Size(max = 80) String finish,
       @Size(max = 500) String markings,
@@ -59,7 +61,7 @@ class CymbalController {
           modelId,
           nickname,
           serialNumber,
-          new CymbalSpecification(weightGrams, productionYear, finish, markings),
+          new CymbalSpecification(weightGrams, weightSource, productionYear, finish, markings),
           notes);
     }
   }
@@ -84,6 +86,9 @@ class CymbalController {
       @NotNull @Valid DetailsRequest details, @Valid AssessmentRequest initialAssessment) {}
 
   record UpdateRequest(@NotNull @Valid DetailsRequest details, @NotNull Long version) {}
+
+  /** Without a weight it becomes unknown again. */
+  record WeightRequest(@Min(1) @Max(100_000) Integer weightGrams, WeightSource weightSource) {}
 
   record ArchiveRequest(@NotNull ArchiveReason reason) {}
 
@@ -137,6 +142,12 @@ class CymbalController {
   @ResponseStatus(HttpStatus.NO_CONTENT)
   void update(@PathVariable UUID id, @Valid @RequestBody UpdateRequest request) {
     cymbals.updateDetails(id, request.version(), request.details().toDetails());
+  }
+
+  @PutMapping("/cymbals/{id}/weight")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  void recordWeight(@PathVariable UUID id, @Valid @RequestBody WeightRequest request) {
+    cymbals.recordWeight(id, request.weightGrams(), request.weightSource());
   }
 
   @PostMapping("/cymbals/{id}/archive")

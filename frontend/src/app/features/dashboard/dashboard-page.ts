@@ -10,11 +10,19 @@ import { StorageSummary } from '../storage/storage.api';
 import { ValuationSummary } from '../valuation/valuation.api';
 import { CymbalList } from '../collection/cymbal-list';
 import { Distribution } from './distribution';
-import { LocalDatePipe, TranslatePipe } from '../../shared/i18n/i18n';
+import { FromServerPipe, LocalDatePipe, TranslatePipe } from '../../shared/i18n/i18n';
 
 @Component({
   selector: 'cv-dashboard-page',
-  imports: [TranslatePipe, CymbalList, LocalDatePipe, Distribution, RouterLink, ScanButton],
+  imports: [
+    TranslatePipe,
+    FromServerPipe,
+    CymbalList,
+    LocalDatePipe,
+    Distribution,
+    RouterLink,
+    ScanButton,
+  ],
   template: `
     <div class="page-head">
       <h1>{{ 'Dashboard' | t }}</h1>
@@ -63,12 +71,10 @@ import { LocalDatePipe, TranslatePipe } from '../../shared/i18n/i18n';
               <dt>{{ 'Not stored' | t }}</dt>
               <dd>{{ storage.value().notStored.length }}</dd>
             </div>
-            @if (storage.value().capacity) {
-              <div>
-                <dt>{{ 'Stored, with {0} places in total' | t: storage.value().capacity }}</dt>
-                <dd>{{ storage.value().stored }}</dd>
-              </div>
-            }
+            <div>
+              <dt>{{ 'count|Stored' | t }}</dt>
+              <dd>{{ storage.value().stored }}</dd>
+            </div>
           }
         </dl>
         <dl>
@@ -125,7 +131,7 @@ import { LocalDatePipe, TranslatePipe } from '../../shared/i18n/i18n';
                   <li>
                     <a [routerLink]="['/cymbals', item.cymbal.id]">{{ item.cymbal.displayName }}</a>
                     <div class="muted">
-                      {{ item.unitName }}, {{ item.stackName }},
+                      {{ item.unitName | fromServer }}, {{ item.stackName }},
                       {{ item.placedAt | date: 'mediumDate' }}
                     </div>
                   </li>

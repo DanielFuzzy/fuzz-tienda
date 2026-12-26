@@ -66,7 +66,7 @@ cv-language-switch {
 }
 
 main {
-  max-width: 76rem;
+  max-width: 92rem;
   margin: 0 auto;
   padding: clamp(1.25rem, 4vw, 2.5rem) clamp(1rem, 4vw, 3rem) 6rem;
   outline: none;
@@ -85,8 +85,79 @@ main {
   }
 }
 
-/* In Spanish the links, the name, the flags and the way out need this much. */
-@media (max-width: 74rem) {
+@media (min-width: 64.01rem) {
+  :host {
+    display: grid;
+    grid-template-columns: 14.5rem minmax(0, 1fr);
+    align-items: start;
+  }
+
+  header {
+    position: sticky;
+    top: 0;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.5rem;
+    height: 100dvh;
+    padding: 1.25rem 0.6rem;
+    overflow-y: auto;
+    border-right: 1px solid var(--line);
+  }
+
+  .brand {
+    padding: 0 0.75rem 1rem;
+    font-size: 1.15rem;
+  }
+
+  nav {
+    flex-direction: column;
+    gap: 0.15rem;
+
+    a {
+      gap: 0.9rem;
+      min-height: 2.9rem;
+      padding: 0 0.85rem;
+      border-radius: 8px;
+      font-weight: 550;
+
+      &:hover {
+        background: var(--surface);
+      }
+
+      &.active {
+        background: var(--violet-wash);
+        box-shadow: inset 3px 0 0 var(--violet-bright);
+      }
+    }
+  }
+
+  cv-language-switch {
+    margin: auto 0 0 0.4rem;
+  }
+
+  .sign-out {
+    margin: 0;
+    min-height: 2.75rem;
+    padding: 0 0.85rem;
+    text-align: left;
+  }
+
+  main {
+    width: 100%;
+  }
+}
+
+nav svg {
+  width: 1.35rem;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+@media (max-width: 64rem) {
   header {
     gap: 0.75rem;
     min-height: 3.25rem;
@@ -111,12 +182,16 @@ main {
       display: flex;
       align-items: center;
       justify-content: center;
-      min-height: 3.5rem;
-      font-size: 0.8125rem;
-      white-space: nowrap;
+      flex-direction: column;
+      gap: 0.15rem;
+      min-height: 3.75rem;
+      padding: 0 0.15rem;
+      font-size: 0.6875rem;
+      line-height: 1.15;
+      text-align: center;
 
       &.active {
-        box-shadow: inset 0 3px 0 var(--bronze-bright);
+        box-shadow: inset 0 3px 0 var(--violet-bright);
       }
     }
   }
@@ -144,12 +219,14 @@ main {
       background: var(--vault);
 
       a {
+        flex-direction: row;
+        gap: 0.9rem;
         justify-content: start;
         padding: 0 1.25rem;
         font-size: 1rem;
 
         &.active {
-          box-shadow: inset 3px 0 0 var(--bronze-bright);
+          box-shadow: inset 3px 0 0 var(--violet-bright);
         }
       }
     }
@@ -157,6 +234,10 @@ main {
 }
 
 @media print {
+  :host {
+    display: block;
+  }
+
   header {
     display: none;
   }

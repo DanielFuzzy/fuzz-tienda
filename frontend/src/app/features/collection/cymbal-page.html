@@ -116,7 +116,8 @@
     </div>
 
     <div class="side">
-      <cv-cymbal-storage [cymbalId]="item.id" [readOnly]="archived" />
+      <cv-cymbal-drawer [cymbalId]="item.id" [readOnly]="archived" />
+      <cv-cymbal-storage [cymbalId]="item.id" [readOnly]="archived" [offered]="hasStacks()" />
       <section class="panel" aria-labelledby="history-heading">
         <div class="history-head">
           <h2 id="history-heading">{{ 'Condition history' | t }}</h2>

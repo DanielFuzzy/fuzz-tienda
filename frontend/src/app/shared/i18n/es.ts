@@ -12,11 +12,13 @@ export const INTERFACE = {
   'Sign in': 'Entrar',
   Dashboard: 'Inicio',
   Collection: 'Colección',
-  Storage: 'Almacén',
+  Storage: 'Almacenamiento',
+  'Add cymbal': 'Ingresar platillo',
+  Movements: 'Movimientos',
   'QR labels': 'Etiquetas QR',
   Register: 'Registrar',
   Acquisitions: 'Adquisiciones',
-  Valuation: 'Valoración',
+  Valuation: 'Valuación',
   Catalog: 'Catálogo',
   Cymbal: 'Platillo',
   Cymbals: 'Platillos',
@@ -29,6 +31,7 @@ export const INTERFACE = {
   'Loading…': 'Cargando…',
   'Try again': 'Intentar de nuevo',
   Cancel: 'Cancelar',
+  Save: 'Guardar',
   Close: 'Cerrar',
   Back: 'Volver',
   Edit: 'Editar',
@@ -83,7 +86,6 @@ export const INTERFACE = {
     'Escanea tu primer platillo a partir de fotos o regístralo a mano. Tendrá su propia ficha, con especificaciones e historial.',
   'Condition not assessed': 'Estado sin evaluar',
   'Not stored': 'Sin guardar',
-  'Stored, with {0} places in total': 'Guardados, con {0} sitios en total',
   'Paid for {0} of {1} cymbals': 'Pagado por {0} de {1} platillos',
   'Estimated value of {0} of {1} cymbals': 'Valor estimado de {0} de {1} platillos',
   'Recently added': 'Añadidos hace poco',
@@ -594,8 +596,6 @@ export const INTERFACE = {
   'No stacks yet. Add one to start storing cymbals here.':
     'Aún no hay pilas. Añade una para empezar a guardar platillos aquí.',
   'Nowhere to put cymbals yet': 'Aún no hay dónde guardar platillos',
-  'Add your first case, bag or rack. Then describe its stacks, and the vault can suggest where each cymbal goes.':
-    'Añade tu primer estuche, funda o rack. Después describe sus pilas, y la aplicación podrá sugerir dónde va cada platillo.',
   'Not stored ({0})': 'Sin guardar ({0})',
   Case: 'Estuche',
   Bag: 'Funda',
@@ -884,6 +884,159 @@ export const INTERFACE = {
   'This only updates the vault. Nothing changes on Facebook.':
     'Esto solo actualiza la aplicación. En Facebook no cambia nada.',
   Title: 'Título',
+
+  // The two drawers
+  'See, organise and look after where your cymbals physically are.':
+    'Organiza, visualiza y gestiona la ubicación física de tus platillos.',
+  'Both drawers are empty. Register a cymbal, or choose one below, and the app suggests where to put it.':
+    'Los dos cajones están vacíos. Ingresa un platillo, o elige uno de abajo, y la aplicación te sugiere dónde ponerlo.',
+  'Drawer {0}': 'Cajón {0}',
+  'Drawer {0}, C{1}': 'Cajón {0}, C{1}',
+  'Drawer {0} · Column {1}': 'Cajón {0} · Columna {1}',
+  'Drawer {0}, seen from the front': 'Cajón {0}, visto desde el frente',
+  'Seen from the front, where the latches are.': 'Visto desde el frente, donde están los cierres.',
+  Empty: 'Vacía',
+  'load|Unknown': 'Sin pesar',
+  'load|Low': 'Baja',
+  'load|Medium': 'Media',
+  'load|High': 'Alta',
+  'load: {0}': 'carga: {0}',
+  '{0} measured': '{0} medidos',
+  '{0} estimated': '{0} sin medir',
+  '{0} of unknown weight': '{0} de peso desconocido',
+  'weight unknown': 'peso desconocido',
+  '{0}, not measured': '{0}, sin medir',
+  '{0} g, measured': '{0} g, medido',
+  '{0} g, not measured': '{0} g, sin medir',
+  cymbal: 'platillo',
+  cymbals: 'platillos',
+  'at the front': 'al frente',
+  'at the back': 'al fondo',
+  'as number {0} from the front': 'en la posición {0} desde el frente',
+  'It would stand here': 'Quedaría aquí',
+  'Approximate limit, not verified.': 'Límite aproximado, sin verificar.',
+  'Nothing to compare': 'Nada que comparar',
+  Balanced: 'Equilibrado',
+  'Left side heavier': 'Más carga a la izquierda',
+  'Right side heavier': 'Más carga a la derecha',
+  '. By number of cymbals, as weights are missing':
+    '. Según el número de platillos, porque faltan pesos',
+  'Change the limit': 'Cambiar el límite',
+  'Change the limit of drawer {0}': 'Cambiar el límite del cajón {0}',
+  'Weight limit (kg)': 'Peso máximo (kg)',
+  'Enter up to 1000 kg.': 'Escribe hasta 1000 kg.',
+  'I have verified this limit, for example with the maker of the case':
+    'He verificado este límite, por ejemplo con el fabricante del estuche',
+  'Fill in only what you have measured or verified. Empty means unknown.':
+    'Rellena solo lo que hayas medido o verificado. Vacío significa desconocido.',
+  'Largest diameter (inches)': 'Diámetro máximo (pulgadas)',
+  'Check the values: up to 1000 kg, up to 1000 cymbals, 4 to 80 inches.':
+    'Revisa los valores: hasta 1000 kg, hasta 1000 platillos, de 4 a 80 pulgadas.',
+  '{0} in the drawers': '{0} en los cajones',
+  'Measured weight': 'Peso medido',
+  '{0} of {1} weighed': '{0} de {1} pesados',
+  '{0}% of its limit': '{0} % de su límite',
+  Balance: 'Balance',
+  'The limits are values you entered. The app has not checked the strength of the cases, and its colours and suggestions are no safety rating. Have the real limits verified.':
+    'Los límites son valores aproximados tuyos. La aplicación no ha comprobado la resistencia de los estuches, y sus colores y sugerencias no son una garantía de seguridad. Haz verificar los límites reales.',
+  'of {0}, your limit': 'de {0}, tu límite',
+  'measured, no limit set': 'medidos, sin límite definido',
+  'of {0} cymbals that fit': 'de {0} platillos que caben',
+  'Not everything here has been weighed: {0}.': 'No todo lo que hay aquí está pesado: {0}.',
+  'The colour compares the columns of this drawer. It says nothing about safety.':
+    'El color compara las columnas de este cajón. No dice nada sobre seguridad.',
+  'Cymbals in this column': 'Platillos en esta columna',
+  'In the order you reach them, from front to back': 'Orden de acceso: del frente al fondo',
+  'no QR label': 'sin etiqueta QR',
+  Front: 'Frente',
+  'What to do with {0}': 'Qué hacer con {0}',
+  'Move aside what is in front first ({0}), then put it back:':
+    'Aparta antes lo que hay delante ({0}) y después vuelve a ponerlo:',
+  'It is at the front. Nothing has to be moved.': 'Está al frente. No hay que mover nada.',
+  'Reason (optional)': 'Motivo (opcional)',
+  'Move cymbal': 'Mover platillo',
+  'Take out': 'Sacar',
+  'Take it out': 'Sacarlo',
+  'One forward': 'Uno hacia el frente',
+  'One back': 'Uno hacia el fondo',
+  'This records the new order. Use it once the cymbals really stand so.':
+    'Esto anota el nuevo orden. Úsalo cuando los platillos ya estén así de verdad.',
+  'Show fewer': 'Ver menos',
+  'See the whole column ({0})': 'Ver columna completa ({0})',
+  'This column is empty. Register a cymbal, or choose one below that is not stored.':
+    'Esta columna está vacía. Ingresa un platillo o elige abajo uno sin guardar.',
+  'Limits of this column': 'Límites de esta columna',
+  'Up to {0}″ fit here.': 'Aquí caben hasta {0}″.',
+  'Set limits for this column': 'Definir límites para esta columna',
+  'Out for now ({0})': 'Fuera por ahora ({0})',
+  'From drawer {0}, C{1}, since {2}': 'Del cajón {0}, C{1}, desde el {2}',
+  "It's back in its place": 'Ya está en su sitio',
+  '{0} is back in its place': '{0} ya está en su sitio',
+  'Another place': 'Otro sitio',
+  'Find a place for {0}': 'Buscar un sitio para {0}',
+  'If you want to even things out': 'Si quieres repartir mejor',
+  'Moving {0} from drawer {1}, C{2} to drawer {3}, C{4} would spread the load best.':
+    'Lo que más equilibraría la carga es mover {0} del cajón {1}, C{2} al cajón {3}, C{4}.',
+  'Look at this move': 'Ver este movimiento',
+  'Other storage': 'Otros lugares',
+  'Cases, bags and racks with stacks keep their own order, from bottom to top. Nothing in them was moved into the drawers.':
+    'Los estuches, fundas y racks con pilas mantienen su orden, de abajo arriba. Nada de lo que contienen se ha pasado a los cajones.',
+  'For bags, racks and shelves beside the two drawers.':
+    'Para fundas, racks y estantes, aparte de los dos cajones.',
+  'Go to the other storage': 'Ir a los otros lugares',
+  'Back to the drawers': 'Volver a los cajones',
+  'The two drawers have their own page. Here you can add other bags, racks and shelves, whose cymbals lie in stacks.':
+    'Los dos cajones tienen su propia página. Aquí puedes añadir otras fundas, racks y estantes, donde los platillos se guardan en pilas.',
+  'Place in the drawers': 'Sitio en los cajones',
+  'See it in the drawer': 'Verlo en el cajón',
+  'Out for now. Its place is drawer {0}, C{1}.': 'Fuera por ahora. Su sitio es el cajón {0}, C{1}.',
+  'Not in a drawer.': 'No está en ningún cajón.',
+  'What was done with it': 'Movimientos',
+  Stored: 'Guardado',
+  'count|Stored': 'Guardados',
+  Moved: 'Movido',
+  Reordered: 'Reordenado',
+  'Taken out': 'Sacado',
+  Returned: 'Devuelto',
+  'Left the collection': 'Salió de la colección',
+  'no. {0} from the front': 'n.º {0} desde el frente',
+  'Everything you confirmed in the drawers, newest first.':
+    'Todo lo que has confirmado en los cajones, lo más reciente primero.',
+  'Only the last {0} are shown. Each cymbal keeps its whole history.':
+    'Solo se muestran los últimos {0}. Cada platillo conserva su historial completo.',
+  'Nothing has been stored in the drawers yet.': 'Aún no se ha guardado nada en los cajones.',
+
+  // Finding a place in the drawers
+  'Registered. Now find its place.': 'Registrado. Ahora busca su sitio.',
+  'Store it later': 'Guardarlo después',
+  'Stored in drawer {0}, C{1}': 'Guardado en el cajón {0}, C{1}',
+  'Register another one': 'Ingresar otro',
+  'Do you know what it weighs?': '¿Sabes cuánto pesa?',
+  'Only measured weights are checked against the limits. Without one, the suggestion relies on its size and on what is in the drawers.':
+    'Solo los pesos medidos se comparan con los límites. Sin peso, la sugerencia se basa en su tamaño y en lo que hay en los cajones.',
+  'Where the weight comes from': 'De dónde sale el peso',
+  'Only measured weights count against the limits of a drawer.':
+    'Solo los pesos medidos cuentan para los límites de un cajón.',
+  'I weighed it': 'Lo he pesado',
+  'It is an estimate': 'Es una estimación',
+  'Not stated': 'Sin indicar',
+  'Save weight': 'Guardar peso',
+  'Go on without it': 'Seguir sin peso',
+  '★ Recommended': '★ Recomendado',
+  'Your choice': 'Tu elección',
+  'No suitable column': 'Ninguna columna sirve',
+  'This column': 'Esta columna',
+  'This drawer': 'Este cajón',
+  'Order, from front to back': 'Orden, del frente al fondo',
+  'These stay in front of it. Move them aside first:': 'Estos quedan delante. Apártalos antes:',
+  'It already stands exactly here.': 'Ya está exactamente aquí.',
+  'Put it there first. Nothing is recorded until you confirm.':
+    'Ponlo ahí primero. No se anota nada hasta que lo confirmes.',
+  'Good to know': 'Ten en cuenta',
+  'Best places': 'Mejores sitios',
+  'You can also choose any column in the picture.':
+    'También puedes elegir cualquier columna en el dibujo.',
+  "Columns that don't fit": 'Columnas que no sirven',
 } as const;
 
 /**
@@ -1187,4 +1340,49 @@ export const SERVER: Readonly<Record<string, string>> = {
   Location: 'Ubicación',
   Folder: 'Carpeta',
   Note: 'Nota',
+
+  // The two drawers
+  'Drawer {0}': 'Cajón {0}',
+  'Drawer not found': 'Cajón no encontrado',
+  'Column not found': 'Columna no encontrada',
+  'This drawer was changed in the meantime. Reload and try again':
+    'Este cajón ha cambiado mientras tanto. Vuelve a cargar la página e inténtalo de nuevo',
+  'The limit must be between 1 g and 1000 kg': 'El límite debe estar entre 1 g y 1000 kg',
+  'A limit must be greater than zero, or left empty':
+    'Un límite debe ser mayor que cero, o quedar vacío',
+  'That position does not exist in the column': 'Esa posición no existe en la columna',
+  'This cymbal is not in a drawer': 'Este platillo no está en ningún cajón',
+  'This cymbal was not taken out of a drawer': 'Este platillo no se ha sacado de ningún cajón',
+  'The cymbal is too large for this column': 'El platillo es demasiado grande para esta columna',
+  'This column is full': 'Esta columna está llena',
+  'The column would exceed its weight limit': 'La columna superaría su peso máximo',
+  'The drawer would exceed its weight limit': 'El cajón superaría su peso máximo',
+  'This zone suits a cymbal of {0}″.': 'Esta zona es adecuada para un platillo de {0}″.',
+  'This zone is next to the usual one for {0}″.': 'Esta zona está junto a la habitual para {0}″.',
+  'This is not the usual zone for {0}″.': 'Esta no es la zona habitual para {0}″.',
+  'It is on the lighter side of the drawer.': 'Está en el lado menos cargado del cajón.',
+  'It is on the heavier side of the drawer.': 'Está en el lado más cargado del cajón.',
+  'The column is empty.': 'La columna está vacía.',
+  'The column holds 1 cymbal.': 'La columna tiene 1 platillo.',
+  'The column holds {0} cymbals.': 'La columna tiene {0} platillos.',
+  'It goes in front, so nothing has to be moved.': 'Va al frente, así que no hay que mover nada.',
+  'Move 1 cymbal aside first.': 'Aparta antes 1 platillo.',
+  'Move {0} cymbals aside first.': 'Aparta antes {0} platillos.',
+  'Small cymbals stay in front of large ones.':
+    'Los platillos pequeños quedan delante de los grandes.',
+  'This drawer is used less than the other one.': 'Este cajón está menos ocupado que el otro.',
+  'No column can take this cymbal within the limits you set.':
+    'Ninguna columna admite este platillo con los límites que has definido.',
+  'The weight of this cymbal is unknown, so no weight limit can be checked for it.':
+    'No se conoce el peso de este platillo, así que no se puede comprobar ningún peso máximo.',
+  'The weight of this cymbal is not measured, so no weight limit can be checked for it.':
+    'El peso de este platillo no está medido, así que no se puede comprobar ningún peso máximo.',
+  'Cymbals in the drawers without a measured weight: {0}. The real load is higher than the measured one.':
+    'Platillos en los cajones sin peso medido: {0}. La carga real es mayor que la medida.',
+  'Because weights are missing, the balance is judged by the number of cymbals.':
+    'Como faltan pesos, el equilibrio se calcula según el número de platillos.',
+  'The limit of drawer {0} is approximate and not verified.':
+    'El límite del cajón {0} es aproximado y no está verificado.',
+  'Columns without a weight limit of their own are not checked for weight.':
+    'En las columnas sin peso máximo propio no se comprueba el peso.',
 };

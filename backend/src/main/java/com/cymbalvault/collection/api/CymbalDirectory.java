@@ -13,9 +13,16 @@ public interface CymbalDirectory {
 
   record CymbalReference(UUID id, String displayName, boolean archived) {}
 
-  /** What matters for handling the object. The weight is null when nobody has measured it. */
+  /**
+   * What matters for handling the object. The weight is null when it is unknown, and measured only
+   * when the owner said so.
+   */
   record PhysicalFacts(
-      CymbalReference cymbal, String type, BigDecimal diameterInches, Integer weightGrams) {}
+      CymbalReference cymbal,
+      String type,
+      BigDecimal diameterInches,
+      Integer weightGrams,
+      boolean weightMeasured) {}
 
   /** Unknown ids are absent from the result. */
   Map<UUID, CymbalReference> findAll(Collection<UUID> ids);

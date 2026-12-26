@@ -36,7 +36,8 @@ public interface StorageViews {
   record LocationView(
       UUID unitId, String unitName, UUID stackId, String stackName, int position, int stackSize) {}
 
-  record PlacementView(String unitName, String stackName, Instant placedAt, Instant endedAt) {}
+  record PlacementView(
+      String unitName, String stackName, Instant placedAt, Instant endedAt, boolean inDrawer) {}
 
   /** The location is null when the cymbal is not stored. */
   record CymbalStorageView(LocationView location, List<PlacementView> history) {}
@@ -60,6 +61,7 @@ public interface StorageViews {
   record RecentPlacementView(
       CymbalReference cymbal, String unitName, String stackName, Instant placedAt) {}
 
+  /** The stored cymbals include those in the drawers, the capacity is only that of the stacks. */
   record StorageSummary(
       int stored,
       int capacity,
