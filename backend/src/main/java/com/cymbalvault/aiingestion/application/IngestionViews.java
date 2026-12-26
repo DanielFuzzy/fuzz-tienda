@@ -27,6 +27,9 @@ public interface IngestionViews {
       List<String> approvedSenders,
       List<IgnoredEmail> ignored) {}
 
+  /** The listing is null unless one was asked for. */
+  record Confirmed(UUID cymbalId, UUID listingId) {}
+
   record Overview(Analyst analyst, List<DraftView> drafts, Mailbox mailbox) {}
 
   /** Another email about the same order. The cymbal is null while its draft is unfinished. */

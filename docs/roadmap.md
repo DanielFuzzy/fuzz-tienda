@@ -26,6 +26,8 @@
 5. **Purchases from eBay** through its official interface, see [issue 34](https://github.com/DanielFuzzy/fuzz-tienda/issues/34). Not started.
 6. **The two drawers**, see [ADR 0021](adr/0021-drawers.md). Built. Still missing: a comparison with photos of
    the real cases, and verified limits.
+7. **For sale before it arrives**, see [ADR 0022](adr/0022-for-sale-before-it-arrives.md). Built. Still missing:
+   reminders for late parcels, and states fetched from carriers.
 
 Left out of media so far: duration, codec, sample rate and channels of recordings, resumable uploads,
 and a library page across all cymbals.

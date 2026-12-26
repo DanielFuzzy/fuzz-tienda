@@ -88,6 +88,33 @@ class AcquisitionApiIT {
   }
 
   @Test
+  void aPurchaseIsFollowedUntilTheOwnerSaysItIsHere() throws Exception {
+    buy(cymbal, "'price':null");
+    String purchase = JsonPath.read(body(of(cymbal)), "$[0].id");
+    String way = "/api/acquisitions/" + purchase + "/delivery";
+    of(cymbal).andExpect(jsonPath("$[0].delivery").isEmpty());
+    send(put(way + "/arrival"), "{'arrivedOn':'2026-01-02'}").andExpect(status().isNotFound());
+
+    send(put(way), "{'shipped':false,'expectedBy':'2026-01-07','trackingNumber':'1Z 999'}")
+        .andExpect(status().isNoContent());
+    mvc.perform(get("/api/deliveries"))
+        .andExpect(jsonPath("$.length()").value(1))
+        .andExpect(jsonPath("$[0].cymbal.id").value(cymbal))
+        .andExpect(jsonPath("$[0].delivery.status").value("SHIPPED"))
+        .andExpect(jsonPath("$[0].delivery.expectedBy").value("2026-01-07"));
+    send(put(way + "/arrival"), "{'arrivedOn':'2999-01-02'}")
+        .andExpect(jsonPath("$.code").value("arrival_in_future"));
+    send(put(way + "/arrival"), "{'arrivedOn':'2026-01-02'}").andExpect(status().isNoContent());
+    mvc.perform(get("/api/deliveries")).andExpect(jsonPath("$.length()").value(0));
+    of(cymbal).andExpect(jsonPath("$[0].delivery.arrivedOn").value("2026-01-02"));
+
+    mvc.perform(delete(way + "/arrival").with(csrfCookie())).andExpect(status().isNoContent());
+    of(cymbal).andExpect(jsonPath("$[0].delivery.status").value("SHIPPED"));
+    mvc.perform(delete(way).with(csrfCookie())).andExpect(status().isNoContent());
+    of(cymbal).andExpect(jsonPath("$[0].delivery").isEmpty());
+  }
+
+  @Test
   void changingTheReportingCurrencyKeepsEarlierConversionsAndOriginals() throws Exception {
     buy(cymbal, "'currency':'USD','price':100,'acquiredOn':'2024-05-17'");
     report("EUR");

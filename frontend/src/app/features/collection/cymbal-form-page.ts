@@ -15,9 +15,13 @@ import { Router, RouterLink } from '@angular/router';
 import { describeError } from '../../core/api/problem';
 import { AcquisitionForm } from '../acquisitions/acquisition-form';
 import { AcquisitionInput, Source } from '../acquisitions/acquisitions.api';
+import { DeliveryInput } from '../deliveries/deliveries.api';
+import { DeliveryFields } from '../deliveries/delivery-fields';
 import { DraftPanel } from '../ingestion/draft-panel';
 import { DraftStarter } from '../ingestion/draft-starter';
 import {
+  Confirmed,
+  DELIVERY_FIELDS,
   Decided,
   Draft,
   IngestionApi,
@@ -56,12 +60,22 @@ const PURCHASE_NAMES: Partial<Record<ProposedField, keyof AcquisitionInput>> = {
   ADVERTISED_CONDITION: 'advertisedCondition',
 };
 
+const DELIVERY_NAMES: Partial<Record<ProposedField, Exclude<keyof DeliveryInput, 'shipped'>>> = {
+  EXPECTED_FROM: 'expectedFrom',
+  EXPECTED_BY: 'expectedBy',
+  CARRIER: 'carrier',
+  TRACKING_NUMBER: 'trackingNumber',
+};
+
 /** Everything typed so far, as it is kept in a draft. */
 interface Typed {
   details: ReturnType<CymbalFormPage['form']['getRawValue']>;
   /** Null while the section is closed. */
   assessment: ReturnType<ReturnType<typeof assessmentGroup>['getRawValue']> | null;
   purchase: Partial<AcquisitionInput> | null;
+  /** Drafts from before deliveries were followed have neither. */
+  delivery?: Partial<DeliveryInput> | null;
+  listing?: boolean;
   model: ModelSuggestion | null;
   decided: Decided;
 }
@@ -76,6 +90,7 @@ interface Typed {
     TranslatePipe,
     AcquisitionForm,
     AssessmentFields,
+    DeliveryFields,
     LocalNumberPipe,
     DraftPanel,
     DraftStarter,
@@ -101,10 +116,17 @@ export class CymbalFormPage {
   protected readonly addingModel = signal(false);
   protected readonly assessing = signal(false);
   protected readonly purchasing = signal(false);
+  /** Whether it is still on its way. An email about a purchase usually comes before the parcel. */
+  protected readonly waiting = signal(false);
+  private readonly listingChoice = signal<boolean | null>(null);
+  /** Something that is not here yet was usually bought to be sold. */
+  protected readonly listing = computed(() => this.listingChoice() ?? this.waiting());
+  protected readonly suggestedDelivery = signal<Partial<DeliveryInput> | undefined>(undefined);
   protected readonly suggestedModel = signal<ModelSuggestion | undefined>(undefined);
   protected readonly suggestedPurchase = signal<Partial<AcquisitionInput> | undefined>(undefined);
   private readonly panel = viewChild(DraftPanel);
   private readonly purchase = viewChild(AcquisitionForm);
+  private readonly delivery = viewChild(DeliveryFields);
   private readonly modelEditor = viewChild(ModelEditor);
 
   protected readonly models = httpResource<CymbalModel[]>(() => '/api/cymbal-models');
@@ -169,6 +191,9 @@ export class CymbalFormPage {
         const before = this.typedBefore();
         if (before) {
           untracked(() => this.restore(before));
+        } else if (this.session.value().email) {
+          this.purchasing.set(true);
+          this.waiting.set(true);
         }
       }
     });
@@ -218,6 +243,9 @@ export class CymbalFormPage {
     if (chosen.some((each) => PURCHASE_FIELDS.includes(each.field))) {
       this.fillPurchase(values);
     }
+    if (chosen.some((each) => DELIVERY_FIELDS.includes(each.field))) {
+      this.fillDelivery(values);
+    }
     chosen.forEach((each) => this.fillField(each));
   }
 
@@ -228,6 +256,10 @@ export class CymbalFormPage {
     const purchase = PURCHASE_NAMES[field];
     if (purchase) {
       return this.purchase()?.isEmpty(purchase) ?? true;
+    }
+    const delivery = DELIVERY_NAMES[field];
+    if (delivery) {
+      return !(this.delivery()?.current() ?? this.suggestedDelivery())?.[delivery];
     }
     const { finish, markings, serialNumber, notes, weightGrams, productionYear } =
       this.form.controls;
@@ -250,6 +282,10 @@ export class CymbalFormPage {
       purchase: this.purchasing()
         ? (this.purchase()?.current() ?? this.suggestedPurchase() ?? {})
         : null,
+      delivery: this.waiting()
+        ? (this.delivery()?.current() ?? this.suggestedDelivery() ?? {})
+        : null,
+      listing: this.listing(),
       model: this.addingModel()
         ? (this.modelEditor()?.current() ?? this.suggestedModel() ?? {})
         : null,
@@ -257,7 +293,7 @@ export class CymbalFormPage {
     };
   }
 
-  private restore({ details, assessment, purchase, model }: Typed): void {
+  private restore({ details, assessment, purchase, delivery, listing, model }: Typed): void {
     this.form.patchValue(details);
     if (assessment) {
       this.assessing.set(true);
@@ -270,6 +306,11 @@ export class CymbalFormPage {
       this.purchasing.set(true);
       this.suggestedPurchase.set(purchase);
     }
+    if (delivery) {
+      this.waiting.set(true);
+      this.suggestedDelivery.set(delivery);
+    }
+    this.listingChoice.set(listing ?? null);
     if (model) {
       this.suggestedModel.set(model);
       this.addingModel.set(true);
@@ -359,6 +400,25 @@ export class CymbalFormPage {
     );
   }
 
+  private fillDelivery(values: Map<ProposedField, string>): void {
+    const tracking = values.get('TRACKING_NUMBER');
+    this.purchasing.set(true);
+    this.waiting.set(true);
+    this.suggestedDelivery.set(
+      present({
+        shipped: tracking ? true : undefined,
+        expectedFrom: values.get('EXPECTED_FROM'),
+        expectedBy: values.get('EXPECTED_BY'),
+        carrier: values.get('CARRIER'),
+        trackingNumber: tracking,
+      }),
+    );
+  }
+
+  protected chooseListing(wanted: boolean): void {
+    this.listingChoice.set(wanted);
+  }
+
   private fillField({ field, value, evidence }: Proposal): void {
     const controls = this.form.controls;
     switch (field) {
@@ -391,6 +451,7 @@ export class CymbalFormPage {
     suggested: string,
     details: CymbalDetails,
     purchase: AcquisitionInput | null,
+    delivery: DeliveryInput | null,
   ): string | null {
     const model = this.models.value()!.find((each) => each.id === details.modelId);
     const assessment = this.assessing() ? this.assessment.getRawValue() : null;
@@ -418,6 +479,10 @@ export class CymbalFormPage {
       SELLER: purchase?.seller,
       ORDER_NUMBER: purchase?.notes?.includes(suggested) ? suggested : null,
       ADVERTISED_CONDITION: purchase?.advertisedCondition,
+      EXPECTED_FROM: delivery?.expectedFrom,
+      EXPECTED_BY: delivery?.expectedBy,
+      CARRIER: delivery?.carrier,
+      TRACKING_NUMBER: delivery?.trackingNumber,
     };
     return values[field]?.toString() || null;
   }
@@ -426,13 +491,15 @@ export class CymbalFormPage {
     draft: string,
     details: CymbalDetails,
     acquisition: AcquisitionInput | null,
-  ): Promise<string> {
+    delivery: DeliveryInput | null,
+  ): Promise<Confirmed> {
     return this.ingestions.confirm(draft, {
       details,
       initialAssessment: this.assessing() ? assessmentInput(this.assessment) : null,
-      acquisition,
+      acquisition: acquisition && { ...acquisition, delivery },
+      prepareListing: this.listing(),
       decisions: this.panel()!.decisions((field, suggested) =>
-        this.finalValue(field, suggested, details, acquisition),
+        this.finalValue(field, suggested, details, acquisition, delivery),
       ),
     });
   }
@@ -457,6 +524,11 @@ export class CymbalFormPage {
       this.error.set(t('Check the highlighted fields of the purchase.'));
       return;
     }
+    const delivery = purchase && this.waiting() ? this.delivery()!.read() : null;
+    if (purchase && this.waiting() && !delivery) {
+      this.error.set(t('Check the days of the delivery.'));
+      return;
+    }
     this.busy.set(true);
     this.error.set(null);
     try {
@@ -466,7 +538,14 @@ export class CymbalFormPage {
         await this.api.update(id, this.cymbal.value()!.version, details);
         await this.router.navigate(['/cymbals', id]);
       } else if (this.draft()) {
-        await this.findPlace(await this.confirmDraft(this.draft()!, details, purchase));
+        const confirmed = await this.confirmDraft(this.draft()!, details, purchase, delivery);
+        if (confirmed.listingId) {
+          await this.router.navigate(['/sales', confirmed.listingId]);
+        } else if (delivery) {
+          await this.router.navigate(['/cymbals', confirmed.cymbalId]);
+        } else {
+          await this.findPlace(confirmed.cymbalId);
+        }
       } else {
         const created = await this.api.register(
           details,

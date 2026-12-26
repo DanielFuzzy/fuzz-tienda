@@ -1,6 +1,7 @@
 package com.cymbalvault.acquisition.application;
 
 import com.cymbalvault.acquisition.domain.AcquisitionSource;
+import com.cymbalvault.acquisition.domain.Delivery;
 import com.cymbalvault.collection.api.CymbalDirectory.CymbalReference;
 import com.cymbalvault.shared.domain.Money;
 import java.math.BigDecimal;
@@ -40,6 +41,31 @@ public final class AcquisitionViews {
     }
   }
 
+  /** Dates are what was announced, and null when nothing was. */
+  public record DeliveryView(
+      Delivery.Status status,
+      LocalDate expectedFrom,
+      LocalDate expectedBy,
+      String carrier,
+      String trackingNumber,
+      LocalDate arrivedOn) {
+    static DeliveryView of(Delivery delivery) {
+      Delivery.Plan plan = delivery.plan();
+      return new DeliveryView(
+          delivery.status(),
+          plan.expectedFrom(),
+          plan.expectedBy(),
+          plan.carrier(),
+          plan.trackingNumber(),
+          delivery.arrivedOn());
+    }
+  }
+
+  public record OpenDelivery(UUID acquisitionId, CymbalReference cymbal, DeliveryView delivery) {}
+
+  /**
+   * @param delivery null when nobody follows it
+   */
   public record AcquisitionView(
       UUID id,
       CymbalReference cymbal,
@@ -56,6 +82,7 @@ public final class AcquisitionViews {
       String listingUrl,
       String advertisedCondition,
       String notes,
+      DeliveryView delivery,
       long version) {}
 
   /** The year is null for purchases without a date. */

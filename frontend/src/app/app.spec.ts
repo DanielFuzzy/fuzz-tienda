@@ -46,6 +46,7 @@ describe('access to the application', () => {
       'Collection',
       'Add cymbal',
       'Storage',
+      'On their way',
       'Movements',
       'Acquisitions',
       'Valuation',

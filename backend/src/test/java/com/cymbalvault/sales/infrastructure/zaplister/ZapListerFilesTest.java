@@ -119,6 +119,7 @@ class ZapListerFilesTest {
         new SellingSetup(
             null,
             null,
+            null,
             "C:\\Zap",
             read("title,price,unknown,category,condition,description,location,photo_folder,sku"));
     byte[] zip = export("1500.00", setup);
@@ -138,7 +139,7 @@ class ZapListerFilesTest {
   void theSameListingsGiveTheSameFile() throws Exception {
     var setup =
         new SellingSetup(
-            null, null, "/Users/ana", read("title,price,category,condition,photo_folder"));
+            null, null, null, "/Users/ana", read("title,price,category,condition,photo_folder"));
     assertThat(export("99.50", setup)).isEqualTo(export("99.50", setup));
     assertThat(unzip(export("99.50", setup)).get("listings.csv")).contains(",99.5,");
     assertThat(export("99.50", setup)).isNotEqualTo(export("98", setup));

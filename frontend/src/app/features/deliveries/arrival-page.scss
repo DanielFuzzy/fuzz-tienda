@@ -1,0 +1,64 @@
+ol {
+  display: grid;
+  gap: 1rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+li {
+  padding: 1rem 1rem 1rem 3.5rem;
+  position: relative;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  counter-increment: step;
+
+  &::before {
+    content: counter(step);
+    position: absolute;
+    left: 0.9rem;
+    top: 0.9rem;
+    width: 1.8rem;
+    height: 1.8rem;
+    display: grid;
+    place-items: center;
+    border: 2px solid var(--bronze);
+    border-radius: 50%;
+    font-weight: 700;
+  }
+
+  &.done::before {
+    content: '✓';
+    background: var(--bronze);
+    color: var(--vault);
+  }
+
+  &.optional::before {
+    border-style: dashed;
+  }
+}
+
+h2 {
+  margin: 0.1rem 0 0.5rem;
+  font-size: 1.15rem;
+}
+
+form {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: start;
+}
+
+@media (max-width: 40rem) {
+  li {
+    padding: 0.85rem;
+  }
+
+  h2 {
+    display: flex;
+    align-items: center;
+    min-height: 2rem;
+    padding-left: 2.6rem;
+  }
+}

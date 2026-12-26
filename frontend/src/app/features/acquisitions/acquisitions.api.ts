@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { Money } from '../../shared/money';
+import { Delivery } from '../deliveries/deliveries.api';
 import { labels } from '../../shared/i18n/i18n';
 
 export const SOURCES = labels({
@@ -46,6 +47,8 @@ export interface Acquisition extends AcquisitionInput {
     rateSource: string | null;
     problem: string | null;
   };
+  /** Null for a purchase that nobody follows. */
+  delivery: Delivery | null;
   version: number;
 }
 

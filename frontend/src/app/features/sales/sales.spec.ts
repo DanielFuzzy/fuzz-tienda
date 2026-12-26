@@ -27,6 +27,7 @@ const LISTING: Listing = {
   publishedAt: null,
   next: ['REMOVED'],
   editable: true,
+  arrival: { onItsWay: false, expectedFrom: null, expectedBy: null, noteCurrent: true },
   version: 0,
 };
 const DETAIL: ListingDetail = {
@@ -38,11 +39,14 @@ const DETAIL: ListingDetail = {
     damage: [{ type: 'CRACK', description: '2 cm' }],
   },
   estimate: { amount: { amount: 1500, currency: 'MXN' }, valuedOn: '2026-12-02' },
+  cost: null,
+  marginPercent: null,
   history: [{ status: 'DRAFT', note: null, at: '2026-12-25T10:00:00Z' }],
 };
 const SETUP: SellingSetup = {
   location: null,
   category: null,
+  marginPercent: null,
   photoFolder: '/Users/ana/Zap',
   template: {
     separator: ',',
@@ -76,12 +80,12 @@ describe('selling', () => {
     [...page.querySelectorAll('button')].find((each) => each.textContent?.includes(label))!.click();
   }
 
-  async function openListing(): Promise<void> {
+  async function openListing(detail = DETAIL): Promise<void> {
     fixture = TestBed.createComponent(ListingPage);
     fixture.componentRef.setInput('id', 'l1');
     page = fixture.nativeElement;
     fixture.detectChanges();
-    await answer('/api/listings/l1', DETAIL);
+    await answer('/api/listings/l1', detail);
     await answer('/api/currencies', { reporting: 'USD', known: ['MXN', 'USD'] });
     await answer('/api/cymbals/c1/media', []);
     await fixture.whenStable();
@@ -110,6 +114,29 @@ describe('selling', () => {
     saved.flush(null);
     const approved = await vi.waitFor(() => http.expectOne('/api/listings/l1/approval'));
     expect(approved.request.body).toEqual({ version: 1 });
+  });
+
+  it('adds the margin to the cost only once there is one', async () => {
+    const cost = { amount: 1200, currency: 'MXN' };
+    await openListing({ ...DETAIL, estimate: null, cost });
+    expect(page.textContent).toContain('You paid MX$1,200.00 in total.');
+    expect(page.textContent).not.toContain('Use MX$');
+    const margin = page.querySelector<HTMLInputElement>('.estimate input')!;
+    margin.value = '30';
+    margin.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    press('Use MX$1,560.00');
+    await fixture.whenStable();
+    expect(page.querySelector<HTMLInputElement>('#listing-price')!.value).toBe('1560');
+  });
+
+  it('asks to change a published text that is out of date', async () => {
+    const arrival = { ...LISTING.arrival, noteCurrent: false };
+    const listing: Listing = { ...LISTING, status: 'PUBLISHED', editable: false, arrival };
+    await openListing({ ...DETAIL, listing });
+    expect(page.textContent).toContain('Change it on Facebook first');
+    press('I changed it on Facebook');
+    expect(http.expectOne('/api/listings/l1/delivery-note').request.body).toEqual({ version: 0 });
   });
 
   it('keeps what was typed when the approval is refused', async () => {

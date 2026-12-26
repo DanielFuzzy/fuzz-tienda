@@ -8,6 +8,7 @@ import com.cymbalvault.acquisition.domain.AcquisitionRepository;
 import com.cymbalvault.acquisition.domain.AcquisitionSource;
 import com.cymbalvault.acquisition.domain.Conversion;
 import com.cymbalvault.acquisition.domain.Cost;
+import com.cymbalvault.acquisition.domain.Delivery;
 import com.cymbalvault.collection.api.CymbalDirectory;
 import com.cymbalvault.collection.api.CymbalDirectory.CymbalReference;
 import com.cymbalvault.currency.api.ReportingCurrency;
@@ -33,6 +34,7 @@ public class AcquisitionService implements AcquisitionDirectory, AcquisitionReco
   private static final BigDecimal MAX_RATE = new BigDecimal("1000000000");
 
   private final AcquisitionRepository acquisitions;
+  private final DeliveryService deliveries;
   private final CymbalDirectory cymbals;
   private final ReportingCurrency reporting;
   private final Outbox outbox;
@@ -41,12 +43,14 @@ public class AcquisitionService implements AcquisitionDirectory, AcquisitionReco
 
   AcquisitionService(
       AcquisitionRepository acquisitions,
+      DeliveryService deliveries,
       CymbalDirectory cymbals,
       ReportingCurrency reporting,
       Outbox outbox,
       DomainEventPublisher events,
       Clock clock) {
     this.acquisitions = acquisitions;
+    this.deliveries = deliveries;
     this.cymbals = cymbals;
     this.reporting = reporting;
     this.outbox = outbox;
@@ -65,21 +69,34 @@ public class AcquisitionService implements AcquisitionDirectory, AcquisitionReco
 
   @Override
   public UUID record(UUID cymbalId, NewAcquisition acquisition) {
-    return record(
-        cymbalId,
-        new AcquisitionDetails(
-            Choice.of(AcquisitionSource.class, acquisition.source(), "Source"),
-            acquisition.sourceName(),
-            acquisition.acquiredOn(),
-            new Cost(
-                acquisition.currency(),
-                acquisition.price(),
-                acquisition.shipping(),
-                acquisition.feesAndTaxes()),
-            acquisition.seller(),
-            acquisition.listingUrl(),
-            acquisition.advertisedCondition(),
-            acquisition.notes()));
+    UUID id =
+        record(
+            cymbalId,
+            new AcquisitionDetails(
+                Choice.of(AcquisitionSource.class, acquisition.source(), "Source"),
+                acquisition.sourceName(),
+                acquisition.acquiredOn(),
+                new Cost(
+                    acquisition.currency(),
+                    acquisition.price(),
+                    acquisition.shipping(),
+                    acquisition.feesAndTaxes()),
+                acquisition.seller(),
+                acquisition.listingUrl(),
+                acquisition.advertisedCondition(),
+                acquisition.notes()));
+    NewDelivery delivery = acquisition.delivery();
+    if (delivery != null) {
+      deliveries.follow(
+          id,
+          new Delivery.Plan(
+              delivery.shipped(),
+              delivery.expectedFrom(),
+              delivery.expectedBy(),
+              delivery.carrier(),
+              delivery.trackingNumber()));
+    }
+    return id;
   }
 
   public void correct(UUID id, long expectedVersion, AcquisitionDetails details) {

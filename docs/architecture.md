@@ -141,9 +141,11 @@ See [ADR 0016](adr/0016-studio-pictures.md), [ADR 0017](adr/0017-cut-out-service
   currency or a corrected purchase puts conversions into the outbox.
 - `media` stores receipts and screenshots, and checks through `AcquisitionDirectory` that the
   acquisition exists.
+- A **Delivery** follows a purchase that is still on its way. Announced days can come from emails; only the
+  owner says that it has arrived. `CymbalDeliveries` tells `sales` what is expected.
 - Reading a listing page only suggests values, and never reaches private addresses.
 
-See [ADR 0009](adr/0009-acquisitions-and-currencies.md).
+See [ADR 0009](adr/0009-acquisitions-and-currencies.md) and [ADR 0022](adr/0022-for-sale-before-it-arrives.md).
 
 ## AI ingestion
 
@@ -179,9 +181,11 @@ See [ADR 0011](adr/0011-valuation.md).
 - Everything after "exported" is what the owner reports. The vault never claims that something was published.
 - `ListingWriter` writes title and description from recorded facts, damage included. Serial number and notes
   never leave `collection`: its `CymbalDescriptions` interface doesn't have them.
+- `DeliveryNote` keeps one line of the text in step with the delivery. Outdated ones are pointed out, never
+  changed silently.
 - `MarketplaceListingProvider` is the port to a publishing program. `ZapListerFiles` is the only adapter.
 
-See [ADR 0019](adr/0019-selling-with-zaplister.md).
+See [ADR 0019](adr/0019-selling-with-zaplister.md) and [ADR 0022](adr/0022-for-sale-before-it-arrives.md).
 
 ## Reads, writes and errors
 

@@ -6,7 +6,13 @@ import { TranslatePipe } from '../../shared/i18n/i18n';
 import { options } from '../collection/collection.api';
 import { EXPORT_FIELDS, ExportField, REQUIRED_FIELDS, SalesApi, SellingSetup } from './sales.api';
 
-const EMPTY: SellingSetup = { location: null, category: null, photoFolder: null, template: null };
+const EMPTY: SellingSetup = {
+  location: null,
+  category: null,
+  marginPercent: null,
+  photoFolder: null,
+  template: null,
+};
 
 /** What the vault has to know once to make files that ZapLister can import. */
 @Component({
@@ -34,6 +40,11 @@ export class SetupPage {
   protected write(key: 'location' | 'category' | 'photoFolder', value: string): void {
     this.done.set(false);
     this.setup.update((setup) => ({ ...setup, [key]: value || null }));
+  }
+
+  protected writeMargin(value: string): void {
+    this.done.set(false);
+    this.setup.update((setup) => ({ ...setup, marginPercent: value === '' ? null : +value }));
   }
 
   /** The same content can't be in two columns, so it leaves the other one. */

@@ -40,6 +40,21 @@
           />
           <small>{{ 'Exactly as Facebook names it when you create a listing there.' | t }}</small>
         </div>
+        <div class="field">
+          <label for="setup-margin">{{ 'Your margin over what you paid, %' | t }}</label>
+          <input
+            id="setup-margin"
+            #margin
+            type="number"
+            inputmode="numeric"
+            min="0"
+            max="1000"
+            step="1"
+            [value]="values.marginPercent ?? ''"
+            (input)="writeMargin(margin.value)"
+          />
+          <small>{{ 'Used to suggest a price. You can change it for every listing.' | t }}</small>
+        </div>
       </div>
     </section>
 

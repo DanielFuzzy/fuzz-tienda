@@ -1041,6 +1041,83 @@ export const INTERFACE = {
   'You can also choose any column in the picture.':
     'También puedes elegir cualquier columna en el dibujo.',
   "Columns that don't fit": 'Columnas que no sirven',
+
+  // Deliveries
+  'On their way': 'En camino',
+  'On its way': 'En camino',
+  'It has arrived': 'Ya llegó',
+  'Nobody has said when it arrives': 'Sin fecha de llegada anunciada',
+  '1 day late': '1 día de retraso',
+  '{0} days late': '{0} días de retraso',
+  'Expected today': 'Se espera hoy',
+  'Expected by tomorrow': 'Se espera a más tardar mañana',
+  'Expected within {0} days': 'Se espera en {0} días como máximo',
+  'Expected in {0} to {1} days': 'Se espera en {0} a {1} días',
+  'Expected tomorrow': 'Se espera mañana',
+  'Expected in {0} days': 'Se espera en {0} días',
+  'Expected from': 'Se espera desde',
+  'Expected by': 'Se espera hasta',
+  'The last day is before the first.': 'El último día es anterior al primero.',
+  Carrier: 'Paquetería',
+  'Tracking number': 'Número de rastreo',
+  'The seller has sent it': 'El vendedor ya lo envió',
+  'Sent by the seller': 'Enviado por el vendedor',
+  'Not sent yet': 'Aún sin enviar',
+  'It was never on its way': 'Nunca estuvo en camino',
+  'Change the delivery': 'Cambiar la entrega',
+  'Nothing is on its way': 'No hay nada en camino',
+  'When you register a purchase that has not arrived, it waits here with its days.':
+    'Cuando registres una compra que aún no ha llegado, aparecerá aquí con sus días.',
+  'See all deliveries': 'Ver todas las entregas',
+  'It is not here after all': 'En realidad no ha llegado',
+  'Arrived {0}.': 'Llegó el {0}.',
+  'Steps left: {0}. You can stop and come back.':
+    'Pasos pendientes: {0}. Puedes parar y volver después.',
+  'All done.': 'Todo listo.',
+  'Take your own photos': 'Toma tus propias fotos',
+  'Front, back, edge and any damage. The ones from before are the seller’s.':
+    'Frente, reverso, borde y cualquier daño. Las anteriores son del vendedor.',
+  'Weigh it': 'Pésalo',
+  'Weight on your scale, in grams': 'Peso en tu báscula, en gramos',
+  'Save the weight': 'Guardar el peso',
+  'Check its condition': 'Revisa su estado',
+  'Assessed since it arrived.': 'Evaluado después de su llegada.',
+  'Update the listing': 'Actualiza el anuncio',
+  'The text fits. Check that it shows your own photos.':
+    'El texto es correcto. Comprueba que muestre tus propias fotos.',
+  'It still says that you are waiting for the cymbal, and shows the photos from before.':
+    'Todavía dice que esperas el platillo y muestra las fotos de antes.',
+  'Put it in its place': 'Ponlo en su lugar',
+  'It has a place in the drawers.': 'Ya tiene lugar en los cajones.',
+  'The vault suggests a column for it.': 'Se te sugerirá una columna.',
+  'Stick a label on its sleeve, if you want': 'Pega una etiqueta en su funda, si quieres',
+  'What to do with it now': 'Qué hacer ahora con él',
+  'It is still on its way': 'Todavía está en camino',
+  'Update its delivery with this email': 'Actualizar su entrega con este correo',
+  'What it says about the delivery:': 'Lo que dice sobre la entrega:',
+  'Check the days of the delivery.': 'Revisa los días de la entrega.',
+  'It has not arrived yet': 'Aún no ha llegado',
+  'Prepare the listing for Facebook too': 'Preparar también el anuncio para Facebook',
+  'It stays a draft in the vault until you set the price and approve it.':
+    'Queda como borrador aquí hasta que pongas el precio y lo apruebes.',
+  'You paid {0} in total.': 'Pagaste {0} en total.',
+  'Your margin, %': 'Tu margen, %',
+  'Calculated from what you paid. It says nothing about what buyers pay.':
+    'Calculado a partir de lo que pagaste. No indica lo que pagan los compradores.',
+  'You do not have this cymbal yet.': 'Aún no tienes este platillo.',
+  'The photos and the condition come from the seller. Ask before you use the photos, and don’t take money for something you can’t hand over yet.':
+    'Las fotos y el estado vienen del vendedor. Pide permiso antes de usar las fotos y no cobres por algo que todavía no puedes entregar.',
+  'The text does not tell buyers when you expect it.':
+    'El texto no dice a los compradores cuándo lo esperas.',
+  'The cymbal is here, but the text still says that you are waiting for it.':
+    'El platillo ya está aquí, pero el texto todavía dice que lo esperas.',
+  'Change it on Facebook first. The vault can’t do that.':
+    'Cámbialo primero en Facebook. La aplicación no puede hacerlo.',
+  'I changed it on Facebook': 'Ya lo cambié en Facebook',
+  'Update the text': 'Actualizar el texto',
+  'Your margin over what you paid, %': 'Tu margen sobre lo que pagaste, %',
+  'Used to suggest a price. You can change it for every listing.':
+    'Sirve para sugerir un precio. Puedes cambiarlo en cada anuncio.',
 } as const;
 
 /**
@@ -1389,4 +1466,18 @@ export const SERVER: Readonly<Record<string, string>> = {
     'El límite del cajón {0} es aproximado y no está verificado.',
   'Columns without a weight limit of their own are not checked for weight.':
     'En las columnas sin peso máximo propio no se comprueba el peso.',
+
+  // Deliveries
+  'The first day of the delivery must be before the last':
+    'El primer día de la entrega debe ser anterior al último',
+  "It can't have arrived in the future": 'No puede haber llegado en el futuro',
+  'This purchase has already arrived': 'Esta compra ya llegó',
+  'Nobody is waiting for this purchase': 'Nadie espera esta compra',
+  'This cymbal has no purchase that could be on its way':
+    'Este platillo no tiene ninguna compra que pueda estar en camino',
+  'This email is not about an order of that cymbal':
+    'Este correo no trata de un pedido de ese platillo',
+  'Nothing about a delivery was found in this email':
+    'En este correo no se encontró nada sobre una entrega',
+  'The margin goes from 0 to 1000 percent': 'El margen va de 0 a 1000 por ciento',
 };

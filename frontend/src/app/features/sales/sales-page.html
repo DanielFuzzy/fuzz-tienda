@@ -43,6 +43,12 @@
               <a [routerLink]="['/sales', listing.id]">{{ listing.content.title }}</a>
               <p class="muted">
                 {{ statuses[listing.status] }} · {{ listing.updatedAt | date: 'mediumDate' }}
+                @if (listing.arrival.onItsWay) {
+                  · {{ 'On its way' | t }}: {{ wait(listing) }}
+                }
+                @if (!listing.arrival.noteCurrent) {
+                  · <strong>{{ 'Update the text' | t }}</strong>
+                }
                 @if (listing.cymbal.archived) {
                   · {{ 'Cymbal archived' | t }}
                 }

@@ -3,9 +3,10 @@ import { Component, computed, inject, input, linkedSignal, signal } from '@angul
 import { RouterLink } from '@angular/router';
 import { describeError } from '../../core/api/problem';
 import { LocalDatePipe, TranslatePipe } from '../../shared/i18n/i18n';
-import { formatMoney } from '../../shared/money';
+import { Money, formatMoney } from '../../shared/money';
 import { CurrencySelect } from '../acquisitions/currency-select';
 import { DEFECTS, options } from '../collection/collection.api';
+import { describeWait } from '../deliveries/deliveries.api';
 import { MediaItem } from '../media/media.api';
 import {
   LISTING_STATUSES,
@@ -70,6 +71,7 @@ export class ListingPage {
       currency:
         price?.currency ??
         detail.estimate?.amount.currency ??
+        detail.cost?.currency ??
         this.currencies.value()?.reporting ??
         '',
     };
@@ -82,6 +84,13 @@ export class ListingPage {
   protected readonly suggested = computed(() => {
     const estimate = this.detail.value()?.estimate?.amount;
     return estimate ? { ...estimate, amount: askingPrice(estimate.amount, this.margin()) } : null;
+  });
+  /** What the owner adds to the purchase cost. Null until there is a usual one or it is typed. */
+  protected readonly costMargin = linkedSignal(() => this.detail.value()?.marginPercent ?? null);
+  protected readonly fromCost = computed(() => {
+    const cost = this.detail.value()?.cost;
+    const margin = this.costMargin();
+    return cost && margin !== null ? { ...cost, amount: askingPrice(cost.amount, margin) } : null;
   });
   protected readonly otherPhotos = computed(() =>
     (this.detail.value()?.usablePhotos ?? []).filter((id) => !this.draft()?.photos.includes(id)),
@@ -100,6 +109,10 @@ export class ListingPage {
     return this.media.hasValue() ? this.media.value().find((each) => each.id === id) : undefined;
   }
 
+  protected wait({ arrival }: Listing): string {
+    return describeWait({ status: 'ORDERED', ...arrival });
+  }
+
   protected write(change: Partial<Draft>): void {
     this.draft.update((draft) => draft && { ...draft, ...change });
   }
@@ -108,11 +121,8 @@ export class ListingPage {
     this.write({ condition: (value || null) as SaleCondition | null });
   }
 
-  protected useSuggested(): void {
-    const price = this.suggested();
-    if (price) {
-      this.write({ amount: String(price.amount), currency: price.currency });
-    }
+  protected usePrice(price: Money): void {
+    this.write({ amount: String(price.amount), currency: price.currency });
   }
 
   protected addPhoto(id: string): void {
@@ -141,6 +151,17 @@ export class ListingPage {
         version++;
       }
       await this.api.approve(listing.id, version);
+    });
+  }
+
+  protected renewNote(listing: Listing): Promise<void> {
+    return this.run(async () => {
+      let version = listing.version;
+      if (listing.editable && this.changed()) {
+        await this.send(listing);
+        version++;
+      }
+      await this.api.renewDeliveryNote(listing.id, version);
     });
   }
 

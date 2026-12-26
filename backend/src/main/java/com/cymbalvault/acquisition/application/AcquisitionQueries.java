@@ -4,6 +4,7 @@ import com.cymbalvault.acquisition.api.AcquisitionCosts;
 import com.cymbalvault.acquisition.application.AcquisitionViews.AcquisitionSummary;
 import com.cymbalvault.acquisition.application.AcquisitionViews.AcquisitionView;
 import com.cymbalvault.acquisition.application.AcquisitionViews.CurrencyTotal;
+import com.cymbalvault.acquisition.application.AcquisitionViews.DeliveryView;
 import com.cymbalvault.acquisition.application.AcquisitionViews.ReportingAmount;
 import com.cymbalvault.acquisition.application.AcquisitionViews.ReportingState;
 import com.cymbalvault.acquisition.application.AcquisitionViews.YearTotal;
@@ -11,6 +12,8 @@ import com.cymbalvault.acquisition.domain.Acquisition;
 import com.cymbalvault.acquisition.domain.AcquisitionDetails;
 import com.cymbalvault.acquisition.domain.AcquisitionRepository;
 import com.cymbalvault.acquisition.domain.Conversion;
+import com.cymbalvault.acquisition.domain.Delivery;
+import com.cymbalvault.acquisition.domain.DeliveryRepository;
 import com.cymbalvault.collection.api.CymbalDirectory;
 import com.cymbalvault.collection.api.CymbalDirectory.CymbalReference;
 import com.cymbalvault.currency.api.ReportingCurrency;
@@ -23,6 +26,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.UUID;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -33,12 +37,17 @@ import org.springframework.transaction.annotation.Transactional;
 public class AcquisitionQueries implements AcquisitionCosts {
 
   private final AcquisitionRepository acquisitions;
+  private final DeliveryRepository deliveries;
   private final CymbalDirectory cymbals;
   private final ReportingCurrency reporting;
 
   AcquisitionQueries(
-      AcquisitionRepository acquisitions, CymbalDirectory cymbals, ReportingCurrency reporting) {
+      AcquisitionRepository acquisitions,
+      DeliveryRepository deliveries,
+      CymbalDirectory cymbals,
+      ReportingCurrency reporting) {
     this.acquisitions = acquisitions;
+    this.deliveries = deliveries;
     this.cymbals = cymbals;
     this.reporting = reporting;
   }
@@ -139,12 +148,16 @@ public class AcquisitionQueries implements AcquisitionCosts {
         currency == null ? Map.of() : acquisitions.conversionsInto(currency);
     Map<UUID, CymbalReference> names =
         cymbals.findAll(found.stream().map(Acquisition::cymbalId).distinct().toList());
+    Map<UUID, Delivery> ways =
+        deliveries.findAll().stream()
+            .collect(Collectors.toMap(Delivery::acquisitionId, Function.identity()));
     return found.stream()
         .map(each ->
             view(
                 each,
                 names.get(each.cymbalId()),
-                reportingAmount(each, currency, conversions.get(each.id()))))
+                reportingAmount(each, currency, conversions.get(each.id())),
+                ways.get(each.id())))
         .toList();
   }
 
@@ -173,7 +186,10 @@ public class AcquisitionQueries implements AcquisitionCosts {
   }
 
   private static AcquisitionView view(
-      Acquisition acquisition, CymbalReference cymbal, ReportingAmount reporting) {
+      Acquisition acquisition,
+      CymbalReference cymbal,
+      ReportingAmount reporting,
+      Delivery delivery) {
     AcquisitionDetails details = acquisition.details();
     return new AcquisitionView(
         acquisition.id(),
@@ -191,6 +207,7 @@ public class AcquisitionQueries implements AcquisitionCosts {
         details.listingUrl(),
         details.advertisedCondition(),
         details.notes(),
+        delivery == null ? null : DeliveryView.of(delivery),
         acquisition.version());
   }
 }

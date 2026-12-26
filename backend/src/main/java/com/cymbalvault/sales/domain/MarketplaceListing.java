@@ -90,6 +90,28 @@ public final class MarketplaceListing extends AggregateRoot {
     }
   }
 
+  /**
+   * Replaces the text. Before the publication that is an edit like any other. Afterwards the owner
+   * has made the same change on the marketplace, so only the copy here follows.
+   */
+  public void rewrite(String description, Instant now) {
+    ListingContent rewritten = content.withDescription(description);
+    if (progress.status().editable()) {
+      edit(rewritten, now);
+    } else if (progress.status().active()) {
+      content = rewritten;
+      progress =
+          new Progress(
+              progress.status(),
+              now,
+              progress.exportedAt(),
+              progress.publishedAt(),
+              progress.url());
+    } else {
+      throw stateChanged();
+    }
+  }
+
   public void approve(Instant now) {
     if (progress.status() != ListingStatus.DRAFT) {
       throw stateChanged();

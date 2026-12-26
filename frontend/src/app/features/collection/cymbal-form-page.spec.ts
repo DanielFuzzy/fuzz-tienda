@@ -184,6 +184,7 @@ describe('CymbalFormPage', () => {
       expect(http.expectOne('/api/ingestions/d1/confirmation').request.body).toMatchObject({
         details: { modelId: 'm1' },
         acquisition: null,
+        prepareListing: false,
         decisions: [],
       });
     });
@@ -229,6 +230,39 @@ describe('CymbalFormPage', () => {
           { proposalId: 'p8', finalValue: 'EUR' },
         ],
       });
+    });
+
+    it('registers what is still on its way, with its days and a listing', async () => {
+      await loadDraft(true, [
+        suggestion('p1', 'EXPECTED_FROM', '2099-01-03'),
+        suggestion('p2', 'EXPECTED_BY', '2099-01-07'),
+        suggestion('p3', 'TRACKING_NUMBER', 'JD01'),
+      ]);
+      expect(value('#delivery-by')).toBe('2099-01-07');
+      fill('#model', 'm1');
+      await click('Register cymbal');
+      const request = http.expectOne('/api/ingestions/d1/confirmation');
+      expect(request.request.body).toMatchObject({
+        acquisition: {
+          delivery: {
+            shipped: true,
+            expectedFrom: '2099-01-03',
+            expectedBy: '2099-01-07',
+            carrier: null,
+            trackingNumber: 'JD01',
+          },
+        },
+        prepareListing: true,
+        decisions: [
+          { proposalId: 'p1', finalValue: '2099-01-03' },
+          { proposalId: 'p2', finalValue: '2099-01-07' },
+          { proposalId: 'p3', finalValue: 'JD01' },
+        ],
+      });
+      request.flush({ cymbalId: 'c1', listingId: 'l1' });
+      await vi.waitFor(() =>
+        expect(TestBed.inject(Router).navigate).toHaveBeenCalledWith(['/sales', 'l1']),
+      );
     });
 
     it('takes the rest at once when asked', async () => {

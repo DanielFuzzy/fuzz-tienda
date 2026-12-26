@@ -2,7 +2,10 @@ package com.cymbalvault.aiingestion.application;
 
 import com.cymbalvault.acquisition.api.AcquisitionRecording;
 import com.cymbalvault.acquisition.api.AcquisitionRecording.NewAcquisition;
+import com.cymbalvault.acquisition.api.CymbalDeliveries;
+import com.cymbalvault.acquisition.api.CymbalDeliveries.News;
 import com.cymbalvault.aiingestion.application.IngestionViews.Analyst;
+import com.cymbalvault.aiingestion.application.IngestionViews.Confirmed;
 import com.cymbalvault.aiingestion.application.IngestionViews.DraftView;
 import com.cymbalvault.aiingestion.application.IngestionViews.EmailView;
 import com.cymbalvault.aiingestion.application.IngestionViews.Overview;
@@ -11,6 +14,8 @@ import com.cymbalvault.aiingestion.application.IngestionViews.SessionView;
 import com.cymbalvault.aiingestion.domain.IngestionSession;
 import com.cymbalvault.aiingestion.domain.IngestionSessionRepository;
 import com.cymbalvault.aiingestion.domain.OwnerLanguage;
+import com.cymbalvault.aiingestion.domain.Proposal;
+import com.cymbalvault.aiingestion.domain.ProposedField;
 import com.cymbalvault.collection.api.CymbalRegistration;
 import com.cymbalvault.collection.api.CymbalRegistration.NewCymbal;
 import com.cymbalvault.media.api.MediaIntake;
@@ -18,13 +23,17 @@ import com.cymbalvault.media.api.MediaIntake.IntakeFile;
 import com.cymbalvault.media.api.MediaIntake.Permission;
 import com.cymbalvault.media.api.MediaIntake.Purpose;
 import com.cymbalvault.media.api.MediaIntake.State;
+import com.cymbalvault.sales.api.ListingPreparation;
 import com.cymbalvault.shared.application.DomainEventPublisher;
 import com.cymbalvault.shared.application.Outbox;
 import com.cymbalvault.shared.domain.ConflictException;
 import com.cymbalvault.shared.domain.NotFoundException;
 import com.cymbalvault.shared.domain.RuleViolationException;
 import java.time.Clock;
+import java.time.LocalDate;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
@@ -46,6 +55,8 @@ public class IngestionService {
   private final PurchaseEmails emails;
   private final CymbalRegistration registration;
   private final AcquisitionRecording acquisitions;
+  private final CymbalDeliveries deliveries;
+  private final ListingPreparation listings;
   private final Outbox outbox;
   private final DomainEventPublisher events;
   private final Clock clock;
@@ -57,6 +68,8 @@ public class IngestionService {
       PurchaseEmails emails,
       CymbalRegistration registration,
       AcquisitionRecording acquisitions,
+      CymbalDeliveries deliveries,
+      ListingPreparation listings,
       Outbox outbox,
       DomainEventPublisher events,
       Clock clock) {
@@ -66,6 +79,8 @@ public class IngestionService {
     this.emails = emails;
     this.registration = registration;
     this.acquisitions = acquisitions;
+    this.deliveries = deliveries;
+    this.listings = listings;
     this.outbox = outbox;
     this.events = events;
     this.clock = clock;
@@ -165,9 +180,14 @@ public class IngestionService {
    * Either all of it happens or nothing.
    *
    * @param finalValues what became of each reviewed proposal; null means it was not used
+   * @param listingLanguage for a listing that is written at once, or null for none
    */
-  public UUID confirm(
-      UUID id, NewCymbal cymbal, NewAcquisition acquisition, Map<UUID, String> finalValues) {
+  public Confirmed confirm(
+      UUID id,
+      NewCymbal cymbal,
+      NewAcquisition acquisition,
+      Map<UUID, String> finalValues,
+      Locale listingLanguage) {
     IngestionSession session = load(id);
     session.requireUnfinished();
     UUID cymbalId = registration.register(cymbal);
@@ -176,7 +196,49 @@ public class IngestionService {
     session.confirm(cymbalId, finalValues, clock.instant());
     sessions.save(session);
     events.publishEventsOf(session);
-    return cymbalId;
+    return new Confirmed(
+        cymbalId, listingLanguage == null ? null : listings.start(cymbalId, listingLanguage));
+  }
+
+  /**
+   * Takes what an email says about a delivery over to a cymbal of the same order. The owner has
+   * decided that they belong together. Nothing else in the draft is needed afterwards.
+   */
+  public void applyNews(UUID id, UUID cymbalId) {
+    IngestionSession session = load(id);
+    boolean related =
+        emails.of(id).stream()
+            .flatMap(email -> email.sameOrder().stream())
+            .anyMatch(other -> cymbalId.equals(other.cymbalId()));
+    if (!related) {
+      throw new RuleViolationException(
+          "other_order", "This email is not about an order of that cymbal");
+    }
+    String from = proposed(session, ProposedField.EXPECTED_FROM);
+    String by = proposed(session, ProposedField.EXPECTED_BY);
+    String carrier = proposed(session, ProposedField.CARRIER);
+    String tracking = proposed(session, ProposedField.TRACKING_NUMBER);
+    if (from == null && by == null && carrier == null && tracking == null) {
+      throw new RuleViolationException(
+          "no_delivery_news", "Nothing about a delivery was found in this email");
+    }
+    // A single day needs no first one, and a wrong first one must not stop the rest.
+    LocalDate last = by == null ? null : LocalDate.parse(by);
+    LocalDate first = from == null ? null : LocalDate.parse(from);
+    if (first != null && last != null && first.isAfter(last)) {
+      first = null;
+    }
+    deliveries.update(cymbalId, new News(first, last, carrier, tracking));
+    discard(id);
+  }
+
+  /** The clearest suggestion for a field, or null. */
+  private static String proposed(IngestionSession session, ProposedField field) {
+    return session.proposals().stream()
+        .filter(each -> each.field() == field)
+        .min(Comparator.comparing(Proposal::confidence))
+        .map(Proposal::value)
+        .orElse(null);
   }
 
   /** Keeps what the owner has typed, so that the draft can be continued later. */

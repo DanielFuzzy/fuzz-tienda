@@ -1,5 +1,8 @@
 package com.cymbalvault.sales.application;
 
+import com.cymbalvault.acquisition.api.AcquisitionCosts;
+import com.cymbalvault.acquisition.api.CymbalDeliveries;
+import com.cymbalvault.acquisition.api.CymbalDeliveries.Expected;
 import com.cymbalvault.collection.api.CymbalDescriptions;
 import com.cymbalvault.collection.api.CymbalDescriptions.Condition;
 import com.cymbalvault.collection.api.CymbalDescriptions.Damage;
@@ -7,6 +10,8 @@ import com.cymbalvault.collection.api.CymbalDescriptions.Description;
 import com.cymbalvault.collection.api.CymbalDirectory;
 import com.cymbalvault.collection.api.CymbalDirectory.CymbalReference;
 import com.cymbalvault.media.api.SalePhotos;
+import com.cymbalvault.sales.api.ListingPreparation;
+import com.cymbalvault.sales.application.ListingViews.Arrival;
 import com.cymbalvault.sales.application.ListingViews.ListingDetail;
 import com.cymbalvault.sales.application.ListingViews.ListingView;
 import com.cymbalvault.sales.domain.ListingContent;
@@ -34,7 +39,7 @@ import org.springframework.transaction.annotation.Transactional;
 /** Writing, approving and following listings. */
 @Service
 @Transactional
-public class SalesService {
+public class SalesService implements ListingPreparation {
 
   private final ListingRepository listings;
   private final SellingSetupRepository setups;
@@ -42,6 +47,8 @@ public class SalesService {
   private final CymbalDescriptions descriptions;
   private final SalePhotos photos;
   private final LatestEstimates estimates;
+  private final AcquisitionCosts costs;
+  private final CymbalDeliveries deliveries;
   private final DomainEventPublisher events;
   private final Clock clock;
 
@@ -52,6 +59,8 @@ public class SalesService {
       CymbalDescriptions descriptions,
       SalePhotos photos,
       LatestEstimates estimates,
+      AcquisitionCosts costs,
+      CymbalDeliveries deliveries,
       DomainEventPublisher events,
       Clock clock) {
     this.listings = listings;
@@ -60,11 +69,14 @@ public class SalesService {
     this.descriptions = descriptions;
     this.photos = photos;
     this.estimates = estimates;
+    this.costs = costs;
+    this.deliveries = deliveries;
     this.events = events;
     this.clock = clock;
   }
 
   /** The price is left to the owner. */
+  @Override
   public UUID start(UUID cymbalId, Locale language) {
     requireInCollection(cymbalId);
     if (listings.findAll().stream()
@@ -80,7 +92,10 @@ public class SalesService {
             cymbalId,
             new ListingContent(
                 writer.title(facts),
-                writer.description(facts, condition),
+                DeliveryNote.renew(
+                    writer.description(facts, condition),
+                    deliveries.onTheirWay().get(cymbalId),
+                    language),
                 null,
                 setup.category(),
                 condition == null
@@ -120,6 +135,20 @@ public class SalesService {
         });
   }
 
+  /** Says in the listing when the cymbal is expected, or no longer says it. */
+  public void renewDeliveryNote(UUID id, long version, Locale language) {
+    change(
+        id,
+        version,
+        listing ->
+            listing.rewrite(
+                DeliveryNote.renew(
+                    listing.content().description(),
+                    deliveries.onTheirWay().get(listing.cymbalId()),
+                    language),
+                clock.instant()));
+  }
+
   /** Works for archived cymbals too, because a sale often archives the cymbal first. */
   public void report(UUID id, long version, ListingStatus status, String url, String note) {
     change(id, version, listing -> listing.report(status, url, note, clock.instant()));
@@ -140,7 +169,10 @@ public class SalesService {
     List<MarketplaceListing> all = listings.findAll();
     Map<UUID, CymbalReference> names =
         cymbals.findAll(all.stream().map(MarketplaceListing::cymbalId).collect(Collectors.toSet()));
-    return all.stream().map(each -> view(each, names.get(each.cymbalId()))).toList();
+    Map<UUID, Expected> expected = deliveries.onTheirWay();
+    return all.stream()
+        .map(each -> view(each, names.get(each.cymbalId()), expected.get(each.cymbalId())))
+        .toList();
   }
 
   @Transactional(readOnly = true)
@@ -148,10 +180,15 @@ public class SalesService {
     MarketplaceListing listing = require(id);
     UUID cymbalId = listing.cymbalId();
     return new ListingDetail(
-        view(listing, cymbals.find(cymbalId).orElseThrow(SalesService::noCymbal)),
+        view(
+            listing,
+            cymbals.find(cymbalId).orElseThrow(SalesService::noCymbal),
+            deliveries.onTheirWay().get(cymbalId)),
         photos.ofCymbal(cymbalId).usable(),
         descriptions.condition(cymbalId).orElse(null),
         estimates.of(cymbalId).orElse(null),
+        costs.inReportingCurrency().get(cymbalId),
+        setups.current().marginPercent(),
         listings.history(id));
   }
 
@@ -200,7 +237,8 @@ public class SalesService {
     return new NotFoundException("cymbal_not_found", "Cymbal not found");
   }
 
-  private static ListingView view(MarketplaceListing listing, CymbalReference cymbal) {
+  private static ListingView view(
+      MarketplaceListing listing, CymbalReference cymbal, Expected expected) {
     MarketplaceListing.Progress progress = listing.progress();
     return new ListingView(
         listing.id(),
@@ -214,6 +252,12 @@ public class SalesService {
         progress.publishedAt(),
         listing.status().reportable(),
         listing.status().editable(),
+        new Arrival(
+            expected != null,
+            expected == null ? null : expected.from(),
+            expected == null ? null : expected.by(),
+            !listing.status().active()
+                || DeliveryNote.isCurrent(listing.content().description(), expected)),
         listing.version());
   }
 }

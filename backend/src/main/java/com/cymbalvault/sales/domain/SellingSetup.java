@@ -6,17 +6,25 @@ import com.cymbalvault.shared.domain.Text;
 /**
  * How the owner sells. Everything may be null until it is known.
  *
+ * @param marginPercent what is usually added to the purchase cost
  * @param photoFolder where exports are unpacked on the computer with the publishing program
  */
 public record SellingSetup(
-    String location, String category, String photoFolder, ExportTemplate template) {
+    String location,
+    String category,
+    Integer marginPercent,
+    String photoFolder,
+    ExportTemplate template) {
 
-  public static final SellingSetup EMPTY = new SellingSetup(null, null, null, null);
+  public static final SellingSetup EMPTY = new SellingSetup(null, null, null, null, null);
 
   public SellingSetup {
     location = Text.optional(location, "Location", 200);
     category = Text.optional(category, "Category", 120);
     photoFolder = Text.optional(photoFolder, "Folder", 500);
+    if (marginPercent != null && (marginPercent < 0 || marginPercent > 1000)) {
+      throw new RuleViolationException("margin_invalid", "The margin goes from 0 to 1000 percent");
+    }
     if (photoFolder != null) {
       if (!photoFolder.startsWith("/") && !photoFolder.matches("[A-Za-z]:\\\\.*|\\\\\\\\.+")) {
         throw new RuleViolationException(

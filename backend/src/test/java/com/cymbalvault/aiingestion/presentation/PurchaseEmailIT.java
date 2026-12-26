@@ -47,6 +47,7 @@ class PurchaseEmailIT {
     jdbc.execute("truncate media.asset cascade");
     jdbc.execute("truncate messaging.outbox");
     jdbc.execute("truncate collection.manufacturer cascade");
+    jdbc.execute("truncate acquisition.record, sales.listing cascade");
     ai.reset();
     mail.reset();
   }
@@ -128,6 +129,71 @@ class PurchaseEmailIT {
         .andExpect(status().isNoContent());
     mvc.perform(get("/api/ingestions/" + newest))
         .andExpect(jsonPath("$.email.sameOrder").isEmpty());
+  }
+
+  @Test
+  void isForSaleBeforeItArrivesAndALaterEmailBringsNews() throws Exception {
+    mail.html = "Order number: 14-12345-67890";
+    receive("mail-1");
+    String first = JsonPath.read(body(mvc.perform(get("/api/ingestions"))), "$.drafts[0].id");
+    String brand = JsonPath.read(create("/api/manufacturers", "{'name':'Paiste'}"), "$.id");
+    String model =
+        JsonPath.read(
+            create(
+                "/api/cymbal-models",
+                "{'manufacturerId':'%s','productLine':'2002','name':'Crash','type':'CRASH','diameterInches':18}"
+                    .formatted(brand)),
+            "$.id");
+    String confirmed =
+        create(
+            "/api/ingestions/" + first + "/confirmation",
+            "{'details':{'modelId':'%s'},'acquisition':{'source':'EBAY','delivery':{'shipped':false,'expectedBy':'2099-01-07'}},'decisions':[],'prepareListing':true}"
+                .formatted(model));
+    String cymbal = JsonPath.read(confirmed, "$.cymbalId");
+    String listing = JsonPath.read(confirmed, "$.listingId");
+    mvc.perform(get("/api/listings/" + listing))
+        .andExpect(jsonPath("$.listing.status").value("DRAFT"))
+        .andExpect(jsonPath("$.listing.arrival.expectedBy").value("2099-01-07"));
+
+    mail.subject = "Fwd: Shipped";
+    ai.answer =
+        """
+        {"findings":[
+          {"field":"EXPECTED_BY","value":"2099-01-09","confidence":"HIGH","file":0,"evidence":"By"},
+          {"field":"CARRIER","value":"DHL","confidence":"HIGH","file":0,"evidence":"DHL"},
+          {"field":"TRACKING_NUMBER","value":"JD01","confidence":"HIGH","file":0,"evidence":"No."}],
+         "mainPhoto":0}
+        """;
+    receive("mail-2");
+    String second = JsonPath.read(body(mvc.perform(get("/api/ingestions"))), "$.drafts[0].id");
+    String news = "/api/ingestions/" + second + "/delivery-news";
+    own(news, "{'cymbalId':'%s'}".formatted(second))
+        .andExpect(jsonPath("$.code").value("other_order"));
+    own(news, "{'cymbalId':'%s'}".formatted(cymbal)).andExpect(status().isNoContent());
+
+    mvc.perform(get("/api/deliveries"))
+        .andExpect(jsonPath("$[0].delivery.status").value("SHIPPED"))
+        .andExpect(jsonPath("$[0].delivery.expectedBy").value("2099-01-09"))
+        .andExpect(jsonPath("$[0].delivery.trackingNumber").value("JD01"));
+    mvc.perform(get("/api/ingestions")).andExpect(jsonPath("$.drafts").isEmpty());
+    mvc.perform(get("/api/listings/" + listing))
+        .andExpect(jsonPath("$.listing.arrival.noteCurrent").value(false));
+  }
+
+  private String create(String path, String json) throws Exception {
+    return own(path, json)
+        .andExpect(status().isCreated())
+        .andReturn()
+        .getResponse()
+        .getContentAsString(StandardCharsets.UTF_8);
+  }
+
+  private ResultActions own(String path, String json) throws Exception {
+    return mvc.perform(
+        post(path)
+            .with(csrfCookie())
+            .contentType("application/json")
+            .content(json.replace('\'', '"')));
   }
 
   @Test
