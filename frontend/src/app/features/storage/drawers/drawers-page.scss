@@ -14,6 +14,65 @@
   gap: 0.75rem;
 }
 
+/* The case and the look into a column lie over each other, so that one becomes the other. */
+.stage {
+  display: grid;
+  overflow: clip;
+  border-radius: 10px;
+
+  > * {
+    grid-area: 1 / 1;
+    min-width: 0;
+  }
+}
+
+.camera {
+  align-self: start;
+  transition:
+    transform 600ms cubic-bezier(0.45, 0, 0.2, 1),
+    opacity 250ms 200ms;
+
+  &.close {
+    opacity: 0;
+    transition-delay: 0ms, 350ms;
+  }
+}
+
+.arriving {
+  animation: arrive 620ms cubic-bezier(0.3, 0, 0.2, 1) both;
+}
+
+.leaving {
+  animation: arrive 450ms cubic-bezier(0.4, 0, 0.6, 1) reverse both;
+}
+
+@keyframes arrive {
+  0%,
+  35% {
+    opacity: 0;
+  }
+
+  0% {
+    transform: scale(0.3);
+  }
+
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .camera {
+    transition: none;
+  }
+
+  .arriving,
+  .leaving {
+    animation-duration: 1ms;
+  }
+}
+
 cv-column-panel {
   position: sticky;
   top: 1rem;

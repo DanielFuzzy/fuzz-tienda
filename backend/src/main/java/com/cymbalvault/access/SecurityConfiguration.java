@@ -21,7 +21,7 @@ import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWrite
 
 /**
  * Session-cookie authentication for one owner. The files of the web application are public, as is
- * whatever is listed here. All data is below /api and needs a sign-in.
+ * whatever is listed here. All other data is below /api and needs a sign-in.
  */
 @Configuration(proxyBeanMethods = false)
 class SecurityConfiguration {
@@ -32,6 +32,9 @@ class SecurityConfiguration {
 
   /** For the service that receives emails. It has no session and signs what it sends instead. */
   private static final String RECEIVED_MAIL = "/api/mail/received";
+
+  /** The collection as visitors see it. Only for reading, and only what is public anyway. */
+  private static final String SHOWROOM = "/api/showroom/**";
 
   @Bean
   SecurityFilterChain securityFilterChain(
@@ -46,6 +49,8 @@ class SecurityConfiguration {
                 .requestMatchers("/actuator/health/**", "/api/auth/session", "/error")
                 .permitAll()
                 .requestMatchers(HttpMethod.POST, RECEIVED_MAIL)
+                .permitAll()
+                .requestMatchers(HttpMethod.GET, SHOWROOM)
                 .permitAll()
                 .requestMatchers("/api/**", "/actuator/**", "/v3/**", "/swagger-ui/**")
                 .authenticated()

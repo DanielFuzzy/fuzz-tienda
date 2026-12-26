@@ -1,5 +1,7 @@
 package com.cymbalvault.studio.presentation;
 
+import com.cymbalvault.studio.application.FaceService;
+import com.cymbalvault.studio.application.FaceService.FaceView;
 import com.cymbalvault.studio.application.StudioPhotoView;
 import com.cymbalvault.studio.application.StudioService;
 import com.cymbalvault.studio.domain.StudioView;
@@ -15,6 +17,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -34,9 +37,16 @@ class StudioController {
   record ApproveRequest(@NotNull Long version) {}
 
   private final StudioService studio;
+  private final FaceService faces;
 
-  StudioController(StudioService studio) {
+  StudioController(StudioService studio, FaceService faces) {
     this.studio = studio;
+    this.faces = faces;
+  }
+
+  @GetMapping("/studio/faces")
+  List<FaceView> faces(@RequestParam @Size(max = 200) List<UUID> cymbalIds) {
+    return faces.views(cymbalIds);
   }
 
   @GetMapping("/cymbals/{cymbalId}/studio")

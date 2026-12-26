@@ -18,6 +18,9 @@ public interface StudioPictures {
    */
   byte[] workingPicture(UUID mediaId, int maxPixels);
 
+  /** The same picture as a much smaller WebP. Transparency stays. */
+  byte[] webp(byte[] png);
+
   /** Keeps a file that belongs to the work on a photo. Saving it again replaces it. */
   void keepWorkFile(UUID sourceId, UUID workId, String name, byte[] content, String contentType);
 

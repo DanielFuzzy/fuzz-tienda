@@ -154,6 +154,17 @@ public final class StudioPhoto {
     status = StudioStatus.REJECTED;
   }
 
+  /** Whether the owner has confirmed that it shows the front or the back of the whole cymbal. */
+  public boolean showsASide() {
+    return (view == StudioView.FRONT || view == StudioView.BACK)
+        && List.of(
+                StudioStatus.ACCEPTED,
+                StudioStatus.COMPOSING,
+                StudioStatus.COMPOSED,
+                StudioStatus.READY)
+            .contains(status);
+  }
+
   public void requireVersion(long expected) {
     if (version != expected) {
       throw changed();

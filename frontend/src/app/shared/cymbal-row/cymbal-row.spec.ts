@@ -1,0 +1,140 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { CymbalRow, RowItem } from './cymbal-row';
+import { VISIBLE_BEHIND, standInRow } from './row-geometry';
+
+const item = (id: string, picture: string | null = null): RowItem => ({
+  id,
+  name: `Cymbal ${id}`,
+  caption: '18″',
+  diameterInches: 18,
+  picture,
+  cutOut: false,
+});
+
+describe('the places in a row', () => {
+  it('keeps something of everyone behind the chosen one in sight', () => {
+    // A small one between large ones would vanish if it stood on the same floor.
+    const row = standInRow([22, 10, 22, 14, 20], 0);
+    const tops = row.map(
+      (each) => each.y - (each.size * Math.cos((each.lean * Math.PI) / 180)) / 2,
+    );
+    for (let i = 1; i < tops.length; i++) {
+      expect(tops[i]).toBeLessThan(tops[i - 1] - 3);
+      expect(row[i].layer).toBeLessThan(row[i - 1].layer);
+      expect(row[i].light).toBeLessThan(row[i - 1].light);
+    }
+    expect(tops.at(-1)).toBeGreaterThan(0);
+  });
+
+  it('shows diameters to scale and stays in the picture when it is crowded', () => {
+    const [chosen] = standInRow([20], 0);
+    expect(standInRow([10], 0)[0].size * 2).toBeCloseTo(chosen.size);
+    const many = standInRow(Array(40).fill(16), 5);
+    expect(many.filter((each) => each.visible)).toHaveLength(VISIBLE_BEHIND + 1);
+    expect(many.slice(0, 5).some((each) => each.visible)).toBe(false);
+  });
+});
+
+describe('CymbalRow', () => {
+  let fixture: ComponentFixture<CymbalRow>;
+  let page: HTMLElement;
+
+  beforeEach(async () => {
+    fixture = TestBed.createComponent(CymbalRow);
+    fixture.componentRef.setInput('items', [item('a', '/a.webp'), item('b'), item('c')]);
+    fixture.componentRef.setInput('current', 0);
+    page = fixture.nativeElement;
+    await fixture.whenStable();
+  });
+
+  const current = () => fixture.componentInstance.current();
+  const cymbals = () => [...page.querySelectorAll<HTMLButtonElement>('.cymbal')];
+  const pointer = (type: string, at: Partial<PointerEventInit> = {}) =>
+    new PointerEvent(type, { bubbles: true, pointerType: 'mouse', ...at });
+
+  it('only previews under the pointer, and chooses with a click', async () => {
+    cymbals()[2].dispatchEvent(pointer('pointerenter'));
+    await fixture.whenStable();
+    expect(page.querySelector('.tag')!.textContent).toContain('Cymbal c');
+    expect(current()).toBe(0);
+    cymbals()[2].dispatchEvent(pointer('pointerleave'));
+    await fixture.whenStable();
+    expect(page.querySelector('.tag')).toBeNull();
+
+    const opened = vi.fn();
+    fixture.componentInstance.opened.subscribe(opened);
+    cymbals()[2].click();
+    expect(current()).toBe(2);
+    expect(opened).not.toHaveBeenCalled();
+    cymbals()[2].click();
+    expect(opened).toHaveBeenCalledWith('c');
+  });
+
+  it('is leafed through with the keyboard, which stays on the chosen one', async () => {
+    document.body.append(page);
+    const press = async (key: string) => {
+      page.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+      await fixture.whenStable();
+    };
+    await press('ArrowRight');
+    expect(current()).toBe(1);
+    expect(document.activeElement).toBe(cymbals()[1]);
+    expect(cymbals()[1].getAttribute('aria-label')).toBe('2 of 3: Cymbal b');
+    await press('End');
+    await press('ArrowRight');
+    expect(current()).toBe(2);
+    await press('Home');
+    expect(current()).toBe(0);
+  });
+
+  it('has a rail that leads from the front, at 0, to the back', () => {
+    const rail = page.querySelector<HTMLInputElement>('input[type=range]')!;
+    expect(rail.value).toBe('0');
+    rail.value = '2';
+    rail.dispatchEvent(new Event('input'));
+    expect(current()).toBe(2);
+  });
+
+  it('turns with the wheel and lets the page scroll at the ends', () => {
+    const roll = (deltaY: number) => {
+      const event = new WheelEvent('wheel', { deltaY, cancelable: true, bubbles: true });
+      Object.defineProperty(event, 'timeStamp', { value: (time += 1000) });
+      page.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    let time = 0;
+    expect(roll(-100)).toBe(false);
+    expect(roll(30)).toBe(true);
+    expect(current()).toBe(0);
+    roll(40);
+    expect(current()).toBe(1);
+    roll(100);
+    expect(current()).toBe(2);
+    expect(roll(100)).toBe(false);
+  });
+
+  it('follows a finger across, but not one that scrolls the page', () => {
+    const swipe = (clientX: number, clientY: number) => {
+      cymbals()[0].dispatchEvent(pointer('pointerdown', { pointerType: 'touch' }));
+      cymbals()[0].dispatchEvent(pointer('pointerup', { pointerType: 'touch', clientX, clientY }));
+    };
+    swipe(-90, 10);
+    expect(current()).toBe(1);
+    swipe(60, 200);
+    expect(current()).toBe(1);
+    swipe(90, 0);
+    expect(current()).toBe(0);
+  });
+
+  it('never replaces a missing picture with that of another cymbal', async () => {
+    const shown = () => cymbals().map((each) => each.querySelector('img')!.getAttribute('src'));
+    const plain = '/case/cymbal-face.webp';
+    expect(shown()).toEqual(['/a.webp', plain, plain]);
+    const failed = vi.fn();
+    fixture.componentInstance.pictureFailed.subscribe(failed);
+    page.querySelector('img')!.dispatchEvent(new Event('error'));
+    await fixture.whenStable();
+    expect(failed).toHaveBeenCalled();
+    expect(shown()).toEqual([plain, plain, plain]);
+  });
+});

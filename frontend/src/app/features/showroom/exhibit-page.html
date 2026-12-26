@@ -1,0 +1,110 @@
+<p>
+  <a routerLink="/explore">← {{ 'Back to the collection' | t }}</a>
+</p>
+@if (detail.error(); as problem) {
+  <p class="notice error" role="alert">{{ describeError(problem) }}</p>
+} @else if (detail.hasValue()) {
+  @let about = detail.value();
+  @let one = about.exhibit;
+  <article>
+    <div class="pictures">
+      <div class="large">
+        @if (picture(); as shown) {
+          <img [src]="shown.large" [alt]="shown.label + ': ' + nameOf(one)" />
+        } @else {
+          <cv-disc [inches]="one.diameterInches" />
+          <p>{{ 'No photo of this cymbal yet.' | t }}</p>
+        }
+      </div>
+      @if (pictures().length > 1) {
+        <ul>
+          @for (each of pictures(); track each.large; let i = $index) {
+            <li>
+              <button
+                type="button"
+                [attr.aria-pressed]="i === index()"
+                [attr.aria-label]="each.label"
+                (click)="index.set(i)"
+              >
+                <img [src]="each.small" alt="" loading="lazy" />
+              </button>
+            </li>
+          }
+        </ul>
+      }
+    </div>
+    <div class="about">
+      <h1>{{ nameOf(one) }}</h1>
+      <p>{{ captionOf(one) }}</p>
+      <cv-availability-badge [availability]="one.availability" />
+      @if (one.price; as price) {
+        <p class="price">{{ formatMoney(price) }}</p>
+      }
+      @if (one.onItsWay) {
+        <p class="notice">
+          {{ describeArrival(one, one.expectedBy | date: 'longDate') }}
+        </p>
+      }
+      @if (one.availability === 'AVAILABLE_FOR_PURCHASE' && about.offerUrl) {
+        <a class="button primary" [href]="about.offerUrl" target="_blank" rel="noopener">{{
+          'Ask or buy on Facebook' | t
+        }}</a>
+      }
+      <dl>
+        <div>
+          <dt>{{ 'Brand' | t }}</dt>
+          <dd>{{ one.manufacturer }}</dd>
+        </div>
+        <div>
+          <dt>{{ 'Line' | t }}</dt>
+          <dd>{{ one.productLine }}</dd>
+        </div>
+        <div>
+          <dt>{{ 'Model' | t }}</dt>
+          <dd>{{ one.model }}</dd>
+        </div>
+        <div>
+          <dt>{{ 'Type' | t }}</dt>
+          <dd>{{ types[one.type] }}</dd>
+        </div>
+        <div>
+          <dt>{{ 'Diameter' | t }}</dt>
+          <dd>{{ one.diameterInches | number }}″</dd>
+        </div>
+        @if (about.weightGrams) {
+          <div>
+            <dt>{{ 'Weight' | t }}</dt>
+            <dd>{{ about.weightGrams | number }} g</dd>
+          </div>
+        }
+        @if (about.alloy) {
+          <div>
+            <dt>{{ 'Alloy' | t }}</dt>
+            <dd>{{ about.alloy }}</dd>
+          </div>
+        }
+        @if (about.finish) {
+          <div>
+            <dt>{{ 'Finish' | t }}</dt>
+            <dd>{{ about.finish }}</dd>
+          </div>
+        }
+        @if (about.productionYear) {
+          <div>
+            <dt>{{ 'Year' | t }}</dt>
+            <dd>{{ about.productionYear }}</dd>
+          </div>
+        }
+        <div>
+          <dt>{{ 'Condition' | t }}</dt>
+          <dd>{{ one.grade ? grades[one.grade] : ('Condition not assessed' | t) }}</dd>
+        </div>
+      </dl>
+      @if (about.description) {
+        <p class="description">{{ about.description }}</p>
+      }
+    </div>
+  </article>
+} @else {
+  <p class="muted" role="status">{{ 'Loading…' | t }}</p>
+}

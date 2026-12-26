@@ -72,6 +72,12 @@ export class Shell {
       icon: 'M4 4h8l8 8-8 8-8-8zM8.5 8.5v.01',
     },
     {
+      path: '/explore',
+      label: text('Public collection'),
+      exact: false,
+      icon: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6',
+    },
+    {
       path: '/catalog',
       label: text('Catalog'),
       exact: false,

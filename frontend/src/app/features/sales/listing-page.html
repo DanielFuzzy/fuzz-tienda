@@ -291,6 +291,11 @@
         </ul>
       }
 
+      @if (listing.status === 'DRAFT' || changed()) {
+        <p class="muted">
+          {{ 'Approving also shows this price and text in your public collection.' | t }}
+        </p>
+      }
       <div class="actions end">
         @if (listing.status === 'DRAFT' || changed()) {
           <button

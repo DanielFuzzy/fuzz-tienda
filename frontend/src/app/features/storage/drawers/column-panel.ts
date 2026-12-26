@@ -4,6 +4,7 @@ import {
   effect,
   inject,
   input,
+  model,
   output,
   signal,
   untracked,
@@ -61,14 +62,28 @@ export class ColumnPanel {
   protected readonly shown = computed(() =>
     this.whole() ? this.column().cymbals : this.column().cymbals.slice(0, FEW),
   );
+  private readonly hidden = computed(() =>
+    this.column()
+      .cymbals.slice(FEW)
+      .some((each) => each.id === this.active() || each.id === this.seen()),
+  );
   protected readonly few = FEW;
   protected readonly editing = signal(false);
   /** The cymbal whose actions are open. */
-  protected readonly active = signal<string | null>(null);
+  readonly active = model<string | null>(null);
+  /** The cymbal that is being looked at in the picture. */
+  readonly seen = input<string | null>(null);
+  /** The number of a cymbal was pressed, to see it in the picture. */
+  readonly shownInPicture = output<string>();
   /** The one that was picked, or else the one in front. */
   protected readonly toMove = computed(() => {
     const cymbals = this.column().cymbals;
-    return cymbals.find((each) => each.id === this.active()) ?? cymbals.at(0) ?? null;
+    return (
+      cymbals.find((each) => each.id === this.active()) ??
+      cymbals.find((each) => each.id === this.seen()) ??
+      cymbals.at(0) ??
+      null
+    );
   });
   protected readonly takingOut = signal(false);
   protected readonly busy = signal(false);
@@ -78,6 +93,11 @@ export class ColumnPanel {
   private readonly place = computed(() => `${this.drawer().id} ${this.number()}`);
 
   constructor() {
+    effect(() => {
+      if (this.hidden()) {
+        this.whole.set(true);
+      }
+    });
     effect(() => {
       if (!this.place()) {
         return;

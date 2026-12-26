@@ -52,6 +52,7 @@ describe('access to the application', () => {
       'Valuation',
       'QR labels',
       'Sales',
+      'Public collection',
       'Catalog',
     ]);
     expect(page.querySelector('nav a[aria-current="page"]')?.textContent.trim()).toBe('Catalog');

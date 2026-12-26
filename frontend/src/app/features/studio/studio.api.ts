@@ -55,6 +55,13 @@ export interface Studio {
   photos: StudioPhoto[];
 }
 
+/** The sides of one cymbal, cut out of its own photos. Null for a side without such a photo. */
+export interface CymbalFace {
+  cymbalId: string;
+  front: string | null;
+  back: string | null;
+}
+
 export type LookPart = 'STRAIGHT' | 'ANGLED' | 'LOGO';
 
 /** Centre and longest side of a whole cymbal, as shares of the picture. */

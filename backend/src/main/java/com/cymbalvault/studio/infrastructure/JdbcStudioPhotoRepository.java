@@ -8,8 +8,10 @@ import com.cymbalvault.studio.domain.StudioStatus;
 import com.cymbalvault.studio.domain.StudioView;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -98,6 +100,33 @@ class JdbcStudioPhotoRepository implements StudioPhotoRepository {
         .param("cymbal", cymbalId)
         .query((rs, _) -> photo(rs))
         .list();
+  }
+
+  @Override
+  public void faceMade(UUID photoId, Instant at) {
+    jdbc.sql("update studio.photo set face_at = :at where id = :id")
+        .param("at", at.atOffset(ZoneOffset.UTC))
+        .param("id", photoId)
+        .update();
+  }
+
+  @Override
+  public List<StudioPhoto> findWithFace(Collection<UUID> cymbalIds) {
+    if (cymbalIds.isEmpty()) {
+      return List.of();
+    }
+    return jdbc
+        .sql(
+            """
+            select * from studio.photo where cymbal_id in (:cymbals) and face_at is not null
+            order by created_at desc, id
+            """)
+        .param("cymbals", cymbalIds)
+        .query((rs, _) -> photo(rs))
+        .list()
+        .stream()
+        .filter(StudioPhoto::showsASide)
+        .toList();
   }
 
   private static StudioPhoto photo(ResultSet rs) throws SQLException {

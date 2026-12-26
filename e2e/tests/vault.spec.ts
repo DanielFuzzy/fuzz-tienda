@@ -187,7 +187,10 @@ test('a purchase is for sale before it arrives, and its arrival is quick', async
   expect(complaints).toEqual([]);
 });
 
-test('a cymbal goes from photo and receipt to label, value and archive', async ({ page }) => {
+test('a cymbal goes from photo and receipt to label, value and archive', async ({
+  page,
+  browser,
+}) => {
   // Every run uses its own model, so it doesn't matter what the database already holds.
   const line = `Line ${Date.now()}`;
   await signIn(page);
@@ -295,6 +298,27 @@ test('a cymbal goes from photo and receipt to label, value and archive', async (
   await expect(page.getByRole('button', { name: 'It is sold' })).toBeVisible();
   await page.goto(address);
 
+  // Now a visitor without an account finds it, with its own picture and the approved price only.
+  const id = address.split('/').at(-1)!;
+  const visitor = await browser.newPage();
+  await visitor.goto('/login');
+  await visitor.getByRole('link', { name: 'See the collection without signing in' }).click();
+  await visitor.getByLabel('Search').fill(line);
+  await expect(visitor.getByRole('main').getByRole('status').first()).toContainText('1 cymbal');
+  const shown = visitor.locator(`cv-cymbal-row [data-cymbal="${id}"] img`);
+  await expect(shown).toHaveAttribute('src', `/api/showroom/cymbals/${id}/front`);
+  await expect
+    .poll(() => shown.evaluate((img: HTMLImageElement) => img.naturalWidth))
+    .toBeGreaterThan(0);
+  await visitor.getByRole('link', { name: 'See details' }).click();
+  await expect(visitor.getByRole('heading', { level: 1 })).toContainText(line);
+  await expect(visitor.getByText('Available to buy')).toBeVisible();
+  await expect(visitor.getByText('€198.00').first()).toBeVisible();
+  const told = await (await visitor.request.get(`/api/showroom/cymbals/${id}`)).text();
+  expect(told).not.toMatch(/:(150|180)\b|receipt|drawer|compartment|X-Amz|payload/i);
+  expect((await visitor.request.get(`/api/cymbals/${id}`)).status()).toBe(401);
+  expect((await visitor.request.get(`/api/studio/faces?cymbalIds=${id}`)).status()).toBe(401);
+
   // The server answers this address with the application, not with an error.
   await page.reload();
   await expect(page).toHaveURL(address);
@@ -303,6 +327,8 @@ test('a cymbal goes from photo and receipt to label, value and archive', async (
   await page.getByRole('button', { name: 'Archive', exact: true }).click();
   await page.getByRole('button', { name: 'Archive cymbal' }).click();
   await expect(page.getByRole('button', { name: 'Restore to collection' })).toBeVisible();
+  expect((await visitor.request.get(`/api/showroom/cymbals/${id}`)).status()).toBe(404);
+  await visitor.close();
   expect(complaints).toEqual([]);
 });
 
@@ -370,6 +396,31 @@ test('a cymbal is stored, found, taken out and returned in the drawers', async (
   const stored = await load();
   expect(stored.drawer).toBe(before.drawer + 1500);
   expect(stored.column).toBe(before.column + 1);
+
+  const bay = cases
+    .nth(Number(drawer) - 1)
+    .getByRole('button', { name: new RegExp(`^C${column}, `) });
+  // Choosing the column leads into it. Looking around never changes the storage.
+  await bay.press('Enter');
+  const explorer = page.locator('cv-column-explorer');
+  await expect(explorer.locator('.where')).toHaveText(new RegExp(`Drawer ${drawer}.*C${column}`));
+  const inRow = explorer.locator('cv-cymbal-row .cymbal');
+  await expect(inRow).toHaveCount(stored.column);
+  expect(
+    await inRow.evaluateAll((all) => all.map((each) => each.getAttribute('data-cymbal'))),
+  ).toEqual(stored.order);
+  for (let i = stored.order.indexOf(id); i > 0; i--) await page.keyboard.press('ArrowRight');
+  await expect(explorer.locator('.quick')).toContainText(line);
+  await expect(explorer.locator('.quick')).toContainText('1,500 g');
+  await expect(page).toHaveURL(/look=1/);
+  await page.goBack();
+  await expect(explorer).toHaveCount(0);
+  await bay.press('Enter');
+  await expect(inRow).toHaveCount(stored.column);
+  await page.keyboard.press('Escape');
+  await expect(explorer).toHaveCount(0);
+  await expect(bay).toBeFocused();
+  expect(await load()).toEqual(stored);
 
   const panel = page.locator('cv-column-panel');
   const whole = panel.getByRole('button', { name: /See the whole column/ });

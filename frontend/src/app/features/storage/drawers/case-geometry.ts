@@ -53,6 +53,16 @@ export const COLUMN_SHAPES: readonly ColumnShape[] = COLUMNS.map((column, i) => 
   label: [between(column[2], column[3], 0.5), 440],
 }));
 
+/** Moves the case so that the given column fills the view, as if one bent over it. */
+export function closeUpOf(column: number): string {
+  const [backLeft, backRight, frontLeft, frontRight] = COLUMNS[column - 1];
+  const x = (backLeft + backRight + frontLeft + frontRight) / 4 / PICTURE.width;
+  const y = (BACK + FRONT) / 2 / PICTURE.height;
+  const shift = (share: number) => `${((0.5 - share) * CLOSER * 100).toFixed(1)}%`;
+  return `translate(${shift(x)}, ${shift(y)}) scale(${CLOSER})`;
+}
+const CLOSER = 4;
+
 /** A cymbal standing on its edge. */
 export interface StandingShape {
   x: number;

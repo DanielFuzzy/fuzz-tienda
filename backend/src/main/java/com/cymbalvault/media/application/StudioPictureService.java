@@ -7,6 +7,7 @@ import com.cymbalvault.media.domain.MediaAsset;
 import com.cymbalvault.media.domain.MediaAssetRepository;
 import com.cymbalvault.media.domain.MediaKind;
 import com.cymbalvault.media.domain.MediaStatus;
+import com.cymbalvault.media.domain.Variant;
 import com.cymbalvault.shared.application.DomainEventPublisher;
 import com.cymbalvault.shared.application.Outbox;
 import com.cymbalvault.shared.domain.NotFoundException;
@@ -64,6 +65,12 @@ class StudioPictureService implements StudioPictures {
           optimizer.inspect(original);
           return optimizer.losslessCopy(original, maxPixels);
         });
+  }
+
+  @Override
+  public byte[] webp(byte[] png) {
+    return withFile(
+        file -> Files.write(file, png), file -> optimizer.render(file, Variant.STANDARD).webp());
   }
 
   @Override

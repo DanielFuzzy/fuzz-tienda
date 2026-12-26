@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, input, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { describeError } from '../../core/api/problem';
 import { AuthService } from '../../core/auth/auth.service';
 import { LanguageSwitch } from '../../shared/i18n/language-switch';
@@ -10,7 +10,7 @@ import { TranslatePipe, t } from '../../shared/i18n/i18n';
 
 @Component({
   selector: 'cv-login-page',
-  imports: [TranslatePipe, ReactiveFormsModule, Disc, LanguageSwitch],
+  imports: [TranslatePipe, ReactiveFormsModule, RouterLink, Disc, LanguageSwitch],
   template: `
     <main>
       <cv-disc [inches]="24" />
@@ -35,6 +35,9 @@ import { TranslatePipe, t } from '../../shared/i18n/i18n';
         </div>
         <button class="button primary" [disabled]="busy()">{{ 'Sign in' | t }}</button>
       </form>
+      <p>
+        <a routerLink="/explore">{{ 'See the collection without signing in' | t }}</a>
+      </p>
     </main>
   `,
   styles: `

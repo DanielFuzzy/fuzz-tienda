@@ -19,6 +19,7 @@ Browser ── Angular ── /api ── Spring Boot ── PostgreSQL
                                ├─ valuation    dated estimates, comparison with cost
                                ├─ studio       studio pictures from photos, review ── cutout (own service)
                                ├─ sales        listings, files for ZapLister
+                               ├─ showroom     the public collection, read-only
                                └─ shared       kernel: events, outbox, errors, clock, API problems
 ```
 
@@ -36,6 +37,7 @@ Browser ── Angular ── /api ── Spring Boot ── PostgreSQL
 | Valuation | `valuation` | Dated estimates with their evidence, conversions | Built, without realized sales |
 | Studio | `studio` | StudioPhoto with its measurements and reviews, the look | Built, without recognising the view by AI |
 | Sales | `sales` | MarketplaceListing with its history, the setup for ZapLister | Built, publishing stays in ZapLister |
+| Showroom | `showroom` | Nothing. Puts together what visitors may see | Built |
 
 Packages for planned contexts do not exist yet. Each arrives with its first working feature.
 `access` and `webapp` are technical, not business contexts. In production one image holds everything,
@@ -131,6 +133,16 @@ See [ADR 0008](adr/0008-media.md) and [Media storage](media-storage.md).
 
 See [ADR 0016](adr/0016-studio-pictures.md), [ADR 0017](adr/0017-cut-out-service.md) and
 [ADR 0018](adr/0018-finished-studio-pictures.md).
+
+## The public collection
+
+- `showroom` answers `GET /api/showroom/**`, the only data that needs no sign-in. It reads through `CymbalShowcase`,
+  `SaleOffers`, `CymbalFaces` and `ShowroomPhotos`, which leave out everything private.
+- Pictures are passed on by the application, so no signed link or key of the bucket gets out.
+- A **face** is the cymbal alone, cut out of the owner's photo with the accepted mask. The storage page shows the
+  same faces when the owner looks into a column.
+
+See [ADR 0023](adr/0023-looking-into-a-column-and-the-public-collection.md).
 
 ## Acquisitions and currencies
 

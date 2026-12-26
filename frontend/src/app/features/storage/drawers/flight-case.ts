@@ -1,4 +1,4 @@
-import { Component, computed, input, output } from '@angular/core';
+import { Component, ElementRef, computed, inject, input, output } from '@angular/core';
 import { TranslatePipe, t } from '../../../shared/i18n/i18n';
 import { COLUMN_SHAPES, PICTURE, StandingShape, standingShapes } from './case-geometry';
 import { Column, Drawer, LOAD_LEVELS, countCymbals, describeLoad } from './drawers.api';
@@ -44,6 +44,8 @@ export interface PreviewCymbal {
   styleUrl: './flight-case.scss',
 })
 export class FlightCase {
+  private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
+
   readonly drawer = input.required<Drawer>();
   readonly selected = input<number | null>(null);
   readonly recommended = input<number | null>(null);
@@ -98,6 +100,12 @@ export class FlightCase {
       parts.push(t('Recommended'));
     }
     return parts.join(', ');
+  }
+
+  /** Puts the keyboard on a column. */
+  focus(column: number): void {
+    const bays = this.host.nativeElement.querySelectorAll<SVGElement>('.hit');
+    bays[column - 1]?.focus({ preventScroll: true });
   }
 
   protected chooseByKey(event: Event, column: number): void {
