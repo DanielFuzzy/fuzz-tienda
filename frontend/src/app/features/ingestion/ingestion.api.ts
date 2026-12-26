@@ -9,6 +9,7 @@ import {
   DEFECTS,
   GRADES,
 } from '../collection/collection.api';
+import { DeliveryInput } from '../deliveries/deliveries.api';
 import { labels } from '../../shared/i18n/i18n';
 
 export const FIELDS = labels({
@@ -35,6 +36,10 @@ export const FIELDS = labels({
   SELLER: 'Seller',
   ORDER_NUMBER: 'Order number',
   ADVERTISED_CONDITION: 'Condition as advertised',
+  EXPECTED_FROM: 'Expected from',
+  EXPECTED_BY: 'Expected by',
+  CARRIER: 'Carrier',
+  TRACKING_NUMBER: 'Tracking number',
 });
 export type ProposedField = keyof typeof FIELDS;
 
@@ -58,6 +63,13 @@ export const PURCHASE_FIELDS: readonly ProposedField[] = [
   'SELLER',
   'ORDER_NUMBER',
   'ADVERTISED_CONDITION',
+];
+
+export const DELIVERY_FIELDS: readonly ProposedField[] = [
+  'EXPECTED_FROM',
+  'EXPECTED_BY',
+  'CARRIER',
+  'TRACKING_NUMBER',
 ];
 
 /** Never filled in without a click: an assessment is a lasting record of what the owner saw. */
@@ -149,8 +161,16 @@ export interface Decision {
 export interface Confirmation {
   details: CymbalDetails;
   initialAssessment: AssessmentInput | null;
-  acquisition: AcquisitionInput | null;
+  /** Without a delivery the cymbal is already here. */
+  acquisition: (AcquisitionInput & { delivery: DeliveryInput | null }) | null;
   decisions: Decision[];
+  /** Has a listing written at once. It stays a draft. */
+  prepareListing: boolean;
+}
+
+export interface Confirmed {
+  cymbalId: string;
+  listingId: string | null;
 }
 
 export function describeValue({ field, value }: Pick<Proposal, 'field' | 'value'>): string {
@@ -188,12 +208,15 @@ export class IngestionApi {
     return firstValueFrom(this.http.put(`/api/ingestions/${id}/form`, { form }));
   }
 
-  async confirm(id: string, confirmation: Confirmation): Promise<string> {
-    const response = this.http.post<{ cymbalId: string }>(
-      `/api/ingestions/${id}/confirmation`,
-      confirmation,
+  confirm(id: string, confirmation: Confirmation): Promise<Confirmed> {
+    return firstValueFrom(
+      this.http.post<Confirmed>(`/api/ingestions/${id}/confirmation`, confirmation),
     );
-    return (await firstValueFrom(response)).cymbalId;
+  }
+
+  /** Takes what an email says about a delivery over to the cymbal, and finishes the draft. */
+  applyNews(id: string, cymbalId: string): Promise<unknown> {
+    return firstValueFrom(this.http.post(`/api/ingestions/${id}/delivery-news`, { cymbalId }));
   }
 
   discard(id: string): Promise<unknown> {

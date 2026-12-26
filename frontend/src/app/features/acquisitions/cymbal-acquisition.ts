@@ -1,7 +1,9 @@
 import { httpResource } from '@angular/common/http';
-import { Component, effect, inject, input, signal } from '@angular/core';
+import { Component, effect, inject, input, output, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { describeError } from '../../core/api/problem';
 import { formatMoney } from '../../shared/money';
+import { DeliveriesApi } from '../deliveries/deliveries.api';
 import { AcquisitionEvidence } from '../media/acquisition-evidence';
 import { AcquisitionForm } from './acquisition-form';
 import {
@@ -18,15 +20,25 @@ const POLL_MILLISECONDS = 2500;
 /** How one cymbal came into the collection, what it cost, and the proof. */
 @Component({
   selector: 'cv-cymbal-acquisition',
-  imports: [FromServerPipe, TranslatePipe, AcquisitionEvidence, AcquisitionForm, LocalDatePipe],
+  imports: [
+    RouterLink,
+    FromServerPipe,
+    TranslatePipe,
+    AcquisitionEvidence,
+    AcquisitionForm,
+    LocalDatePipe,
+  ],
   templateUrl: './cymbal-acquisition.html',
   styleUrl: './cymbal-acquisition.scss',
 })
 export class CymbalAcquisition {
   private readonly api = inject(AcquisitionsApi);
+  private readonly deliveries = inject(DeliveriesApi);
 
   readonly cymbalId = input.required<string>();
   readonly readOnly = input(false);
+  /** Whether something is on its way has changed. */
+  readonly deliveryChanged = output<void>();
 
   protected readonly describeError = describeError;
   protected readonly money = formatMoney;
@@ -81,6 +93,30 @@ export class CymbalAcquisition {
     this.error.set(null);
     this.removing.set(null);
     this.editing.set(key);
+  }
+
+  /** The days follow in the card at the top of the page. */
+  protected async follow(item: Acquisition): Promise<void> {
+    this.busy.set(true);
+    this.error.set(null);
+    try {
+      await this.deliveries.follow(item.id, {
+        shipped: false,
+        expectedFrom: null,
+        expectedBy: null,
+        carrier: null,
+        trackingNumber: null,
+      });
+      this.acquisitions.reload();
+      this.deliveryChanged.emit();
+    } catch (error) {
+      this.error.set(describeError(error));
+    }
+    this.busy.set(false);
+  }
+
+  reload(): void {
+    this.acquisitions.reload();
   }
 
   protected record(details: AcquisitionInput): Promise<void> {

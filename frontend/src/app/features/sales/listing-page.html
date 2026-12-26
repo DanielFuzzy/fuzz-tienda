@@ -19,6 +19,43 @@
   @if (error(); as message) {
     <p class="notice error" role="alert">{{ message }}</p>
   }
+  @let arrival = listing.arrival;
+  @if (arrival.onItsWay) {
+    <div class="notice">
+      <p>
+        <strong>{{ 'You do not have this cymbal yet.' | t }}</strong>
+        {{ wait(listing)
+        }}{{ arrival.expectedBy ? ' (' + (arrival.expectedBy | date: 'mediumDate') + ')' : '' }}.
+        <a [routerLink]="['/cymbals', listing.cymbal.id]">{{ 'Open the cymbal' | t }}</a>
+      </p>
+      @if (listing.editable) {
+        <p>
+          {{
+            'The photos and the condition come from the seller. Ask before you use the photos, and don’t take money for something you can’t hand over yet.'
+              | t
+          }}
+        </p>
+      }
+    </div>
+  }
+  @if (!arrival.noteCurrent) {
+    <div class="notice" role="status">
+      <p>
+        {{
+          (arrival.onItsWay
+            ? 'The text does not tell buyers when you expect it.'
+            : 'The cymbal is here, but the text still says that you are waiting for it.'
+          ) | t
+        }}
+        @if (!listing.editable) {
+          {{ 'Change it on Facebook first. The vault can’t do that.' | t }}
+        }
+      </p>
+      <button type="button" class="button" [disabled]="busy()" (click)="renewNote(listing)">
+        {{ (listing.editable ? 'Update the text' : 'I changed it on Facebook') | t }}
+      </button>
+    </div>
+  }
   @if (listing.status === 'EXPORTED') {
     <p class="notice">
       {{
@@ -102,6 +139,30 @@
             (valueChange)="write({ currency: $event })"
           />
         </div>
+        @if (data.cost; as cost) {
+          <div class="estimate wide">
+            <span>{{ 'You paid {0} in total.' | t: money(cost) }}</span>
+            <label>
+              {{ 'Your margin, %' | t }}
+              <input
+                #profit
+                type="number"
+                min="0"
+                max="1000"
+                [value]="costMargin() ?? ''"
+                (input)="costMargin.set(profit.value === '' ? null : +profit.value)"
+              />
+            </label>
+            @if (fromCost(); as price) {
+              <button type="button" class="button" (click)="usePrice(price)">
+                {{ 'Use {0}' | t: money(price) }}
+              </button>
+            }
+            <small>{{
+              'Calculated from what you paid. It says nothing about what buyers pay.' | t
+            }}</small>
+          </div>
+        }
         @if (suggested(); as price) {
           <div class="estimate wide">
             <span>
@@ -121,7 +182,7 @@
                 (input)="margin.set(+room.value)"
               />
             </label>
-            <button type="button" class="button" (click)="useSuggested()">
+            <button type="button" class="button" (click)="usePrice(price)">
               {{ 'Use {0}' | t: money(price) }}
             </button>
           </div>

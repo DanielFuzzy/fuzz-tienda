@@ -36,6 +36,12 @@ export class Shell {
   /** On phones these wait behind a button. */
   protected readonly moreLinks = [
     {
+      path: '/deliveries',
+      label: text('On their way'),
+      exact: false,
+      icon: 'M3 7h11v9H3zM14 10h4l3 3v3h-7zM7 16a2 2 0 1 0 0 4a2 2 0 1 0 0-4M17 16a2 2 0 1 0 0 4a2 2 0 1 0 0-4',
+    },
+    {
       path: '/movements',
       label: text('Movements'),
       exact: false,

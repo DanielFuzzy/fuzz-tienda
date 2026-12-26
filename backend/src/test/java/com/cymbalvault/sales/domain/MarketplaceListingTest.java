@@ -121,10 +121,11 @@ class MarketplaceListingTest {
 
   @Test
   void setupWantsACompleteFolderAndEachContentOnce() {
-    assertThat(new SellingSetup(null, null, "/Users/ana/Zap/", null).photoFolder())
+    assertThat(new SellingSetup(null, null, null, "/Users/ana/Zap/", null).photoFolder())
         .isEqualTo("/Users/ana/Zap");
-    assertThat(new SellingSetup(null, null, "C:\\Zap\\", null).photoFolder()).isEqualTo("C:\\Zap");
-    assertThatThrownBy(() -> new SellingSetup(null, null, "Zap", null))
+    assertThat(new SellingSetup(null, null, null, "C:\\Zap\\", null).photoFolder())
+        .isEqualTo("C:\\Zap");
+    assertThatThrownBy(() -> new SellingSetup(null, null, null, "Zap", null))
         .isInstanceOf(RuleViolationException.class);
     var twice =
         List.of(

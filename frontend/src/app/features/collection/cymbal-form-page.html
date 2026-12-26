@@ -142,6 +142,18 @@
       <h2 id="purchase-heading">{{ 'Purchase' | t }}</h2>
       @if (purchasing()) {
         <cv-acquisition-form [embedded]="true" [suggestion]="suggestedPurchase()" />
+        <label class="check">
+          <input
+            #onItsWay
+            type="checkbox"
+            [checked]="waiting()"
+            (change)="waiting.set(onItsWay.checked)"
+          />
+          {{ 'It has not arrived yet' | t }}
+        </label>
+        @if (waiting()) {
+          <cv-delivery-fields [suggestion]="suggestedDelivery()" />
+        }
         <button type="button" class="text-button" (click)="purchasing.set(false)">
           {{ 'Skip the purchase' | t }}
         </button>
@@ -152,6 +164,23 @@
         </button>
       }
     </section>
+  }
+
+  @if (draft()) {
+    <label class="check listing">
+      <input
+        #forSale
+        type="checkbox"
+        [checked]="listing()"
+        (change)="chooseListing(forSale.checked)"
+      />
+      <span>
+        {{ 'Prepare the listing for Facebook too' | t }}
+        <small>{{
+          'It stays a draft in the vault until you set the price and approve it.' | t
+        }}</small>
+      </span>
+    </label>
   }
 
   @if (error(); as message) {

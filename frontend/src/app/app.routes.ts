@@ -44,6 +44,18 @@ export const routes: Routes = [
         loadComponent: () => import('./features/collection/cymbal-page').then((m) => m.CymbalPage),
       },
       {
+        path: 'cymbals/:id/arrived',
+        title: text('It has arrived'),
+        loadComponent: () =>
+          import('./features/deliveries/arrival-page').then((m) => m.ArrivalPage),
+      },
+      {
+        path: 'deliveries',
+        title: text('On their way'),
+        loadComponent: () =>
+          import('./features/deliveries/deliveries-page').then((m) => m.DeliveriesPage),
+      },
+      {
         path: 'cymbals/:id/edit',
         title: text('Edit cymbal'),
         loadComponent: () =>

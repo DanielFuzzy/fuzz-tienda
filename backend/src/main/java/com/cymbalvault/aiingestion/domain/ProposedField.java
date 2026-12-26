@@ -71,7 +71,17 @@ public enum ProposedField {
   FEES_AND_TAXES(amount(), "Fees and taxes added to the price"),
   SELLER(text(300), "Name of the shop or seller"),
   ORDER_NUMBER(text(100), "Number of the order, exactly as written"),
-  ADVERTISED_CONDITION(text(1000), "Condition in the seller's own words");
+  ADVERTISED_CONDITION(text(1000), "Condition in the seller's own words"),
+  EXPECTED_FROM(
+      ProposedField::date,
+      "ISO date of the first day of the announced delivery, if it is a range. If the year is"
+          + " missing, the first such day after the purchase"),
+  EXPECTED_BY(
+      ProposedField::date,
+      "ISO date of the announced delivery, or its last day. If the year is missing, the first such"
+          + " day after the purchase"),
+  CARRIER(text(100), "Company that delivers the parcel"),
+  TRACKING_NUMBER(text(100), "Tracking number of the parcel, exactly as written");
 
   @FunctionalInterface
   private interface Rule {

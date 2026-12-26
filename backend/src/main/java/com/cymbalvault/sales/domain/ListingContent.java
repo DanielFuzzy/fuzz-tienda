@@ -41,6 +41,10 @@ public record ListingContent(
     }
   }
 
+  public ListingContent withDescription(String text) {
+    return new ListingContent(title, text, price, category, condition, location, photos);
+  }
+
   void requireComplete() {
     require(price != null, "price_missing", "Enter the price you are asking");
     require(category != null, "category_missing", "Enter the category");

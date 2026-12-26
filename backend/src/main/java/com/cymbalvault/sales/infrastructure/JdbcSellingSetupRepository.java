@@ -35,6 +35,7 @@ class JdbcSellingSetupRepository implements SellingSetupRepository {
             new SellingSetup(
                 rs.getString("location"),
                 rs.getString("category"),
+                rs.getObject("margin_percent", Integer.class),
                 rs.getString("photo_folder"),
                 columns.isEmpty()
                     ? null
@@ -49,14 +50,16 @@ class JdbcSellingSetupRepository implements SellingSetupRepository {
     ExportTemplate template = setup.template();
     jdbc.sql(
             """
-            insert into sales.setup (location, category, photo_folder, separator)
-            values (:location, :category, :folder, :separator)
+            insert into sales.setup (location, category, margin_percent, photo_folder, separator)
+            values (:location, :category, :margin, :folder, :separator)
             on conflict (only_row) do update set
                 location = excluded.location, category = excluded.category,
+                margin_percent = excluded.margin_percent,
                 photo_folder = excluded.photo_folder, separator = excluded.separator
             """)
         .param("location", setup.location())
         .param("category", setup.category())
+        .param("margin", setup.marginPercent())
         .param("folder", setup.photoFolder())
         .param("separator", template == null ? null : String.valueOf(template.separator()))
         .update();

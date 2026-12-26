@@ -1,8 +1,10 @@
 import { httpResource } from '@angular/common/http';
-import { Component, computed, inject, input, signal } from '@angular/core';
+import { Component, computed, inject, input, signal, viewChild } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { describeError } from '../../core/api/problem';
+import { OpenDelivery } from '../deliveries/deliveries.api';
+import { DeliveryCard } from '../deliveries/delivery-card';
 import { Disc } from '../../shared/disc';
 import { CymbalAcquisition } from '../acquisitions/cymbal-acquisition';
 import { CymbalMedia } from '../media/cymbal-media';
@@ -45,6 +47,7 @@ import { LocalDatePipe, LocalNumberPipe, TranslatePipe, t } from '../../shared/i
     CymbalStudio,
     CymbalStorage,
     CymbalValuation,
+    DeliveryCard,
     LocalDatePipe,
     LocalNumberPipe,
     Disc,
@@ -71,6 +74,14 @@ export class CymbalPage {
   protected readonly history = httpResource<Assessment[]>(
     () => `/api/cymbals/${this.id()}/condition-assessments`,
   );
+
+  protected readonly deliveries = httpResource<OpenDelivery[]>(() => '/api/deliveries');
+  protected readonly onItsWay = computed(() =>
+    this.deliveries.hasValue()
+      ? this.deliveries.value().filter((each) => each.cymbal.id === this.id())
+      : [],
+  );
+  private readonly purchases = viewChild(CymbalAcquisition);
 
   private readonly units = httpResource<StorageUnit[]>(() => '/api/storage/units');
   protected readonly hasStacks = computed(
@@ -109,6 +120,11 @@ export class CymbalPage {
       { label: t('Logos and markings'), value: cymbal.markings },
     ].filter((row) => row.value);
   });
+
+  protected deliveryChanged(): void {
+    this.deliveries.reload();
+    this.purchases()?.reload();
+  }
 
   protected startAssessment(): void {
     this.draft.set(assessmentGroup());

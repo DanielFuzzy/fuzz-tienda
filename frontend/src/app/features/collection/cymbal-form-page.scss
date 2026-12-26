@@ -30,3 +30,14 @@ cv-draft-starter {
   display: block;
   margin-bottom: 1.25rem;
 }
+
+.check {
+  display: flex;
+  gap: 0.6rem;
+  align-items: flex-start;
+  margin: 1rem 0;
+
+  small {
+    display: block;
+  }
+}

@@ -1,4 +1,4 @@
-import { Page, expect, test } from '@playwright/test';
+import { APIRequestContext, Page, expect, test } from '@playwright/test';
 import { createHmac } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -85,8 +85,8 @@ test('a scan fills in the form, and only the owner registers', async ({ page }) 
   expect(complaints).toEqual([]);
 });
 
-test('a forwarded email becomes a draft', async ({ page, request }) => {
-  await signIn(page);
+/** Has the mail service announce an email, and opens the draft made from it. */
+async function openForwarded(page: Page, request: APIRequestContext): Promise<string> {
   await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
   const order = `ORDER-${Date.now()}`;
   const body = JSON.stringify({
@@ -117,6 +117,12 @@ test('a forwarded email becomes a draft', async ({ page, request }) => {
   }).toPass();
   await expect(page.getByText('purchases@vault.test')).toBeVisible();
   await draft.click();
+  return order;
+}
+
+test('a forwarded email becomes a draft', async ({ page, request }) => {
+  await signIn(page);
+  const order = await openForwarded(page, request);
   await expect(page.getByText(`Order number: ${order}`).first()).toBeVisible();
   await expect(page.getByRole('heading', { name: 'What the scan found' })).toBeVisible();
   await expect(page.locator('#finish')).toHaveValue('Brilliant');
@@ -125,6 +131,59 @@ test('a forwarded email becomes a draft', async ({ page, request }) => {
   await page.getByRole('button', { name: 'Discard this draft' }).click();
   await page.getByRole('button', { name: 'Discard draft' }).click();
   await expect(page).toHaveURL(/\/register$/);
+  expect(complaints).toEqual([]);
+});
+
+test('a purchase is for sale before it arrives, and its arrival is quick', async ({
+  page,
+  request,
+}) => {
+  const inDays = (days: number) =>
+    new Date(Date.now() + days * 86_400_000).toLocaleDateString('sv');
+  await signIn(page);
+  await openForwarded(page, request);
+  await expect(page.getByRole('heading', { name: 'What the scan found' })).toBeVisible();
+  const name = await page.locator('#model-line').inputValue();
+  await page.locator('#model-diameter').fill('18');
+  await page.getByRole('button', { name: 'Add model' }).click();
+  await expect(page.locator('#model')).toBeVisible();
+
+  // An email about a purchase usually comes before the parcel.
+  await expect(page.getByLabel('It has not arrived yet')).toBeChecked();
+  await expect(page.getByLabel('Prepare the listing for Facebook too')).toBeChecked();
+  await page.locator('#acq-price').fill('300');
+  await page.locator('#acq-currency').selectOption('USD');
+  await page.locator('#delivery-from').fill(inDays(3));
+  await page.locator('#delivery-by').fill(inDays(7));
+  await page.getByRole('button', { name: 'Register cymbal' }).click();
+
+  await expect(page).toHaveURL(/\/sales\/[0-9a-f-]+$/);
+  await expect(page.getByText('You do not have this cymbal yet.')).toBeVisible();
+  await expect(page.locator('#listing-description')).toHaveValue(/^Not here yet: I expect it/);
+  await expect(page.locator('.photos img')).toHaveCount(1);
+  const listing = page.url();
+
+  await page.goto('/deliveries');
+  const card = page.locator('cv-delivery-card').filter({ hasText: name });
+  await expect(card).toContainText('Expected in 3 to 7 days');
+  await card.getByRole('button', { name: 'It has arrived' }).click();
+
+  await expect(page).toHaveURL(/\/arrived$/);
+  await page.locator('#arrival-weight').fill('1480');
+  await page.getByRole('button', { name: 'Save the weight' }).click();
+  await expect(page.locator('li.done', { hasText: 'Weigh it' })).toBeVisible();
+  await page.locator('#assessed-grade').selectOption('GOOD');
+  await page.getByRole('button', { name: 'Save assessment' }).click();
+  await expect(page.getByText('Assessed since it arrived.')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Find a place' })).toBeVisible();
+
+  await page.goto(listing);
+  await page.getByRole('button', { name: 'Update the text' }).click();
+  await expect(page.locator('#listing-description')).not.toHaveValue(/Not here yet/);
+  await expect(page.getByText('You do not have this cymbal yet.')).toHaveCount(0);
+  await page.goto('/deliveries');
+  await expect(page.getByRole('heading', { name: 'On their way' })).toBeVisible();
+  await expect(card).toHaveCount(0);
   expect(complaints).toEqual([]);
 });
 

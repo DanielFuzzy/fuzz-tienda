@@ -81,6 +81,14 @@ export interface Listing {
   publishedAt: string | null;
   next: ListingStatus[];
   editable: boolean;
+  arrival: {
+    /** Bought, but not here yet. */
+    onItsWay: boolean;
+    expectedFrom: string | null;
+    expectedBy: string | null;
+    /** False when the text says something else about it. */
+    noteCurrent: boolean;
+  };
   version: number;
 }
 
@@ -93,6 +101,10 @@ export interface ListingDetail {
     damage: { type: DefectType; description: string | null }[];
   } | null;
   estimate: { amount: Money; valuedOn: string } | null;
+  /** Everything paid for it, in the reporting currency. */
+  cost: Money | null;
+  /** What the owner usually adds to the cost. */
+  marginPercent: number | null;
   history: { status: ListingStatus; note: string | null; at: string }[];
 }
 
@@ -104,6 +116,7 @@ export interface ExportTemplate {
 export interface SellingSetup {
   location: string | null;
   category: string | null;
+  marginPercent: number | null;
   photoFolder: string | null;
   template: ExportTemplate | null;
 }
@@ -117,9 +130,9 @@ export function isComplete(setup: SellingSetup): boolean {
   return Boolean(setup.photoFolder) && REQUIRED_FIELDS.every((field) => filled.includes(field));
 }
 
-/** The estimate plus room to negotiate, without cents. */
-export function askingPrice(estimate: number, marginPercent: number): number {
-  return Math.round(estimate * (1 + marginPercent / 100));
+/** An estimate plus room to negotiate, or a cost plus a margin. Without cents. */
+export function askingPrice(base: number, marginPercent: number): number {
+  return Math.round(base * (1 + marginPercent / 100));
 }
 
 @Injectable({ providedIn: 'root' })
@@ -149,6 +162,11 @@ export class SalesApi {
 
   approve(id: string, version: number): Promise<unknown> {
     return firstValueFrom(this.http.post(`/api/listings/${id}/approval`, { version }));
+  }
+
+  /** Brings the line about the delivery up to date. */
+  renewDeliveryNote(id: string, version: number): Promise<unknown> {
+    return firstValueFrom(this.http.post(`/api/listings/${id}/delivery-note`, { version }));
   }
 
   report(

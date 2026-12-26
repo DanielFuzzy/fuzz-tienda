@@ -1,7 +1,8 @@
-import { Component, input } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Component, computed, inject, input, signal } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
 import { LocalDatePipe, TranslatePipe } from '../../shared/i18n/i18n';
-import { PurchaseEmail } from './ingestion.api';
+import { DELIVERY_FIELDS, FIELDS, IngestionApi, Proposal, PurchaseEmail } from './ingestion.api';
+import { describeError } from '../../core/api/problem';
 
 /** The forwarded email that a draft was made from, and whether its order is already known. */
 @Component({
@@ -37,9 +38,30 @@ import { PurchaseEmail } from './ingestion.api';
                     ? ('already registered' | t)
                     : ('draft from {0}' | t: (other.receivedAt | date: 'medium'))
                 }}
+                @if (other.cymbalId && news().length) {
+                  <button
+                    type="button"
+                    class="button"
+                    [disabled]="busy()"
+                    (click)="apply(other.cymbalId)"
+                  >
+                    {{ 'Update its delivery with this email' | t }}
+                  </button>
+                }
               </li>
             }
           </ul>
+          @if (news().length) {
+            <p>
+              {{ 'What it says about the delivery:' | t }}
+              @for (each of news(); track each.id) {
+                {{ fields[each.field] }}: {{ each.value }}{{ $last ? '.' : ', ' }}
+              }
+            </p>
+          }
+          @if (error(); as message) {
+            <p class="notice error" role="alert">{{ message }}</p>
+          }
         </div>
       }
       @if (email().leftOut) {
@@ -71,5 +93,29 @@ import { PurchaseEmail } from './ingestion.api';
   `,
 })
 export class EmailCard {
+  private readonly api = inject(IngestionApi);
+  private readonly router = inject(Router);
+
+  readonly draftId = input.required<string>();
   readonly email = input.required<PurchaseEmail>();
+  readonly proposals = input<Proposal[]>([]);
+
+  protected readonly fields = FIELDS;
+  protected readonly news = computed(() =>
+    this.proposals().filter((each) => DELIVERY_FIELDS.includes(each.field)),
+  );
+  protected readonly busy = signal(false);
+  protected readonly error = signal<string | null>(null);
+
+  protected async apply(cymbalId: string): Promise<void> {
+    this.busy.set(true);
+    this.error.set(null);
+    try {
+      await this.api.applyNews(this.draftId(), cymbalId);
+      await this.router.navigate(['/cymbals', cymbalId]);
+    } catch (error) {
+      this.error.set(describeError(error));
+    }
+    this.busy.set(false);
+  }
 }
