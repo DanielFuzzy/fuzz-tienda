@@ -16,7 +16,9 @@ header {
   text-decoration: none;
   font-weight: 750;
   font-stretch: 118%;
-  white-space: nowrap;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  line-height: 1.05;
 }
 
 nav {
@@ -107,6 +109,11 @@ main {
   .brand {
     padding: 0 0.75rem 1rem;
     font-size: 1.15rem;
+
+    /* One word on each line. */
+    span {
+      width: min-content;
+    }
   }
 
   nav {

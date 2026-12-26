@@ -20,6 +20,9 @@ import { Drawer, countCymbals, describeLoad, kilograms } from './drawers.api';
               <path d="M3 9l3-4h12l3 4v10H3zM3 9h18M9 13h6" />
             </svg>
             {{ 'Drawer {0}' | t: drawer().number }}
+            <span class="state" [class.used]="drawer().load.cymbals">{{
+              drawer().load.cymbals ? ('In use' | t) : ('drawer|Empty' | t)
+            }}</span>
             <span class="count">{{ countCymbals(drawer().load.cymbals) }}</span>
             <svg class="arrow" [class.open]="open()" viewBox="0 0 24 24" aria-hidden="true">
               <path d="M6 9l6 6 6-6" />
@@ -93,6 +96,17 @@ import { Drawer, countCymbals, describeLoad, kilograms } from './drawers.api';
     .arrow.open {
       transform: rotate(180deg);
     }
+    .state {
+      padding: 0.15rem 0.7rem;
+      border-radius: 99px;
+      background: var(--raised);
+      font-size: 0.8125rem;
+      font-weight: 700;
+    }
+    .state.used {
+      background: #12402a;
+      color: #58e28f;
+    }
     .count {
       padding: 0.15rem 0.6rem;
       border-radius: 99px;
@@ -100,6 +114,15 @@ import { Drawer, countCymbals, describeLoad, kilograms } from './drawers.api';
       color: var(--ink-muted);
       font-size: 0.8125rem;
       font-weight: 600;
+    }
+    .count,
+    .state {
+      white-space: nowrap;
+    }
+    @media (max-width: 30rem) {
+      .state {
+        display: none;
+      }
     }
     .load {
       flex: 0 1 20rem;

@@ -36,65 +36,35 @@ svg {
 }
 
 .hit {
+  fill: transparent;
   cursor: pointer;
   outline: none;
 
   &:hover {
-    filter: brightness(1.5);
+    fill: rgb(165 139 255 / 14%);
   }
 
   &:focus-visible {
     stroke: #fff;
-    stroke-width: 6;
-  }
-}
-
-.heat {
-  fill: var(--level);
-  opacity: 0.13;
-  pointer-events: none;
-
-  .empty > & {
-    opacity: 0;
+    stroke-width: 5;
   }
 }
 
 .cymbal {
   cursor: pointer;
 
-  .shade {
-    fill: #000;
-    opacity: 0.45;
+  &:hover image {
+    filter: brightness(1.35);
   }
+}
 
-  .body {
-    stroke: #2c1a05;
-    stroke-width: 1.2;
-  }
-
-  .groove {
-    fill: none;
-    stroke: #6b430f;
-    stroke-width: 0.7;
-    opacity: 0.6;
-  }
-
-  .bell {
-    fill: #e8c078;
-    stroke: #6b430f;
-    stroke-width: 0.8;
-  }
-
-  &:hover .body {
-    stroke: #fff;
-    stroke-width: 2.5;
-  }
-
-  &.preview .body {
-    stroke: #c4b2ff;
-    stroke-width: 4;
-    stroke-dasharray: 9 5;
-  }
+.edge {
+  fill: none;
+  stroke: #cdbdff;
+  stroke-width: 3;
+  stroke-dasharray: 7 4;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
 }
 
 /* A finger is too wide for a cymbal. The list beside the case leads to each one. */
@@ -104,24 +74,15 @@ svg {
   }
 }
 
-.walls,
 .outline,
 .label {
   pointer-events: none;
 }
 
-.plate {
-  font:
-    italic 900 66px Georgia,
-    'Times New Roman',
-    serif;
-  fill: #16171a;
-}
-
 .outline {
   fill: none;
   stroke: #9b7bff;
-  stroke-width: 5;
+  stroke-width: 3;
   stroke-linejoin: round;
 
   &.glow {
@@ -143,7 +104,7 @@ svg {
 
   text {
     fill: var(--on-level);
-    font-size: 17px;
+    font-size: 14px;
     font-weight: 750;
   }
 }
