@@ -1,6 +1,6 @@
 # 19. Selling through files for ZapLister
 
-Status: accepted, 2026-12-25. Not yet tried with ZapLister itself.
+Status: accepted, 2026-12-25. Compared with ZapLister's own template, but no import tried yet.
 
 ## Context
 
@@ -51,8 +51,13 @@ Three steps stay manual: unpacking, importing, and reporting back.
 A local companion program would save only the unpacking, because the import has to be started by hand anyway. It
 becomes worthwhile if ZapLister ever offers a way in. That would be another `MarketplaceListingProvider`.
 
-Not verified until somebody tries it: the names of the columns, whether "Musical Instruments" is the right
-category, and "Used - Good" and "Used - Fair", which follow Facebook's own wording.
+The template of the installed version 1.32.43 has the columns `title`, `price`, `description`, `imageFolder`,
+`photoUrls`, `category`, `state`, `location`, `labels`, `sku`, `groups` and `hideFromFriends`. `state` is the
+condition, with "Used - Good" as its example. The vault recognises all the ones it fills.
+
+Not verified until somebody tries it: the import itself, the right category, and "Used - Fair", which follows
+Facebook's own wording. Without a verified Facebook account, the lists of categories and conditions in ZapLister
+were empty.
 
 Facebook may restrict accounts that publish a lot, as ZapLister itself warns. The vault neither signs in to Facebook
 nor stores anything about the account.

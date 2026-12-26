@@ -23,7 +23,7 @@ import java.util.zip.ZipInputStream;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.json.JsonMapper;
 
-/** The column names here are made up. The real ones come from the owner's template. */
+/** The column names here are made up, except where a test says otherwise. */
 class ZapListerFilesTest {
 
   private static final UUID ID = UUID.fromString("00000000-0000-0000-0000-000000000001");
@@ -80,6 +80,31 @@ class ZapListerFilesTest {
             new ExportTemplate.Column("photo_urls", null),
             new ExportTemplate.Column("sku", ExportField.REFERENCE));
     assertThat(template.complete()).isFalse();
+  }
+
+  /** The first line of the template for items that ZapLister 1.32.43 saves. */
+  @Test
+  void understandsZapListersOwnTemplate() {
+    ExportTemplate template =
+        read(
+            "\uFEFFtitle,price,description,imageFolder,photoUrls,category,state,location,labels,sku,"
+                + "groups,hideFromFriends");
+    assertThat(template.complete()).isTrue();
+    assertThat(template.columns())
+        .extracting(ExportTemplate.Column::field)
+        .containsExactly(
+            ExportField.TITLE,
+            ExportField.PRICE,
+            ExportField.DESCRIPTION,
+            ExportField.PHOTO_FOLDER,
+            null,
+            ExportField.CATEGORY,
+            ExportField.CONDITION,
+            ExportField.LOCATION,
+            null,
+            ExportField.REFERENCE,
+            null,
+            null);
   }
 
   @Test
