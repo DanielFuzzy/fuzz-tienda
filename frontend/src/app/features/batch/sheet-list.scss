@@ -1,0 +1,49 @@
+@use './steps';
+
+.sheets {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0 0 1.25rem;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+    padding: 0.8rem 1rem;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--surface);
+  }
+}
+
+img,
+.blank {
+  width: 4.5rem;
+  height: 4.5rem;
+  border-radius: var(--radius);
+  background: var(--ground);
+  object-fit: cover;
+}
+
+.text {
+  display: grid;
+  flex: 1 1 12rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.state {
+  color: var(--warn);
+  font-weight: 600;
+
+  &.done {
+    color: var(--good);
+  }
+}
+
+.problem {
+  color: var(--danger);
+}

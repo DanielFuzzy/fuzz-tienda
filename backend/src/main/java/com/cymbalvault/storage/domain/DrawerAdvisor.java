@@ -3,6 +3,7 @@ package com.cymbalvault.storage.domain;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -66,16 +67,24 @@ public final class DrawerAdvisor {
   private final List<StorageDrawer> drawers;
   private final Map<UUID, CymbalFacts> facts;
   private final AdvisorWeights weights;
+  private final Map<StorageCompartment, Load> loads;
+
+  /** The same without the cymbal, which is asked for again and again. */
+  private final Map<StorageCompartment, Load> loadsOfOthers = new IdentityHashMap<>();
+
+  private Boolean weighable;
 
   private DrawerAdvisor(
       CymbalFacts cymbal,
       List<StorageDrawer> drawers,
       Map<UUID, CymbalFacts> facts,
-      AdvisorWeights weights) {
+      AdvisorWeights weights,
+      Map<StorageCompartment, Load> loads) {
     this.cymbal = cymbal;
     this.drawers = drawers;
     this.facts = facts;
     this.weights = weights;
+    this.loads = loads;
   }
 
   public static Advice advise(
@@ -83,7 +92,41 @@ public final class DrawerAdvisor {
       List<StorageDrawer> drawers,
       Map<UUID, CymbalFacts> facts,
       AdvisorWeights weights) {
-    return new DrawerAdvisor(cymbal, drawers, facts, weights).advise();
+    return new DrawerAdvisor(cymbal, drawers, facts, weights, new IdentityHashMap<>()).advise();
+  }
+
+  /**
+   * What a place costs while everything else stands where it does. Lower is better.
+   *
+   * @param loads remembers what is known about compartments, for many questions about cymbals whose
+   *     facts stay the same. It must compare its keys by identity.
+   */
+  static double cost(
+      CymbalFacts cymbal,
+      StorageDrawer drawer,
+      int compartment,
+      List<StorageDrawer> drawers,
+      Map<UUID, CymbalFacts> facts,
+      AdvisorWeights weights,
+      IdentityHashMap<StorageCompartment, Load> loads) {
+    DrawerAdvisor advisor = new DrawerAdvisor(cymbal, drawers, facts, weights, loads);
+    StorageCompartment place = drawer.compartment(compartment);
+    StorageCompartment others = place.without(cymbal.id());
+    return advisor.score(drawer, place, others, advisor.bestSpot(others)).total();
+  }
+
+  /** The best index in a compartment, from 0 at the front, among the cymbals that stand there. */
+  static int bestIndex(
+      CymbalFacts cymbal, StorageCompartment others, Map<UUID, CymbalFacts> facts) {
+    return new DrawerAdvisor(
+            cymbal, List.of(), facts, AdvisorWeights.DEFAULT, new IdentityHashMap<>())
+        .bestSpot(others)
+        .index();
+  }
+
+  /** Whether the compartment is in the usual zone for this size. */
+  static boolean isUsualZone(CymbalFacts cymbal, StorageCompartment compartment) {
+    return zoneOf(cymbal.diameterInches())[compartment.stepsFromEdge()] == 0;
   }
 
   private Advice advise() {
@@ -109,19 +152,8 @@ public final class DrawerAdvisor {
   private Option option(StorageDrawer drawer, StorageCompartment compartment) {
     StorageCompartment others = compartment.without(cymbal.id());
     Spot spot = bestSpot(others);
-    Load drawerBefore = drawer.loadWithout(cymbal.id(), facts);
-    Load before = StorageDrawer.load(others, facts);
-    Load after = before.plus(cymbal);
-    double zone = zoneOf(cymbal.diameterInches())[compartment.stepsFromEdge()];
-    Score score =
-        new Score(
-            weights.zone() * zone,
-            weights.sides() * imbalance(drawer, compartment.isLeft()),
-            weights.column() * amount(after) / Math.max(amount(after), heaviestColumn()),
-            weights.crowding() * before.cymbals() / (before.cymbals() + 2.0),
-            weights.drawers() * shareOfDrawer(drawer),
-            weights.mirror() * mirrorImbalance(drawer, compartment, after),
-            weights.access() * accessPenalty(spot, before.cymbals()));
+    Load drawerBefore = loadOf(drawer);
+    Load before = loadOf(others);
     return new Option(
         drawer.id(),
         compartment.number(),
@@ -130,29 +162,65 @@ public final class DrawerAdvisor {
         drawerBefore,
         drawerBefore.plus(cymbal),
         before,
-        after,
-        score,
-        reasons(drawer, compartment, zone, spot, before));
+        before.plus(cymbal),
+        score(drawer, compartment, others, spot),
+        reasons(
+            drawer,
+            compartment,
+            zoneOf(cymbal.diameterInches())[compartment.stepsFromEdge()],
+            spot,
+            before));
+  }
+
+  private Score score(
+      StorageDrawer drawer, StorageCompartment compartment, StorageCompartment others, Spot spot) {
+    Load before = loadOf(others);
+    Load after = before.plus(cymbal);
+    double zone = zoneOf(cymbal.diameterInches())[compartment.stepsFromEdge()];
+    return new Score(
+        weights.zone() * zone,
+        weights.sides() * imbalance(drawer, compartment.isLeft()),
+        weights.column() * amount(after) / Math.max(amount(after), heaviestColumn()),
+        weights.crowding() * before.cymbals() / (before.cymbals() + 2.0),
+        weights.drawers() * shareOfDrawer(drawer),
+        weights.mirror() * mirrorImbalance(drawer, compartment, after),
+        weights.access() * accessPenalty(spot, before.cymbals()));
+  }
+
+  /** Without the cymbal, wherever it stands now. */
+  private Load loadOf(StorageCompartment compartment) {
+    return loadsOfOthers.computeIfAbsent(
+        compartment,
+        each ->
+            loads.computeIfAbsent(
+                each.without(cymbal.id()), others -> StorageDrawer.load(others, facts)));
+  }
+
+  private Load loadOf(StorageDrawer drawer) {
+    Load load = Load.NONE;
+    for (StorageCompartment each : drawer.compartments()) {
+      load = load.plus(loadOf(each));
+    }
+    return load;
   }
 
   /** Small cymbals in front of large ones, as long as few have to be moved to get there. */
   private Spot bestSpot(StorageCompartment others) {
-    Spot best = null;
-    for (int index = 0; index <= others.frontToBack().size(); index++) {
-      int hidden = 0;
-      for (int i = 0; i < others.frontToBack().size(); i++) {
-        int difference =
-            facts
-                .get(others.frontToBack().get(i))
-                .diameterInches()
-                .compareTo(cymbal.diameterInches());
-        // A larger one in front hides this cymbal, and this one hides smaller ones behind it.
-        if (i < index ? difference > 0 : difference < 0) {
-          hidden++;
-        }
-      }
+    int[] differences =
+        others.frontToBack().stream()
+            .mapToInt(id -> facts.get(id).diameterInches().compareTo(cymbal.diameterInches()))
+            .toArray();
+    // At the front this cymbal hides every smaller one.
+    int hidden = 0;
+    for (int difference : differences) {
+      hidden += difference < 0 ? 1 : 0;
+    }
+    Spot best = new Spot(0, 0, hidden);
+    for (int index = 1; index <= differences.length; index++) {
+      // One step back: the smaller one it passes is free now, and a larger one hides it.
+      hidden += Integer.signum(differences[index - 1]);
       Spot spot = new Spot(index, index, hidden);
-      if (best == null || cost(spot) < cost(best)) {
+      if (cost(spot) < cost(best)) {
         best = spot;
       }
     }
@@ -181,15 +249,18 @@ public final class DrawerAdvisor {
   }
 
   private boolean weighable() {
-    return cymbal.weightGrams() != null
-        && drawers.stream()
-            .allMatch(drawer -> drawer.loadWithout(cymbal.id(), facts).unknown() == 0);
+    if (weighable == null) {
+      weighable =
+          cymbal.weightGrams() != null
+              && drawers.stream().allMatch(drawer -> loadOf(drawer).unknown() == 0);
+    }
+    return weighable;
   }
 
   private double heaviestColumn() {
     return drawers.stream()
         .flatMap(drawer -> drawer.compartments().stream())
-        .mapToDouble(each -> amount(StorageDrawer.load(each.without(cymbal.id()), facts)))
+        .mapToDouble(each -> amount(loadOf(each)))
         .max()
         .orElse(0);
   }
@@ -197,7 +268,7 @@ public final class DrawerAdvisor {
   private double sideWithout(StorageDrawer drawer, boolean left) {
     return drawer.compartments().stream()
         .filter(each -> each.isLeft() == left)
-        .mapToDouble(each -> amount(StorageDrawer.load(each.without(cymbal.id()), facts)))
+        .mapToDouble(each -> amount(loadOf(each)))
         .sum();
   }
 
@@ -213,7 +284,7 @@ public final class DrawerAdvisor {
       StorageDrawer drawer, StorageCompartment compartment, Load compartmentAfter) {
     StorageCompartment opposite = drawer.compartment(compartment.mirror()).without(cymbal.id());
     double here = amount(compartmentAfter);
-    double there = amount(StorageDrawer.load(opposite, facts));
+    double there = amount(loadOf(opposite));
     return Math.abs(here - there) / (here + there);
   }
 
@@ -221,7 +292,7 @@ public final class DrawerAdvisor {
     double own = 0;
     double all = 0;
     for (StorageDrawer each : drawers) {
-      Load load = each.loadWithout(cymbal.id(), facts);
+      Load load = loadOf(each);
       if (each == drawer) {
         load = load.plus(cymbal);
         own = amount(load) / each.settings().limitGrams();
@@ -277,7 +348,7 @@ public final class DrawerAdvisor {
   }
 
   private double usedShare(StorageDrawer drawer) {
-    return amount(drawer.loadWithout(cymbal.id(), facts)) / drawer.settings().limitGrams();
+    return amount(loadOf(drawer)) / drawer.settings().limitGrams();
   }
 
   private List<String> warnings(List<Option> options) {
@@ -292,10 +363,7 @@ public final class DrawerAdvisor {
       warnings.add(
           "The weight of this cymbal is not measured, so no weight limit can be checked for it.");
     }
-    Load all =
-        drawers.stream()
-            .map(drawer -> drawer.loadWithout(cymbal.id(), facts))
-            .reduce(Load.NONE, Load::plus);
+    Load all = drawers.stream().map(drawer -> loadOf(drawer)).reduce(Load.NONE, Load::plus);
     int unmeasured = all.estimated() + all.unknown();
     if (unmeasured > 0) {
       warnings.add(

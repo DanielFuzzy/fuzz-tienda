@@ -26,7 +26,11 @@ public interface MediaAssetRepository {
   List<MediaAsset> findEvidence(UUID acquisitionId);
 
   /** Everything that has arrived for an intake, oldest first. */
-  List<MediaAsset> findIntake(UUID intakeId);
+  default List<MediaAsset> findIntake(UUID intakeId) {
+    return findIntakes(List.of(intakeId));
+  }
+
+  List<MediaAsset> findIntakes(Collection<UUID> intakeIds);
 
   /** Forgets uploads that were allowed before the given time and never confirmed. */
   int deletePendingBefore(Instant time);

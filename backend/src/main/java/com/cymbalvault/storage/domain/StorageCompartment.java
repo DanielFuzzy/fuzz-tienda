@@ -35,7 +35,9 @@ public record StorageCompartment(
   }
 
   StorageCompartment without(UUID cymbalId) {
-    return with(frontToBack.stream().filter(id -> !id.equals(cymbalId)).toList());
+    return cymbalId != null && frontToBack.contains(cymbalId)
+        ? with(frontToBack.stream().filter(id -> !id.equals(cymbalId)).toList())
+        : this;
   }
 
   StorageCompartment with(UUID cymbalId, int index) {

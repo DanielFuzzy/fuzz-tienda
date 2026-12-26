@@ -16,6 +16,7 @@ import { EmailCard } from './email-card';
 import { UploadList } from '../media/upload-list';
 import { Upload, UploadQueue } from '../media/upload-queue';
 import { watchProcessing } from '../media/watch-processing';
+import { BatchApi } from './batch.api';
 import { PendingScan } from './pending-scan';
 import {
   CONDITION_FIELDS,
@@ -50,12 +51,15 @@ interface Suggestion {
 })
 export class DraftPanel {
   private readonly api = inject(IngestionApi);
+  private readonly batches = inject(BatchApi);
   private readonly mediaApi = inject(MediaApi);
   private readonly router = inject(Router);
 
   private readonly pending = inject(PendingScan);
 
   readonly draft = input.required<Draft>();
+  /** The batch it belongs to, if any. */
+  readonly batch = input<string>();
   /** Decisions from an earlier visit. */
   readonly earlier = input<Decided>({});
   /** Whether the form has no value of the owner's own for this field. */
@@ -250,8 +254,14 @@ export class DraftPanel {
 
   protected discard(): Promise<void> {
     return this.run(async () => {
-      await this.api.discard(this.draft().id);
-      await this.router.navigate(['/register']);
+      const batch = this.batch();
+      if (batch) {
+        await this.batches.removeDraft(batch, this.draft().id);
+        await this.router.navigate(['/bulk', batch]);
+      } else {
+        await this.api.discard(this.draft().id);
+        await this.router.navigate(['/register']);
+      }
     });
   }
 

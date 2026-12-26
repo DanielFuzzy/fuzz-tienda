@@ -34,6 +34,7 @@ import { LocalDatePipe, TranslatePipe } from '../../shared/i18n/i18n';
         <button type="button" class="button" [disabled]="busy()" (click)="start()">
           {{ 'Start with a receipt' | t }}
         </button>
+        <a class="button" routerLink="/bulk">{{ 'Register several at once' | t }}</a>
       </div>
       @if (error() ?? (overview.error() && describeError(overview.error())); as message) {
         <p class="notice error" role="alert">{{ message }}</p>

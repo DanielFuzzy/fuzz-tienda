@@ -141,7 +141,8 @@ class JdbcIngestionSessionRepository implements IngestionSessionRepository {
   public List<IngestionSession> findUnfinished() {
     return jdbc.sql(
             """
-            select * from aiingestion.session where status not in ('CONFIRMED', 'DISCARDED')
+            select * from aiingestion.session s where status not in ('CONFIRMED', 'DISCARDED')
+              and not exists (select 1 from aiingestion.batch_draft b where b.draft_id = s.id)
             order by created_at desc
             """)
         .query((rs, _) -> session(rs))

@@ -1,0 +1,166 @@
+@if (shown(); as current) {
+  <div class="page-head">
+    <div>
+      <h1>{{ 'Put them away' | t }}</h1>
+      <p class="muted" role="status">
+        {{
+          '{0} of {1} are in their place' | t: placed().length : placed().length + waiting().length
+        }}
+      </p>
+    </div>
+    @if (placeable().length > 1 && !cancelled()) {
+      <button
+        type="button"
+        class="button primary"
+        [disabled]="busy()"
+        (click)="confirm(placeable())"
+      >
+        {{ 'All {0} are in their places' | t: placeable().length }}
+      </button>
+    }
+  </div>
+
+  @if (error(); as message) {
+    <p class="notice error" role="alert">{{ message }}</p>
+  }
+
+  @if (cancelled()) {
+    <p class="notice">{{ 'This plan was given up. Its cymbals are still registered.' | t }}</p>
+  } @else if (!waiting().length) {
+    <section class="panel done" role="status">
+      <h2>{{ 'Everything is in its place' | t }}</h2>
+      <div class="actions">
+        <a class="button primary" routerLink="/storage">{{ 'See the drawers' | t }}</a>
+        <a class="button" routerLink="/bulk">{{ 'Register more cymbals' | t }}</a>
+      </div>
+    </section>
+  } @else {
+    <p class="muted intro">
+      {{
+        'Put each cymbal in its place first, then confirm it. Only confirmed cymbals count as stored.'
+          | t
+      }}
+    </p>
+    @if (current.outdated) {
+      <p class="notice">
+        {{ 'Something in the drawers has changed since these places were suggested.' | t }}
+        <button type="button" class="text-button" [disabled]="busy()" (click)="recalculate()">
+          {{ 'Suggest them again' | t }}
+        </button>
+      </p>
+    }
+  }
+
+  <div class="layout">
+    <div>
+      @if (waiting().length && !cancelled()) {
+        <ol class="list">
+          @for (cymbal of waiting(); track cymbal.key) {
+            <li [class.looking]="looking() === cymbal.key">
+              @if (cymbal.place; as place) {
+                <label class="tick">
+                  <input
+                    #box
+                    type="checkbox"
+                    [checked]="ticked().has(cymbal.key)"
+                    (change)="tick(cymbal.key, box.checked)"
+                  />
+                  <span class="visually-hidden">{{ 'Select {0}' | t: cymbal.name }}</span>
+                </label>
+              }
+              <div class="what">
+                <strong>{{ cymbal.name }}</strong>
+                <span class="muted"
+                  >{{ cymbal.diameterInches | number }}″ · {{ describeWeight(cymbal) }}</span
+                >
+                @if (cymbal.place; as place) {
+                  <button
+                    type="button"
+                    class="where"
+                    [attr.aria-pressed]="looking() === cymbal.key"
+                    (click)="looking.set(cymbal.key)"
+                  >
+                    {{ describePlace(place) }}, {{ describePosition(place) }}
+                  </button>
+                  @if (differsNow(cymbal)) {
+                    <span class="muted">{{
+                      'Right now that is {0}.' | t: describeIndex(place.indexNow, place.standingNow)
+                    }}</span>
+                  }
+                } @else {
+                  <span class="problem">{{ 'No column can take it within your limits.' | t }}</span>
+                }
+                @if (problems().get(cymbal.key); as problem) {
+                  <span class="problem" role="alert">{{ problem | fromServer }}</span>
+                }
+                <a [routerLink]="['/storage/place', cymbal.cymbalId]">{{
+                  'Put it somewhere else' | t
+                }}</a>
+              </div>
+              @if (cymbal.place) {
+                <button
+                  type="button"
+                  class="button"
+                  [attr.aria-label]="'{0} is there now' | t: cymbal.name"
+                  [disabled]="busy()"
+                  (click)="confirm([cymbal])"
+                >
+                  {{ "It's there now" | t }}
+                </button>
+              }
+            </li>
+          }
+        </ol>
+        <div class="actions">
+          @if (selected().length) {
+            <button
+              type="button"
+              class="button primary"
+              [disabled]="busy()"
+              (click)="confirm(selected())"
+            >
+              {{ 'The {0} selected are there now' | t: selected().length }}
+            </button>
+          }
+          @if (leaving()) {
+            <span>{{ 'Put the rest away without this plan? They stay registered.' | t }}</span>
+            <button type="button" class="button danger" [disabled]="busy()" (click)="cancel()">
+              {{ 'Give up the plan' | t }}
+            </button>
+            <button type="button" class="button" (click)="leaving.set(false)">
+              {{ 'Keep it' | t }}
+            </button>
+          } @else {
+            <button type="button" class="text-button" (click)="leaving.set(true)">
+              {{ "I don't want to follow this plan" | t }}
+            </button>
+          }
+        </div>
+      }
+      @if (placed().length) {
+        <h2 class="ready">{{ 'Put away' | t }}</h2>
+        <ul class="list">
+          @for (cymbal of placed(); track cymbal.key) {
+            <li>
+              <span class="check" aria-hidden="true">✓</span>
+              <a class="what" [routerLink]="['/cymbals', cymbal.cymbalId]">{{ cymbal.name }}</a>
+            </li>
+          }
+        </ul>
+      }
+    </div>
+    @if (!cancelled()) {
+      <cv-plan-drawers
+        [plan]="current"
+        [highlighted]="looking()"
+        (cymbalChosen)="looking.set($event)"
+      />
+    }
+  </div>
+} @else if (plan.error()) {
+  <h1>{{ 'Put them away' | t }}</h1>
+  <p class="notice error" role="alert">{{ describeError(plan.error()) }}</p>
+  <a routerLink="/storage">{{ 'Go to storage' | t }}</a>
+} @else {
+  <p class="muted" role="status">{{ 'Loading…' | t }}</p>
+}

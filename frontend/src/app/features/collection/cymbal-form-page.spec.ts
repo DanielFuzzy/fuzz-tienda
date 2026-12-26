@@ -87,6 +87,42 @@ describe('CymbalFormPage', () => {
     );
   });
 
+  it('only checks a cymbal of a batch, and goes on to the next one', async () => {
+    fixture.componentRef.setInput('batch', 'b1');
+    fixture.componentRef.setInput('draft', 's1');
+    fixture.detectChanges();
+    http.expectOne('/api/cymbal-models').flush([MODEL]);
+    http.expectOne('/api/manufacturers').flush([{ id: 'f1', name: 'Paiste' }]);
+    const drafts = ['s1', 's2'].map((id) => ({ id, status: 'OPEN', sheet: null }));
+    http.expectOne('/api/batches/b1').flush({ id: 'b1', drafts });
+    http.expectOne('/api/ingestions/s1').flush({
+      id: 's1',
+      status: 'OPEN',
+      form: null,
+      proposals: [],
+      analyst: { available: false, name: 'OpenAI' },
+    });
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      http.expectOne('/api/ingestions/s1/files').flush([]);
+    });
+    await fixture.whenStable();
+    expect(page.querySelector('h1')!.textContent).toContain('Check cymbal 1 of 2');
+    fill('#model', 'm1');
+    await click('Looks right, go on');
+
+    const sheet = await vi.waitFor(() => http.expectOne('/api/batches/b1/drafts/s1/sheet'));
+    expect(sheet.request.body.confirmation).toMatchObject({ details: { modelId: 'm1' } });
+    expect(JSON.parse(sheet.request.body.form).details.modelId).toBe('m1');
+    sheet.flush(null);
+    const now = [{ ...drafts[0], sheet: {}, changedSince: false }, drafts[1]];
+    (await vi.waitFor(() => http.expectOne('/api/batches/b1'))).flush({ id: 'b1', drafts: now });
+    await vi.waitFor(() =>
+      expect(TestBed.inject(Router).navigate).toHaveBeenCalledWith(['/bulk', 'b1', 'sheet', 's2']),
+    );
+    http.expectNone('/api/ingestions/s1/confirmation');
+  });
+
   it('does not send anything without a model', async () => {
     await load();
     await click('Register cymbal');

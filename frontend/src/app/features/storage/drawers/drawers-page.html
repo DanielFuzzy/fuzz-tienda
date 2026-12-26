@@ -8,6 +8,14 @@
   <a class="button primary" routerLink="/register">+ {{ 'Add cymbal' | t }}</a>
 </div>
 
+@if (plans.hasValue()) {
+  @for (plan of plans.value(); track plan.id) {
+    <p class="notice">
+      {{ 'Registered cymbals still to be put away: {0}.' | t: plan.waiting }}
+      <a [routerLink]="['/storage/plans', plan.id]">{{ 'Show me where' | t }}</a>
+    </p>
+  }
+}
 @if (error(); as message) {
   <p class="notice error" role="alert">{{ message }}</p>
 }

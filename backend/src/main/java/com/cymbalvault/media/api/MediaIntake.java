@@ -60,6 +60,12 @@ public interface MediaIntake {
    */
   void suggestCover(UUID intakeId, UUID mediaId);
 
+  /**
+   * Moves files that arrived together to intakes of their own. Joins the caller's transaction.
+   * Files that wait elsewhere are left alone.
+   */
+  void sort(UUID fromIntakeId, Map<UUID, List<UUID>> mediaIdsByIntake);
+
   /** Joins the caller's transaction. The acquisition may be null when there is no evidence. */
   void attach(UUID intakeId, UUID cymbalId, UUID acquisitionId);
 

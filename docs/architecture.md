@@ -29,11 +29,11 @@ Browser ── Angular ── /api ── Spring Boot ── PostgreSQL
 |---|---|---|---|
 | Collection | `collection` | Manufacturer, CymbalModel, CymbalAsset, ConditionAssessment | Built |
 | Identity and QR | `identity` | QrLabel, its origin, lifecycle and assignment | Built |
-| Storage | `storage` | StorageDrawer with its columns, StorageUnit with its stacks, placements, movements, recommendations | Built |
+| Storage | `storage` | StorageDrawer with its columns, StorageUnit with its stacks, placements, movements, recommendations, PlacementPlan | Built |
 | Media | `media` | MediaAsset, its variants, uploads and processing | Built |
 | Acquisition | `acquisition` | Purchases in their original currency, conversions | Built |
 | Currency | `currency` | Reporting currency, archive of exchange rates | Built |
-| AI ingestion | `aiingestion` | IngestionSession with its proposals and their review, ReceivedEmail | Built |
+| AI ingestion | `aiingestion` | IngestionSession with its proposals and their review, PhotoBatch, ReceivedEmail | Built |
 | Valuation | `valuation` | Dated estimates with their evidence, conversions | Built, without realized sales |
 | Studio | `studio` | StudioPhoto with its measurements and reviews, the look | Built, without recognising the view by AI |
 | Sales | `sales` | MarketplaceListing with its history, the setup for ZapLister | Built, publishing stays in ZapLister |
@@ -105,7 +105,11 @@ See [ADR 0006](adr/0006-qr-labels.md).
   cymbals stand from front to back. `DrawerAdvisor` ranks all sixteen columns, and every confirmed step
   goes into a log of movements.
 
-See [ADR 0007](adr/0007-storage.md) and [ADR 0021](adr/0021-drawers.md).
+- A **PlacementPlan** proposes places for all cymbals of a batch together. `BatchPlanner` finds them with the
+  measure of the `DrawerAdvisor`. Nothing of a plan counts as stored until the owner confirms it.
+
+See [ADR 0007](adr/0007-storage.md), [ADR 0021](adr/0021-drawers.md) and
+[ADR 0024](adr/0024-several-cymbals-at-once.md).
 
 ## Media
 
@@ -171,11 +175,13 @@ See [ADR 0009](adr/0009-acquisitions-and-currencies.md) and [ADR 0022](adr/0022-
 - The owner's confirmation registers the cymbal, its purchase and the files in one transaction,
   through the `api` packages of the modules that own them.
 
+- A **PhotoBatch** sorts photos of several cymbals. Each confirmed group becomes a draft with the same id, and
+  each draft is registered in a transaction of its own.
 - A forwarded email starts a draft with the same id. A signed request announces it, a worker fetches it, and
   only approved senders that passed DMARC get a draft. Everything else is listed as ignored.
 
-See [ADR 0010](adr/0010-ai-ingestion.md), [ADR 0013](adr/0013-scan-a-cymbal.md) and
-[ADR 0020](adr/0020-purchases-by-email.md).
+See [ADR 0010](adr/0010-ai-ingestion.md), [ADR 0013](adr/0013-scan-a-cymbal.md),
+[ADR 0020](adr/0020-purchases-by-email.md) and [ADR 0024](adr/0024-several-cymbals-at-once.md).
 
 ## Valuation
 

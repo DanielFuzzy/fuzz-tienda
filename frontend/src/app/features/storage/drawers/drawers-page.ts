@@ -21,6 +21,7 @@ import { StorageUnit } from '../storage.api';
 import { closeUpOf } from './case-geometry';
 import { ColumnExplorer } from './column-explorer';
 import { ColumnPanel } from './column-panel';
+import { OpenPlan } from '../plans/plans.api';
 import { DrawerCard } from './drawer-card';
 import {
   BALANCES,
@@ -83,6 +84,8 @@ export class DrawersPage {
     () => '/api/qr-labels?status=ASSIGNED&size=100',
   );
   protected readonly otherUnits = httpResource<StorageUnit[]>(() => '/api/storage/units');
+  /** Not part of the drawers until each cymbal is confirmed. */
+  protected readonly plans = httpResource<OpenPlan[]>(() => '/api/storage/plans');
   /** Null unless all labels are known, because a missing one would be reported as none. */
   protected readonly labelled = computed(() => {
     const page = this.labels.hasValue() ? this.labels.value() : null;

@@ -19,8 +19,9 @@ import { DeliveryInput } from '../deliveries/deliveries.api';
 import { DeliveryFields } from '../deliveries/delivery-fields';
 import { DraftPanel } from '../ingestion/draft-panel';
 import { DraftStarter } from '../ingestion/draft-starter';
+import { Batch, BatchApi, isDiscarded, needsChecking } from '../ingestion/batch.api';
 import {
-  Confirmed,
+  Confirmation,
   DELIVERY_FIELDS,
   Decided,
   Draft,
@@ -104,10 +105,13 @@ interface Typed {
 export class CymbalFormPage {
   private readonly api = inject(CollectionApi);
   private readonly ingestions = inject(IngestionApi);
+  private readonly batches = inject(BatchApi);
   private readonly router = inject(Router);
 
   readonly id = input<string>();
   readonly draft = input<string>();
+  /** Set for a cymbal of a batch: it is only checked here, and registered with the others. */
+  readonly batch = input<string>();
 
   protected readonly types = CYMBAL_TYPES;
   protected readonly describeError = describeError;
@@ -138,6 +142,18 @@ export class CymbalFormPage {
   protected readonly session = httpResource<Draft>(() =>
     this.draft() ? `/api/ingestions/${this.draft()}` : undefined,
   );
+
+  private readonly all = httpResource<Batch>(() =>
+    this.batch() ? `/api/batches/${this.batch()}` : undefined,
+  );
+  /** Which of how many this is. */
+  protected readonly counted = computed(() => {
+    const drafts = this.all.hasValue()
+      ? this.all.value().drafts.filter((each) => !isDiscarded(each))
+      : [];
+    const index = drafts.findIndex((each) => each.id === this.draft());
+    return index < 0 ? null : { number: index + 1, count: drafts.length };
+  });
 
   protected readonly loadError = computed(
     () =>
@@ -323,6 +339,8 @@ export class CymbalFormPage {
 
   private lastKept: string | null = null;
   private pauses = 0;
+  /** It must arrive before a sheet, or it would look like a later change. */
+  private keeping: Promise<void> = Promise.resolve();
 
   /** Looks once a second, which covers every field without listening to each. */
   private async keep(): Promise<void> {
@@ -338,14 +356,15 @@ export class CymbalFormPage {
       return;
     }
     this.pauses = 5;
-    try {
-      await this.ingestions.keepForm(draft, now);
-      this.lastKept = now;
-      this.kept.set(true);
-      this.pauses = 0;
-    } catch {
-      this.kept.set(false);
-    }
+    this.keeping = this.ingestions.keepForm(draft, now).then(
+      () => {
+        this.lastKept = now;
+        this.kept.set(true);
+        this.pauses = 0;
+      },
+      () => this.kept.set(false),
+    );
+    await this.keeping;
   }
 
   private fillModel(values: Map<ProposedField, string>): void {
@@ -487,13 +506,12 @@ export class CymbalFormPage {
     return values[field]?.toString() || null;
   }
 
-  private confirmDraft(
-    draft: string,
+  private confirmation(
     details: CymbalDetails,
     acquisition: AcquisitionInput | null,
     delivery: DeliveryInput | null,
-  ): Promise<Confirmed> {
-    return this.ingestions.confirm(draft, {
+  ): Confirmation {
+    return {
       details,
       initialAssessment: this.assessing() ? assessmentInput(this.assessment) : null,
       acquisition: acquisition && { ...acquisition, delivery },
@@ -501,7 +519,19 @@ export class CymbalFormPage {
       decisions: this.panel()!.decisions((field, suggested) =>
         this.finalValue(field, suggested, details, acquisition, delivery),
       ),
-    });
+    };
+  }
+
+  /** Keeps what was checked, and goes on to the next cymbal of the batch or to the last review. */
+  private async saveSheet(batch: string, draft: string, checked: Confirmation): Promise<void> {
+    await this.keeping;
+    const form = JSON.stringify(this.typed());
+    await this.batches.saveSheet(batch, draft, form, checked);
+    this.lastKept = form;
+    const next = (await this.batches.view(batch)).drafts.find(needsChecking);
+    await this.router.navigate(
+      next ? ['/bulk', batch, 'sheet', next.id] : ['/bulk', batch, 'review'],
+    );
   }
 
   protected async save(): Promise<void> {
@@ -537,8 +567,14 @@ export class CymbalFormPage {
       if (id) {
         await this.api.update(id, this.cymbal.value()!.version, details);
         await this.router.navigate(['/cymbals', id]);
+      } else if (this.batch()) {
+        const checked = this.confirmation(details, purchase, delivery);
+        await this.saveSheet(this.batch()!, this.draft()!, checked);
       } else if (this.draft()) {
-        const confirmed = await this.confirmDraft(this.draft()!, details, purchase, delivery);
+        const confirmed = await this.ingestions.confirm(
+          this.draft()!,
+          this.confirmation(details, purchase, delivery),
+        );
         if (confirmed.listingId) {
           await this.router.navigate(['/sales', confirmed.listingId]);
         } else if (delivery) {

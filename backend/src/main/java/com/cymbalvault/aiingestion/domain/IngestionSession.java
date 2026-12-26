@@ -6,6 +6,7 @@ import com.cymbalvault.shared.domain.AggregateRoot;
 import com.cymbalvault.shared.domain.ConflictException;
 import com.cymbalvault.shared.domain.Text;
 import java.time.Instant;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -64,6 +65,12 @@ public final class IngestionSession extends AggregateRoot {
         null,
         List.of(),
         0);
+  }
+
+  /** The draft gets the id of the group of photos it is made from. */
+  public static IngestionSession startFromGroup(UUID groupId, OwnerLanguage language, Instant now) {
+    return new IngestionSession(
+        groupId, SessionStatus.OPEN, null, language, null, null, now, null, List.of(), 0);
   }
 
   /** The draft gets the id of the email. Nobody has asked for an analysis yet. */
@@ -194,6 +201,15 @@ public final class IngestionSession extends AggregateRoot {
 
   public List<Proposal> proposals() {
     return proposals;
+  }
+
+  /** The clearest suggestion for a field, or null. */
+  public String proposed(ProposedField field) {
+    return proposals.stream()
+        .filter(each -> each.field() == field)
+        .min(Comparator.comparing(Proposal::confidence))
+        .map(Proposal::value)
+        .orElse(null);
   }
 
   public long version() {

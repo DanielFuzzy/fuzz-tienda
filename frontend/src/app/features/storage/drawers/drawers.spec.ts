@@ -188,6 +188,7 @@ describe('DrawersPage', () => {
   let http: HttpTestingController;
   let fixture: ComponentFixture<DrawersPage>;
   let page: HTMLElement;
+  let plans: object[] = [];
 
   async function open(answer: object, inputs: Record<string, string> = {}): Promise<void> {
     http = TestBed.inject(HttpTestingController);
@@ -201,6 +202,7 @@ describe('DrawersPage', () => {
       .expectOne('/api/qr-labels?status=ASSIGNED&size=100')
       .flush({ items: [{ cymbal: { id: 'a' } }], total: 1, page: 0, size: 100 });
     http.expectOne('/api/storage/units').flush([]);
+    http.expectOne('/api/storage/plans').flush(plans);
     await fixture.whenStable();
   }
 
@@ -220,6 +222,15 @@ describe('DrawersPage', () => {
     expect(bays(page)).toHaveLength(8);
     expect(page.textContent).toContain('no safety rating');
     expect(page.textContent).toContain('Approximate limit, not verified.');
+  });
+
+  it('keeps planned cymbals out of the drawers, and only leads to their plan', async () => {
+    plans = [{ id: 'b1', createdAt: '2026-12-26T10:00:00Z', waiting: 7, placed: 0 }];
+    await open(state(drawer(1), drawer(2)));
+    plans = [];
+    expect(page.querySelectorAll('.cymbal')).toHaveLength(0);
+    expect(page.textContent).toContain('Registered cymbals still to be put away: 7.');
+    expect(page.querySelector('a[href="/storage/plans/b1"]')).not.toBeNull();
   });
 
   /** Looking into a column asks for pictures, which do not matter here. */

@@ -57,6 +57,26 @@ export const routes: Routes = [
           import('./features/collection/cymbal-form-page').then((m) => m.CymbalFormPage),
       },
       {
+        path: 'bulk',
+        title: text('Register several cymbals'),
+        loadComponent: () => import('./features/batch/batches-page').then((m) => m.BatchesPage),
+      },
+      {
+        path: 'bulk/:id',
+        title: text('Register several cymbals'),
+        loadComponent: () => import('./features/batch/batch-page').then((m) => m.BatchPage),
+      },
+      {
+        path: 'bulk/:batch/sheet/:draft',
+        title: text('Check each cymbal'),
+        loadComponent: () => import('./features/batch/sheet-page').then((m) => m.SheetPage),
+      },
+      {
+        path: 'bulk/:id/review',
+        title: text('Review and register'),
+        loadComponent: () => import('./features/batch/review-page').then((m) => m.ReviewPage),
+      },
+      {
         path: 'cymbals/:id',
         title: text('Cymbal'),
         loadComponent: () => import('./features/collection/cymbal-page').then((m) => m.CymbalPage),
@@ -95,6 +115,12 @@ export const routes: Routes = [
         title: text('Find a place'),
         loadComponent: () =>
           import('./features/storage/drawers/place-page').then((m) => m.PlacePage),
+      },
+      {
+        path: 'storage/plans/:id',
+        title: text('Put them away'),
+        loadComponent: () =>
+          import('./features/storage/plans/checklist-page').then((m) => m.ChecklistPage),
       },
       {
         path: 'storage/other',

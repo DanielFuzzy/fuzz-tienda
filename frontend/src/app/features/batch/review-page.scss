@@ -1,0 +1,173 @@
+.page-head p {
+  margin: 0.35rem 0 0;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(20rem, 30rem) minmax(0, 1fr);
+  align-items: start;
+  gap: 1.25rem;
+}
+
+.side {
+  position: sticky;
+  top: 1rem;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.cards {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  > li {
+    padding: 0.9rem 1rem;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--surface);
+  }
+
+  > .looking {
+    border-color: var(--violet-bright);
+  }
+
+  h2 {
+    font-size: 1.0625rem;
+  }
+
+  p {
+    margin: 0.2rem 0 0;
+  }
+}
+
+.top {
+  display: flex;
+  gap: 0.9rem;
+}
+
+img,
+.blank {
+  flex: none;
+  width: 5rem;
+  height: 5rem;
+  border-radius: var(--radius);
+  background: var(--ground);
+  object-fit: cover;
+}
+
+.text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.weight {
+  display: inline-block;
+  margin-left: 0.35rem;
+  padding: 0 0.55rem;
+  border-radius: 99px;
+  background: var(--raised);
+  color: var(--ink);
+  font-size: 0.8125rem;
+  font-weight: 600;
+
+  &.measured {
+    background: #12402a;
+    color: #58e28f;
+  }
+
+  &.unknown {
+    background: var(--bronze-wash);
+    color: var(--warn);
+  }
+}
+
+.done {
+  color: var(--good);
+  font-weight: 700;
+}
+
+.problem {
+  color: var(--danger);
+}
+
+.where {
+  display: block;
+  min-height: 2.75rem;
+  margin-top: 0.4rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--violet-bright);
+  font-size: 1.125rem;
+  font-weight: 750;
+  text-align: left;
+
+  span {
+    color: var(--ink);
+    font-size: 0.9375rem;
+    font-weight: 600;
+  }
+}
+
+.reasons {
+  margin: 0;
+  padding-left: 1.2rem;
+  font-size: 0.9375rem;
+}
+
+.warning,
+.notes {
+  padding: 0.35rem 0.8rem;
+  border-left: 3px solid var(--warn);
+  background: var(--bronze-wash);
+  font-size: 0.875rem;
+}
+
+.cards .warning {
+  margin-top: 0.6rem;
+}
+
+.notes {
+  h2 {
+    font-size: 1rem;
+  }
+
+  ul {
+    margin: 0.25rem 0;
+    padding-left: 1.2rem;
+  }
+}
+
+.change {
+  padding-top: 0.5rem;
+}
+
+.fields {
+  margin-top: 0.6rem;
+}
+
+.bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1rem;
+  margin-top: 1.25rem;
+  padding: 0.8rem 0;
+  background: var(--ground);
+}
+
+@media (max-width: 70rem) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .side {
+    position: static;
+  }
+}

@@ -1168,6 +1168,115 @@ export const INTERFACE = {
   'Your margin over what you paid, %': 'Tu margen sobre lo que pagaste, %',
   'Used to suggest a price. You can change it for every listing.':
     'Sirve para sugerir un precio. Puedes cambiarlo en cada anuncio.',
+
+  // Several cymbals at once, and their places
+  'Add more photos': 'Añadir más fotos',
+  'All {0} are in their places': 'Los {0} están en su sitio',
+  'Also good:': 'También sirven:',
+  'Back to the cymbals': 'Volver a los platillos',
+  Change: 'Cambiar',
+  'Change its details': 'Cambiar sus datos',
+  'Change the place': 'Cambiar el lugar',
+  'Change the place of {0}': 'Cambiar el lugar de {0}',
+  'Changed since you checked it': 'Cambió después de revisarlo',
+  Check: 'Revisar',
+  'Check cymbal {0} of {1}': 'Revisa el platillo {0} de {1}',
+  'Check each cymbal': 'Revisa cada platillo',
+  'Check it first': 'Revísalo primero',
+  Checked: 'Revisado',
+  'Choose photos': 'Elegir fotos',
+  'Choose the photos of all of them at once. Then sort them by cymbal, check each one, and the app finds a place for all of them together.':
+    'Elige de una vez las fotos de todos. Después las ordenas por platillo, revisas cada uno y la aplicación busca lugar para todos juntos.',
+  'Clear selection': 'Quitar la selección',
+  'Cymbal {0}': 'Platillo {0}',
+  'Discard everything that is not registered yet, with its photos?':
+    '¿Descartar todo lo que aún no está registrado, con sus fotos?',
+  'Discard the batch': 'Descartar el lote',
+  'Drawer and column': 'Cajón y columna',
+  'Each photo is a cymbal of its own': 'Cada foto es un platillo distinto',
+  'Estimated weight': 'Peso estimado',
+  'Everything is in its place': 'Todo está en su sitio',
+  'From front to back:': 'De delante hacia atrás:',
+  'Give up the plan': 'Abandonar el plan',
+  "I don't want to follow this plan": 'No quiero seguir este plan',
+  'It gets a place when it arrives.': 'Tendrá su lugar cuando llegue.',
+  'Its photos are being read…': 'Leyendo sus fotos…',
+  'Let {0} read the details of each cymbal from its photos':
+    'Que {0} lea los datos de cada platillo en sus fotos',
+  'Let {0} sort all photos': 'Que {0} ordene todas las fotos',
+  'Looks right, go on': 'Está bien, continuar',
+  'Move the selected photos here': 'Mover aquí las fotos seleccionadas',
+  'New cymbal': 'Platillo nuevo',
+  'No column can take it within your limits.': 'Ninguna columna lo admite con tus límites.',
+  'Not checked yet': 'Sin revisar',
+  'Not sorted yet': 'Sin ordenar',
+  Open: 'Abrir',
+  Proposed: 'Propuesto',
+  'Put away': 'Guardados',
+  'Put away the registered ones': 'Guardar los registrados',
+  'Put each cymbal in its place first, then confirm it. Only confirmed cymbals count as stored.':
+    'Primero pon cada platillo en su lugar y después confírmalo. Solo los confirmados cuentan como guardados.',
+  'Put it somewhere else': 'Ponerlo en otro lugar',
+  'Put the rest away without this plan? They stay registered.':
+    '¿Guardar el resto sin este plan? Seguirán registrados.',
+  'Put them away': 'Guárdalos en su lugar',
+  'Register 1 cymbal': 'Registrar 1 platillo',
+  'Register just one cymbal': 'Registrar un solo platillo',
+  'Register more cymbals': 'Registrar más platillos',
+  'Register several at once': 'Registrar varios a la vez',
+  'Register several cymbals': 'Registrar varios platillos',
+  'Register {0} cymbals': 'Registrar {0} platillos',
+  Registered: 'Registrado',
+  'Review and register': 'Revisar y registrar',
+  'Right now that is {0}.': 'Ahora mismo queda {0}.',
+  'See the drawers': 'Ver los cajones',
+  'See their places and register': 'Ver sus lugares y registrar',
+  'Select {0}': 'Seleccionar {0}',
+  'Selected photos': 'Fotos seleccionadas',
+  'Show me where': 'Muéstrame dónde',
+  'Something in the drawers has changed since these places were suggested.':
+    'Algo ha cambiado en los cajones desde que se sugirieron estos lugares.',
+  'Sort the photos': 'Ordena las fotos',
+  'Stands there now': 'Ya está ahí',
+  'Started {0}': 'Empezado el {0}',
+  'Still to be put away': 'Pendientes de guardar',
+  'Suggest them again': 'Sugerirlos de nuevo',
+  'Take out of its group': 'Sacar de su grupo',
+  'Tap the photos that show the same cymbal, then choose “New cymbal”.':
+    'Toca las fotos que muestran el mismo platillo y elige «Platillo nuevo».',
+  'The photos are still being prepared.': 'Las fotos todavía se están preparando.',
+  'The places are proposals. Nothing is stored until you have put a cymbal away.':
+    'Los lugares son propuestas. Nada queda guardado hasta que pones un platillo en su sitio.',
+  'The {0} selected are there now': 'Los {0} seleccionados ya están ahí',
+  'These are {0} cymbals. Go on': 'Son {0} platillos. Continuar',
+  'This batch is finished.': 'Este lote está terminado.',
+  'This batch was discarded.': 'Este lote se descartó.',
+  'This column is empty.': 'Esta columna está vacía.',
+  'This is 1 cymbal. Go on': 'Es 1 platillo. Continuar',
+  'This plan was given up. Its cymbals are still registered.':
+    'Este plan se abandonó. Sus platillos siguen registrados.',
+  'Use the suggestion again': 'Volver a la sugerencia',
+  Weighed: 'Pesado',
+  'Weight unknown': 'Peso desconocido',
+  'With the proposal: {0}': 'Con la propuesta: {0}',
+  'at least {0}': 'al menos {0}',
+  'approximate limit, not verified': 'límite aproximado, sin verificar',
+  'no preview': 'sin vista previa',
+  'Cymbals to check and register: {0}': 'Platillos por revisar y registrar: {0}',
+  'Cymbals to put away: {0}': 'Platillos por guardar: {0}',
+  '{0} is sorting the photos…': '{0} está ordenando las fotos…',
+  '{0} is there now': '{0} ya está ahí',
+  '{0} of {1} are in their place': '{0} de {1} están en su sitio',
+  'Photos that belong to no cymbal yet: {0}.': 'Fotos que aún no son de ningún platillo: {0}.',
+  'Photos to sort: {0}': 'Fotos por ordenar: {0}',
+  '{0} proposed': '{0} propuestos',
+  'Registered cymbals still to be put away: {0}.':
+    'Platillos registrados pendientes de guardar: {0}.',
+  '{0} registered. {1} could not be registered; the others are safe. Correct it and try again.':
+    'Registrados: {0}. Sin registrar: {1}; los demás están a salvo. Corrige el problema e inténtalo otra vez.',
+  '{0} selected': '{0} seleccionadas',
+  'Still to be checked: {0}.': 'Por revisar: {0}.',
+  '{0}, proposed': '{0}, propuesto',
 } as const;
 
 /**
@@ -1532,4 +1641,56 @@ export const SERVER: Readonly<Record<string, string>> = {
   'Nothing about a delivery was found in this email':
     'En este correo no se encontró nada sobre una entrega',
   'The margin goes from 0 to 1000 percent': 'El margen va de 0 a 1000 por ciento',
+
+  // Several cymbals at once, and their places
+  'A column in the middle, because it measures {0}″.': 'Una columna del centro, porque mide {0}″.',
+  'An outer column, because it measures {0}″.': 'Una columna exterior, porque mide {0}″.',
+  'A photo can belong to one cymbal only': 'Una foto solo puede ser de un platillo',
+  'Add at most {0} photos at once': 'Añade como máximo {0} fotos a la vez',
+  'Add some photos first': 'Primero añade algunas fotos',
+  'Batch not found': 'Lote no encontrado',
+  'Check this cymbal first': 'Revisa primero este platillo',
+  'Confirm the groups of photos first': 'Confirma primero los grupos de fotos',
+  'It goes in front, where it is easy to reach.': 'Va delante, donde es fácil alcanzarlo.',
+  'It has the column to itself.': 'Tiene la columna para él solo.',
+  'It keeps the left and right side of the drawer even.':
+    'Mantiene parejos los lados izquierdo y derecho del cajón.',
+  'Its weight is an estimate, so no weight limit can be checked for it.':
+    'Su peso es una estimación, así que no se puede comprobar ningún límite de peso.',
+  'Its weight is unknown. The place follows from its size and from the number of cymbals, and no weight limit can be checked for it.':
+    'No se conoce su peso. El lugar se decide por su tamaño y por la cantidad de platillos, y no se puede comprobar ningún límite de peso.',
+  'New cymbals of unknown weight: {0}. They are not counted as zero, so the real load will be higher than shown.':
+    'Platillos nuevos de peso desconocido: {0}. No cuentan como cero, así que la carga real será mayor que la mostrada.',
+  'No other column for this size holds fewer cymbals.':
+    'Ninguna otra columna para este tamaño tiene menos platillos.',
+  'Plan not found': 'Plan no encontrado',
+  'Register at most {0} cymbals at once': 'Registra como máximo {0} platillos a la vez',
+  'Register this cymbal first': 'Registra primero este platillo',
+  'Scanning is not set up. Sort the photos yourself':
+    'La lectura de fotos no está configurada. Ordena las fotos tú',
+  'Smaller cymbals stay in front of it, where they are easy to reach.':
+    'Los platillos más pequeños quedan delante, donde es fácil alcanzarlos.',
+  'Some photos belong to no cymbal yet. Sort them or remove them':
+    'Algunas fotos aún no son de ningún platillo. Ordénalas o elimínalas',
+  'Something was changed after you checked it. Check it again':
+    'Algo cambió después de que lo revisaste. Revísalo otra vez',
+  'Sort the photos into cymbals first': 'Primero ordena las fotos por platillo',
+  'The photos are not being sorted': 'Las fotos no se están ordenando',
+  'The photos of this batch are already sorted': 'Las fotos de este lote ya están ordenadas',
+  "The usual columns for {0}″ are fuller or heavier now, or can't take it.":
+    'Las columnas habituales para {0}″ están ahora más llenas o pesadas, o no lo admiten.',
+  'This batch is already finished': 'Este lote ya está terminado',
+  'This could not be saved. Try it again': 'No se pudo guardar. Inténtalo otra vez',
+  'This cymbal has already been put away': 'Este platillo ya está guardado',
+  'This cymbal has no planned place': 'Este platillo no tiene lugar previsto',
+  'This group was used before. Reload the page': 'Este grupo ya se usó. Vuelve a cargar la página',
+  'This place is no longer possible within the limits you set. Calculate again.':
+    'Este lugar ya no es posible con los límites que pusiste. Calcula de nuevo.',
+  'This plan was cancelled': 'Este plan se canceló',
+  'Use at most {0} photos for one cymbal. More can follow later':
+    'Usa como máximo {0} fotos por platillo. Después puedes añadir más',
+  'Wait until the photos are sorted': 'Espera a que las fotos estén ordenadas',
+  'With the estimated weights, drawer {0} would be above its limit.':
+    'Con los pesos estimados, el cajón {0} superaría su límite.',
+  'You chose this place.': 'Tú elegiste este lugar.',
 };
