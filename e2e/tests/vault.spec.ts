@@ -74,6 +74,7 @@ test('a scan fills in the form, and only the owner registers', async ({ page }) 
   await page.getByRole('button', { name: 'Add model' }).click();
   await expect(page.locator('#model')).toBeVisible();
   await page.getByRole('button', { name: 'Register cymbal' }).click();
+  await page.getByRole('link', { name: 'Store it later' }).click();
   await expect(page).toHaveURL(/\/cymbals\/[0-9a-f-]+$/);
   await expect(page.getByRole('heading', { level: 1 })).toContainText(name);
   const media = await page.evaluate(async () => {
@@ -88,7 +89,10 @@ test('a forwarded email becomes a draft', async ({ page, request }) => {
   await signIn(page);
   await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
   const order = `ORDER-${Date.now()}`;
-  const body = JSON.stringify({ type: 'email.received', data: { email_id: order } });
+  const body = JSON.stringify({
+    type: 'email.received',
+    data: { email_id: order },
+  });
   const time = Math.floor(Date.now() / 1000);
   const signature = createHmac('sha256', 'for browser tests only')
     .update(`msg_1.${time}.${body}`)
@@ -131,7 +135,9 @@ test('a cymbal goes from photo and receipt to label, value and archive', async (
   await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
 
   await page.goto('/studio');
-  const background = page.getByRole('region', { name: 'Background, straight on' });
+  const background = page.getByRole('region', {
+    name: 'Background, straight on',
+  });
   await background.locator('input[type=file]').setInputFiles({
     name: 'studio.png',
     mimeType: 'image/png',
@@ -170,7 +176,7 @@ test('a cymbal goes from photo and receipt to label, value and archive', async (
   await page.locator('#acq-price').fill('150');
   await page.locator('#acq-currency').selectOption('EUR');
   await page.getByRole('button', { name: 'Register cymbal' }).click();
-
+  await page.getByRole('link', { name: 'Store it later' }).click();
   await expect(page).toHaveURL(/\/cymbals\/[0-9a-f-]+$/);
   const address = page.url();
   await expect(page.getByRole('heading', { level: 1 })).toContainText(line);
@@ -238,6 +244,104 @@ test('a cymbal goes from photo and receipt to label, value and archive', async (
   await page.getByRole('button', { name: 'Archive', exact: true }).click();
   await page.getByRole('button', { name: 'Archive cymbal' }).click();
   await expect(page.getByRole('button', { name: 'Restore to collection' })).toBeVisible();
+  expect(complaints).toEqual([]);
+});
+
+test('a cymbal is stored, found, taken out and returned in the drawers', async ({ page }) => {
+  const line = `Drawer ${Date.now()}`;
+  await signIn(page);
+  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+
+  // Both cases are there from the start, each with eight columns.
+  await page.goto('/storage');
+  const cases = page.locator('cv-drawer-card');
+  await expect(cases).toHaveCount(2);
+  await cases.nth(1).getByRole('button', { name: 'Drawer 2' }).click();
+  for (const each of [0, 1]) {
+    await expect(cases.nth(each).getByRole('button', { name: /^C\d, / })).toHaveCount(8);
+  }
+
+  await page.getByRole('main').getByRole('link', { name: 'Add cymbal' }).click();
+  await page.getByRole('button', { name: "Add a model that isn't listed" }).click();
+  await page.locator('#model-manufacturer').selectOption('new');
+  await page.locator('#model-new-manufacturer').fill(`Brand ${line}`);
+  await page.locator('#model-line').fill(line);
+  await page.locator('#model-name').fill('Crash');
+  await page.locator('#model-diameter').fill('18');
+  await page.getByRole('button', { name: 'Add model' }).click();
+  await expect(page.locator('#model')).toBeVisible();
+  await page.locator('#weight').fill('1500');
+  await page.locator('#weight-source').selectOption('MEASURED');
+  await page.getByRole('button', { name: 'Register cymbal' }).click();
+
+  await expect(page).toHaveURL(/\/storage\/place\//);
+  const id = new URL(page.url()).pathname.split('/').at(-1)!;
+  const recommended = page.getByRole('button', { name: /^C\d, .*Recommended/ });
+  await expect(recommended).toHaveCount(1);
+  await expect(recommended).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.cymbal.preview')).toHaveCount(1);
+  const [, drawer, column] = /Drawer (\d), C(\d)/.exec(
+    await page.locator('#advice-heading').innerText(),
+  )!;
+  // An 18-inch cymbal belongs outside.
+  expect(['1', '2', '7', '8']).toContain(column);
+  const load = async () => {
+    const all = await page.evaluate(async () => (await fetch('/api/storage/drawers')).json());
+    const found = all.drawers[Number(drawer) - 1];
+    return {
+      drawer: found.load.measuredGrams,
+      column: found.compartments[Number(column) - 1].load.cymbals,
+      order: found.compartments[Number(column) - 1].cymbals.map((each: { id: string }) => each.id),
+    };
+  };
+  const before = await load();
+  expect(before.order).not.toContain(id);
+
+  await page.getByRole('button', { name: "It's there now" }).click();
+  await expect(
+    page.getByRole('heading', {
+      name: `Stored in drawer ${drawer}, C${column}`,
+    }),
+  ).toBeVisible();
+  // The label comes from the same place as everywhere else.
+  await expect(page.getByRole('button', { name: 'Generate a QR label' })).toBeVisible();
+  await page.getByRole('link', { name: 'See it in the drawer' }).click();
+  await page.reload();
+  await expect(page.locator(`[data-column="${column}"] [data-cymbal="${id}"]`)).toBeVisible();
+  const stored = await load();
+  expect(stored.drawer).toBe(before.drawer + 1500);
+  expect(stored.column).toBe(before.column + 1);
+
+  const panel = page.locator('cv-column-panel');
+  const whole = panel.getByRole('button', { name: /See the whole column/ });
+  if (await whole.isVisible()) await whole.click();
+  await expect(panel.getByRole('link', { name: new RegExp(line) })).toBeVisible();
+  await panel.getByRole('button', { name: new RegExp(`What to do with .*${line}`) }).click();
+  await panel.getByRole('button', { name: 'Take out' }).click();
+  await panel.getByLabel('Reason (optional)').fill('A gig');
+  await panel.getByRole('button', { name: 'I took it out' }).click();
+  const back = page.getByRole('button', {
+    name: new RegExp(`${line}.* is back in its place`),
+  });
+  await expect(back).toBeVisible();
+  await expect(page.locator(`[data-cymbal="${id}"]`)).toHaveCount(0);
+  expect(await load()).toEqual(before);
+
+  await back.click();
+  await expect(page.locator(`[data-cymbal="${id}"]`)).toBeVisible();
+  expect(await load()).toEqual(stored);
+
+  await page.goto(`/cymbals/${id}`);
+  const place = page.locator('cv-cymbal-drawer');
+  await expect(place.getByText(`Drawer ${drawer}, C${column}`).first()).toBeVisible();
+  await expect(place.locator('cv-movement-list strong')).toHaveText([
+    'Returned',
+    'Taken out',
+    'Stored',
+  ]);
+  await expect(place.getByText('A gig')).toBeVisible();
+  await page.goto('/movements');
+  await expect(page.getByRole('link', { name: new RegExp(line) }).first()).toBeVisible();
   expect(complaints).toEqual([]);
 });
 

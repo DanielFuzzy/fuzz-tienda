@@ -37,6 +37,7 @@ import {
   DefectType,
   Grade,
   Manufacturer,
+  WeightSource,
 } from './collection.api';
 import { ModelEditor, ModelSuggestion, sameText } from './model-editor';
 import { LocalNumberPipe, TranslatePipe, t } from '../../shared/i18n/i18n';
@@ -141,6 +142,7 @@ export class CymbalFormPage {
       Validators.max(100_000),
       Validators.pattern(/^\d+$/),
     ]),
+    weightSource: new FormControl<WeightSource | ''>('', { nonNullable: true }),
     productionYear: new FormControl<number | null>(null, [
       Validators.min(1600),
       Validators.max(9999),
@@ -190,6 +192,7 @@ export class CymbalFormPage {
           nickname: cymbal.nickname ?? '',
           serialNumber: cymbal.serialNumber ?? '',
           weightGrams: cymbal.weightGrams,
+          weightSource: cymbal.weightSource ?? '',
           productionYear: cymbal.productionYear,
           finish: cymbal.finish ?? '',
           markings: cymbal.markings ?? '',
@@ -368,6 +371,8 @@ export class CymbalFormPage {
       case 'NOTES':
         return controls.notes.setValue(value);
       case 'WEIGHT_GRAMS':
+        // Read from a picture or an advertisement, so nobody has weighed this cymbal yet.
+        controls.weightSource.setValue('ESTIMATED');
         return controls.weightGrams.setValue(Number(value));
       case 'PRODUCTION_YEAR':
         return controls.productionYear.setValue(Number(value));
@@ -461,14 +466,13 @@ export class CymbalFormPage {
         await this.api.update(id, this.cymbal.value()!.version, details);
         await this.router.navigate(['/cymbals', id]);
       } else if (this.draft()) {
-        const created = await this.confirmDraft(this.draft()!, details, purchase);
-        await this.router.navigate(['/cymbals', created]);
+        await this.findPlace(await this.confirmDraft(this.draft()!, details, purchase));
       } else {
         const created = await this.api.register(
           details,
           this.assessing() ? assessmentInput(this.assessment) : null,
         );
-        await this.router.navigate(['/cymbals', created]);
+        await this.findPlace(created);
       }
     } catch (error) {
       this.error.set(describeError(error));
@@ -477,12 +481,18 @@ export class CymbalFormPage {
     }
   }
 
+  /** The cymbal is registered now. Where to put it is the next question, and it can wait. */
+  private findPlace(cymbal: string): Promise<boolean> {
+    return this.router.navigate(['/storage/place', cymbal], { queryParams: { registered: 1 } });
+  }
+
   private details(): CymbalDetails {
     const value = this.form.getRawValue();
     return {
       ...value,
       nickname: value.nickname || null,
       serialNumber: value.serialNumber || null,
+      weightSource: (value.weightGrams !== null && value.weightSource) || null,
       finish: value.finish || null,
       markings: value.markings || null,
       notes: value.notes || null,

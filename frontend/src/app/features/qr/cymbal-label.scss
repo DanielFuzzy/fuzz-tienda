@@ -17,6 +17,12 @@ section > .muted {
   align-items: center;
   gap: 1.25rem;
 
+  /* Scanners need the light edge around the code. */
+  > img {
+    border-radius: var(--radius);
+    background: #fff;
+  }
+
   > div {
     flex: 1 1 14rem;
     min-width: 0;

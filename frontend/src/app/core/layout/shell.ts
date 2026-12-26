@@ -18,18 +18,59 @@ export class Shell {
   protected readonly error = signal<string | null>(null);
 
   protected readonly links = [
-    { path: '/', label: text('Dashboard'), exact: true },
-    { path: '/collection', label: text('Collection'), exact: false },
-    { path: '/storage', label: text('Storage'), exact: false },
-    { path: '/qr', label: text('QR labels'), exact: false },
+    { path: '/', label: text('Dashboard'), exact: true, icon: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z' },
+    {
+      path: '/collection',
+      label: text('Collection'),
+      exact: false,
+      icon: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6',
+    },
+    { path: '/register', label: text('Add cymbal'), exact: false, icon: 'M12 5v14M5 12h14' },
+    {
+      path: '/storage',
+      label: text('Storage'),
+      exact: false,
+      icon: 'M4 8l2-4h12l2 4v12H4zM4 8h16M9 13h6',
+    },
   ];
   /** On phones these wait behind a button. */
   protected readonly moreLinks = [
-    { path: '/register', label: text('Register'), exact: false },
-    { path: '/acquisitions', label: text('Acquisitions'), exact: false },
-    { path: '/valuation', label: text('Valuation'), exact: false },
-    { path: '/sales', label: text('Sales'), exact: false },
-    { path: '/catalog', label: text('Catalog'), exact: false },
+    {
+      path: '/movements',
+      label: text('Movements'),
+      exact: false,
+      icon: 'M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4',
+    },
+    {
+      path: '/acquisitions',
+      label: text('Acquisitions'),
+      exact: false,
+      icon: 'M6 8h12l1 12H5zM9 8a3 3 0 0 1 6 0',
+    },
+    {
+      path: '/valuation',
+      label: text('Valuation'),
+      exact: false,
+      icon: 'M4 20V10M10 20V4M16 20v-8M21 20H3',
+    },
+    {
+      path: '/qr',
+      label: text('QR labels'),
+      exact: false,
+      icon: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h3v3h-3zM18 18h2v2h-2z',
+    },
+    {
+      path: '/sales',
+      label: text('Sales'),
+      exact: false,
+      icon: 'M4 4h8l8 8-8 8-8-8zM8.5 8.5v.01',
+    },
+    {
+      path: '/catalog',
+      label: text('Catalog'),
+      exact: false,
+      icon: 'M5 4h13v16H5zM9 8h5M9 12h5M9 16h5',
+    },
   ];
   protected readonly menuOpen = signal(false);
 

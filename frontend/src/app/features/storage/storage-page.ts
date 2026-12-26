@@ -19,7 +19,7 @@ import { LocalNumberPipe, TranslatePipe } from '../../shared/i18n/i18n';
 
 const NEW = 'new';
 
-/** All storage units with their stacks, and the cymbals that lie nowhere yet. */
+/** Storage units other than the two drawers, with their stacks from bottom to top. */
 @Component({
   selector: 'cv-storage-page',
   imports: [TranslatePipe, LocalNumberPipe, RouterLink, StackForm, StackView, UnitForm],

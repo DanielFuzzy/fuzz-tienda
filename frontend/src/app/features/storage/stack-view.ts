@@ -45,7 +45,7 @@ import { TranslatePipe } from '../../shared/i18n/i18n';
     ol {
       margin: 0;
       padding: 0 0 0.35rem;
-      border-bottom: 3px solid var(--vault);
+      border-bottom: 3px solid var(--field-line);
       list-style: none;
     }
     li {

@@ -99,7 +99,7 @@ export interface PaidAndEstimated {
       background: var(--paid);
     }
     :host {
-      --paid: #0a7ea4;
+      --paid: #3f9fd0;
     }
     /* One grid, so that every bar is measured against the same width. */
     tbody {

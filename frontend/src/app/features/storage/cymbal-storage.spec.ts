@@ -95,6 +95,30 @@ describe('CymbalStorage of an archived cymbal', () => {
   });
 });
 
+describe('CymbalStorage without any stacks', () => {
+  it('shows only what is not told by the drawers', async () => {
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+    });
+    const stay = { stackName: 'C3', placedAt: '2026-01-01T00:00:00Z', endedAt: null };
+    const answer = async (id: string, history: object[]) => {
+      const fixture = TestBed.createComponent(CymbalStorage);
+      fixture.componentRef.setInput('cymbalId', id);
+      fixture.componentRef.setInput('offered', false);
+      fixture.detectChanges();
+      TestBed.inject(HttpTestingController)
+        .expectOne(`/api/cymbals/${id}/storage`)
+        .flush({ location: null, history });
+      await fixture.whenStable();
+      return (fixture.nativeElement as HTMLElement).textContent;
+    };
+    expect(await answer('c1', [{ ...stay, unitName: 'Drawer 1', inDrawer: true }])).toBe('');
+    expect(await answer('c2', [{ ...stay, unitName: 'Old bag', inDrawer: false }])).toContain(
+      'Old bag',
+    );
+  });
+});
+
 describe('describePosition', () => {
   it('names the ends of the stack', () => {
     expect(describePosition(0, 0)).toBe('as the only cymbal');

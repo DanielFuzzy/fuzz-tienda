@@ -1,0 +1,236 @@
+@if (advice.error(); as problem) {
+  <h1>{{ 'Find a place' | t }}</h1>
+  <p class="notice error" role="alert">{{ describeError(problem) }}</p>
+  <a routerLink="/storage">{{ 'Go to storage' | t }}</a>
+} @else if (known(); as found) {
+  <div class="page-head">
+    <div>
+      @if (registered() && !stored()) {
+        <p class="step">{{ 'Registered. Now find its place.' | t }}</p>
+      }
+      <h1>{{ found.cymbal.displayName }}</h1>
+      <p class="muted">
+        {{ found.cymbal.diameterInches | number }}″ · {{ describeWeight(found.cymbal) }}
+      </p>
+    </div>
+    @if (!stored()) {
+      <a class="button" [routerLink]="['/cymbals', id()]">{{ 'Store it later' | t }}</a>
+    }
+  </div>
+
+  @if (error(); as message) {
+    <p class="notice error" role="alert">{{ message }}</p>
+  }
+
+  @if (stored(); as spot) {
+    <section class="panel done" role="status">
+      <h2>{{ 'Stored in drawer {0}, C{1}' | t: spot.drawer : spot.column }}</h2>
+      <div class="actions">
+        <a
+          class="button primary"
+          routerLink="/storage"
+          [queryParams]="{ drawer: spot.drawer, column: spot.column }"
+          >{{ 'See it in the drawer' | t }}</a
+        >
+        <a class="button" [routerLink]="['/cymbals', id()]">{{ 'Open the cymbal' | t }}</a>
+        <a class="button" routerLink="/register">{{ 'Register another one' | t }}</a>
+      </div>
+    </section>
+    <cv-cymbal-label [cymbalId]="id()" />
+  } @else {
+    @if (!found.cymbal.weightMeasured && weighing()) {
+      <section class="panel weigh" aria-labelledby="weigh-heading">
+        <h2 id="weigh-heading">{{ 'Do you know what it weighs?' | t }}</h2>
+        <p class="muted">
+          {{
+            'Only measured weights are checked against the limits. Without one, the suggestion relies on its size and on what is in the drawers.'
+              | t
+          }}
+        </p>
+        <form (submit)="$event.preventDefault(); weigh(+grams.value, source.value)">
+          <div class="field">
+            <label for="place-weight">{{ 'Weight (grams)' | t }}</label>
+            <input
+              id="place-weight"
+              #grams
+              type="number"
+              inputmode="numeric"
+              [value]="found.cymbal.weightGrams ?? ''"
+            />
+          </div>
+          <div class="field">
+            <label for="place-source">{{ 'Where the weight comes from' | t }}</label>
+            <select id="place-source" #source>
+              <option value="MEASURED">{{ 'I weighed it' | t }}</option>
+              <option value="ESTIMATED">{{ 'It is an estimate' | t }}</option>
+            </select>
+          </div>
+          <div class="actions">
+            <button class="button primary" [disabled]="busy()">{{ 'Save weight' | t }}</button>
+            <button type="button" class="button" (click)="weighing.set(false)">
+              {{ 'Go on without it' | t }}
+            </button>
+          </div>
+          @if (weightInvalid()) {
+            <small class="invalid" role="alert">{{ 'Enter whole grams, up to 100000.' | t }}</small>
+          }
+        </form>
+      </section>
+    }
+
+    <div class="layout">
+      <div class="drawers">
+        @if (state.hasValue()) {
+          @for (drawer of state.value().drawers; track drawer.id) {
+            <cv-drawer-card
+              [drawer]="drawer"
+              [open]="!closed().includes(drawer.number)"
+              (toggled)="toggle(drawer.number)"
+            >
+              <cv-flight-case
+                [drawer]="drawer"
+                [selected]="columnIn(drawer, chosen())"
+                [recommended]="best() ? columnIn(drawer, spotOf(best()!)) : null"
+                [preview]="previewIn(drawer)"
+                (columnChosen)="choose(drawer.number, $event)"
+              />
+            </cv-drawer-card>
+          }
+        } @else if (state.error()) {
+          <p class="notice error" role="alert">{{ describeError(state.error()) }}</p>
+        }
+      </div>
+
+      <section class="panel advice" aria-labelledby="advice-heading">
+        @if (chosen(); as spot) {
+          <p class="step">
+            {{
+              sameSpot(spot, best() && spotOf(best()!))
+                ? ('★ Recommended' | t)
+                : ('Your choice' | t)
+            }}
+          </p>
+          <h2 id="advice-heading">
+            {{ 'Drawer {0}, C{1}' | t: spot.drawer : spot.column }}
+          </h2>
+        } @else {
+          <h2 id="advice-heading">{{ 'No suitable column' | t }}</h2>
+        }
+
+        @if (option(); as place) {
+          <ul class="reasons">
+            @for (reason of place.reasons; track reason) {
+              <li>{{ reason | fromServer }}</li>
+            }
+          </ul>
+          <dl>
+            <div>
+              <dt>{{ 'This column' | t }}</dt>
+              <dd>{{ describeLoad(place.compartmentBefore) }}</dd>
+              <dd class="after">→ {{ describeLoad(place.compartmentAfter) }}</dd>
+            </div>
+            <div>
+              <dt>{{ 'This drawer' | t }}</dt>
+              <dd>{{ describeLoad(place.drawerBefore) }}</dd>
+              <dd class="after">→ {{ describeLoad(place.drawerAfter) }}</dd>
+            </div>
+            <div>
+              <dt>{{ 'Cymbals in this column' | t }}</dt>
+              <dd class="after">
+                {{ place.compartmentBefore.cymbals }} → {{ place.compartmentAfter.cymbals }}
+              </dd>
+            </div>
+          </dl>
+
+          @if (others().length) {
+            <div class="field">
+              <label for="place-index">{{ 'Order, from front to back' | t }}</label>
+              <select id="place-index" #index (change)="frontToBack.set(+index.value)">
+                @for (each of indexes(); track each) {
+                  <option [value]="each" [selected]="each === frontToBack()">
+                    {{ each + 1 }}, {{ describeIndex(each, others().length) }}
+                  </option>
+                }
+              </select>
+            </div>
+            @if (inFront().length) {
+              <p>{{ 'These stay in front of it. Move them aside first:' | t }}</p>
+              <ol>
+                @for (cymbal of inFront(); track cymbal.id) {
+                  <li>{{ cymbal.displayName }}</li>
+                }
+              </ol>
+            }
+          }
+
+          @if (alreadyThere()) {
+            <p class="notice">{{ 'It already stands exactly here.' | t }}</p>
+          } @else {
+            <div class="field">
+              <label for="place-reason">{{ 'Reason (optional)' | t }}</label>
+              <input id="place-reason" #reason maxlength="500" />
+            </div>
+            <p class="muted">
+              {{ 'Put it there first. Nothing is recorded until you confirm.' | t }}
+            </p>
+            <button
+              type="button"
+              class="button primary wide"
+              [disabled]="busy() || advice.isLoading() || !state.hasValue()"
+              (click)="confirm(place, reason.value)"
+            >
+              {{ "It's there now" | t }}
+            </button>
+          }
+        } @else if (rejection(); as no) {
+          <p class="notice error" role="alert">{{ no.reason | fromServer }}.</p>
+        }
+
+        @if (found.warnings.length) {
+          <div class="warnings">
+            <h3>{{ 'Good to know' | t }}</h3>
+            <ul>
+              @for (warning of found.warnings; track warning) {
+                <li>{{ warning | fromServer }}</li>
+              }
+            </ul>
+          </div>
+        }
+
+        @if (alternatives().length > 1) {
+          <h3>{{ 'Best places' | t }}</h3>
+          <div class="options">
+            @for (each of alternatives(); track $index) {
+              <button
+                type="button"
+                class="button"
+                [attr.aria-pressed]="sameSpot(spotOf(each), chosen())"
+                (click)="chosen.set(spotOf(each))"
+              >
+                {{ $first ? '★ ' : ''
+                }}{{ 'Drawer {0}, C{1}' | t: each.drawerNumber : each.compartment
+                }}{{ each.current ? ' (' + ('now' | t) + ')' : '' }}
+              </button>
+            }
+          </div>
+          <p class="muted">{{ 'You can also choose any column in the picture.' | t }}</p>
+        }
+        @if (found.rejections.length) {
+          <details>
+            <summary>{{ "Columns that don't fit" | t }}</summary>
+            <ul>
+              @for (no of found.rejections; track $index) {
+                <li>
+                  {{ 'Drawer {0}, C{1}' | t: no.drawerNumber : no.compartment }}:
+                  {{ no.reason | fromServer }}
+                </li>
+              }
+            </ul>
+          </details>
+        }
+      </section>
+    </div>
+  }
+} @else {
+  <p class="muted" role="status">{{ 'Looking for a place…' | t }}</p>
+}

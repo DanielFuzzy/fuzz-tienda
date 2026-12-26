@@ -132,9 +132,14 @@ export class LocalDatePipe implements PipeTransform {
 
 @Pipe({ name: 'number', pure: false })
 export class LocalNumberPipe implements PipeTransform {
-  transform(value: number | null | undefined): string {
-    return value === null || value === undefined ? '' : formatNumber(value, locale());
+  transform(value: number | null | undefined, digits?: string): string {
+    return value === null || value === undefined ? '' : localNumber(value, digits);
   }
+}
+
+/** The digits are minimum integers, a point, and the minimum and maximum of decimals: "1.0-2". */
+export function localNumber(value: number, digits?: string): string {
+  return formatNumber(value, locale(), digits);
 }
 
 const locale = () => (current() === 'es' ? 'es' : 'en-US');

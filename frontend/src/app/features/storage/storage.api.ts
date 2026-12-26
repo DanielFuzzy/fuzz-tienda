@@ -57,7 +57,13 @@ export interface CymbalStorage {
     position: number;
     stackSize: number;
   } | null;
-  history: { unitName: string; stackName: string; placedAt: string; endedAt: string | null }[];
+  history: {
+    unitName: string;
+    stackName: string;
+    placedAt: string;
+    endedAt: string | null;
+    inDrawer: boolean;
+  }[];
 }
 
 export interface Suggestion {

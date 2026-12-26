@@ -1,0 +1,188 @@
+:host {
+  display: block;
+  container-type: inline-size;
+}
+
+svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+
+/* The same colours everywhere. The level is always written next to them. */
+.empty {
+  --level: #55617a;
+  --on-level: #fff;
+}
+
+.unknown {
+  --level: #8a94a8;
+  --on-level: #10141c;
+}
+
+.low {
+  --level: #2fae60;
+  --on-level: #06180c;
+}
+
+.medium {
+  --level: #eab22c;
+  --on-level: #241900;
+}
+
+.high {
+  --level: #d93f44;
+  --on-level: #fff;
+}
+
+.hit {
+  cursor: pointer;
+  outline: none;
+
+  &:hover {
+    filter: brightness(1.5);
+  }
+
+  &:focus-visible {
+    stroke: #fff;
+    stroke-width: 6;
+  }
+}
+
+.heat {
+  fill: var(--level);
+  opacity: 0.13;
+  pointer-events: none;
+
+  .empty > & {
+    opacity: 0;
+  }
+}
+
+.cymbal {
+  cursor: pointer;
+
+  .shade {
+    fill: #000;
+    opacity: 0.45;
+  }
+
+  .body {
+    stroke: #2c1a05;
+    stroke-width: 1.2;
+  }
+
+  .groove {
+    fill: none;
+    stroke: #6b430f;
+    stroke-width: 0.7;
+    opacity: 0.6;
+  }
+
+  .bell {
+    fill: #e8c078;
+    stroke: #6b430f;
+    stroke-width: 0.8;
+  }
+
+  &:hover .body {
+    stroke: #fff;
+    stroke-width: 2.5;
+  }
+
+  &.preview .body {
+    stroke: #c4b2ff;
+    stroke-width: 4;
+    stroke-dasharray: 9 5;
+  }
+}
+
+/* A finger is too wide for a cymbal. The list beside the case leads to each one. */
+@media (pointer: coarse) {
+  .cymbal {
+    pointer-events: none;
+  }
+}
+
+.walls,
+.outline,
+.label {
+  pointer-events: none;
+}
+
+.plate {
+  font:
+    italic 900 66px Georgia,
+    'Times New Roman',
+    serif;
+  fill: #16171a;
+}
+
+.outline {
+  fill: none;
+  stroke: #9b7bff;
+  stroke-width: 5;
+  stroke-linejoin: round;
+
+  &.glow {
+    stroke-width: 14;
+    opacity: 0.8;
+  }
+
+  &.recommended {
+    stroke: #d6c9ff;
+    stroke-width: 4;
+    stroke-dasharray: 12 8;
+  }
+}
+
+.label {
+  rect {
+    fill: var(--level);
+  }
+
+  text {
+    fill: var(--on-level);
+    font-size: 17px;
+    font-weight: 750;
+  }
+}
+
+.names {
+  display: none;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 2px;
+  margin-top: 0.4rem;
+
+  button {
+    min-width: 0;
+    min-height: 2.75rem;
+    padding: 0;
+    border: 2px solid transparent;
+    border-radius: var(--radius);
+    background: var(--level);
+    color: var(--on-level);
+    font-size: 0.8125rem;
+    font-weight: 750;
+
+    &.chosen {
+      border-color: #fff;
+    }
+  }
+}
+
+@container (max-width: 36rem) {
+  .names {
+    display: grid;
+  }
+
+  .label {
+    display: none;
+  }
+}
+
+@media print {
+  .names {
+    display: none;
+  }
+}

@@ -59,10 +59,11 @@ describe('CymbalFormPage', () => {
     await fixture.whenStable();
   }
 
-  it('registers with the first assessment and opens the new cymbal', async () => {
+  it('registers with the first assessment and goes on to finding a place', async () => {
     await load();
     fill('#model', 'm1');
     fill('#weight', '1450');
+    fill('#weight-source', 'MEASURED');
     await click('Assess the condition now');
     fill('#assessed-grade', 'FAIR');
     await click('Add damage');
@@ -71,7 +72,7 @@ describe('CymbalFormPage', () => {
 
     const request = http.expectOne('/api/cymbals');
     expect(request.request.body).toMatchObject({
-      details: { modelId: 'm1', weightGrams: 1450, nickname: null },
+      details: { modelId: 'm1', weightGrams: 1450, weightSource: 'MEASURED', nickname: null },
       initialAssessment: {
         assessedOn: today(),
         grade: 'FAIR',
@@ -80,7 +81,9 @@ describe('CymbalFormPage', () => {
     });
     request.flush({ id: 'c1' });
     await vi.waitFor(() =>
-      expect(TestBed.inject(Router).navigate).toHaveBeenCalledWith(['/cymbals', 'c1']),
+      expect(TestBed.inject(Router).navigate).toHaveBeenCalledWith(['/storage/place', 'c1'], {
+        queryParams: { registered: 1 },
+      }),
     );
   });
 

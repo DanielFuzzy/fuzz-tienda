@@ -57,7 +57,25 @@ export const routes: Routes = [
       {
         path: 'storage',
         title: text('Storage'),
+        loadComponent: () =>
+          import('./features/storage/drawers/drawers-page').then((m) => m.DrawersPage),
+      },
+      {
+        path: 'storage/place/:id',
+        title: text('Find a place'),
+        loadComponent: () =>
+          import('./features/storage/drawers/place-page').then((m) => m.PlacePage),
+      },
+      {
+        path: 'storage/other',
+        title: text('Other storage'),
         loadComponent: () => import('./features/storage/storage-page').then((m) => m.StoragePage),
+      },
+      {
+        path: 'movements',
+        title: text('Movements'),
+        loadComponent: () =>
+          import('./features/storage/drawers/movements-page').then((m) => m.MovementsPage),
       },
       {
         path: 'studio',

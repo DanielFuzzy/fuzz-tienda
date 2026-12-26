@@ -1,24 +1,32 @@
 @use '@fontsource-variable/archivo/wdth.css';
 
-/* Cymbal Vault: bronze on deep petrol, after a cymbal lying in its case. */
+/* Cymbal Vault: bronze in a dark flight case. Violet marks what is chosen or recommended. */
 :root {
-  --vault: #10282b;
-  --on-vault: #f3f6f5;
-  --on-vault-muted: #a9bdbd;
-  --ground: #eef2f1;
-  --surface: #ffffff;
-  --ink: #14292b;
-  --ink-muted: #526769;
-  --line: #cfdad9;
-  --field-line: #7d9192;
-  --bronze: #96600f;
-  --bronze-bright: #d99a35;
-  --bronze-wash: #f6ead5;
-  --danger: #a62b20;
-  --danger-wash: #fbe9e6;
+  --vault: #0d1118;
+  --on-vault: #f3f5f9;
+  --on-vault-muted: #aab4c4;
+  --ground: #0a0d13;
+  --surface: #141a23;
+  --raised: #212a37;
+  --ink: #f1f4f8;
+  --ink-muted: #a3aec0;
+  --line: #2a3443;
+  --field-line: #66748a;
+  --bronze: #e2ab57;
+  --bronze-bright: #e8b75f;
+  --bronze-wash: #2f2614;
+  --violet: #6847d9;
+  --violet-bright: #a58bff;
+  --violet-wash: #262047;
+  --good: #3ecf79;
+  --warn: #f0b93a;
+  --high: #e2484d;
+  --high-text: #ff8d8a;
+  --danger: #ff958c;
+  --danger-wash: #3b1a1c;
   --radius: 6px;
 
-  color-scheme: light;
+  color-scheme: dark;
   font-family: 'Archivo Variable', system-ui, sans-serif;
   font-size: 100%;
   line-height: 1.5;
@@ -105,12 +113,12 @@ button {
   }
 
   &.primary {
-    border-color: var(--vault);
-    background: var(--vault);
-    color: var(--on-vault);
+    border-color: var(--violet-bright);
+    background: var(--violet);
+    color: #fff;
 
     &:hover:not(:disabled) {
-      background: #1d4247;
+      background: #5836c7;
     }
   }
 
@@ -225,6 +233,12 @@ button {
 
 @media print {
   :root {
+    --ink: #000;
+    --ink-muted: #444;
+    --surface: #fff;
+    --line: #bbb;
+    --bronze: #6b430f;
+
     background: none;
   }
 }

@@ -11,7 +11,7 @@ Browser ── Angular ── /api ── Spring Boot ── PostgreSQL
                                ├─ webapp       serves the built frontend in production
                                ├─ collection   manufacturers, models, cymbals, condition
                                ├─ identity     QR labels
-                               ├─ storage      units, stacks, moves
+                               ├─ storage      drawers, units, stacks, moves
                                ├─ media        photos, recordings, evidence, picture processing
                                ├─ acquisition  purchases, conversions, listing pages
                                ├─ currency     reporting currency, exchange rates
@@ -28,7 +28,7 @@ Browser ── Angular ── /api ── Spring Boot ── PostgreSQL
 |---|---|---|---|
 | Collection | `collection` | Manufacturer, CymbalModel, CymbalAsset, ConditionAssessment | Built |
 | Identity and QR | `identity` | QrLabel, its origin, lifecycle and assignment | Built |
-| Storage | `storage` | StorageUnit, Stack, placements, recommendations | Built |
+| Storage | `storage` | StorageDrawer with its columns, StorageUnit with its stacks, placements, movements, recommendations | Built |
 | Media | `media` | MediaAsset, its variants, uploads and processing | Built |
 | Acquisition | `acquisition` | Purchases in their original currency, conversions | Built |
 | Currency | `currency` | Reporting currency, archive of exchange rates | Built |
@@ -99,7 +99,11 @@ See [ADR 0006](adr/0006-qr-labels.md).
 - `PlacementAdvisor` ranks possible places and gives its reasons. It changes nothing; the owner moves
   the cymbal and then confirms.
 
-See [ADR 0007](adr/0007-storage.md).
+- The two **StorageDrawer**s are the owner's flight cases, with eight **StorageCompartment**s each. Their
+  cymbals stand from front to back. `DrawerAdvisor` ranks all sixteen columns, and every confirmed step
+  goes into a log of movements.
+
+See [ADR 0007](adr/0007-storage.md) and [ADR 0021](adr/0021-drawers.md).
 
 ## Media
 

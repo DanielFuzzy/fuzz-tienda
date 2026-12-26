@@ -1,0 +1,202 @@
+@let here = column();
+<section class="panel" aria-labelledby="column-heading">
+  <div class="top">
+    <h2 id="column-heading">C{{ here.number }}</h2>
+    <span class="chip">{{ 'Drawer {0} · Column {1}' | t: drawer().number : here.number }}</span>
+    <span class="chip level" [class]="here.level.toLowerCase()">{{ levels[here.level] }}</span>
+  </div>
+
+  <div class="figures">
+    <p>
+      <strong>{{ kilograms(here.load.measuredGrams) }}</strong>
+      <span class="muted">
+        {{
+          here.limits.maxWeightGrams
+            ? ('of {0}, your limit' | t: kilograms(here.limits.maxWeightGrams))
+            : ('measured, no limit set' | t)
+        }}
+      </span>
+    </p>
+    <p>
+      <strong>{{ here.load.cymbals }}</strong>
+      <span class="muted">
+        {{
+          here.limits.maxCymbals
+            ? ('of {0} cymbals that fit' | t: here.limits.maxCymbals)
+            : here.load.cymbals === 1
+              ? ('cymbal' | t)
+              : ('cymbals' | t)
+        }}
+      </span>
+    </p>
+  </div>
+  @if (here.share !== null) {
+    <div class="share">
+      <div class="bar" [class]="here.level.toLowerCase()">
+        <div [style.width.%]="here.share > 1 ? 100 : here.share * 100"></div>
+      </div>
+      {{ here.share * 100 | number: '1.0-0' }}%
+    </div>
+  }
+  @if (here.load.withEstimatedWeight || here.load.withUnknownWeight) {
+    <p class="notice" role="status">
+      {{ 'Not everything here has been weighed: {0}.' | t: describeLoad(here.load) }}
+    </p>
+  }
+  @if (here.levelBasis === 'COMPARISON') {
+    <p class="muted small">
+      {{ 'The colour compares the columns of this drawer. It says nothing about safety.' | t }}
+    </p>
+  }
+
+  @if (error(); as message) {
+    <p class="notice error" role="alert">{{ message }}</p>
+  }
+
+  <h3>{{ 'Cymbals in this column' | t }}</h3>
+  @if (here.cymbals.length) {
+    <p class="muted small">{{ 'In the order you reach them, from front to back' | t }}</p>
+    <ol>
+      @for (cymbal of shown(); track cymbal.id; let i = $index) {
+        <li [class.active]="active() === cymbal.id">
+          <div class="row">
+            <span class="index">{{ i + 1 }}</span>
+            <cv-disc [inches]="cymbal.diameterInches" />
+            <div class="what">
+              <a [routerLink]="['/cymbals', cymbal.id]">{{ cymbal.displayName }}</a>
+              <span class="muted small">
+                {{ cymbal.diameterInches | number }}″ · {{ describeWeight(cymbal) }}
+                @if (labelled(); as ids) {
+                  · {{ ids.has(cymbal.id) ? ('QR label' | t) : ('no QR label' | t) }}
+                }
+              </span>
+            </div>
+            @if (i === 0) {
+              <span class="chip front">{{ 'Front' | t }}</span>
+            }
+            <button
+              type="button"
+              class="dots"
+              [attr.aria-expanded]="active() === cymbal.id"
+              [attr.aria-label]="'What to do with {0}' | t: cymbal.displayName"
+              (click)="activate(cymbal.id)"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="5" r="2" />
+                <circle cx="12" cy="12" r="2" />
+                <circle cx="12" cy="19" r="2" />
+              </svg>
+            </button>
+          </div>
+          @if (active() === cymbal.id) {
+            @if (takingOut()) {
+              <div class="work">
+                @if (inFrontOf(cymbal); as front) {
+                  @if (front.length) {
+                    <p>
+                      {{
+                        'Move aside what is in front first ({0}), then put it back:'
+                          | t: front.length
+                      }}
+                    </p>
+                    <ol class="front-list">
+                      @for (other of front; track other.id) {
+                        <li>{{ other.displayName }}</li>
+                      }
+                    </ol>
+                  } @else {
+                    <p>{{ 'It is at the front. Nothing has to be moved.' | t }}</p>
+                  }
+                }
+                <div class="field">
+                  <label for="out-reason">{{ 'Reason (optional)' | t }}</label>
+                  <input id="out-reason" #reason maxlength="500" />
+                </div>
+                <div class="actions">
+                  <button
+                    type="button"
+                    class="button primary"
+                    [disabled]="busy()"
+                    (click)="takeOut(cymbal, reason.value)"
+                  >
+                    {{ 'I took it out' | t }}
+                  </button>
+                  <button type="button" class="button" (click)="takingOut.set(false)">
+                    {{ 'Cancel' | t }}
+                  </button>
+                </div>
+              </div>
+            } @else {
+              <div class="work actions">
+                <a class="button" [routerLink]="['/storage/place', cymbal.id]">{{
+                  'Move cymbal' | t
+                }}</a>
+                <button type="button" class="button" (click)="takingOut.set(true)">
+                  {{ 'Take out' | t }}
+                </button>
+                @if (here.cymbals.length > 1) {
+                  <button
+                    type="button"
+                    class="button"
+                    [disabled]="busy() || i === 0"
+                    (click)="reorder(cymbal, i - 1)"
+                  >
+                    {{ 'One forward' | t }}
+                  </button>
+                  <button
+                    type="button"
+                    class="button"
+                    [disabled]="busy() || i === here.cymbals.length - 1"
+                    (click)="reorder(cymbal, i + 1)"
+                  >
+                    {{ 'One back' | t }}
+                  </button>
+                  <p class="muted small">
+                    {{ 'This records the new order. Use it once the cymbals really stand so.' | t }}
+                  </p>
+                }
+              </div>
+            }
+          }
+        </li>
+      }
+    </ol>
+    @if (here.cymbals.length > few) {
+      <button type="button" class="button wide" (click)="whole.set(!whole())">
+        {{
+          whole()
+            ? ('Show fewer' | t)
+            : ('See the whole column ({0})' | t: countCymbals(here.cymbals.length))
+        }}
+      </button>
+    }
+  } @else {
+    <p class="muted">
+      {{ 'This column is empty. Register a cymbal, or choose one below that is not stored.' | t }}
+    </p>
+  }
+
+  <div class="limits">
+    @if (editing()) {
+      <h3>{{ 'Limits of this column' | t }}</h3>
+      <cv-column-form
+        [limits]="here.limits"
+        [busy]="busy()"
+        (saved)="limit($event)"
+        (cancelled)="editing.set(false)"
+      />
+    } @else {
+      @if (here.limits.maxDiameterInches) {
+        <p class="muted small">
+          {{ 'Up to {0}″ fit here.' | t: (here.limits.maxDiameterInches | number) }}
+        </p>
+      }
+      @if (here.limits.notes) {
+        <p class="notes small">{{ here.limits.notes }}</p>
+      }
+      <button type="button" class="text-button" (click)="editing.set(true)">
+        {{ 'Set limits for this column' | t }}
+      </button>
+    }
+  </div>
+</section>
