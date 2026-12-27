@@ -631,20 +631,24 @@ test('visitors see nothing, and come back to their page after signing in', async
   await expect(page).toHaveURL(/\/login/);
 });
 
-test('the shop greets visitors in Spanish, also on a phone', async ({ page }) => {
-  await page.setViewportSize({ width: 360, height: 740 });
-  for (const address of ['/explore', '/explore/catalog', '/explore/catalog?view=grid']) {
-    await page.goto(address);
-    await expect(page.locator('html')).toHaveAttribute('lang', 'es');
-    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-    // Nothing of the private application, and nothing that has to be pushed sideways.
-    await expect(page.getByRole('navigation')).toHaveCount(0);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
-  }
-  await page.goto('/explore');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-    'Encuentra tu próximo platillo.',
-  );
+test.describe('for a new visitor', () => {
+  test.use(NEW_HERE);
+
+  test('the shop greets visitors in Spanish, also on a phone', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    for (const address of ['/explore', '/explore/catalog', '/explore/catalog?view=grid']) {
+      await page.goto(address);
+      await expect(page.locator('html')).toHaveAttribute('lang', 'es');
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      // Nothing of the private application, and nothing that has to be pushed sideways.
+      await expect(page.getByRole('navigation')).toHaveCount(0);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+    }
+    await page.goto('/explore');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+      'Encuentra tu próximo platillo.',
+    );
+  });
 });
 
 test('a visitor finds a gift in a case, and the owner hands it over', async ({ page, browser }) => {
