@@ -1,4 +1,4 @@
-<div class="scene" [class.closed]="closed()" [class.lidded]="lid()">
+<div class="scene" [class.closed]="closed()" [class.closing]="closing()" [class.lidded]="lid()">
   <svg
     [attr.viewBox]="'0 0 ' + picture.width + ' ' + picture.height"
     [attr.role]="choosable() ? 'group' : 'img'"
@@ -101,7 +101,7 @@
   <!-- The same choices with a real photo each. Large enough for fingers, and for reading. -->
   <ul class="sections">
     @for (bay of columns(); track bay.number; let i = $index) {
-      @if (bay.label) {
+      @if (bay.filled) {
         <li>
           <button
             type="button"
@@ -110,8 +110,10 @@
             (click)="choose(i)"
           >
             <img [src]="bay.thumbnail ?? '/case/cymbal-face.webp'" alt="" loading="lazy" />
-            <strong>{{ bay.label }}</strong>
-            <span>{{ bay.count }}</span>
+            @if (bay.label) {
+              <strong>{{ bay.label }}</strong>
+            }
+            <span>{{ countOf(bay.count) }}</span>
           </button>
         </li>
       }

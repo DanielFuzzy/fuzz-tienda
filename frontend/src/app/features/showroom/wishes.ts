@@ -1,18 +1,20 @@
-import { Injectable, signal } from '@angular/core';
-import { ParamMap, Params } from '@angular/router';
-import { language, text } from '../../shared/i18n/i18n';
+import { Injectable, computed, signal, untracked } from '@angular/core';
+import { ParamMap, Params, convertToParamMap } from '@angular/router';
+import { labels, language } from '../../shared/i18n/i18n';
 import { CYMBAL_TYPES, CymbalType, GRADES, Grade } from '../collection/collection.api';
 import { AVAILABILITIES, Availability, Exhibit, nameOf } from './showroom.api';
 
-export const ORDERS = {
-  NEWEST: text('Newest first'),
-  NAME: text('Name'),
-  AVAILABLE: text('Available first'),
-  CHEAPEST: text('Lowest price first'),
-  DEAREST: text('Highest price first'),
-  SMALLEST: text('Smallest first'),
-  LARGEST: text('Largest first'),
-};
+export const ORDERS = labels({
+  MIXED: 'Mixed',
+  NEWEST: 'Newest first',
+  NAME: 'By brand and name',
+  TYPE: 'By type',
+  AVAILABLE: 'Available first',
+  CHEAPEST: 'Lowest price first',
+  DEAREST: 'Highest price first',
+  SMALLEST: 'Smallest first',
+  LARGEST: 'Largest first',
+});
 export type Order = keyof typeof ORDERS;
 
 /** Within a list, any of the values will do. An empty list asks for nothing. */
@@ -93,8 +95,13 @@ export function paramsOf(wishes: Wishes): Params {
 
 export const orderFrom = (params: ParamMap): Order => {
   const order = params.get('sort') ?? '';
-  return Object.hasOwn(ORDERS, order) ? (order as Order) : 'NEWEST';
+  return Object.hasOwn(ORDERS, order) ? (order as Order) : 'MIXED';
 };
+
+export const addressOfSearch = (wishes: Wishes, order: Order): Params => ({
+  ...paramsOf(wishes),
+  ...(order === 'MIXED' ? {} : { sort: order }),
+});
 
 // --- Searching --------------------------------------------------------------------------------
 
@@ -173,7 +180,18 @@ export const without = (wishes: Wishes, facet: Facet): Wishes => ({
 export const byName = (a: Exhibit, b: Exhibit) =>
   nameOf(a).localeCompare(nameOf(b), language()) || a.id.localeCompare(b.id);
 
-export function sorted(found: readonly Exhibit[], order: Order): Exhibit[] {
+/** Always the same for the same seed, and a new cymbal doesn't move the others around. */
+function shuffled(id: string, seed: number): number {
+  let hash = seed | 0;
+  for (const each of id) {
+    hash = Math.imul(hash ^ each.charCodeAt(0), 0x01000193);
+    hash ^= hash >>> 15;
+  }
+  return hash >>> 0;
+}
+
+export function sorted(found: readonly Exhibit[], order: Order, seed = 0): Exhibit[] {
+  const types = Object.keys(CYMBAL_TYPES);
   const status = Object.keys(AVAILABILITIES);
   const rank = (one: Exhibit) => status.indexOf(one.availability);
   /** Without a price last. Different currencies stay apart, as they can't be compared. */
@@ -187,7 +205,9 @@ export function sorted(found: readonly Exhibit[], order: Order): Exhibit[] {
   };
   const compare: Record<Order, (a: Exhibit, b: Exhibit) => number> = {
     NEWEST: (a, b) => (a.recency ?? 0) - (b.recency ?? 0),
+    MIXED: (a, b) => shuffled(a.id, seed) - shuffled(b.id, seed),
     NAME: () => 0,
+    TYPE: (a, b) => types.indexOf(a.type) - types.indexOf(b.type),
     AVAILABLE: (a, b) => rank(a) - rank(b),
     CHEAPEST: byPrice(1),
     DEAREST: byPrice(-1),
@@ -263,19 +283,93 @@ export function priceRanges(all: readonly Exhibit[], currency: string): PriceRan
   return limits.length ? [null, ...limits].map((min, i) => ({ min, max: limits[i] ?? null })) : [];
 }
 
+interface Remembered {
+  /** The whole address of the catalog, as the visitor left it. */
+  catalog: Params;
+  opened: boolean;
+  /** Decides how the cymbals are mixed. */
+  seed: number;
+}
+
+const STORE = 'fuzz-showroom';
+/** As long as the lid takes to come down. */
+const CLOSING = 900;
+const newSeed = () => Math.floor(Math.random() * 2 ** 31);
+
+function remembered(): Remembered {
+  try {
+    const { catalog, opened, seed } = JSON.parse(
+      sessionStorage.getItem(STORE) ?? '{}',
+    ) as Partial<Remembered>;
+    return {
+      catalog: catalog && typeof catalog === 'object' ? catalog : {},
+      opened: opened === true,
+      seed: Number.isInteger(seed) ? seed! : newSeed(),
+    };
+  } catch {
+    // Not readable, or storing is not allowed. The visit then only lasts until the next loading.
+    return { catalog: {}, opened: false, seed: newSeed() };
+  }
+}
+
 /**
- * What stays while a visitor walks around: the last view of the catalog, so that a cymbal's page can
- * lead back to exactly that, and the cases that are open already.
+ * What stays while a visitor walks around, and in the same tab also after loading the page again:
+ * the search, the order, and whether the case is open. Closing the case starts all over.
  */
 @Injectable({ providedIn: 'root' })
 export class ShowroomVisit {
-  readonly catalog = signal<Params>({});
-  /** The display cases, counted from 0. */
-  readonly opened = signal<ReadonlySet<number>>(new Set());
+  private readonly state = signal(remembered());
 
-  open(...boxes: number[]): void {
-    this.opened.update((before) =>
-      boxes.every((each) => before.has(each)) ? before : new Set([...before, ...boxes]),
-    );
+  readonly catalog = computed(() => this.state().catalog);
+  readonly opened = computed(() => this.state().opened);
+  readonly seed = computed(() => this.state().seed);
+  private readonly params = computed(() =>
+    convertToParamMap(
+      Object.fromEntries(
+        Object.entries(this.catalog()).map(([name, value]) => [
+          name,
+          Array.isArray(value) ? value.map(String) : String(value),
+        ]),
+      ),
+    ),
+  );
+  readonly wishes = computed(() => wishesFrom(this.params()));
+  readonly order = computed(() => orderFrom(this.params()));
+
+  private change(change: Partial<Remembered>): void {
+    // Untracked, or an effect that opens the case would open it again when it is closed.
+    const state = { ...untracked(this.state), ...change };
+    this.state.set(state);
+    try {
+      sessionStorage.setItem(STORE, JSON.stringify(state));
+    } catch {
+      // See above.
+    }
+  }
+
+  remember(catalog: Params): void {
+    this.change({ catalog });
+  }
+
+  /** The search and the order without the place where the visitor was. */
+  search(): Params {
+    return addressOfSearch(this.wishes(), this.order());
+  }
+
+  open(): void {
+    if (!untracked(this.opened)) {
+      this.change({ opened: true });
+    }
+  }
+
+  /** The search only goes once the lid is down, so that nothing jumps before everybody's eyes. */
+  close(then?: () => void): void {
+    this.change({ opened: false });
+    setTimeout(() => {
+      if (!this.opened()) {
+        this.change({ catalog: {}, seed: newSeed() });
+        then?.();
+      }
+    }, CLOSING);
   }
 }

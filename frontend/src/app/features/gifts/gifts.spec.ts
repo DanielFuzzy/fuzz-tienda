@@ -104,7 +104,6 @@ describe('GiftsPage', () => {
     write('gift-name', 'Baquetas');
     write('gift-quantity', '5');
     write('gift-figure', 'STICKS', 'change');
-    write('gift-case', '2', 'change');
     write('gift-column', '7', 'change');
     write('gift-start', '2027-01-05T09:30', 'change');
     write('gift-end', '2027-02-05T09:30', 'change');
@@ -117,7 +116,7 @@ describe('GiftsPage', () => {
       totalQuantity: 5,
       figure: 'STICKS',
       startsAt: new Date(2027, 0, 5, 9, 30).toISOString(),
-      placement: { displayCase: 2, column: 7 },
+      placement: { displayCase: 1, column: 7 },
     });
     sent.flush({ id: 'g2' });
     await answer([GIFT]);

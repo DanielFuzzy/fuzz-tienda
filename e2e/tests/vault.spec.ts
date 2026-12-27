@@ -341,27 +341,30 @@ test('a cymbal goes from photo and receipt to label, value and archive', async (
   await visitor.getByRole('link', { name: 'See the collection without signing in' }).click();
   await expect(visitor.getByText(/cymbals? in our collection/)).toBeVisible();
 
-  // Both cases are closed. Visitors open them, and go into a column.
+  // The case is closed. Visitors open it, sort it, and go into a column.
   const opener = visitor.getByRole('button', { name: 'Open the case' });
-  await expect(opener).toHaveCount(2);
+  await expect(opener).toHaveCount(1);
   await expect(visitor.locator('cv-display-case .hit')).toHaveCount(0);
-  await opener.first().click();
-  await expect(opener).toHaveCount(1);
-  await expect(visitor.locator('.lid').first()).toBeHidden();
+  await opener.click();
+  await expect(opener).toHaveCount(0);
+  await expect(visitor.locator('.lid')).toBeHidden();
+  await visitor.getByRole('button', { name: 'Size', exact: true }).click();
   await visitor.locator('cv-display-case .hit').first().click();
-  await expect(visitor).toHaveURL(/\/explore\/catalog\?look=1-\d$/);
+  await expect(visitor).toHaveURL(/\/explore\/catalog\?sort=SMALLEST&look=\d$/);
   await expect(visitor.locator('cv-cymbal-row')).toBeVisible();
-  await visitor.goBack();
-  await expect(opener).toHaveCount(1);
+  // Closing it leads back to the start, and forgets the order.
+  await visitor.getByRole('button', { name: 'Close the case' }).click();
+  await expect(visitor).toHaveURL('/explore');
+  await expect(opener).toBeVisible();
 
   await visitor.getByLabel('Search for a cymbal').fill(`${line} 18"`);
   await visitor.getByLabel('Search for a cymbal').press('Enter');
-  await expect(visitor).toHaveURL(/\/explore\/catalog\?view=grid&q=/);
+  await expect(visitor).toHaveURL(/\/explore\/catalog\?q=.*&view=grid$/);
   await expect(visitor.locator('.cards li')).toHaveCount(1);
   await expect(visitor.locator('.cards li')).toContainText('€198.00');
 
-  // The same search in the cases, where only its own column can be opened.
-  await visitor.getByRole('button', { name: 'In the cases' }).click();
+  // The same search in the case, where only its own column can be opened.
+  await visitor.getByRole('button', { name: 'In the case' }).click();
   const column = visitor.locator('cv-display-case .hit');
   await expect(column).toHaveCount(1);
   await column.press('Enter');
@@ -638,7 +641,6 @@ test('a visitor finds a gift in a case, and the owner hands it over', async ({ p
   await page.getByRole('button', { name: 'New gift' }).click();
   await page.getByLabel('Name').fill(name);
   await page.getByLabel('How many there are').fill('1');
-  await page.getByLabel('Display case').selectOption('2');
   await page.getByLabel('Section').selectOption('8');
   await expect(page.locator('cv-gift-form [data-gift]')).toBeVisible();
   await page.getByRole('button', { name: 'Save', exact: true }).click();
@@ -660,18 +662,24 @@ test('a visitor finds a gift in a case, and the owner hands it over', async ({ p
 
   await visitor.reload();
   await expect(visitor.locator('[data-gift]')).toHaveCount(1);
-  // It lies in the second case, which is still closed.
-  await visitor.getByRole('button', { name: 'Abrir el estuche' }).last().tap();
-  await visitor.locator('.hit[data-section="7"]').last().tap();
+  // It lies in the case, which is still closed.
+  await visitor.getByRole('button', { name: 'Abrir el estuche' }).tap();
+  await visitor.locator('.hit[data-section="7"]').tap();
   await expect(visitor.locator('cv-gift-find .message')).toHaveCount(0);
   const object = visitor.getByRole('button', {
     name: /^Aquí hay algo pequeño\. Tómalo/,
   });
-  const { width, height } = (await object.boundingBox())!;
-  expect(Math.min(width, height)).toBeGreaterThanOrEqual(44);
-  const row = (await visitor.locator('cv-cymbal-row').boundingBox())!;
-  const { y } = (await object.boundingBox())!;
-  expect(y + height).toBeLessThanOrEqual(row.y + row.height);
+  await expect(object).toBeVisible();
+  // The column arrives with a zoom from less than a third of its size, and the page scrolls to it.
+  // So wait for the end, and measure both at the same moment.
+  const lying = await visitor.locator('.look').evaluate(async (look) => {
+    await Promise.all(look.getAnimations().map((each) => each.finished));
+    const { width, height, bottom } = look.querySelector('.object')!.getBoundingClientRect();
+    const row = look.querySelector('cv-cymbal-row')!.getBoundingClientRect();
+    return { smallest: Math.min(width, height), below: bottom - row.bottom };
+  });
+  expect(lying.smallest).toBeGreaterThanOrEqual(44);
+  expect(lying.below).toBeLessThanOrEqual(0);
   await object.tap();
   const message = visitor.locator('cv-gift-find .message');
   await expect(message).toContainText(`¡Encontraste un regalo: ${name}!`);

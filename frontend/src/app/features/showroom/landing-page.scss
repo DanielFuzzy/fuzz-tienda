@@ -58,7 +58,7 @@ form {
 }
 
 .collection {
-  max-width: 84rem;
+  max-width: 58rem;
   margin: 0 auto;
   text-align: center;
 
@@ -67,7 +67,7 @@ form {
   }
 
   > p {
-    margin: 0.5rem 0 1.25rem;
+    margin: 0.5rem 0 1rem;
     color: var(--ink-muted);
     font-size: 1.125rem;
   }
@@ -77,40 +77,36 @@ form {
     font-size: 1.5rem;
   }
 
-  > .button {
-    margin-top: 1.25rem;
+  > .kept {
+    margin: 0.75rem 0 0;
+    font-size: 1rem;
   }
 }
 
-.cases {
+cv-order-buttons {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: start;
-  gap: 1rem;
+  justify-content: center;
 }
 
 .case {
   overflow: clip;
+  margin-top: 1rem;
   padding: 0.9rem;
   border: 1px solid var(--line);
   border-radius: 12px;
   background: var(--surface);
+}
 
-  h3 {
-    display: flex;
-    justify-content: space-between;
-    gap: 1rem;
-    margin-bottom: 0.6rem;
-    font-size: 1.25rem;
-
-    span {
-      color: var(--bronze-bright);
-    }
-  }
+.next {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
 }
 
 @media (max-width: 52rem) {
-  .cases {
-    grid-template-columns: minmax(0, 1fr);
+  cv-order-buttons {
+    justify-content: stretch;
   }
 }

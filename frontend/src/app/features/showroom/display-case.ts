@@ -19,7 +19,7 @@ import {
 import { TranslatePipe, t } from '../../shared/i18n/i18n';
 import { DisplayCase as Contents } from './arrangement';
 import { LyingGift } from './gifts.api';
-import { countOf, nameOf, pictureOf } from './showroom.api';
+import { countOf, pictureOf } from './showroom.api';
 
 let created = 0;
 
@@ -32,7 +32,7 @@ let created = 0;
   selector: 'cv-display-case',
   imports: [TranslatePipe],
   templateUrl: './display-case.html',
-  styleUrl: './display-case.scss',
+  styleUrls: ['./display-case.scss', './lid.scss'],
 })
 export class DisplayCase {
   private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
@@ -61,9 +61,15 @@ export class DisplayCase {
     computation: (closed, before) => closed || !!before?.value,
   });
 
+  /** It was open before, so the lid comes down. */
+  protected readonly closing = linkedSignal<boolean, boolean>({
+    source: this.closed,
+    computation: (closed, before) => closed && before?.source === false,
+  });
+
   protected readonly prefix = `display-${++created}-`;
   protected readonly picture = PICTURE;
-  protected readonly nameOf = nameOf;
+  protected readonly countOf = countOf;
 
   protected readonly columns = computed(() =>
     this.contents().map((section, i) => {
@@ -79,6 +85,7 @@ export class DisplayCase {
       return {
         ...COLUMN_SHAPES[i],
         label: section?.label ?? '',
+        filled: !!section,
         // Written upright and small when it names two sizes.
         long: (section?.label.length ?? 0) > 5,
         at: COLUMN_SHAPES[i].label,
@@ -92,7 +99,7 @@ export class DisplayCase {
         thumbnail: fitting.map(pictureOf).find(Boolean) ?? null,
         description: [
           section
-            ? `${section.label}, ${countOf(fitting.length)}${brands.length ? `: ${brands.join(', ')}` : ''}`
+            ? `${section.label || t('Column {0}', i + 1)}, ${countOf(fitting.length)}${brands.length ? `: ${brands.join(', ')}` : ''}`
             : t('Empty'),
           ...(gifts.length ? [t('Something small lies here')] : []),
         ].join('. '),

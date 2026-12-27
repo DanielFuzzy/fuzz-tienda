@@ -1,6 +1,7 @@
 import { httpResource } from '@angular/common/http';
 import {
   Component,
+  DestroyRef,
   ElementRef,
   Injector,
   afterNextRender,
@@ -9,9 +10,10 @@ import {
   effect,
   inject,
   signal,
-  viewChildren,
+  viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { skip } from 'rxjs';
 import { ActivatedRoute, ParamMap, Params, Router, RouterLink } from '@angular/router';
 import { describeError } from '../../core/api/problem';
 import { CymbalRow, RowItem } from '../../shared/cymbal-row/cymbal-row';
@@ -20,12 +22,13 @@ import { closeUpOf } from '../../shared/flight-case/case-geometry';
 import { TranslatePipe, t } from '../../shared/i18n/i18n';
 import { formatMoney } from '../../shared/money';
 import { CYMBAL_TYPES, GRADES } from '../collection/collection.api';
-import { arrange, sizesOf } from './arrangement';
+import { arrange } from './arrangement';
 import { AvailabilityBadge } from './availability-badge';
 import { DisplayCase } from './display-case';
 import { GiftFind } from './gift-find';
 import { GIFTS, Gift, GiftClaim, LyingGift, giftPicture } from './gifts.api';
 import { FilterBar } from './filter-bar';
+import { OrderButtons } from './order-buttons';
 import {
   AVAILABILITIES,
   Exhibit,
@@ -39,14 +42,13 @@ import {
 import {
   Facet,
   NOTHING,
-  ORDERS,
   Order,
   ShowroomVisit,
   Wishes,
   activeIn,
+  addressOfSearch,
   matching,
   orderFrom,
-  paramsOf,
   sorted,
   wishesFrom,
   without,
@@ -62,36 +64,36 @@ interface View {
   order: Order;
   grid: boolean;
   page: number;
-  /** The display case and its column, both from 0. Not where a cymbal is really kept. */
-  section: { box: number; column: number } | null;
+  /** A column of the display case, from 0. Not where a cymbal is really kept. */
+  section: number | null;
   cymbal: string | null;
 }
 
 function viewFrom(params: ParamMap): View {
-  const section = /^([12])-([1-8])$/.exec(params.get('look') ?? '');
+  // Older links also name one of two cases.
+  const section = /^(?:[12]-)?([1-8])$/.exec(params.get('look') ?? '');
   return {
     wishes: wishesFrom(params),
     order: orderFrom(params),
     grid: params.get('view') === 'grid',
     page: Math.max(0, Math.floor(Number(params.get('page')) || 1) - 1),
-    section: section && { box: +section[1] - 1, column: +section[2] - 1 },
+    section: section && +section[1] - 1,
     cymbal: params.get('cymbal'),
   };
 }
 
 function addressOf(view: View): Params {
   return {
-    ...paramsOf(view.wishes),
-    ...(view.order === 'NEWEST' ? {} : { sort: view.order }),
+    ...addressOfSearch(view.wishes, view.order),
     ...(view.grid ? { view: 'grid' } : {}),
     ...(view.grid && view.page ? { page: view.page + 1 } : {}),
-    ...(view.section ? { look: `${view.section.box + 1}-${view.section.column + 1}` } : {}),
-    ...(view.section && view.cymbal ? { cymbal: view.cymbal } : {}),
+    ...(view.section !== null ? { look: view.section + 1 } : {}),
+    ...(view.section !== null && view.cymbal ? { cymbal: view.cymbal } : {}),
   };
 }
 
 /**
- * The catalog for visitors: in the two display cases, or as a grid. Both show the same search, and
+ * The catalog for visitors: in the display case, or as a grid. Both show the same search, and
  * the address knows all of it, so that it can be shared and the back button works.
  */
 @Component({
@@ -103,6 +105,7 @@ function addressOf(view: View): Params {
     DisplayCase,
     FilterBar,
     GiftFind,
+    OrderButtons,
     RouterLink,
     TranslatePipe,
   ],
@@ -125,7 +128,6 @@ export class CatalogPage {
   protected readonly countOf = countOf;
   protected readonly closeUpOf = closeUpOf;
   protected readonly grades = GRADES;
-  protected readonly orders = Object.entries(ORDERS).map(([value, label]) => ({ value, label }));
 
   protected readonly view = signal(viewFrom(this.route.snapshot.queryParamMap));
   protected readonly wishes = computed(() => this.view().wishes);
@@ -140,7 +142,7 @@ export class CatalogPage {
     this.giftsShown.hasValue() ? this.giftsShown.value() : [],
   );
   protected readonly found = computed(() =>
-    sorted(matching(this.all(), this.wishes()), this.view().order),
+    sorted(matching(this.all(), this.wishes()), this.view().order, this.visit.seed()),
   );
   protected readonly foundIds = computed(() => new Set(this.found().map((each) => each.id)));
 
@@ -153,52 +155,39 @@ export class CatalogPage {
   );
 
   /** From the whole collection, so that nothing moves while somebody filters. */
-  private readonly arrangement = computed(() => arrange(this.all()));
-  protected readonly cases = computed(() =>
-    this.arrangement().map((contents, box) => {
-      const exhibits = contents.flatMap((each) => each?.exhibits ?? []);
-      return {
-        contents,
-        gifts: this.gifts()
-          .filter((each) => each.placement.displayCase === box + 1)
-          .map((each): LyingGift => ({
-            id: each.id,
-            placement: each.placement,
-            picture: giftPicture(each),
-          })),
-        count: exhibits.filter((each) => this.foundIds().has(each.id)).length,
-        title: exhibits.length ? sizesOf(exhibits) : t('Empty case'),
-      };
-    }),
+  protected readonly contents = computed(() =>
+    arrange(this.all(), this.view().order, this.visit.seed()),
+  );
+  protected readonly lying = computed(() =>
+    this.gifts().map((each): LyingGift => ({
+      id: each.id,
+      placement: each.placement,
+      picture: giftPicture(each),
+    })),
   );
   /** Follows a linked cymbal to wherever it stands now. */
   protected readonly section = computed(() => {
     const { section, cymbal } = this.view();
-    if (!section) {
+    if (section === null) {
       return null;
     }
-    const cases = this.arrangement();
-    for (let box = 0; box < cases.length; box++) {
-      const column = cases[box].findIndex((each) =>
-        each?.exhibits.some((one) => one.id === cymbal),
-      );
-      if (column >= 0) {
-        return { box, column };
-      }
-    }
-    return cases[section.box][section.column] || this.giftsIn(section).length ? section : null;
+    const contents = this.contents();
+    const its = contents.findIndex((each) => each?.exhibits.some((one) => one.id === cymbal));
+    const column = its >= 0 ? its : section;
+    return contents[column] || this.giftsIn(column).length ? column : null;
   });
   protected readonly giftsHere = computed(() => {
     const at = this.section();
-    return at ? this.giftsIn(at) : [];
+    return at === null ? [] : this.giftsIn(at);
   });
   protected readonly label = computed(() => {
     const at = this.section();
-    return at ? (this.arrangement()[at.box][at.column]?.label ?? '') : '';
+    const section = at === null ? null : this.contents()[at];
+    return section ? section.label || t('Mixed cymbals') : t('An empty column');
   });
   protected readonly row = computed(() => {
     const at = this.section();
-    const exhibits = at ? (this.arrangement()[at.box][at.column]?.exhibits ?? []) : [];
+    const exhibits = at === null ? [] : (this.contents()[at]?.exhibits ?? []);
     return exhibits.filter((each) => this.foundIds().has(each.id));
   });
   protected readonly current = computed(() =>
@@ -219,7 +208,8 @@ export class CatalogPage {
     })),
   );
   private arrived = false;
-  private readonly drawnCases = viewChildren(DisplayCase);
+  private destroyed = false;
+  private readonly drawnCase = viewChild(DisplayCase);
 
   protected readonly summary = computed(() => {
     const { text, brands, sizes, types, grades, availabilities, price } = this.wishes();
@@ -262,10 +252,8 @@ export class CatalogPage {
       .filter((each) => each.count);
   });
 
-  private giftsIn({ box, column }: { box: number; column: number }): Gift[] {
-    return this.gifts().filter(
-      ({ placement }) => placement.displayCase === box + 1 && placement.column === column + 1,
-    );
+  private giftsIn(column: number): Gift[] {
+    return this.gifts().filter(({ placement }) => placement.column === column + 1);
   }
 
   protected keep(gift: Gift, claim: GiftClaim): void {
@@ -279,30 +267,33 @@ export class CatalogPage {
   }
 
   constructor() {
-    // Who searches or follows a link into a case wants to see what is in it.
+    inject(DestroyRef).onDestroy(() => (this.destroyed = true));
+    // Who searches or follows a link into the case wants to see what is in it.
     effect(() => {
-      const inside = this.section();
-      if (activeIn(this.wishes()).length) {
-        this.visit.open(0, 1);
-      } else if (inside) {
-        this.visit.open(inside.box);
+      if (activeIn(this.wishes()).length || this.section() !== null) {
+        this.visit.open();
       }
     });
     // From the first page straight into a column.
     afterRenderEffect(() => {
       if (!this.arrived && this.exhibits.hasValue()) {
         this.arrived = true;
-        if (this.section()) {
+        if (this.section() !== null) {
           this.showInside();
         }
       }
     });
-    this.visit.catalog.set(addressOf(this.view()));
-    this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => {
+    const address = this.route.snapshot.queryParamMap;
+    if (!address.keys.length && Object.keys(this.visit.catalog()).length) {
+      // The address says nothing, so what was searched before in this tab still holds.
+      this.go({ wishes: this.visit.wishes(), order: this.visit.order() });
+    }
+    this.visit.remember(addressOf(this.view()));
+    this.route.queryParamMap.pipe(skip(1), takeUntilDestroyed()).subscribe((params) => {
       // While somebody types, an earlier answer of the router must not bring back old letters.
       if (this.router.currentNavigation()?.extras.info !== OWN) {
         this.view.set(viewFrom(params));
-        this.visit.catalog.set(addressOf(this.view()));
+        this.visit.remember(addressOf(this.view()));
       }
     });
   }
@@ -311,7 +302,7 @@ export class CatalogPage {
   private go(change: Partial<View>, step = false): void {
     this.view.update((before) => ({ ...before, ...change }));
     const queryParams = addressOf(this.view());
-    this.visit.catalog.set(queryParams);
+    this.visit.remember(queryParams);
     void this.router.navigate([], {
       relativeTo: this.route,
       queryParams,
@@ -330,7 +321,7 @@ export class CatalogPage {
   }
 
   protected clear(): void {
-    this.go({ wishes: NOTHING, order: 'NEWEST', page: 0 });
+    this.go({ wishes: NOTHING, page: 0 });
   }
 
   protected show(grid: boolean): void {
@@ -339,8 +330,19 @@ export class CatalogPage {
     }
   }
 
-  protected sort(event: Event): void {
-    this.go({ order: (event.target as HTMLSelectElement).value as Order, page: 0 });
+  protected sort(order: Order): void {
+    // The columns hold others then.
+    this.go({ order, page: 0, section: null, cymbal: null });
+  }
+
+  /** Takes the visitor back to the start, where the case is closed and nothing is searched. */
+  protected close(): void {
+    this.go({ section: null, cymbal: null });
+    this.visit.close(() => {
+      if (!this.destroyed) {
+        void this.router.navigate(['/explore']);
+      }
+    });
   }
 
   protected turn(page: number): void {
@@ -348,8 +350,8 @@ export class CatalogPage {
     window.scrollTo({ top: 0 });
   }
 
-  protected enter(box: number, column: number): void {
-    this.go({ section: { box, column }, cymbal: null }, true);
+  protected enter(section: number): void {
+    this.go({ section, cymbal: null }, true);
     afterNextRender(() => this.showInside(), { injector: this.injector });
   }
 
@@ -365,11 +367,11 @@ export class CatalogPage {
 
   protected leave(): void {
     const at = this.section();
-    if (!at || this.view().grid) {
+    if (at === null || this.view().grid) {
       return;
     }
     this.go({ section: null, cymbal: null });
-    afterNextRender(() => this.drawnCases()[at.box]?.focus(at.column), {
+    afterNextRender(() => this.drawnCase()?.focus(at), {
       injector: this.injector,
     });
   }
