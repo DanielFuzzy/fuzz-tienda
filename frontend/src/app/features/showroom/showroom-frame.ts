@@ -1,20 +1,19 @@
 import { Component, inject, signal } from '@angular/core';
 import { RouterLink, RouterOutlet } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
+import { BrandLogo } from '../../shared/brand-logo';
 import { LanguageSwitch } from '../../shared/i18n/language-switch';
 import { TranslatePipe } from '../../shared/i18n/i18n';
-import { SHOP_NAME } from './showroom.api';
 
 /** What surrounds the public pages. Everybody can open them without an account. */
 @Component({
   selector: 'cv-showroom-frame',
-  imports: [LanguageSwitch, RouterLink, RouterOutlet, TranslatePipe],
+  imports: [BrandLogo, LanguageSwitch, RouterLink, RouterOutlet, TranslatePipe],
   template: `
     <a class="skip" href="#main">{{ 'Skip to content' | t }}</a>
     <header>
       <a class="brand" routerLink="/explore">
-        <img src="logo.svg" alt="" width="40" height="40" />
-        <span>{{ name }} <small>Cymbal Vault</small></span>
+        <cv-brand-logo compact />
       </a>
       <cv-language-switch />
       @if (owner()) {
@@ -37,23 +36,7 @@ import { SHOP_NAME } from './showroom.api';
     }
     .brand {
       display: flex;
-      align-items: center;
-      gap: 0.75rem;
       margin-right: auto;
-      color: var(--on-vault);
-      font-size: 1.3rem;
-      font-weight: 750;
-      font-stretch: 112%;
-      line-height: 1.1;
-      text-decoration: none;
-    }
-    small {
-      display: block;
-      color: var(--on-vault-muted);
-      font-size: 0.6875rem;
-      font-weight: 500;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
     }
     main {
       max-width: 92rem;
@@ -75,7 +58,6 @@ import { SHOP_NAME } from './showroom.api';
   `,
 })
 export class ShowroomFrame {
-  protected readonly name = SHOP_NAME;
   protected readonly owner = signal(false);
 
   constructor() {

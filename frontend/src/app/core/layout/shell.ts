@@ -2,12 +2,13 @@ import { Component, inject, signal } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { describeError } from '../api/problem';
 import { AuthService } from '../auth/auth.service';
+import { BrandLogo } from '../../shared/brand-logo';
 import { LanguageSwitch } from '../../shared/i18n/language-switch';
 import { TranslatePipe, text } from '../../shared/i18n/i18n';
 
 @Component({
   selector: 'cv-shell',
-  imports: [TranslatePipe, LanguageSwitch, RouterLink, RouterLinkActive, RouterOutlet],
+  imports: [BrandLogo, TranslatePipe, LanguageSwitch, RouterLink, RouterLinkActive, RouterOutlet],
   templateUrl: './shell.html',
   styleUrl: './shell.scss',
   host: { '(document:keydown.escape)': 'menuOpen.set(false)' },

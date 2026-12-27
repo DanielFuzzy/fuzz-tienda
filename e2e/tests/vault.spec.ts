@@ -601,7 +601,7 @@ test.describe('in a Spanish browser', () => {
     await page.getByRole('button', { name: 'Español' }).click();
     await expect(page.getByText('Ningún platillo coincide con estos filtros.')).toBeVisible();
     await expect(page.getByLabel('Buscar')).toHaveValue('nothing like this');
-    await expect(page).toHaveTitle('Colección · Cymbal Vault');
+    await expect(page).toHaveTitle('Colección · Fuzz Tienda');
 
     await page.reload();
     await expect(page.getByRole('heading', { name: 'Colección' })).toBeVisible();
