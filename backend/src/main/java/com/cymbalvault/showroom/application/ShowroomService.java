@@ -35,6 +35,7 @@ public class ShowroomService {
   private final ShowroomPhotos photos;
   private final CymbalFaces faces;
   private final ShopContact contact;
+  private final ShopRates rates;
 
   ShowroomService(
       StoredCymbalPresence presence,
@@ -42,13 +43,15 @@ public class ShowroomService {
       SaleOffers offers,
       ShowroomPhotos photos,
       CymbalFaces faces,
-      ShopContact contact) {
+      ShopContact contact,
+      ShopRates rates) {
     this.presence = presence;
     this.cymbals = cymbals;
     this.offers = offers;
     this.photos = photos;
     this.faces = faces;
     this.contact = contact;
+    this.rates = rates;
   }
 
   public ShopContact contact() {
@@ -121,7 +124,7 @@ public class ShowroomService {
         .toList();
   }
 
-  private static Exhibit exhibit(
+  private Exhibit exhibit(
       CymbalShowcase.Exhibit cymbal,
       Integer recency,
       Offer offer,
@@ -138,7 +141,8 @@ public class ShowroomService {
         availability(offer),
         offer == null || offer.price() == null
             ? null
-            : new Price(offer.price().amount(), offer.price().currency()),
+            : new Price(
+                offer.price().amount(), offer.price().currency(), rates.convert(offer.price())),
         recency,
         cutOut,
         pictures.isEmpty() ? null : pictures.getFirst());

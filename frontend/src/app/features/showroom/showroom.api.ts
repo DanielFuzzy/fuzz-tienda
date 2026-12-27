@@ -10,6 +10,14 @@ export const AVAILABILITIES = labels({
 });
 export type Availability = keyof typeof AVAILABILITIES;
 
+export interface ShopPrice extends Money {
+  /** The same in the other currencies of the shop, with the day of the exchange rate. */
+  converted?: (Money & { rateDate: string })[];
+  /** What the owner has set, where another currency is shown. */
+  set?: Money;
+  rateDate?: string;
+}
+
 /** One cymbal as visitors see it. Where it is kept and what it cost never gets here. */
 export interface Exhibit {
   id: string;
@@ -21,7 +29,7 @@ export interface Exhibit {
   grade: Grade | null;
   availability: Availability;
   /** The asking price that the owner has approved. */
-  price: Money | null;
+  price: ShopPrice | null;
   /** 1 for the one that joined last. Only in the list. */
   recency: number | null;
   /** Whether there is a picture of the cymbal alone. */
@@ -57,7 +65,11 @@ export const captionOf = (one: Exhibit) =>
 /** Never an invented price. What is sold has none any more. */
 export function priceOf(one: Exhibit): string | null {
   if (one.price) {
-    return formatMoney(one.price);
+    const { amount, currency, set } = one.price;
+    // Cents would make it look more exact than it is.
+    return set
+      ? `≈ ${formatMoney({ amount: Math.round(amount), currency }, true)}`
+      : formatMoney(one.price);
   }
   return one.availability === 'SOLD' ? null : t('Ask for the price');
 }

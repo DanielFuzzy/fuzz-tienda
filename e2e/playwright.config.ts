@@ -1,5 +1,7 @@
 import { defineConfig } from '@playwright/test';
 
+const baseURL = process.env['BASE_URL'] ?? 'http://localhost:8080';
+
 /** Runs against the production image: see "Run the checks" in the README */
 export default defineConfig({
   testDir: 'tests',
@@ -8,7 +10,17 @@ export default defineConfig({
   // One owner and one database.
   workers: 1,
   use: {
-    baseURL: process.env['BASE_URL'] ?? 'http://localhost:8080',
+    baseURL,
+    // The tests read the English texts.
+    storageState: {
+      cookies: [],
+      origins: [
+        {
+          origin: new URL(baseURL).origin,
+          localStorage: [{ name: 'cymbal-vault.language', value: 'en' }],
+        },
+      ],
+    },
     screenshot: 'only-on-failure',
     trace: 'retain-on-failure',
   },

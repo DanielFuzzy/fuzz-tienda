@@ -12,7 +12,7 @@ import {
 } from './valuation.api';
 import { ValuationForm } from './valuation-form';
 import { ValueHistory } from './value-history';
-import { FromServerPipe, LocalDatePipe, TranslatePipe, language } from '../../shared/i18n/i18n';
+import { FromServerPipe, LocalDatePipe, TranslatePipe, locale } from '../../shared/i18n/i18n';
 
 const POLL_MILLISECONDS = 2500;
 
@@ -55,7 +55,7 @@ export class CymbalValuation {
   }
 
   protected rate(value: number): string {
-    return new Intl.NumberFormat(language(), { maximumSignificantDigits: 6 }).format(value);
+    return new Intl.NumberFormat(locale(), { maximumSignificantDigits: 6 }).format(value);
   }
 
   protected add(): void {

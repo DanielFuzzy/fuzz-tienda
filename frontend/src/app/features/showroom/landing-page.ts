@@ -7,6 +7,7 @@ import { arrange } from './arrangement';
 import { DisplayCase } from './display-case';
 import { Exhibit, countOf } from './showroom.api';
 import { ShopSounds } from './shop-sounds';
+import { ShopCurrency, pricedIn } from './shop-currency';
 import { OrderButtons } from './order-buttons';
 import { Order, ShowroomVisit, activeIn, addressOfSearch, matching } from './wishes';
 
@@ -18,6 +19,7 @@ import { Order, ShowroomVisit, activeIn, addressOfSearch, matching } from './wis
   styleUrl: './landing-page.scss',
 })
 export class LandingPage {
+  private readonly currency = inject(ShopCurrency);
   private readonly router = inject(Router);
 
   protected readonly visit = inject(ShowroomVisit);
@@ -25,7 +27,11 @@ export class LandingPage {
   protected readonly describeError = describeError;
   protected readonly countOf = countOf;
   protected readonly exhibits = httpResource<Exhibit[]>(() => '/api/showroom/cymbals');
-  private readonly all = computed(() => (this.exhibits.hasValue() ? this.exhibits.value() : []));
+  private readonly all = computed(() =>
+    (this.exhibits.hasValue() ? this.exhibits.value() : []).map((each) =>
+      pricedIn(each, this.currency.code()),
+    ),
+  );
   /** Null while it isn't known. */
   protected readonly count = computed(() =>
     this.exhibits.hasValue() ? this.exhibits.value().length : null,
