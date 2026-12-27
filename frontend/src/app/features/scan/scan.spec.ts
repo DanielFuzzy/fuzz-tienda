@@ -458,20 +458,25 @@ describe('ScanIntake', () => {
     (await vi.waitFor(() => http.expectOne('/api/batches/b1/scan'), 3000)).flush(null);
   });
 
-  it('announces the photos in the order they were chosen', async () => {
-    const photos = ['a.jpg', 'b.jpg'].map((name) => new File(['x'], name, { type: 'image/jpeg' }));
+  it('keeps the order of the photos, whichever arrives first', async () => {
+    const photos = ['a', 'b'].map((name) => new File(['x'], name, { type: 'image/jpeg' }));
     TestBed.inject(PendingScan).put('b1', photos);
     const fixture = TestBed.createComponent(ScanIntake);
     fixture.componentRef.setInput('batch', batch({ status: 'COLLECTING' }));
     await answer(fixture, '/api/ingestions/b1/files', []);
-    const announce = () =>
-      vi.waitFor(() => http.expectOne({ method: 'POST', url: '/api/batches/b1/files' }));
-    const first = await announce();
-    expect(first.request.body.fileName).toBe('a.jpg');
-    first.flush({ id: 'a', uploadUrl: 'http://files/a', headers: {} });
-    // The second doesn't wait until the first has arrived.
-    expect((await announce()).request.body.fileName).toBe('b.jpg');
-    http.expectOne('http://files/a');
+    for (const request of http.match({ method: 'POST', url: '/api/batches/b1/files' })) {
+      const name = request.request.body.fileName;
+      request.flush({ id: name, uploadUrl: `http://files/${name}`, headers: {} });
+    }
+    const arrives = async (name: string) =>
+      (await vi.waitFor(() => http.expectOne(`http://files/${name}`))).flush('');
+    await arrives('b');
+    await new Promise((resolve) => setTimeout(resolve));
+    http.expectNone('/api/media/b/completion');
+
+    await arrives('a');
+    (await vi.waitFor(() => http.expectOne('/api/media/a/completion'))).flush({});
+    await vi.waitFor(() => http.expectOne('/api/media/b/completion'));
   });
 
   it('leaves the start to the owner after a reload', async () => {

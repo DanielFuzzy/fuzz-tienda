@@ -76,7 +76,7 @@ describe('CymbalMedia', () => {
     await answer([]);
     choose(new File(['abc'], 'crash.HEIC'));
 
-    const permission = await vi.waitFor(() => http.expectOne({ method: 'POST', url: LIST }));
+    const permission = http.expectOne({ method: 'POST', url: LIST });
     expect(permission.request.body).toEqual({
       kind: 'PHOTO',
       fileName: 'crash.HEIC',
@@ -96,10 +96,9 @@ describe('CymbalMedia', () => {
   it('keeps a refused file in sight with the reason', async () => {
     await answer([]);
     choose(new File(['abc'], 'crash.jpg'));
-    (await vi.waitFor(() => http.expectOne({ method: 'POST', url: LIST }))).flush(
-      { detail: 'The file can be at most 50 MB' },
-      { status: 422, statusText: 'Refused' },
-    );
+    http
+      .expectOne({ method: 'POST', url: LIST })
+      .flush({ detail: 'The file can be at most 50 MB' }, { status: 422, statusText: 'Refused' });
     await vi.waitFor(() => {
       fixture.detectChanges();
       expect(page.querySelector('cv-upload-list')?.textContent).toContain('at most 50 MB');

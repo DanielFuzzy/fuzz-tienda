@@ -71,7 +71,7 @@ export function contentTypeOf(file: File): string {
 @Injectable({ providedIn: 'root' })
 export class MediaApi {
   private readonly http = inject(HttpClient);
-  private announced: Promise<unknown> = Promise.resolve();
+  private confirmed: Promise<void> = Promise.resolve();
 
   upload(
     cymbalId: string,
@@ -105,26 +105,43 @@ export class MediaApi {
     return this.send(`/api/batches/${batchId}/files`, {}, file, progress);
   }
 
-  /** Sends the file straight to storage, then asks the backend to check it. */
+  /**
+   * Sends the file straight to storage, then asks the backend to check it. Files can travel side by
+   * side, but the vault lists them in the order they are confirmed, so that has to be the owner's.
+   */
   private async send(
     path: string,
     purpose: { kind?: MediaKind },
     file: File,
     progress: (percent: number) => void,
   ): Promise<void> {
-    // Files can travel side by side, but the vault lists them in the order it hears of them.
-    const permitted = this.announced.then(() =>
-      firstValueFrom(
-        this.http.post<{ id: string; uploadUrl: string; headers: Record<string, string> }>(path, {
-          ...purpose,
-          fileName: file.name,
-          contentType: contentTypeOf(file),
-          sizeBytes: file.size,
-        }),
-      ),
+    const before = this.confirmed;
+    let done!: () => void;
+    this.confirmed = new Promise((resolve) => (done = resolve));
+    try {
+      const id = await this.store(path, purpose, file, progress);
+      await before;
+      await firstValueFrom(this.http.post(`/api/media/${id}/completion`, null));
+    } finally {
+      // Also after a failure, and never before the ones that came earlier.
+      void before.then(done);
+    }
+  }
+
+  private async store(
+    path: string,
+    purpose: { kind?: MediaKind },
+    file: File,
+    progress: (percent: number) => void,
+  ): Promise<string> {
+    const permission = await firstValueFrom(
+      this.http.post<{ id: string; uploadUrl: string; headers: Record<string, string> }>(path, {
+        ...purpose,
+        fileName: file.name,
+        contentType: contentTypeOf(file),
+        sizeBytes: file.size,
+      }),
     );
-    this.announced = permitted.catch(() => null);
-    const permission = await permitted;
     await lastValueFrom(
       this.http
         .put(permission.uploadUrl, file, {
@@ -142,7 +159,7 @@ export class MediaApi {
           filter((event) => event.type === HttpEventType.Response),
         ),
     );
-    await firstValueFrom(this.http.post(`/api/media/${permission.id}/completion`, null));
+    return permission.id;
   }
 
   status(id: string): Promise<{ status: MediaItem['status'] }> {

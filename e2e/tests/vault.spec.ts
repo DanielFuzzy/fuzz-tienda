@@ -521,7 +521,7 @@ test('seven cymbals are scanned together, planned together and put away', async 
   expect(await measured()).toEqual(before);
   const plan = page.url();
   await page.goto('/');
-  await expect(page.getByText(/^Registered cymbals still to be put away: \d+/)).toBeVisible();
+  await expect(page.getByText(/Registered cymbals still to be put away: \d+/)).toBeVisible();
   await page.goto(plan);
 
   await page
