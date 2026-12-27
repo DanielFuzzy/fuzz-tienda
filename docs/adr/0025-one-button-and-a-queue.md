@@ -39,9 +39,10 @@ one by one would find places one by one. When the last one is approved and none 
 calculated again.
 
 **The cases are the home page.** Looking into them, adding cymbals and scanning a label is most of what the owner
-does, so the page of the cases is at `/`, with a button for each kind of scan. The menu shows Home and Collection, and
-keeps the rest, the dashboard included, behind three dots. `/storage` leads to `/` and keeps the chosen column, because
-bookmarks point there. The home page also says when a scan, an emailed draft or a plan is unfinished.
+does, so the page of the cases is at `/`, with a button for each kind of scan. The menu shows Home, Collection and On
+their way, which counts what was bought and has not arrived, and keeps the rest, the dashboard included, behind three
+dots. `/storage` leads to `/` and keeps the chosen column, because bookmarks point there. The home page also says when
+a scan, an emailed draft or a plan is unfinished.
 
 ## Consequences
 

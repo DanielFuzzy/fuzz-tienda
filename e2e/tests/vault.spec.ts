@@ -187,12 +187,18 @@ test('a purchase is for sale before it arrives, and its arrival is quick', async
   await expect(page.locator('.photos img')).toHaveCount(1);
   const listing = page.url();
 
-  await page.goto('/deliveries');
-  const card = page.locator('cv-delivery-card').filter({ hasText: name });
+  // The tab counts what is still to come.
+  const tab = page.getByRole('navigation').getByRole('link', { name: 'On their way' });
+  await tab.click();
+  const cards = page.locator('cv-delivery-card');
+  const card = cards.filter({ hasText: name });
   await expect(card).toContainText('Expected in 3 to 7 days');
+  const coming = await cards.count();
+  await expect(tab.locator('.count')).toHaveText(String(coming));
   await card.getByRole('button', { name: 'It has arrived' }).click();
 
   await expect(page).toHaveURL(/\/arrived$/);
+  await expect(tab).toHaveText(coming > 1 ? `On their way ${coming - 1}` : 'On their way');
   await page.locator('#arrival-weight').fill('1480');
   await page.getByRole('button', { name: 'Save the weight' }).click();
   await expect(page.locator('li.done', { hasText: 'Weigh it' })).toBeVisible();
@@ -608,23 +614,9 @@ test('the shop greets visitors in Spanish, also on a phone', async ({ page }) =>
 test('a visitor finds a gift in a case, and the owner hands it over', async ({ page, browser }) => {
   await signIn(page, '/collection');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-  // The cases need something to show. Whatever an earlier test has left will do.
-  const drawer = (await (await page.request.get('/api/storage/drawers')).json())[0];
+  // The test before has put cymbals into the cases. Without any, there would be nothing to open.
   const shown = await (await page.request.get('/api/showroom/cymbals')).json();
-  if (!shown.length) {
-    const [cymbal] = (await (await page.request.get('/api/cymbals')).json()).items;
-    const { value } = (await page.context().cookies()).find((each) => each.name === 'XSRF-TOKEN')!;
-    const placed = await page.request.post(`/api/cymbals/${cymbal.id}/drawer/placement`, {
-      headers: { 'X-XSRF-TOKEN': value },
-      data: {
-        drawerId: drawer.id,
-        drawerVersion: drawer.version,
-        compartment: 1,
-        frontToBack: 0,
-      },
-    });
-    expect(placed.ok()).toBe(true);
-  }
+  expect(shown.length).toBeGreaterThan(0);
 
   const name = `Plumilla ${Date.now()}`;
   await page.goto('/gifts');

@@ -23,7 +23,7 @@ when two of them are the same model. The repository is called `fuzz-tienda` for 
 - Acquisitions with the original currency, receipts and screenshots, and totals in a currency you choose,
   converted at the rate of the day of purchase.
 - **Home**: the two flight cases with what is in them, and the buttons **Scan cymbals** and **Scan QR**. The menu has
-  Home and Collection. Everything else is behind the three dots.
+  Home, Collection and On their way, with the number of cymbals to come. Everything else is behind the three dots.
 - **Scan cymbals**: one button for one cymbal or many. Choose the photos, and OpenAI (or Claude) finds out which
   cymbals they show and reads their details. You approve them one by one, or send one back with a note, while the
   others are still being read. Nothing enters the collection before that. Needs an API key.
