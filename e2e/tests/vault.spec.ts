@@ -348,6 +348,12 @@ test('a cymbal goes from photo and receipt to label, value and archive', async (
   await opener.click();
   await expect(opener).toHaveCount(0);
   await expect(visitor.locator('.lid')).toBeHidden();
+  // There is music now, which can be switched off for good.
+  const sound = visitor.getByRole('button', { name: 'Music and sounds' });
+  await expect(sound).toHaveAttribute('aria-pressed', 'true');
+  await sound.click();
+  await visitor.reload();
+  await expect(sound).toHaveAttribute('aria-pressed', 'false');
   await visitor.getByRole('button', { name: 'Size', exact: true }).click();
   await visitor.locator('cv-display-case .hit').first().click();
   await expect(visitor).toHaveURL(/\/explore\/catalog\?sort=SMALLEST&look=\d$/);

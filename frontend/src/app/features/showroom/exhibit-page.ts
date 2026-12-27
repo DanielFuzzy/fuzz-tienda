@@ -1,5 +1,5 @@
 import { httpResource } from '@angular/common/http';
-import { Component, computed, inject, input, linkedSignal } from '@angular/core';
+import { Component, computed, effect, inject, input, linkedSignal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { describeError } from '../../core/api/problem';
 import { Disc } from '../../shared/disc';
@@ -8,6 +8,7 @@ import { CYMBAL_TYPES, GRADES } from '../collection/collection.api';
 import { AvailabilityBadge } from './availability-badge';
 import { ContactButtons } from './contact-buttons';
 import { ExhibitDetail, captionOf, nameOf, photoOf, priceOf, sideOf } from './showroom.api';
+import { ShopSounds } from './shop-sounds';
 import { ShowroomVisit } from './wishes';
 
 /** One cymbal for visitors. A side that was never photographed is simply not there. */
@@ -18,6 +19,7 @@ import { ShowroomVisit } from './wishes';
   styleUrl: './exhibit-page.scss',
 })
 export class ExhibitPage {
+  private readonly sounds = inject(ShopSounds);
   readonly id = input.required<string>();
   protected readonly visit = inject(ShowroomVisit);
 
@@ -52,4 +54,12 @@ export class ExhibitPage {
   });
   protected readonly index = linkedSignal({ source: this.id, computation: () => 0 });
   protected readonly picture = computed(() => this.pictures().at(this.index()));
+
+  constructor() {
+    effect(() => {
+      if (this.detail.hasValue()) {
+        this.sounds.hold(this.detail.value().exhibit);
+      }
+    });
+  }
 }

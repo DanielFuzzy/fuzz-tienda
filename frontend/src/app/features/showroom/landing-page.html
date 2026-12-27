@@ -52,7 +52,7 @@
         [found]="found()"
         [closed]="!visit.opened()"
         [name]="'Display case' | t"
-        (opened)="visit.open()"
+        (opened)="visit.lift()"
         (sectionChosen)="look($event)"
       />
     </div>
