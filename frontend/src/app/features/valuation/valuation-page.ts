@@ -2,7 +2,8 @@ import { httpResource } from '@angular/common/http';
 import { Component, computed, effect } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { describeError } from '../../core/api/problem';
-import { formatDifference, formatMoney } from '../../shared/money';
+import { approximately, formatDifference, formatMoney, inBoth } from '../../shared/money';
+import { reloadWithCurrency } from '../../shared/reporting-currency';
 import { PaidAndEstimated, PaidAndEstimatedChart } from './paid-and-estimated';
 import { CONFIDENCES, CymbalValue, ValuationSummary } from './valuation.api';
 import { LocalDatePipe, TranslatePipe } from '../../shared/i18n/i18n';
@@ -19,7 +20,7 @@ const YEAR = 365 * 24 * 60 * 60 * 1000;
 })
 export class ValuationPage {
   protected readonly describeError = describeError;
-  protected readonly money = formatMoney;
+  protected readonly inBoth = inBoth;
   protected readonly confidences = CONFIDENCES;
   protected readonly summary = httpResource<ValuationSummary>(() => '/api/valuations/summary');
 
@@ -38,7 +39,15 @@ export class ValuationPage {
     ),
   );
 
+  /** Costs are converted like estimates, so one of either is enough. */
+  private readonly converted = computed(
+    () =>
+      this.summary.hasValue() &&
+      this.summary.value().values.some((each) => each.latest.reporting.state === 'CONVERTED'),
+  );
+
   constructor() {
+    reloadWithCurrency(() => this.summary.reload());
     effect((onCleanup) => {
       const waiting =
         this.summary.hasValue() &&
@@ -51,7 +60,10 @@ export class ValuationPage {
   }
 
   protected amount(value: number): string {
-    return formatMoney({ amount: value, currency: this.summary.value()!.reportingCurrency! });
+    return (this.converted() ? approximately : formatMoney)({
+      amount: value,
+      currency: this.summary.value()!.reportingCurrency!,
+    });
   }
 
   protected difference(paid: number, estimated: number): string {

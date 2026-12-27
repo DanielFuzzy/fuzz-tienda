@@ -4,7 +4,8 @@ import { AuthService } from '../../core/auth/auth.service';
 import { BrandLogo } from '../../shared/brand-logo';
 import { LanguageSwitch } from '../../shared/i18n/language-switch';
 import { TranslatePipe } from '../../shared/i18n/i18n';
-import { CurrencySwitch } from './currency-switch';
+import { CurrencySwitch } from '../../shared/currency-switch';
+import { ShopCurrency } from './shop-currency';
 import { ShopSounds } from './shop-sounds';
 import { ShowroomVisit } from './wishes';
 
@@ -36,7 +37,7 @@ import { ShowroomVisit } from './wishes';
             }
           </svg>
         </button>
-        <cv-currency-switch />
+        <cv-currency-switch [code]="currency.code()" (chosen)="currency.choose($event)" />
         <cv-language-switch />
       </div>
       @if (owner()) {
@@ -128,6 +129,7 @@ import { ShowroomVisit } from './wishes';
   `,
 })
 export class ShowroomFrame {
+  protected readonly currency = inject(ShopCurrency);
   protected readonly owner = signal(false);
   protected readonly sounds = inject(ShopSounds);
 

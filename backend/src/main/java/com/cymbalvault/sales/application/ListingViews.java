@@ -2,6 +2,7 @@ package com.cymbalvault.sales.application;
 
 import com.cymbalvault.collection.api.CymbalDescriptions.Condition;
 import com.cymbalvault.collection.api.CymbalDirectory.CymbalReference;
+import com.cymbalvault.currency.api.CurrentRates.Converted;
 import com.cymbalvault.sales.domain.ListingContent;
 import com.cymbalvault.sales.domain.ListingStatus;
 import com.cymbalvault.sales.domain.MarketplaceListing;
@@ -27,6 +28,8 @@ public final class ListingViews {
       boolean onItsWay, LocalDate expectedFrom, LocalDate expectedBy, boolean noteCurrent) {}
 
   /**
+   * @param inReportingCurrency the price at the current rate, or null when it is in that currency
+   *     already or no rate is known
    * @param next what the owner can report now
    */
   public record ListingView(
@@ -34,6 +37,7 @@ public final class ListingViews {
       CymbalReference cymbal,
       ListingStatus status,
       ListingContent content,
+      Converted inReportingCurrency,
       String url,
       Instant createdAt,
       Instant updatedAt,

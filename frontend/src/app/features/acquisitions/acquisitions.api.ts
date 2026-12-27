@@ -110,8 +110,4 @@ export class AcquisitionsApi {
   readListing(url: string): Promise<Listing> {
     return firstValueFrom(this.http.post<Listing>('/api/listings/preview', { url }));
   }
-
-  chooseReportingCurrency(currency: string): Promise<unknown> {
-    return firstValueFrom(this.http.put('/api/currencies/reporting', { currency }));
-  }
 }

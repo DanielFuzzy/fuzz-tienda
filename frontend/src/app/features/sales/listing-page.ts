@@ -3,7 +3,8 @@ import { Component, computed, inject, input, linkedSignal, signal } from '@angul
 import { RouterLink } from '@angular/router';
 import { describeError } from '../../core/api/problem';
 import { LocalDatePipe, TranslatePipe } from '../../shared/i18n/i18n';
-import { Money, formatMoney } from '../../shared/money';
+import { Money, formatMoney, inBoth } from '../../shared/money';
+import { reloadWithCurrency } from '../../shared/reporting-currency';
 import { CurrencySelect } from '../acquisitions/currency-select';
 import { DEFECTS, options } from '../collection/collection.api';
 import { describeWait } from '../deliveries/deliveries.api';
@@ -43,6 +44,7 @@ export class ListingPage {
 
   protected readonly describeError = describeError;
   protected readonly money = formatMoney;
+  protected readonly inBoth = inBoth;
   protected readonly statuses = LISTING_STATUSES;
   protected readonly conditions = options(SALE_CONDITIONS);
   protected readonly conditionNames = SALE_CONDITIONS;
@@ -104,6 +106,15 @@ export class ListingPage {
   protected readonly reporting = signal<ListingStatus | null>(null);
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
+
+  constructor() {
+    reloadWithCurrency(() => {
+      // Loading it again would throw away what is being written.
+      if (!this.changed()) {
+        this.detail.reload();
+      }
+    });
+  }
 
   protected photo(id: string): MediaItem | undefined {
     return this.media.hasValue() ? this.media.value().find((each) => each.id === id) : undefined;

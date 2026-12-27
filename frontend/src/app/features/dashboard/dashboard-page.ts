@@ -1,9 +1,10 @@
 import { httpResource } from '@angular/common/http';
-import { Component, computed } from '@angular/core';
+import { Component, computed, effect } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { describeError } from '../../core/api/problem';
 import { CYMBAL_TYPES, CollectionSummary, CymbalSummary, Page } from '../collection/collection.api';
-import { formatMoney } from '../../shared/money';
+import { approximately, formatMoney, inBoth } from '../../shared/money';
+import { reloadWithCurrency } from '../../shared/reporting-currency';
 import { Acquisition, AcquisitionSummary, sourceLabel } from '../acquisitions/acquisitions.api';
 import { OpenDelivery, describeWait } from '../deliveries/deliveries.api';
 import { ScanButton } from '../ingestion/scan-button';
@@ -11,7 +12,9 @@ import { StorageSummary } from '../storage/storage.api';
 import { ValuationSummary } from '../valuation/valuation.api';
 import { CymbalList } from '../collection/cymbal-list';
 import { Distribution } from './distribution';
-import { FromServerPipe, LocalDatePipe, TranslatePipe } from '../../shared/i18n/i18n';
+import { FromServerPipe, LocalDatePipe, TranslatePipe, t } from '../../shared/i18n/i18n';
+
+const POLL_MILLISECONDS = 2500;
 
 @Component({
   selector: 'cv-dashboard-page',
@@ -130,7 +133,9 @@ import { FromServerPipe, LocalDatePipe, TranslatePipe } from '../../shared/i18n/
                     <a [routerLink]="['/cymbals', item.cymbal.id]">{{ item.cymbal.displayName }}</a>
                     <div class="muted">
                       {{ item.acquiredOn | date: 'mediumDate' }}, {{ sourceLabel(item)
-                      }}{{ item.total ? ', ' + money(item.total) : '' }}
+                      }}{{
+                        item.total ? ', ' + inBoth(item.total, item.reporting.amount).main : ''
+                      }}
                     </div>
                   </li>
                 }
@@ -223,32 +228,40 @@ export class DashboardPage {
   protected readonly storage = httpResource<StorageSummary>(() => '/api/storage/summary');
   protected readonly deliveries = httpResource<OpenDelivery[]>(() => '/api/deliveries');
   protected readonly describeWait = describeWait;
-  protected readonly money = formatMoney;
+  protected readonly inBoth = inBoth;
   protected readonly sourceLabel = sourceLabel;
   private readonly spending = httpResource<AcquisitionSummary>(() => '/api/acquisitions/summary');
   private readonly acquisitions = httpResource<Acquisition[]>(() => '/api/acquisitions');
+  private readonly costStates = computed(() =>
+    (this.acquisitions.hasValue() ? this.acquisitions.value() : []).map(
+      (each) => each.reporting.state,
+    ),
+  );
   protected readonly cost = computed(() => {
     const summary = this.spending.hasValue() ? this.spending.value() : null;
     return summary?.reportingCurrency && summary.costKnown
       ? {
-          amount: formatMoney({
-            amount: summary.collectionCost!,
-            currency: summary.reportingCurrency,
-          }),
+          amount: this.total(summary.collectionCost!, summary.reportingCurrency, this.costStates()),
           known: summary.costKnown,
           cymbals: summary.cymbals,
         }
       : null;
   });
   private readonly valuation = httpResource<ValuationSummary>(() => '/api/valuations/summary');
+  private readonly valueStates = computed(() =>
+    (this.valuation.hasValue() ? this.valuation.value().values : []).map(
+      (each) => each.latest.reporting.state,
+    ),
+  );
   protected readonly value = computed(() => {
     const summary = this.valuation.hasValue() ? this.valuation.value() : null;
     return summary?.reportingCurrency && summary.estimated
       ? {
-          amount: formatMoney({
-            amount: summary.collectionValue!,
-            currency: summary.reportingCurrency,
-          }),
+          amount: this.total(
+            summary.collectionValue!,
+            summary.reportingCurrency,
+            this.valueStates(),
+          ),
           known: summary.estimated,
           cymbals: summary.cymbals,
         }
@@ -265,4 +278,27 @@ export class DashboardPage {
       ? this.summary.value().byType.map((row) => ({ ...row, label: CYMBAL_TYPES[row.label] }))
       : [],
   );
+
+  constructor() {
+    const reload = () => {
+      this.spending.reload();
+      this.acquisitions.reload();
+      this.valuation.reload();
+    };
+    reloadWithCurrency(reload);
+    effect((onCleanup) => {
+      if ([...this.costStates(), ...this.valueStates()].includes('WAITING')) {
+        const timer = setInterval(reload, POLL_MILLISECONDS);
+        onCleanup(() => clearInterval(timer));
+      }
+    });
+  }
+
+  /** A sum of what is converted so far would look like the whole. */
+  private total(amount: number, currency: string, states: string[]): string {
+    if (states.includes('WAITING')) {
+      return t('Converting…');
+    }
+    return (states.includes('CONVERTED') ? approximately : formatMoney)({ amount, currency });
+  }
 }

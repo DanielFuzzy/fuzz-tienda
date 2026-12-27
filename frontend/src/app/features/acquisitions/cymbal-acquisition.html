@@ -61,7 +61,7 @@
                     }}. {{ item.reporting.rateSource ?? '' | fromServer }}.
                   </small>
                 </dt>
-                <dd>{{ money(item.reporting.amount!) }}</dd>
+                <dd>{{ approximately(item.reporting.amount!) }}</dd>
               </div>
             }
           </dl>

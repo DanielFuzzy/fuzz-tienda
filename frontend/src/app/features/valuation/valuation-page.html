@@ -18,17 +18,19 @@
     </section>
   } @else {
     @if (figures.reportingCurrency) {
-      <dl>
-        <div>
-          <dt>
-            {{
-              'Estimated for {0} of {1} cymbals in the collection'
-                | t: figures.estimated : figures.cymbals
-            }}
-          </dt>
-          <dd>{{ amount(figures.collectionValue!) }}</dd>
-        </div>
-      </dl>
+      @if (figures.estimated) {
+        <dl>
+          <div>
+            <dt>
+              {{
+                'Estimated for {0} of {1} cymbals in the collection'
+                  | t: figures.estimated : figures.cymbals
+              }}
+            </dt>
+            <dd>{{ amount(figures.collectionValue!) }}</dd>
+          </div>
+        </dl>
+      }
       @if (figures.comparison; as both) {
         @if (both.cymbals) {
           <p>
@@ -81,10 +83,11 @@
                 </span>
               </span>
               <span class="amount">
-                <strong>{{ money(item.latest.amount) }}</strong>
+                @let shown = inBoth(item.latest.amount, item.latest.reporting.amount);
+                <strong>{{ shown.main }}</strong>
                 @switch (item.latest.reporting.state) {
                   @case ('CONVERTED') {
-                    <span class="muted">{{ money(item.latest.reporting.amount!) }}</span>
+                    <span class="muted">{{ shown.original }}</span>
                   }
                   @case ('WAITING') {
                     <span class="muted">{{ 'Converting…' | t }}</span>

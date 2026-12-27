@@ -320,7 +320,17 @@
       <dl>
         <div>
           <dt>{{ 'Asking price' | t }}</dt>
-          <dd>{{ listing.content.price ? money(listing.content.price) : '–' }}</dd>
+          @if (listing.content.price; as price) {
+            @let shown = inBoth(price, listing.inReportingCurrency?.amount, true);
+            <dd>
+              {{ shown.main }}
+              @if (shown.original) {
+                <small class="muted">{{ shown.original }}</small>
+              }
+            </dd>
+          } @else {
+            <dd>–</dd>
+          }
         </div>
         <div>
           <dt>{{ 'Condition' | t }}</dt>

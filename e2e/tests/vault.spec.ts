@@ -300,7 +300,25 @@ test('a cymbal goes from photo and receipt to label, value and archive', async (
   await value.getByLabel('What it is worth').fill('180');
   await value.locator('#val-currency').selectOption('EUR');
   await value.getByRole('button', { name: 'Save estimate' }).click();
-  await expect(value.getByRole('heading', { name: '€180.00' })).toBeVisible();
+  // In pesos as soon as a rate is found. The original stays next to it.
+  await expect(value.getByText('€180.00').first()).toBeVisible();
+  const currency = page.getByRole('group', { name: 'Currency' });
+  await expect(currency.getByRole('button', { name: /MXN/ })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await currency.getByRole('button', { name: /USD/ }).click();
+  await expect(currency.getByRole('button', { name: /USD/ })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await page.reload();
+  await expect(currency.getByRole('button', { name: /USD/ })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(value.getByText('€180.00').first()).toBeVisible();
+  await currency.getByRole('button', { name: /MXN/ }).click();
 
   // The names of the columns are made up. The real ones come from ZapLister's own template.
   await page.goto('/sales/setup');

@@ -43,6 +43,7 @@
       </div>
     </div>
   </nav>
+  <cv-currency-switch [code]="currency()" (chosen)="chooseCurrency($event)" />
   <cv-language-switch />
   <button type="button" class="sign-out" (click)="signOut()">{{ 'Sign out' | t }}</button>
 </header>

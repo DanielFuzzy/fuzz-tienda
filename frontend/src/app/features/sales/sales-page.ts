@@ -3,7 +3,8 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { describeError } from '../../core/api/problem';
 import { LocalDatePipe, TranslatePipe, t } from '../../shared/i18n/i18n';
-import { formatMoney } from '../../shared/money';
+import { inBoth } from '../../shared/money';
+import { reloadWithCurrency } from '../../shared/reporting-currency';
 import { Cover } from '../media/media.api';
 import { describeWait } from '../deliveries/deliveries.api';
 import {
@@ -28,7 +29,7 @@ export class SalesPage {
 
   protected readonly statuses = LISTING_STATUSES;
   protected readonly describeError = describeError;
-  protected readonly money = formatMoney;
+  protected readonly inBoth = inBoth;
   protected readonly exportable = isExportable;
   protected readonly listings = httpResource<Listing[]>(() => '/api/listings');
   protected readonly setup = httpResource<SellingSetup>(() => '/api/sales/setup');
@@ -70,6 +71,10 @@ export class SalesPage {
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly exported = signal<string | null>(null);
+
+  constructor() {
+    reloadWithCurrency(() => this.listings.reload());
+  }
 
   protected cover(listing: Listing): string | null {
     const covers = this.covers.hasValue() ? this.covers.value() : [];
