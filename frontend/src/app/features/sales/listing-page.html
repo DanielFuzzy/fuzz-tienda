@@ -293,7 +293,10 @@
 
       @if (listing.status === 'DRAFT' || changed()) {
         <p class="muted">
-          {{ 'Approving also shows this price and text in your public collection.' | t }}
+          {{
+            'Approving also shows this price and text to visitors, while the cymbal stands in one of your cases.'
+              | t
+          }}
         </p>
       }
       <div class="actions end">

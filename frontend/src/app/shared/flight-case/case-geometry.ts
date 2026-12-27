@@ -111,3 +111,23 @@ export function standingShapes(column: number, inches: readonly number[]): Stand
     };
   });
 }
+
+/** The pictures of a cymbal have this radius. */
+const PICTURE_RADIUS = 250;
+const METALS = ['gold', 'bronze', 'gold', 'dark'];
+
+/**
+ * How a cymbal is drawn. The shade of the metal only tells neighbours apart: it follows from the id,
+ * so it stays the same, and says nothing about the finish of the real cymbal.
+ */
+export function drawing(id: string, shape: StandingShape) {
+  const metal = METALS[[...id].reduce((sum, each) => sum + each.charCodeAt(0), 0) % METALS.length];
+  const scale = shape.ry / PICTURE_RADIUS;
+  return {
+    picture: `/case/cymbal-${shape.view}-${metal}.webp`,
+    width: shape.rx / scale,
+    transform:
+      `translate(${shape.x.toFixed(1)} ${shape.y.toFixed(1)}) rotate(${shape.tilt.toFixed(1)}) ` +
+      `scale(${(shape.mirrored ? -scale : scale).toFixed(4)} ${scale.toFixed(4)})`,
+  };
+}

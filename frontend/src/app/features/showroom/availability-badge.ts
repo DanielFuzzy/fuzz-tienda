@@ -17,6 +17,10 @@ import { AVAILABILITIES, Availability } from './showroom.api';
       background: #12402a;
       color: #7df0ab;
     }
+    .sold {
+      background: var(--danger-wash);
+      color: var(--danger);
+    }
     .reserved {
       background: var(--bronze-wash);
       color: var(--bronze-bright);

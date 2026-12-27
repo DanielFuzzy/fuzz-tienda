@@ -19,7 +19,7 @@ const patterns = signal<readonly { matches: RegExp; key: string }[]>([]);
 /** The language of the interface. Whatever reads it is shown again after a change. */
 export const language = current.asReadonly();
 
-/** What was chosen before, otherwise what the browser prefers. */
+/** What was chosen before, otherwise what the browser prefers. The shop itself speaks Spanish. */
 export function preferredLanguage(): Language {
   try {
     const stored = localStorage.getItem(STORED_AS);
@@ -29,7 +29,8 @@ export function preferredLanguage(): Language {
   } catch {
     // The browser keeps nothing for this page.
   }
-  return navigator.language.toLowerCase().startsWith('es') ? 'es' : 'en';
+  const inTheShop = /^\/explore(\/|$)/.test(location.pathname);
+  return inTheShop || navigator.language.toLowerCase().startsWith('es') ? 'es' : 'en';
 }
 
 /** Switches everything at once, without reloading, so that nothing typed is lost. */

@@ -29,11 +29,13 @@
 7. **For sale before it arrives**, see [ADR 0022](adr/0022-for-sale-before-it-arrives.md). Built. Still missing:
    reminders for late parcels, and states fetched from carriers.
 8. **Looking into a column, and the public collection**, see
-   [ADR 0023](adr/0023-looking-into-a-column-and-the-public-collection.md). Built. Still missing: a way for visitors to
-   ask about a cymbal without Facebook.
+   [ADR 0023](adr/0023-looking-into-a-column-and-the-public-collection.md). Built.
 9. **One button and a queue to approve**, see [ADR 0025](adr/0025-one-button-and-a-queue.md), with places for several
    cymbals together, see [ADR 0024](adr/0024-several-cymbals-at-once.md). Built. Still missing: a test of the sorting
    and reading with real photos and a real AI key.
+10. **A shop window for the two cases**, see [ADR 0026](adr/0026-a-shop-window-for-the-two-cases.md). Built. Still
+    missing: the real WhatsApp number and Facebook page
+    ([issue 66](https://github.com/DanielFuzzy/fuzz-tienda/issues/66)), and logos of the brands.
 
 Left out of media so far: duration, codec, sample rate and channels of recordings, resumable uploads,
 and a library page across all cymbals.

@@ -1,10 +1,28 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Router, provideRouter } from '@angular/router';
+import { TestBed } from '@angular/core/testing';
+import {
+  Router,
+  convertToParamMap,
+  provideRouter,
+  withComponentInputBinding,
+} from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { arrange } from './arrangement';
+import { CatalogPage } from './catalog-page';
 import { ExhibitPage } from './exhibit-page';
-import { Exhibit, search } from './showroom.api';
-import { ShowroomPage } from './showroom-page';
+import { LandingPage } from './landing-page';
+import { Exhibit, ShopContact } from './showroom.api';
+import {
+  NOTHING,
+  Wishes,
+  choicesOf,
+  matching,
+  paramsOf,
+  priceRanges,
+  sorted,
+  wishesFrom,
+} from './wishes';
 
 const exhibit = (id: string, more: Partial<Exhibit> = {}): Exhibit => ({
   id,
@@ -16,110 +34,309 @@ const exhibit = (id: string, more: Partial<Exhibit> = {}): Exhibit => ({
   grade: 'GOOD',
   availability: 'IN_COLLECTION_NOT_FOR_SALE',
   price: null,
-  onItsWay: false,
-  expectedBy: null,
+  recency: 1,
   cutOut: false,
   photo: null,
   ...more,
 });
+const pesos = (amount: number) => ({ amount, currency: 'MXN' });
 
 const COLLECTION = [
-  exhibit('a', { cutOut: true }),
-  exhibit('b', { diameterInches: 14, photo: 'p1' }),
+  exhibit('a', { cutOut: true, recency: 3 }),
+  exhibit('b', { diameterInches: 14, photo: 'p1', price: pesos(1500), recency: 4 }),
   exhibit('c', {
     manufacturer: 'Sabian',
     productLine: 'HHX',
     diameterInches: 20,
     availability: 'AVAILABLE_FOR_PURCHASE',
     price: { amount: 250, currency: 'USD' },
+    recency: 1,
+  }),
+  exhibit('d', {
+    manufacturer: 'Paiste',
+    productLine: '2002',
+    model: 'Sound Edge',
+    type: 'HI_HAT',
+    diameterInches: 14,
+    grade: null,
+    availability: 'SOLD',
+    recency: 2,
   }),
 ];
-const NOTHING = { text: '', brand: '', type: '', inches: '', grade: '', availability: '' };
 
 let http: HttpTestingController;
 
 beforeEach(() => {
   TestBed.configureTestingModule({
-    providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+    providers: [
+      provideRouter(
+        [
+          { path: 'explore', component: LandingPage },
+          { path: 'explore/catalog', component: CatalogPage },
+          { path: 'explore/:id', component: ExhibitPage },
+        ],
+        withComponentInputBinding(),
+      ),
+      provideHttpClient(),
+      provideHttpClientTesting(),
+    ],
   });
   http = TestBed.inject(HttpTestingController);
 });
 
 describe('searching the public collection', () => {
-  const ids = (change: Partial<typeof NOTHING>) =>
-    search(COLLECTION, { ...NOTHING, ...change }, 'SMALLEST').map((each) => each.id);
+  const ids = (change: Partial<Wishes>) =>
+    matching(COLLECTION, { ...NOTHING, ...change }).map((each) => each.id);
 
-  it('finds by words, size, brand and availability', () => {
-    expect(ids({})).toEqual(['b', 'a', 'c']);
+  it('understands what people type', () => {
+    expect(ids({})).toEqual(['a', 'b', 'c', 'd']);
     expect(ids({ text: 'zildjian 18"' })).toEqual(['a']);
-    expect(ids({ text: 'SABIÁN' })).toEqual(['c']);
-    expect(ids({ inches: '14' })).toEqual(['b']);
-    expect(ids({ availability: 'AVAILABLE_FOR_PURCHASE' })).toEqual(['c']);
-    expect(ids({ brand: 'Sabian', inches: '14' })).toEqual([]);
+    expect(ids({ text: "platillos Zildjian de 14''" })).toEqual(['b']);
+    expect(ids({ text: 'SABIÁN crashes' })).toEqual(['c']);
+    for (const written of ['hihat 14', 'Hi hat 14', 'hi-hats']) {
+      expect(ids({ text: written }), written).toEqual(['d']);
+    }
+    // 20 inches, not the beginning of 2002.
+    expect(ids({ text: '20' })).toEqual(['c']);
+    expect(ids({ text: 'paiste 2002' })).toEqual(['d']);
+  });
+
+  it('takes several brands, sizes and types at once', () => {
+    expect(ids({ brands: ['Zildjian', 'Sabian'] })).toEqual(['a', 'b', 'c']);
+    expect(ids({ sizes: [14, 20] })).toEqual(['b', 'c', 'd']);
+    expect(ids({ brands: ['Zildjian', 'Paiste'], sizes: [14], types: ['HI_HAT'] })).toEqual(['d']);
+    expect(ids({ grades: ['GOOD'], availabilities: ['SOLD'] })).toEqual([]);
+  });
+
+  it('never compares amounts of different currencies', () => {
+    expect(ids({ price: { currency: 'MXN', min: 200, max: null } })).toEqual(['b']);
+    expect(ids({ price: { currency: 'USD', min: 200, max: 300 } })).toEqual(['c']);
+    expect(ids({ price: { currency: 'USD', min: null, max: 100 } })).toEqual([]);
+    expect(sorted(COLLECTION, 'CHEAPEST').map((each) => each.id)).toEqual(['b', 'c', 'd', 'a']);
+  });
+
+  it('counts each value together with the other wishes', () => {
+    const brands = (wishes: Partial<Wishes>) =>
+      choicesOf(
+        COLLECTION,
+        { ...NOTHING, ...wishes },
+        'brands',
+        (one) => one.manufacturer,
+        (a, b) => a.localeCompare(b),
+      ).map(({ value, count, chosen }) => `${value} ${count}${chosen ? ' chosen' : ''}`);
+    expect(brands({ sizes: [14] })).toEqual(['Paiste 1', 'Zildjian 1']);
+    expect(brands({ sizes: [14], brands: ['Sabian'] })).toEqual([
+      'Paiste 1',
+      'Sabian 0 chosen',
+      'Zildjian 1',
+    ]);
+  });
+
+  it('offers ranges only when there are enough prices', () => {
+    expect(priceRanges(COLLECTION, 'MXN')).toEqual([]);
+    const priced = [900, 1200, 2100, 2600, 4300, 9000].map((amount, i) =>
+      exhibit(`${i}`, { price: pesos(amount) }),
+    );
+    expect(priceRanges(priced, 'MXN')).toEqual([
+      { min: null, max: 2000 },
+      { min: 2000, max: 4500 },
+      { min: 4500, max: null },
+    ]);
+  });
+
+  it('survives the way through the address, which may be nonsense', () => {
+    const wishes: Wishes = {
+      text: 'dark',
+      brands: ['Istanbul Agop', 'Meinl'],
+      sizes: [14, 14.5],
+      types: ['RIDE'],
+      grades: ['MINT'],
+      availabilities: ['RESERVED'],
+      price: { currency: 'MXN', min: null, max: 3000 },
+    };
+    expect(wishesFrom(convertToParamMap(paramsOf(wishes)))).toEqual(wishes);
+    expect(
+      wishesFrom(
+        convertToParamMap({ size: 'big', type: 'toString', min: '-1', max: 'x', currency: 'MXN' }),
+      ),
+    ).toEqual(NOTHING);
   });
 });
 
-describe('ShowroomPage', () => {
-  let fixture: ComponentFixture<ShowroomPage>;
-  let page: HTMLElement;
+describe('the display cases', () => {
+  const many = (sizes: number, each: number) =>
+    Array.from({ length: sizes * each }, (_, i) =>
+      exhibit(`${i}`.padStart(3, '0'), {
+        diameterInches: 8 + (i % sizes),
+        manufacturer: i % 2 ? 'Meinl' : 'Sabian',
+      }),
+    );
+  const sections = (all: Exhibit[]) =>
+    arrange(all).flatMap((contents) => contents.flatMap((each) => (each ? [each] : [])));
 
-  async function open(answer: Exhibit[], view?: string): Promise<void> {
-    fixture = TestBed.createComponent(ShowroomPage);
-    fixture.componentRef.setInput('view', view);
-    page = fixture.nativeElement;
-    fixture.detectChanges();
+  it.each([
+    [0, 0],
+    [1, 1],
+    [5, 4],
+    [3, 60],
+    [16, 2],
+    [20, 3],
+  ])('hold %i sizes with %i cymbals each, every cymbal once', (sizes, each) => {
+    const all = many(sizes, each);
+    const cases = arrange(all);
+    expect(cases.map((contents) => contents.length)).toEqual([8, 8]);
+    const placed = sections(all).flatMap((section) => section.exhibits.map((one) => one.id));
+    expect(placed).toHaveLength(all.length);
+    expect(new Set(placed).size).toBe(all.length);
+    // From small to large, whatever order the server answers in.
+    const inches = sections(all).flatMap((section) =>
+      section.exhibits.map((one) => one.diameterInches),
+    );
+    expect(inches).toEqual([...inches].sort((a, b) => a - b));
+    expect(arrange([...all].reverse())).toEqual(cases);
+  });
+
+  it('name the sizes of a column', () => {
+    expect(sections(COLLECTION).map((section) => section.label)).toEqual(['14″', '18″', '20″']);
+    expect(sections(many(20, 1)).some((section) => section.label.includes(' – '))).toBe(true);
+  });
+});
+
+describe('LandingPage', () => {
+  it('has two ways in, and the number of cymbals from the server', async () => {
+    const harness = await RouterTestingHarness.create('/explore');
+    const page = harness.routeNativeElement!;
+    http.expectOne('/api/showroom/cymbals').flush(COLLECTION);
+    await harness.fixture.whenStable();
+    expect(page.querySelector('.count')!.textContent).toMatch(/4\s+cymbals in our collection/);
+    expect(page.querySelectorAll('a, input')).toHaveLength(2);
+    // Only a picture here, so there is nothing else to press.
+    expect(page.querySelectorAll('button, [role=button]')).toHaveLength(1);
+
+    page.querySelector('input')!.value = ' zildjian 18 ';
+    page.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
+    await vi.waitFor(() =>
+      expect(TestBed.inject(Router).url).toBe('/explore/catalog?view=grid&q=zildjian%2018'),
+    );
+    http.expectOne('/api/showroom/cymbals').flush([]);
+  });
+});
+
+describe('CatalogPage', () => {
+  let harness: RouterTestingHarness;
+  let page: HTMLElement;
+  const url = () => TestBed.inject(Router).url;
+
+  async function open(answer: Exhibit[], query = ''): Promise<void> {
+    harness = await RouterTestingHarness.create(`/explore/catalog${query}`);
+    page = harness.routeNativeElement!;
     http.expectOne('/api/showroom/cymbals').flush(answer);
-    await fixture.whenStable();
+    await harness.fixture.whenStable();
   }
 
   const press = async (label: string) => {
-    [...page.querySelectorAll('button')].find((each) => each.textContent.includes(label))!.click();
-    await fixture.whenStable();
+    [...page.querySelectorAll('button')]
+      .find((each) => (each.ariaLabel ?? each.textContent).trim().startsWith(label))!
+      .click();
+    await harness.fixture.whenStable();
   };
+  const cards = () =>
+    [...page.querySelectorAll('.cards a')].map((each) =>
+      each.getAttribute('href')!.replace('/explore/', ''),
+    );
+  const inRow = () =>
+    [...page.querySelectorAll('cv-cymbal-row .cymbal')].map((each) =>
+      each.getAttribute('data-cymbal'),
+    );
 
-  it('lets visitors look through one brand after the other', async () => {
-    await open(COLLECTION);
-    const shown = () =>
-      [...page.querySelectorAll('cv-cymbal-row .cymbal')].map((each) =>
-        each.getAttribute('data-cymbal'),
-      );
-    expect(shown()).toEqual(['c']);
-    expect(page.querySelector('.quick')!.textContent).toContain('$250.00');
+  it('filters by several brands and sizes, and keeps that in the address', async () => {
+    await open(COLLECTION, '?view=grid');
+    expect(cards()).toEqual(['c', 'd', 'a', 'b']);
     await press('Zildjian');
-    expect(shown()).toEqual(['b', 'a']);
-    expect(page.querySelector('.quick')!.textContent).toContain('Not for sale');
-    expect(
-      [...page.querySelectorAll('cv-cymbal-row img')].map((each) => each.getAttribute('src')),
-    ).toEqual(['/api/showroom/cymbals/b/photos/p1/small', '/api/showroom/cymbals/a/front']);
-
-    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
-    const second = page.querySelectorAll<HTMLElement>('cv-cymbal-row .cymbal')[1];
-    second.click();
-    await fixture.whenStable();
-    expect(navigate).not.toHaveBeenCalled();
-    second.click();
-    expect(navigate).toHaveBeenCalledWith(['/explore', 'a']);
+    await press('Sabian');
+    expect(cards()).toEqual(['c', 'a', 'b']);
+    await press('14″');
+    expect(cards()).toEqual(['b']);
+    expect(url()).toBe('/explore/catalog?brand=Zildjian&brand=Sabian&size=14&view=grid');
+    expect(page.querySelector('.result')!.textContent).toContain('Zildjian · Sabian · 14″');
+    await press('Clear the search');
+    expect(cards()).toHaveLength(4);
+    expect(url()).toBe('/explore/catalog?view=grid');
   });
 
-  it('lists everything, page by page', async () => {
+  it('says what a price is, or to ask for it, and nothing for what is sold', async () => {
+    await open(COLLECTION, '?view=grid&sort=NAME');
+    const states = [...page.querySelectorAll('.state strong')].map((each) => each.textContent);
+    expect(states).toEqual(['', '$250.00', 'Ask for the price', 'MX$1,500.00']);
+    expect(page.querySelector('.sold')!.textContent).toBe('Sold');
+  });
+
+  it('opens a section of a case, and leads out again without losing the search', async () => {
+    await open(COLLECTION, '?brand=Zildjian');
+    const hits = () => [...page.querySelectorAll<SVGElement>('.hit')];
+    // The sold Paiste is only a shadow, and the column with the Sabian can't be opened.
+    expect(hits().map((each) => each.getAttribute('aria-label'))).toEqual([
+      '14″, 1 cymbal: Zildjian',
+      '18″, 1 cymbal: Zildjian',
+    ]);
+    expect(page.querySelector('.shadow')!.getAttribute('data-cymbal')).toBe('d');
+    // The test browser has neither.
+    const seen = vi.fn();
+    Element.prototype.scrollIntoView = seen;
+    vi.stubGlobal('matchMedia', () => ({ matches: false }));
+    hits()[1].dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    await harness.fixture.whenStable();
+    expect(seen).toHaveBeenCalledOnce();
+    vi.unstubAllGlobals();
+    expect(inRow()).toEqual(['a']);
+    expect(url()).toBe('/explore/catalog?brand=Zildjian&look=1-5');
+    expect(page.querySelector('.quick')!.textContent).toContain('Ask for the price');
+    expect(page.querySelector('cv-cymbal-row img')!.getAttribute('src')).toBe(
+      '/api/showroom/cymbals/a/front',
+    );
+    await press('Back to the cases');
+    expect(inRow()).toEqual([]);
+    expect(url()).toBe('/explore/catalog?brand=Zildjian');
+  });
+
+  it('follows a shared link to the cymbal, wherever it stands now', async () => {
+    await open(COLLECTION, '?look=2-1&cymbal=d');
+    expect(inRow()).toEqual(['d', 'b']);
+    expect(page.querySelector('.quick h3')!.textContent).toBe('Paiste 2002 Sound Edge');
+    expect(page.textContent).not.toMatch(/drawer|C[1-8]\b/i);
+  });
+
+  it('keeps every letter while the router is still busy', async () => {
+    await open(COLLECTION, '?view=grid');
+    const text = page.querySelector<HTMLInputElement>('#wish-text')!;
+    for (const written of ['s', 'sa', 'sab']) {
+      text.value = written;
+      text.dispatchEvent(new Event('input'));
+    }
+    await harness.fixture.whenStable();
+    expect(text.value).toBe('sab');
+    expect(cards()).toEqual(['c']);
+    expect(url()).toContain('q=sab');
+  });
+
+  it('shows many cymbals page by page', async () => {
     await open(
       Array.from({ length: 30 }, (_, i) => exhibit(`${i}`)),
-      'list',
+      '?view=grid',
     );
-    expect(page.querySelectorAll('.cards li')).toHaveLength(24);
+    expect(cards()).toHaveLength(24);
+    const scroll = vi.spyOn(window, 'scrollTo').mockReturnValue();
     await press('Next');
-    expect(page.querySelectorAll('.cards li')).toHaveLength(6);
+    expect(scroll).toHaveBeenCalled();
+    expect(cards()).toHaveLength(6);
+    expect(url()).toContain('page=2');
   });
 
-  it('offers a way back when nothing is found', async () => {
-    await open(COLLECTION, 'list');
-    const text = page.querySelector<HTMLInputElement>('#wish-text')!;
-    text.value = 'gong';
-    text.dispatchEvent(new Event('input'));
-    await fixture.whenStable();
+  it('offers a way out when nothing is found', async () => {
+    await open(COLLECTION, '?view=grid&q=sabian&size=14');
     expect(page.textContent).toContain('No cymbal fits.');
-    await press('Clear the search');
-    expect(page.querySelectorAll('.cards li')).toHaveLength(3);
+    await press('Any size (1)');
+    expect(cards()).toEqual(['c']);
   });
 
   it('is honest when there is nothing on show', async () => {
@@ -129,7 +346,11 @@ describe('ShowroomPage', () => {
 });
 
 describe('ExhibitPage', () => {
-  async function open(one: Exhibit, more: object = {}): Promise<HTMLElement> {
+  async function open(
+    one: Exhibit,
+    more: object = {},
+    contact: ShopContact = { whatsapp: null, messenger: null },
+  ): Promise<HTMLElement> {
     const fixture = TestBed.createComponent(ExhibitPage);
     fixture.componentRef.setInput('id', one.id);
     fixture.detectChanges();
@@ -145,6 +366,11 @@ describe('ExhibitPage', () => {
       offerUrl: null,
       ...more,
     });
+    // The contact is only asked for once the cymbal is shown.
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      http.expectOne('/api/showroom/contact').flush(contact);
+    });
     await fixture.whenStable();
     return fixture.nativeElement;
   }
@@ -156,6 +382,31 @@ describe('ExhibitPage', () => {
     const kept = await open(COLLECTION[0]);
     expect(kept.querySelector('a[target=_blank]')).toBeNull();
     expect(kept.textContent).toContain('Not for sale');
+  });
+
+  it('writes to the shop about exactly this cymbal', async () => {
+    const page = await open(COLLECTION[0], {}, { whatsapp: '5215550001111', messenger: 'fuzz' });
+    const links = [...page.querySelectorAll<HTMLAnchorElement>('cv-contact-buttons a')].map(
+      (each) => new URL(each.href),
+    );
+    expect(links.map((each) => each.host + each.pathname)).toEqual([
+      'wa.me/5215550001111',
+      'm.me/fuzz',
+    ]);
+    for (const link of links) {
+      expect(link.searchParams.get('text')).toBe(
+        `Hi, I'm interested in the cymbal Zildjian K Crash a, 18″. Could you tell me more? ${location.origin}/explore/a`,
+      );
+    }
+  });
+
+  it('has no buttons that lead nowhere, and none for what is sold', async () => {
+    const both = { whatsapp: '5215550001111', messenger: 'fuzz' };
+    expect((await open(COLLECTION[0])).querySelector('cv-contact-buttons a')).toBeNull();
+    const sold = await open(COLLECTION[3], {}, both);
+    expect(sold.querySelector('cv-contact-buttons a')).toBeNull();
+    const whatsapp = await open(COLLECTION[0], {}, { ...both, messenger: null });
+    expect(whatsapp.querySelectorAll('cv-contact-buttons a')).toHaveLength(1);
   });
 
   it('shows only sides that were photographed', async () => {

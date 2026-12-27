@@ -1027,12 +1027,8 @@ export const INTERFACE = {
   'My application': 'Mi aplicación',
   'Available to buy': 'Disponible para compra',
   'In the collection · Not for sale': 'En colección · No disponible',
-  'On its way, expected by {0}': 'En camino, se espera antes del {0}',
   'Explore our cymbal collection': 'Explora nuestra colección de platillos',
-  'Every one of them is a real cymbal, shown with its own photos.':
-    'Cada uno es un platillo real, con sus propias fotos.',
   'How to browse': 'Cómo explorar',
-  'Look through': 'Explorar',
   List: 'Lista',
   'There is nothing on show yet.': 'Todavía no hay nada que mostrar.',
   'Brand, model, type or size': 'Marca, modelo, tipo o tamaño',
@@ -1049,8 +1045,59 @@ export const INTERFACE = {
   Line: 'Línea',
   Year: 'Año',
   'Photo {0}': 'Foto {0}',
-  'Approving also shows this price and text in your public collection.':
-    'Al aprobarlo, el precio y el texto también se muestran en tu colección pública.',
+  'Approving also shows this price and text to visitors, while the cymbal stands in one of your cases.':
+    'Al aprobarlo, los visitantes también ven este precio y el texto mientras el platillo esté en uno de tus estuches.',
+
+  'Lowest price first': 'Precio: de menor a mayor',
+  'Highest price first': 'Precio: de mayor a menor',
+  'Ask for the price': 'Pregunta por el precio',
+  'Find your next cymbal.': 'Encuentra tu próximo platillo.',
+  'Explore our collection and discover real cymbals by brand, model, size and sound.':
+    'Explora nuestra colección y descubre platillos reales por marca, modelo, tamaño y sonido.',
+  'Search for a cymbal': 'Busca un platillo',
+  'Search for a cymbal, brand or model…': 'Busca un platillo, marca o modelo…',
+  'Explore our collection': 'Explora nuestra colección',
+  'Open the cases and look around between brands, sizes and models until you find the right one.':
+    'Abre los estuches y curiosea entre marcas, tamaños y modelos hasta encontrar el indicado.',
+  'cymbal in our collection': 'platillo en nuestra colección',
+  'cymbals in our collection': 'platillos en nuestra colección',
+  'Open the cases': 'Abrir los estuches',
+  'An open flight case with cymbals': 'Un estuche abierto con platillos',
+  'Find your ideal cymbal: open a case, look around and pick what you need.':
+    'Encuentra tu platillo ideal: abre un estuche, curiosea y escoge lo que necesites.',
+  'In the cases': 'En los estuches',
+  'All at once': 'Todos a la vez',
+  Minimum: 'Mínimo',
+  Maximum: 'Máximo',
+  'Lowest price': 'Precio mínimo',
+  'Highest price': 'Precio máximo',
+  'Up to {0}': 'Hasta {0}',
+  'From {0}': 'Desde {0}',
+  'Cymbals without a price are left out meanwhile.':
+    'Mientras tanto no se muestran los platillos sin precio.',
+  'Condition and availability': 'Estado y disponibilidad',
+  'More filters': 'Más filtros',
+  'Without the words': 'Sin las palabras',
+  'Any brand': 'Cualquier marca',
+  'Any size': 'Cualquier tamaño',
+  'Any type': 'Cualquier tipo',
+  'Any condition': 'Cualquier estado',
+  'Any availability': 'Cualquier disponibilidad',
+  'Any price': 'Cualquier precio',
+  'Empty case': 'Estuche vacío',
+  'Display case, {0}': 'Estuche de exhibición, {0}',
+  'Back to the cases': 'Volver a los estuches',
+  'Nothing here fits your search.': 'Aquí no hay nada que coincida con tu búsqueda.',
+  'Set up by size for you to look around. It is not how the cymbals are stored.':
+    'Ordenados por tamaño para que curiosees. No es como están guardados los platillos.',
+  'Ask about this cymbal': 'Preguntar por este platillo',
+  'Are you interested?': '¿Te interesa?',
+  'If Messenger opens without a message, copy it here and paste it there.':
+    'Si Messenger se abre sin mensaje, cópialo aquí y pégalo allí.',
+  'Copy the message': 'Copiar el mensaje',
+  'Copied.': 'Copiado.',
+  "Hi, I'm interested in the cymbal {0}, {1}. Could you tell me more?":
+    'Hola, me interesa el platillo {0}, {1}. ¿Me puedes compartir más información?',
 
   // Finding a place in the drawers
   'Registered. Now find its place.': 'Registrado. Ahora busca su sitio.',

@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
-import { COLUMN_SHAPES, standingShapes } from './case-geometry';
+import { COLUMN_SHAPES, standingShapes } from '../../../shared/flight-case/case-geometry';
 import { CymbalDrawer } from './cymbal-drawer';
 import { Column, Drawer, Load, PlaceOption, StandingCymbal } from './drawers.api';
 import { DrawersPage } from './drawers-page';

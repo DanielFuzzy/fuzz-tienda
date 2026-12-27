@@ -140,13 +140,17 @@ See [ADR 0016](adr/0016-studio-pictures.md), [ADR 0017](adr/0017-cut-out-service
 
 ## The public collection
 
-- `showroom` answers `GET /api/showroom/**`, the only data that needs no sign-in. It reads through `CymbalShowcase`,
-  `SaleOffers`, `CymbalFaces` and `ShowroomPhotos`, which leave out everything private.
+- `showroom` answers `GET /api/showroom/**`, the only data that needs no sign-in. It reads through `StoredCymbalPresence`,
+  `CymbalShowcase`, `SaleOffers`, `CymbalFaces` and `ShowroomPhotos`, which leave out everything private.
 - Pictures are passed on by the application, so no signed link or key of the bucket gets out.
 - A **face** is the cymbal alone, cut out of the owner's photo with the accepted mask. The storage page shows the
   same faces when the owner looks into a column.
 
-See [ADR 0023](adr/0023-looking-into-a-column-and-the-public-collection.md).
+- Only what stands in the two flight cases is public. Where it stands never leaves `storage`. The two cases that
+  visitors see are set up by the browser, by size.
+
+See [ADR 0023](adr/0023-looking-into-a-column-and-the-public-collection.md) and
+[ADR 0026](adr/0026-a-shop-window-for-the-two-cases.md).
 
 ## Acquisitions and currencies
 

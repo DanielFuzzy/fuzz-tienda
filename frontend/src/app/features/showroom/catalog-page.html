@@ -1,0 +1,185 @@
+<div class="page-head">
+  <div>
+    <h1>{{ 'Explore our cymbal collection' | t }}</h1>
+    <p class="muted">
+      {{ 'Find your ideal cymbal: open a case, look around and pick what you need.' | t }}
+    </p>
+  </div>
+  <div class="views" role="group" [attr.aria-label]="'How to browse' | t">
+    <button type="button" [attr.aria-pressed]="!view().grid" (click)="show(false)">
+      {{ 'In the cases' | t }}
+    </button>
+    <button type="button" [attr.aria-pressed]="view().grid" (click)="show(true)">
+      {{ 'All at once' | t }}
+    </button>
+  </div>
+</div>
+
+@if (exhibits.error(); as problem) {
+  <p class="notice error" role="alert">
+    {{ describeError(problem) }}
+    <button type="button" class="text-button" (click)="exhibits.reload()">
+      {{ 'Try again' | t }}
+    </button>
+  </p>
+} @else if (!exhibits.hasValue()) {
+  <p class="muted" role="status">{{ 'Loading…' | t }}</p>
+} @else if (!all().length) {
+  <p class="notice" role="status">{{ 'There is nothing on show yet.' | t }}</p>
+} @else {
+  <cv-filter-bar [all]="all()" [wishes]="wishes()" (changed)="wish($event)" />
+
+  <div class="result">
+    <p>
+      <strong role="status">{{ countOf(found().length) }}</strong>
+      @if (summary().length) {
+        <span class="muted">{{ summary().join(' · ') }}</span>
+        <button type="button" class="text-button" (click)="clear()">
+          {{ 'Clear the search' | t }}
+        </button>
+      }
+    </p>
+    @if (view().grid) {
+      <div class="field order">
+        <label for="wish-order">{{ 'Sort by' | t }}</label>
+        <select id="wish-order" (change)="sort($event)">
+          @for (each of orders; track each.value) {
+            <option [value]="each.value" [selected]="each.value === view().order">
+              {{ each.label | t }}
+            </option>
+          }
+        </select>
+      </div>
+    }
+  </div>
+
+  @if (!found().length) {
+    <div class="notice">
+      <p>{{ 'No cymbal fits. Try fewer words or another filter.' | t }}</p>
+      <div class="actions">
+        @for (way of ways(); track way.facet) {
+          <button type="button" class="button" (click)="drop(way.facet)">
+            {{ way.name }} ({{ way.count }})
+          </button>
+        }
+      </div>
+    </div>
+  } @else if (view().grid) {
+    <ul class="cards">
+      @for (one of shown(); track one.id) {
+        <li>
+          <a [routerLink]="['/explore', one.id]">
+            <span class="picture">
+              @if (pictureOf(one); as picture) {
+                <img [class.photo]="!one.cutOut" [src]="picture" alt="" loading="lazy" />
+              } @else {
+                <cv-disc [inches]="one.diameterInches" />
+              }
+            </span>
+            <strong>{{ nameOf(one) }}</strong>
+            <span class="muted">{{ captionOf(one) }}</span>
+            <span class="muted">{{
+              one.grade ? grades[one.grade] : ('Condition not assessed' | t)
+            }}</span>
+          </a>
+          <div class="state">
+            <strong>{{ priceOf(one) }}</strong>
+            <cv-availability-badge [availability]="one.availability" />
+          </div>
+        </li>
+      }
+    </ul>
+    @if (pages() > 1) {
+      <nav class="pages" [attr.aria-label]="'Pages' | t">
+        <button type="button" class="button" [disabled]="page() === 0" (click)="turn(page() - 1)">
+          {{ 'Previous' | t }}
+        </button>
+        <span>{{ '{0} of {1}' | t: page() + 1 : pages() }}</span>
+        <button
+          type="button"
+          class="button"
+          [disabled]="page() === pages() - 1"
+          (click)="turn(page() + 1)"
+        >
+          {{ 'Next' | t }}
+        </button>
+      </nav>
+    }
+  } @else {
+    <div class="cases">
+      @for (box of cases(); track $index; let i = $index) {
+        @let at = section();
+        @let inside = at?.box === i;
+        <section class="case" [class.inside]="inside" [attr.aria-labelledby]="'case-' + i">
+          <h2 [id]="'case-' + i">
+            {{ box.title }}
+            <span>{{ countOf(box.count) }}</span>
+          </h2>
+          <div class="stage">
+            <div
+              class="camera"
+              [class.close]="inside"
+              [inert]="inside"
+              [style.transform]="inside ? closeUpOf(at!.column + 1) : null"
+            >
+              <cv-display-case
+                [contents]="box.contents"
+                [found]="foundIds()"
+                [closeUp]="inside"
+                [name]="'Display case, {0}' | t: box.title"
+                (sectionChosen)="enter(i, $event)"
+              />
+            </div>
+            @if (inside) {
+              <div class="look" animate.enter="arriving" animate.leave="leaving">
+                <div class="scene">
+                  <cv-cymbal-row
+                    [items]="items()"
+                    [current]="current()"
+                    (currentChange)="look($event)"
+                    [attr.aria-label]="label()"
+                    (opened)="open($event)"
+                  />
+                  <div class="where">
+                    <button
+                      type="button"
+                      [attr.aria-label]="'Back to the cases' | t"
+                      (click)="leave()"
+                    >
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M19 12H5M11 6l-6 6 6 6" />
+                      </svg>
+                    </button>
+                    <strong>{{ label() }}</strong>
+                  </div>
+                  @if (!row().length) {
+                    <p class="nothing">{{ 'Nothing here fits your search.' | t }}</p>
+                  }
+                </div>
+                @if (chosen(); as cymbal) {
+                  <section class="quick" [attr.aria-label]="'The chosen cymbal' | t">
+                    <h3>{{ nameOf(cymbal) }}</h3>
+                    <p>{{ captionOf(cymbal) }}</p>
+                    @if (priceOf(cymbal); as price) {
+                      <p class="price">{{ price }}</p>
+                    }
+                    <cv-availability-badge [availability]="cymbal.availability" />
+                    <p class="muted">
+                      {{ cymbal.grade ? grades[cymbal.grade] : ('Condition not assessed' | t) }}
+                    </p>
+                    <a class="button primary" [routerLink]="['/explore', cymbal.id]">{{
+                      'See details' | t
+                    }}</a>
+                  </section>
+                }
+              </div>
+            }
+          </div>
+        </section>
+      }
+    </div>
+    <p class="muted small">
+      {{ 'Set up by size for you to look around. It is not how the cymbals are stored.' | t }}
+    </p>
+  }
+}

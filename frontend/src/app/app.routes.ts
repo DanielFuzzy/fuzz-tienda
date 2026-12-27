@@ -16,8 +16,12 @@ export const routes: Routes = [
       {
         path: '',
         title: text('Our collection'),
-        loadComponent: () =>
-          import('./features/showroom/showroom-page').then((m) => m.ShowroomPage),
+        loadComponent: () => import('./features/showroom/landing-page').then((m) => m.LandingPage),
+      },
+      {
+        path: 'catalog',
+        title: text('Our collection'),
+        loadComponent: () => import('./features/showroom/catalog-page').then((m) => m.CatalogPage),
       },
       {
         path: ':id',

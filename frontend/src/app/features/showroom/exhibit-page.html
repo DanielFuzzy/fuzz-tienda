@@ -1,5 +1,7 @@
 <p>
-  <a routerLink="/explore">← {{ 'Back to the collection' | t }}</a>
+  <a routerLink="/explore/catalog" [queryParams]="visit.catalog()"
+    >← {{ 'Back to the collection' | t }}</a
+  >
 </p>
 @if (detail.error(); as problem) {
   <p class="notice error" role="alert">{{ describeError(problem) }}</p>
@@ -37,19 +39,15 @@
       <h1>{{ nameOf(one) }}</h1>
       <p>{{ captionOf(one) }}</p>
       <cv-availability-badge [availability]="one.availability" />
-      @if (one.price; as price) {
-        <p class="price">{{ formatMoney(price) }}</p>
-      }
-      @if (one.onItsWay) {
-        <p class="notice">
-          {{ describeArrival(one, one.expectedBy | date: 'longDate') }}
-        </p>
+      @if (priceOf(one); as price) {
+        <p class="price">{{ price }}</p>
       }
       @if (one.availability === 'AVAILABLE_FOR_PURCHASE' && about.offerUrl) {
         <a class="button primary" [href]="about.offerUrl" target="_blank" rel="noopener">{{
           'Ask or buy on Facebook' | t
         }}</a>
       }
+      <cv-contact-buttons [exhibit]="one" />
       <dl>
         <div>
           <dt>{{ 'Brand' | t }}</dt>

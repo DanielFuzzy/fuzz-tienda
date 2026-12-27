@@ -22,7 +22,7 @@ import { ScanButton } from '../../ingestion/scan-button';
 import { QrLabel } from '../../qr/qr.api';
 import { QrLookup } from '../../qr/qr-lookup';
 import { StorageUnit } from '../storage.api';
-import { closeUpOf } from './case-geometry';
+import { closeUpOf } from '../../../shared/flight-case/case-geometry';
 import { ColumnExplorer } from './column-explorer';
 import { ColumnPanel } from './column-panel';
 import { OpenPlan } from '../plans/plans.api';
@@ -59,7 +59,7 @@ import { DrawerForm } from './limits-form';
     TranslatePipe,
   ],
   templateUrl: './drawers-page.html',
-  styleUrl: './drawers-page.scss',
+  styleUrls: ['../../../shared/flight-case/stage.scss', './drawers-page.scss'],
 })
 export class DrawersPage {
   private readonly api = inject(DrawersApi);
