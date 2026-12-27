@@ -24,6 +24,13 @@ with eight columns. It gets no drawer, column or order from the server, so nothi
 is made from the whole collection: filters turn cymbals into shadows, but nothing moves. The page says that the
 cymbals are not stored like this.
 
+**Visitors open the cases themselves.** Both are closed at first, on the first page and in the catalog. A tap releases
+the latches and lifts the lid, and then the sizes can be chosen. What is open stays open until the page is loaded
+again. Whoever searches, filters or follows a link into a case finds it open. The movement is plain CSS: a flat lid
+that turns in space and ends exactly where the photo of the open case shows it. Its inside is cut out of that photo,
+its outside is drawn to match, because there is no photo of the closed case. Without movement for those who asked
+their device for less of it.
+
 **The list is small, so the browser searches.** All cymbals come at once, some hundred of them, with small pictures
 that load when they come into sight. The counts on the filters follow the other filters. The address contains the
 whole search, for sharing and for the back button. Dates are not public, only the order in which cymbals joined.

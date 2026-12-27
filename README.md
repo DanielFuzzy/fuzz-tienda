@@ -6,9 +6,9 @@ when two of them are the same model. The repository is called `fuzz-tienda` for 
 ## What works today
 
 - Sign-in for a single owner. The API needs it, except for the catalog that visitors read.
-- **A shop window at `/explore`**, without an account: search, or open two display cases with everything that stands
-  in the real ones. Filters by brand, size, type, price and more, a page for each cymbal, and buttons for WhatsApp and
-  Messenger. Where a cymbal is kept and what it cost stays private.
+- **A shop window at `/explore`**, without an account: search, or lift the lids of two display cases with everything that
+  stands in the real ones. Filters by brand, size, type, price and more, a page for each cymbal, and buttons for
+  WhatsApp and Messenger. Where a cymbal is kept and what it cost stays private.
 - Catalog of manufacturers and cymbal models.
 - Registering, editing, archiving and restoring individual cymbals.
 - Dated, append-only condition assessments with recorded damage.

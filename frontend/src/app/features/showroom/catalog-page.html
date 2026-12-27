@@ -127,6 +127,8 @@
                 [gifts]="box.gifts"
                 [found]="foundIds()"
                 [closeUp]="inside"
+                [closed]="!visit.opened().has(i)"
+                (opened)="visit.open(i)"
                 [name]="'Display case, {0}' | t: box.title"
                 (sectionChosen)="enter(i, $event)"
               />
