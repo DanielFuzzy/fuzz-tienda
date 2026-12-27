@@ -3,9 +3,6 @@ import { labels, language, localNumber, t } from '../../shared/i18n/i18n';
 import { Money } from '../../shared/money';
 import { CYMBAL_TYPES, CymbalType, Grade } from '../collection/collection.api';
 
-/** The name visitors see. The application of the owner has its own. */
-export const SHOP_NAME = 'Fuse Tienda';
-
 export const AVAILABILITIES = labels({
   AVAILABLE_FOR_PURCHASE: 'Available to buy',
   RESERVED: 'Reserved',

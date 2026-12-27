@@ -1,8 +1,7 @@
 <a class="skip" href="#main">{{ 'Skip to content' | t }}</a>
 <header>
   <a class="brand" routerLink="/">
-    <img src="logo.svg" alt="" width="40" height="40" />
-    <span>Cymbal Vault</span>
+    <cv-brand-logo compact />
   </a>
   <nav [attr.aria-label]="'Main' | t">
     @for (link of links; track link.path) {
