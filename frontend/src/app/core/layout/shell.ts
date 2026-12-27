@@ -115,6 +115,11 @@ export class Shell {
       icon: 'M4 4h8l8 8-8 8-8-8zM8.5 8.5v.01',
     },
     {
+      path: '/gifts',
+      label: text('Gifts'),
+      icon: 'M4 9h16v4H4zM6 13h12v7H6zM12 9v11M12 9C8 9 6 4 9 4s3 5 3 5 0-5 3-5 1 5-3 5',
+    },
+    {
       path: '/explore',
       label: text('Public collection'),
       icon: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6',

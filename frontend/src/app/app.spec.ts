@@ -52,6 +52,7 @@ describe('access to the application', () => {
       'Valuation',
       'QR labels',
       'Sales',
+      'Gifts',
       'Public collection',
       'Catalog',
     ]);

@@ -124,6 +124,7 @@
             >
               <cv-display-case
                 [contents]="box.contents"
+                [gifts]="box.gifts"
                 [found]="foundIds()"
                 [closeUp]="inside"
                 [name]="'Display case, {0}' | t: box.title"
@@ -150,9 +151,16 @@
                         <path d="M19 12H5M11 6l-6 6 6 6" />
                       </svg>
                     </button>
-                    <strong>{{ label() }}</strong>
+                    <strong>{{ label() || ('An empty column' | t) }}</strong>
                   </div>
-                  @if (!row().length) {
+                  @for (gift of giftsHere(); track gift.id) {
+                    <cv-gift-find
+                      [gift]="gift"
+                      (found)="keep(gift, $event)"
+                      (missed)="forget(gift)"
+                    />
+                  }
+                  @if (!row().length && !giftsHere().length) {
                     <p class="nothing">{{ 'Nothing here fits your search.' | t }}</p>
                   }
                 </div>

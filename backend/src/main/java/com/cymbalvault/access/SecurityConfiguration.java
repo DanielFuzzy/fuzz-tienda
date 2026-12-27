@@ -36,6 +36,9 @@ class SecurityConfiguration {
   /** The collection as visitors see it. Only for reading, and only what is public anyway. */
   private static final String SHOWROOM = "/api/showroom/**";
 
+  /** The only thing that visitors can do there: take a gift that they have found. */
+  private static final String GIFT_FOUND = "/api/showroom/gifts/*/discover";
+
   @Bean
   SecurityFilterChain securityFilterChain(
       HttpSecurity http,
@@ -51,6 +54,8 @@ class SecurityConfiguration {
                 .requestMatchers(HttpMethod.POST, RECEIVED_MAIL)
                 .permitAll()
                 .requestMatchers(HttpMethod.GET, SHOWROOM)
+                .permitAll()
+                .requestMatchers(HttpMethod.POST, GIFT_FOUND)
                 .permitAll()
                 .requestMatchers("/api/**", "/actuator/**", "/v3/**", "/swagger-ui/**")
                 .authenticated()

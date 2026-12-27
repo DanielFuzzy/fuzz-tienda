@@ -1,0 +1,86 @@
+.page-head p,
+.what p {
+  margin: 0.4rem 0 0;
+}
+
+.gift {
+  display: grid;
+  grid-template-columns: 5rem minmax(0, 1fr) auto;
+  gap: 1.25rem;
+  align-items: center;
+  margin-bottom: 1rem;
+  overflow-wrap: anywhere;
+}
+
+.picture {
+  display: block;
+  aspect-ratio: 1;
+  padding: 0.5rem;
+  border-radius: 8px;
+  background: #05070a;
+
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+}
+
+.stage {
+  margin-right: 0.6rem;
+
+  &.active {
+    color: var(--good);
+  }
+}
+
+.claims {
+  display: grid;
+  gap: 1rem;
+  margin-top: 2.5rem;
+
+  .field {
+    max-width: 18rem;
+  }
+
+  p {
+    margin: 0;
+  }
+
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    display: grid;
+    grid-template-columns: 9rem minmax(0, 1fr) minmax(0, 1.3fr) 17rem;
+    gap: 0.5rem 1rem;
+    align-items: center;
+    min-height: 3.75rem;
+    padding: 0.4rem 0;
+    border-top: 1px solid var(--line);
+
+    &.muted {
+      display: block;
+      padding-top: 1rem;
+    }
+  }
+}
+
+@media (max-width: 50rem) {
+  .gift {
+    grid-template-columns: 4rem minmax(0, 1fr);
+
+    .actions {
+      grid-column: 1 / -1;
+    }
+  }
+
+  .claims li {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 0.9rem 0;
+  }
+}

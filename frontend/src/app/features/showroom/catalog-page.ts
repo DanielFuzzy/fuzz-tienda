@@ -21,6 +21,8 @@ import { CYMBAL_TYPES, GRADES } from '../collection/collection.api';
 import { arrange, sizesOf } from './arrangement';
 import { AvailabilityBadge } from './availability-badge';
 import { DisplayCase } from './display-case';
+import { GiftFind } from './gift-find';
+import { GIFTS, Gift, GiftClaim, LyingGift, giftPicture } from './gifts.api';
 import { FilterBar } from './filter-bar';
 import {
   AVAILABILITIES,
@@ -92,7 +94,16 @@ function addressOf(view: View): Params {
  */
 @Component({
   selector: 'cv-catalog-page',
-  imports: [AvailabilityBadge, CymbalRow, Disc, DisplayCase, FilterBar, RouterLink, TranslatePipe],
+  imports: [
+    AvailabilityBadge,
+    CymbalRow,
+    Disc,
+    DisplayCase,
+    FilterBar,
+    GiftFind,
+    RouterLink,
+    TranslatePipe,
+  ],
   templateUrl: './catalog-page.html',
   styleUrls: ['../../shared/flight-case/stage.scss', './catalog-page.scss'],
   host: { '(document:keydown.escape)': 'leave()' },
@@ -119,6 +130,13 @@ export class CatalogPage {
 
   protected readonly exhibits = httpResource<Exhibit[]>(() => '/api/showroom/cymbals');
   protected readonly all = computed(() => (this.exhibits.hasValue() ? this.exhibits.value() : []));
+  /** On its own, so that not every step in the catalog asks for the gifts again. */
+  private readonly inCases = computed(() => !this.view().grid);
+  /** They only lie in the cases, not in the grid. Without an answer there are none. */
+  private readonly giftsShown = httpResource<Gift[]>(() => (this.inCases() ? GIFTS : undefined));
+  private readonly gifts = computed(() =>
+    this.giftsShown.hasValue() ? this.giftsShown.value() : [],
+  );
   protected readonly found = computed(() =>
     sorted(matching(this.all(), this.wishes()), this.view().order),
   );
@@ -135,10 +153,17 @@ export class CatalogPage {
   /** From the whole collection, so that nothing moves while somebody filters. */
   private readonly arrangement = computed(() => arrange(this.all()));
   protected readonly cases = computed(() =>
-    this.arrangement().map((contents) => {
+    this.arrangement().map((contents, box) => {
       const exhibits = contents.flatMap((each) => each?.exhibits ?? []);
       return {
         contents,
+        gifts: this.gifts()
+          .filter((each) => each.placement.displayCase === box + 1)
+          .map((each): LyingGift => ({
+            id: each.id,
+            placement: each.placement,
+            picture: giftPicture(each),
+          })),
         count: exhibits.filter((each) => this.foundIds().has(each.id)).length,
         title: exhibits.length ? sizesOf(exhibits) : t('Empty case'),
       };
@@ -159,7 +184,11 @@ export class CatalogPage {
         return { box, column };
       }
     }
-    return cases[section.box][section.column] ? section : null;
+    return cases[section.box][section.column] || this.giftsIn(section).length ? section : null;
+  });
+  protected readonly giftsHere = computed(() => {
+    const at = this.section();
+    return at ? this.giftsIn(at) : [];
   });
   protected readonly label = computed(() => {
     const at = this.section();
@@ -229,6 +258,22 @@ export class CatalogPage {
       }))
       .filter((each) => each.count);
   });
+
+  private giftsIn({ box, column }: { box: number; column: number }): Gift[] {
+    return this.gifts().filter(
+      ({ placement }) => placement.displayCase === box + 1 && placement.column === column + 1,
+    );
+  }
+
+  protected keep(gift: Gift, claim: GiftClaim): void {
+    this.giftsShown.update((all) =>
+      all?.map((each) => (each.id === gift.id ? { ...each, claim } : each)),
+    );
+  }
+
+  protected forget(gift: Gift): void {
+    this.giftsShown.update((all) => all?.filter((each) => each.id !== gift.id));
+  }
 
   constructor() {
     this.visit.catalog.set(addressOf(this.view()));

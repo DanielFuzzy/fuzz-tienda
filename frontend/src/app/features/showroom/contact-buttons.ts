@@ -1,6 +1,7 @@
 import { httpResource } from '@angular/common/http';
 import { Component, DOCUMENT, computed, inject, input, linkedSignal } from '@angular/core';
 import { TranslatePipe, t } from '../../shared/i18n/i18n';
+import { GIFTS, Gift } from './gifts.api';
 import { Exhibit, ShopContact, inches, nameOf } from './showroom.api';
 
 /** Writes to the shop about one cymbal. Nothing is sent from here: the visitor does that. */
@@ -81,6 +82,11 @@ export class ContactButtons {
   readonly exhibit = input.required<Exhibit>();
 
   private readonly contact = httpResource<ShopContact>(() => '/api/showroom/contact');
+  private readonly gifts = httpResource<Gift[]>(() => GIFTS);
+  /** What the visitor has found in the cases, so that the shop knows. */
+  private readonly codes = computed(() =>
+    (this.gifts.hasValue() ? this.gifts.value() : []).flatMap((each) => each.claim?.code ?? []),
+  );
   protected readonly message = computed(() => {
     const one = this.exhibit();
     const text = t(
@@ -88,7 +94,9 @@ export class ContactButtons {
       nameOf(one),
       inches(one.diameterInches),
     );
-    return `${text} ${this.document.location.origin}/explore/${one.id}`;
+    const address = `${text} ${this.document.location.origin}/explore/${one.id}`;
+    const codes = this.codes();
+    return codes.length ? `${address} ${t('My gift code: {0}', codes.join(', '))}` : address;
   });
   /** Null when the owner has set neither, or when it can't be bought any more. */
   protected readonly links = computed(() => {

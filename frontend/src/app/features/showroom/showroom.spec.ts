@@ -1,5 +1,9 @@
 import { provideHttpClient } from '@angular/common/http';
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import {
+  HttpTestingController,
+  TestRequest,
+  provideHttpClientTesting,
+} from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import {
   Router,
@@ -11,6 +15,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { arrange } from './arrangement';
 import { CatalogPage } from './catalog-page';
 import { ExhibitPage } from './exhibit-page';
+import { Gift } from './gifts.api';
 import { LandingPage } from './landing-page';
 import { Exhibit, ShopContact } from './showroom.api';
 import {
@@ -37,6 +42,17 @@ const exhibit = (id: string, more: Partial<Exhibit> = {}): Exhibit => ({
   recency: 1,
   cutOut: false,
   photo: null,
+  ...more,
+});
+const GIFTS = '/api/showroom/gifts';
+/** In the first case, in a column where no cymbal stands. */
+const gift = (more: Partial<Gift> = {}): Gift => ({
+  id: 'g1',
+  name: 'Plumilla',
+  description: null,
+  figure: 'PICK',
+  placement: { displayCase: 1, column: 1, x: 0.5, size: 1, angle: 0 },
+  claim: null,
   ...more,
 });
 const pesos = (amount: number) => ({ amount, currency: 'MXN' });
@@ -227,10 +243,12 @@ describe('CatalogPage', () => {
   let page: HTMLElement;
   const url = () => TestBed.inject(Router).url;
 
-  async function open(answer: Exhibit[], query = ''): Promise<void> {
+  async function open(answer: Exhibit[], query = '', gifts: Gift[] = []): Promise<void> {
     harness = await RouterTestingHarness.create(`/explore/catalog${query}`);
     page = harness.routeNativeElement!;
     http.expectOne('/api/showroom/cymbals').flush(answer);
+    // Gifts only lie in the cases.
+    http.match(GIFTS).forEach((each) => each.flush(gifts));
     await harness.fixture.whenStable();
   }
 
@@ -306,6 +324,78 @@ describe('CatalogPage', () => {
     expect(page.textContent).not.toMatch(/drawer|C[1-8]\b/i);
   });
 
+  describe('with a gift', () => {
+    const object = () => page.querySelector<HTMLButtonElement>('cv-gift-find .object');
+    const message = () => page.querySelector('cv-gift-find .message')?.textContent ?? '';
+
+    async function pickUp(): Promise<TestRequest> {
+      object()!.click();
+      await vi.waitFor(() => harness.fixture.detectChanges());
+      return http.expectOne({ method: 'POST', url: `${GIFTS}/g1/discover` });
+    }
+
+    async function answered(): Promise<void> {
+      await vi.waitFor(async () => {
+        await harness.fixture.whenStable();
+        expect(message()).not.toBe('');
+      });
+    }
+
+    it('shows it in its place, and says nothing before it is picked up', async () => {
+      await open(COLLECTION, '', [gift()]);
+      const drawn = page.querySelector('[data-gift]')!;
+      expect(drawn.querySelector('image')!.getAttribute('href')).toBe('/gifts/pick.svg');
+      expect(page.querySelector('.hit')!.getAttribute('aria-label')).toBe(
+        'Empty. Something small lies here',
+      );
+      expect(page.textContent).not.toContain('Plumilla');
+    });
+
+    it('is only found once the server says so, and is not announced twice', async () => {
+      await open(COLLECTION, '?look=1-1', [gift()]);
+      expect(message()).toBe('');
+      const sent = await pickUp();
+      expect(message()).toBe('');
+      sent.flush({ code: 'FUZZ-ABCDE', heldUntil: '2099-01-02T12:00:00Z' });
+      await answered();
+      expect(message()).toContain('You found a gift: Plumilla!');
+      expect(message()).toContain('FUZZ-ABCDE');
+      expect(message()).toContain('when you buy a cymbal');
+      await press('Close');
+      expect(message()).toBe('');
+      object()!.click();
+      await harness.fixture.whenStable();
+      expect(message()).toContain('Your gift: Plumilla');
+      expect(message()).not.toContain('You found');
+      http.expectNone(`${GIFTS}/g1/discover`);
+    });
+
+    it('is honest when somebody else was faster', async () => {
+      await open(COLLECTION, '?look=1-1', [gift()]);
+      (await pickUp()).flush(
+        { code: 'gift_unavailable', detail: 'This gift is no longer available' },
+        { status: 409, statusText: 'Conflict' },
+      );
+      await answered();
+      expect(message()).toContain('no longer available');
+      expect(message()).not.toContain('You found');
+      expect(object()).toBeNull();
+      await press('Close');
+      expect(page.querySelector('cv-gift-find, [data-gift]')).toBeNull();
+    });
+
+    it('stays when the shop only asks to wait', async () => {
+      await open(COLLECTION, '?look=1-1', [gift()]);
+      (await pickUp()).flush(
+        { code: 'gift_busy', detail: 'Try again in a minute' },
+        { status: 409, statusText: 'Conflict' },
+      );
+      await answered();
+      expect(message()).toContain('Try again in a minute');
+      expect(object()).not.toBeNull();
+    });
+  });
+
   it('keeps every letter while the router is still busy', async () => {
     await open(COLLECTION, '?view=grid');
     const text = page.querySelector<HTMLInputElement>('#wish-text')!;
@@ -350,6 +440,7 @@ describe('ExhibitPage', () => {
     one: Exhibit,
     more: object = {},
     contact: ShopContact = { whatsapp: null, messenger: null },
+    gifts: Gift[] = [],
   ): Promise<HTMLElement> {
     const fixture = TestBed.createComponent(ExhibitPage);
     fixture.componentRef.setInput('id', one.id);
@@ -370,6 +461,7 @@ describe('ExhibitPage', () => {
     await vi.waitFor(() => {
       fixture.detectChanges();
       http.expectOne('/api/showroom/contact').flush(contact);
+      http.expectOne(GIFTS).flush(gifts);
     });
     await fixture.whenStable();
     return fixture.nativeElement;
@@ -398,6 +490,17 @@ describe('ExhibitPage', () => {
         `Hi, I'm interested in the cymbal Zildjian K Crash a, 18″. Could you tell me more? ${location.origin}/explore/a`,
       );
     }
+  });
+
+  it('tells the shop which gift was found', async () => {
+    const page = await open(COLLECTION[0], {}, { whatsapp: '5215550001111', messenger: null }, [
+      gift(),
+      gift({ id: 'g2', claim: { code: 'FUZZ-ABCDE', heldUntil: null } }),
+    ]);
+    const link = page.querySelector<HTMLAnchorElement>('cv-contact-buttons a')!;
+    expect(new URL(link.href).searchParams.get('text')).toMatch(
+      /\/explore\/a My gift code: FUZZ-ABCDE$/,
+    );
   });
 
   it('has no buttons that lead nowhere, and none for what is sold', async () => {

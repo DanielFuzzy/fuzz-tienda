@@ -1,0 +1,196 @@
+@let one = details();
+<form class="panel" (submit)="$event.preventDefault(); save()">
+  <h2>{{ (gift() ? 'Change the gift' : 'New gift') | t }}</h2>
+  <div class="fields">
+    <div class="field">
+      <label for="gift-name">{{ 'Name' | t }}</label>
+      <input
+        id="gift-name"
+        #name
+        required
+        maxlength="80"
+        [value]="one.name"
+        (input)="write({ name: name.value })"
+      />
+      <small>{{ 'Visitors read it, so write it in the language of the shop.' | t }}</small>
+    </div>
+    <div class="field">
+      <label for="gift-quantity">{{ 'How many there are' | t }}</label>
+      <input
+        id="gift-quantity"
+        #quantity
+        type="number"
+        required
+        min="1"
+        max="100000"
+        [value]="one.totalQuantity"
+        (input)="write({ totalQuantity: +quantity.value })"
+      />
+    </div>
+    <div class="field wide">
+      <label for="gift-description">{{ 'Text for visitors' | t }}</label>
+      <input
+        id="gift-description"
+        #description
+        maxlength="500"
+        [value]="one.description ?? ''"
+        (input)="write({ description: description.value || null })"
+      />
+    </div>
+    <div class="field">
+      <label for="gift-start">{{ 'Visible from' | t }}</label>
+      <input
+        id="gift-start"
+        #start
+        type="datetime-local"
+        required
+        [value]="local(one.startsAt)"
+        (change)="time('startsAt', start.value)"
+      />
+    </div>
+    <div class="field">
+      <label for="gift-end">{{ 'Visible until' | t }}</label>
+      <input
+        id="gift-end"
+        #end
+        type="datetime-local"
+        required
+        [value]="local(one.endsAt)"
+        (change)="time('endsAt', end.value)"
+      />
+    </div>
+    <div class="field">
+      <label for="gift-hold">{{ 'Hours a found gift is kept' | t }}</label>
+      <input
+        id="gift-hold"
+        #hold
+        type="number"
+        required
+        min="1"
+        max="720"
+        [value]="one.holdHours"
+        (input)="write({ holdHours: +hold.value })"
+      />
+      <small>{{ 'After that it goes back, unless you have confirmed it.' | t }}</small>
+    </div>
+    <div class="field">
+      <label for="gift-note">{{ 'Note only for you' | t }}</label>
+      <input
+        id="gift-note"
+        #note
+        maxlength="1000"
+        [value]="one.note ?? ''"
+        (input)="write({ note: note.value || null })"
+      />
+    </div>
+  </div>
+
+  <h3>{{ 'How it looks and where it lies' | t }}</h3>
+  <div class="place">
+    <cv-display-case
+      [contents]="contents()"
+      [gifts]="preview()"
+      [choosable]="false"
+      [name]="'Where visitors will see the gift' | t"
+    />
+    <div class="settings">
+      <div class="field">
+        <label for="gift-figure">{{ 'Appearance' | t }}</label>
+        <select id="gift-figure" #figure (change)="look(figure.value)">
+          @for (each of figures; track each.value) {
+            <option [value]="each.value" [selected]="each.value === one.figure">
+              {{ each.label }}
+            </option>
+          }
+        </select>
+      </div>
+      @if (one.figure === 'OWN') {
+        <label class="button">
+          {{ (pictureMissing() ? 'Choose a picture' : 'Choose another picture') | t }}
+          <input
+            #file
+            type="file"
+            class="visually-hidden"
+            [accept]="accept"
+            [disabled]="busy()"
+            (change)="choose(file)"
+          />
+        </label>
+        <small class="muted">
+          {{ 'A PNG with a transparent background looks like a real object.' | t }}
+        </small>
+      }
+      <div class="pair">
+        <div class="field">
+          <label for="gift-case">{{ 'Display case' | t }}</label>
+          <select id="gift-case" #box (change)="place({ displayCase: +box.value })">
+            @for (each of [1, 2]; track each) {
+              <option [value]="each" [selected]="each === one.placement.displayCase">
+                {{ each }}
+              </option>
+            }
+          </select>
+        </div>
+        <div class="field">
+          <label for="gift-column">{{ 'Section' | t }}</label>
+          <select id="gift-column" #column (change)="place({ column: +column.value })">
+            @for (each of columns; track each) {
+              <option [value]="each" [selected]="each === one.placement.column">{{ each }}</option>
+            }
+          </select>
+        </div>
+      </div>
+      <label class="slider">
+        <span>{{ 'Left or right' | t }}</span>
+        <input
+          #x
+          type="range"
+          min="0"
+          max="1"
+          step="0.05"
+          [value]="one.placement.x"
+          (input)="place({ x: +x.value })"
+        />
+      </label>
+      <label class="slider">
+        <span>{{ 'Size' | t }}</span>
+        <input
+          #size
+          type="range"
+          min="0.5"
+          max="2"
+          step="0.1"
+          [value]="one.placement.size"
+          (input)="place({ size: +size.value })"
+        />
+      </label>
+      <label class="slider">
+        <span>{{ 'Turned by' | t }}</span>
+        <input
+          #angle
+          type="range"
+          min="-180"
+          max="180"
+          step="5"
+          [value]="one.placement.angle"
+          (input)="place({ angle: +angle.value })"
+        />
+      </label>
+      <p class="muted">
+        {{ 'These are the cases that visitors see. Your own storage stays private.' | t }}
+      </p>
+    </div>
+  </div>
+
+  @if (error(); as message) {
+    <p class="notice error" role="alert">{{ message }}</p>
+  }
+  <div class="actions">
+    <button class="button primary" [disabled]="busy()">
+      {{ (busy() ? 'Saving…' : 'Save') | t }}
+    </button>
+    <button type="button" class="button" [disabled]="busy()" (click)="left.emit()">
+      {{ 'Cancel' | t }}
+    </button>
+  </div>
+</form>

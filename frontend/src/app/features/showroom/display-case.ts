@@ -3,10 +3,12 @@ import {
   COLUMN_SHAPES,
   PICTURE,
   drawing,
+  lying,
   standingShapes,
 } from '../../shared/flight-case/case-geometry';
 import { t } from '../../shared/i18n/i18n';
 import { DisplayCase as Contents } from './arrangement';
+import { LyingGift } from './gifts.api';
 import { countOf, nameOf, pictureOf } from './showroom.api';
 
 let created = 0;
@@ -26,6 +28,8 @@ export class DisplayCase {
   readonly contents = input.required<Contents>();
   /** Those that fit the search. The others stay as shadows, so that everything keeps its place. */
   readonly found = input<ReadonlySet<string> | null>(null);
+  /** Only those of this case. */
+  readonly gifts = input<readonly LyingGift[]>([]);
   readonly name = input('');
   /** Without this it is only a picture. */
   readonly choosable = input(true);
@@ -47,6 +51,7 @@ export class DisplayCase {
         i + 1,
         exhibits.map((each) => each.diameterInches),
       );
+      const gifts = this.gifts().filter((each) => each.placement.column === i + 1);
       const brands = [...new Set(fitting.map((each) => each.manufacturer))];
       return {
         ...COLUMN_SHAPES[i],
@@ -55,11 +60,19 @@ export class DisplayCase {
         long: (section?.label.length ?? 0) > 5,
         at: COLUMN_SHAPES[i].label,
         count: fitting.length,
-        open: fitting.length > 0,
+        open: fitting.length > 0 || gifts.length > 0,
+        gifts: gifts.map(({ id, picture, placement: { x, size, angle } }) => ({
+          id,
+          picture,
+          transform: lying(i + 1, x, size, angle),
+        })),
         thumbnail: fitting.map(pictureOf).find(Boolean) ?? null,
-        description: section
-          ? `${section.label}, ${countOf(fitting.length)}${brands.length ? `: ${brands.join(', ')}` : ''}`
-          : t('Empty'),
+        description: [
+          section
+            ? `${section.label}, ${countOf(fitting.length)}${brands.length ? `: ${brands.join(', ')}` : ''}`
+            : t('Empty'),
+          ...(gifts.length ? [t('Something small lies here')] : []),
+        ].join('. '),
         // The one in front is drawn last, over the others.
         cymbals: exhibits
           .map((exhibit, index) => ({
