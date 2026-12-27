@@ -613,7 +613,8 @@ test('the shop greets visitors in Spanish, also on a phone', async ({ page }) =>
 
 test('a visitor finds a gift in a case, and the owner hands it over', async ({ page, browser }) => {
   await signIn(page, '/collection');
-  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  // The page to sign in has a heading too, so any heading would not be enough.
+  await expect(page.getByRole('heading', { name: 'Collection', exact: true })).toBeVisible();
   // The test before has put cymbals into the cases. Without any, there would be nothing to open.
   const shown = await (await page.request.get('/api/showroom/cymbals')).json();
   expect(shown.length).toBeGreaterThan(0);
