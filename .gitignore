@@ -8,3 +8,6 @@
 # Database backups hold private data
 backups/
 *.dump
+
+# Python
+__pycache__/
