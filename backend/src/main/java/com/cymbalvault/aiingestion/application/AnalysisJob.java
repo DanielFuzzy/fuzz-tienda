@@ -2,6 +2,7 @@ package com.cymbalvault.aiingestion.application;
 
 import com.cymbalvault.aiingestion.application.CymbalAnalyst.Analysis;
 import com.cymbalvault.aiingestion.application.CymbalAnalyst.AnalysisImpossibleException;
+import com.cymbalvault.aiingestion.application.CymbalAnalyst.Correction;
 import com.cymbalvault.aiingestion.application.CymbalAnalyst.Material;
 import com.cymbalvault.aiingestion.application.CymbalAnalyst.SourceFile;
 import com.cymbalvault.aiingestion.application.CymbalAnalyst.Suggestion;
@@ -64,11 +65,17 @@ class AnalysisJob implements OutboxHandler {
   }
 
   @Override
+  public Queue queue() {
+    return Queue.WAITING;
+  }
+
+  @Override
   public void handle(UUID sessionId) {
     Optional<IngestionSession> waiting = waiting(sessionId);
     if (waiting.isEmpty()) {
       return;
     }
+    IngestionSession session = waiting.get();
     List<IntakeFile> all = intake.files(sessionId);
     // Only possible for emails. Their pictures are ahead in the queue, unless one had to wait.
     if (all.stream().anyMatch(file -> file.state() == State.PREPARING)) {
@@ -89,19 +96,23 @@ class AnalysisJob implements OutboxHandler {
               .toList();
       Analysis analysis =
           analyst.analyze(
-              new Material(waiting.get().sourceText(), sources, waiting.get().language()));
+              new Material(
+                  session.sourceText(), sources, correctionOf(session), session.language()));
       List<Proposal> found =
-          check(analysis.suggestions(), files, waiting.get().sourceText() != null);
+          check(
+              analysis.suggestions(),
+              files,
+              session.sourceText() != null || session.note() != null);
       finish(
           sessionId,
-          session -> {
-            session.completeAnalysis(found, analyst.name(), clock.instant());
+          current -> {
+            current.completeAnalysis(found, analyst.name(), clock.instant());
             if (analysis.mainPhoto() >= 1 && analysis.mainPhoto() <= files.size()) {
               intake.suggestCover(sessionId, files.get(analysis.mainPhoto() - 1).mediaId());
             }
           });
     } catch (AnalysisImpossibleException exception) {
-      finish(sessionId, session -> session.failAnalysis(exception.getMessage()));
+      finish(sessionId, current -> current.failAnalysis(exception.getMessage()));
     }
   }
 
@@ -110,6 +121,10 @@ class AnalysisJob implements OutboxHandler {
     finish(
         sessionId,
         session -> session.failAnalysis(analyst.name() + " could not be reached. Try again later"));
+  }
+
+  private static Correction correctionOf(IngestionSession session) {
+    return session.note() == null ? null : new Correction(session.note(), session.proposals());
   }
 
   /** Drops nonsense, repetitions and anything that names no real source. */

@@ -50,13 +50,14 @@ class JdbcIngestionSessionRepository implements IngestionSessionRepository {
         jdbc.sql(
                 """
                 update aiingestion.session set
-                    status = :status, source_text = :text, language = :language, failure = :failure,
+                    status = :status, source_text = :text, note = :note, language = :language, failure = :failure,
                     analyzed_by = :analyzedBy, cymbal_id = :cymbal, version = version + 1,
                     form = case when :finished then null else form end
                 where id = :id and version = :version
                 """)
             .param("status", session.status().name())
             .param("text", session.sourceText())
+            .param("note", session.note())
             .param("language", session.language().name())
             .param("failure", session.failure())
             .param("analyzedBy", session.analyzedBy())
@@ -155,6 +156,7 @@ class JdbcIngestionSessionRepository implements IngestionSessionRepository {
         id,
         SessionStatus.valueOf(rs.getString("status")),
         rs.getString("source_text"),
+        rs.getString("note"),
         OwnerLanguage.valueOf(rs.getString("language")),
         rs.getString("failure"),
         rs.getString("analyzed_by"),

@@ -134,6 +134,8 @@ class PurchaseEmailIT {
   @Test
   void isForSaleBeforeItArrivesAndALaterEmailBringsNews() throws Exception {
     mail.html = "Order number: 14-12345-67890";
+    mail.attach(
+        "cymbal.jpg", new ClassPathResource("media/sideways.jpg").getContentAsByteArray(), false);
     receive("mail-1");
     String first = JsonPath.read(body(mvc.perform(get("/api/ingestions"))), "$.drafts[0].id");
     String brand = JsonPath.read(create("/api/manufacturers", "{'name':'Paiste'}"), "$.id");

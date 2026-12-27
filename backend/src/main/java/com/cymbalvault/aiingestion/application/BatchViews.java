@@ -27,11 +27,13 @@ public interface BatchViews {
    *
    * @param name what it seems to be, or null when nothing is known yet
    * @param sheet null until the owner has checked it
+   * @param version changes whenever something new is known about it
    * @param changedSince whether something was typed after that, so that it has to be saved again
    */
   record BatchDraftView(
       UUID id,
       SessionStatus status,
+      long version,
       String failure,
       String name,
       SheetView sheet,

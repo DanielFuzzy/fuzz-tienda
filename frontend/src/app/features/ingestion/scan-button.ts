@@ -1,18 +1,18 @@
-import { Component, inject, input, signal } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { describeError } from '../../core/api/problem';
 import { PICTURE_FILES } from '../media/media.api';
-import { IngestionApi } from './ingestion.api';
+import { BatchApi } from './batch.api';
 import { PendingScan } from './pending-scan';
 import { TranslatePipe } from '../../shared/i18n/i18n';
 
-/** Chooses or takes photos, and opens the registration that they fill in. */
+/** The one way into the collection: photos of one cymbal or of many. The rest follows by itself. */
 @Component({
   selector: 'cv-scan-button',
   imports: [TranslatePipe],
   template: `
     <label class="button primary" [class.busy]="busy()">
-      {{ busy() ? ('Opening…' | t) : ('Scan a cymbal' | t) }}
+      {{ busy() ? ('Opening…' | t) : ('Scan cymbals' | t) }}
       <input
         #photos
         type="file"
@@ -45,12 +45,9 @@ import { TranslatePipe } from '../../shared/i18n/i18n';
   `,
 })
 export class ScanButton {
-  private readonly api = inject(IngestionApi);
+  private readonly api = inject(BatchApi);
   private readonly pending = inject(PendingScan);
   private readonly router = inject(Router);
-
-  /** Called with the new draft before its page opens. */
-  readonly prepare = input<(draft: string) => Promise<unknown>>(() => Promise.resolve());
 
   protected readonly pictureFiles = PICTURE_FILES;
   protected readonly busy = signal(false);
@@ -65,10 +62,9 @@ export class ScanButton {
     this.busy.set(true);
     this.error.set(null);
     try {
-      const draft = await this.api.start();
-      await this.prepare()(draft);
-      this.pending.put(draft, photos);
-      await this.router.navigate(['/register', draft]);
+      const scan = await this.api.start();
+      this.pending.put(scan, photos);
+      await this.router.navigate(['/scan', scan]);
     } catch (error) {
       this.error.set(describeError(error));
     } finally {

@@ -2,12 +2,12 @@
   @if (batch()) {
     <h1>
       @if (counted(); as here) {
-        {{ 'Check cymbal {0} of {1}' | t: here.number : here.count }}
+        {{ 'Cymbal {0} of {1}' | t: here.number : here.count }}
       } @else {
-        {{ 'Check each cymbal' | t }}
+        {{ 'Register a cymbal' | t }}
       }
     </h1>
-    <a class="button" [routerLink]="['/bulk', batch()]">{{ 'Back to the cymbals' | t }}</a>
+    <a class="button" [routerLink]="['/scan', batch()]">{{ 'Back to the cymbals' | t }}</a>
   } @else {
     <h1>{{ id() ? ('Edit cymbal' | t) : ('Register a cymbal' | t) }}</h1>
   }
@@ -23,7 +23,7 @@
 } @else if (ready() && session.value()?.status === 'DISCARDED') {
   <p>
     {{ 'This draft was discarded.' | t }}
-    <a routerLink="/register">{{ 'Register a cymbal' | t }}</a>
+    <a routerLink="/scan">{{ 'Scan cymbals' | t }}</a>
   </p>
 } @else if (ready()) {
   @if (session.value(); as current) {
@@ -35,8 +35,6 @@
       (used)="fill($event)"
       (changed)="session.reload()"
     />
-  } @else if (!id()) {
-    <cv-draft-starter [prepare]="keepTyped" />
   }
 
   <section class="panel" aria-labelledby="model-heading">
@@ -214,9 +212,7 @@
   }
   <div class="actions">
     <button form="registration" class="button primary" [disabled]="busy() || addingModel()">
-      {{
-        id() ? ('Save changes' | t) : batch() ? ('Looks right, go on' | t) : ('Register cymbal' | t)
-      }}
+      {{ id() ? ('Save changes' | t) : ('Register cymbal' | t) }}
     </button>
     @if (!batch()) {
       <a class="button" [routerLink]="id() ? ['/cymbals', id()] : ['/collection']">{{

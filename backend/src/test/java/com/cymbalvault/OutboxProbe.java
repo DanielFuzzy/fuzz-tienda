@@ -19,21 +19,21 @@ public class OutboxProbe implements OutboxHandler {
 
     @Bean
     OutboxProbe probe() {
-      return new OutboxProbe("probe", false);
+      return new OutboxProbe("probe", Queue.QUICK);
     }
 
     @Bean
     OutboxProbe slowProbe() {
-      return new OutboxProbe("slow-probe", true);
+      return new OutboxProbe("slow-probe", Queue.HEAVY);
     }
   }
 
   private final String topic;
-  private final boolean slow;
+  private final Queue queue;
 
-  OutboxProbe(String topic, boolean slow) {
+  OutboxProbe(String topic, Queue queue) {
     this.topic = topic;
-    this.slow = slow;
+    this.queue = queue;
   }
 
   @Override
@@ -42,8 +42,8 @@ public class OutboxProbe implements OutboxHandler {
   }
 
   @Override
-  public boolean slow() {
-    return slow;
+  public Queue queue() {
+    return queue;
   }
 
   @Override

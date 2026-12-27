@@ -1,0 +1,285 @@
+<article class="card">
+  <div class="look" [class.still]="!moving()">
+    @if (photo(); as shown) {
+      <div class="main">
+        @if (shown.links.standard ?? shown.links.thumbnail; as source) {
+          <img [src]="source" [alt]="shown.fileName" (error)="refreshLinks()" />
+        }
+      </div>
+    } @else {
+      <div class="main"></div>
+    }
+    @if (photos().length > 1) {
+      <div class="strip">
+        @for (each of photos(); track each.id) {
+          <button
+            type="button"
+            [attr.aria-pressed]="each.id === photo()?.id"
+            [attr.aria-label]="'Show {0}' | t: each.fileName"
+            (click)="look(each.id)"
+          >
+            @if (each.links.thumbnail) {
+              <img [src]="each.links.thumbnail" alt="" (error)="refreshLinks()" />
+            }
+          </button>
+        }
+      </div>
+    }
+  </div>
+
+  <div class="facts">
+    <h2>{{ 'Cymbal {0}' | t: number() }}</h2>
+    @if (isRegistered(draft())) {
+      <p class="done">
+        ✓ {{ draft().name }}
+        <a [routerLink]="['/cymbals', draft().cymbalId]">{{ 'Open its page' | t }}</a>
+      </p>
+    } @else if (isBeingRead(draft())) {
+      <p class="reading" role="status">
+        {{ '{0} is reading the photos of this cymbal…' | t: batch().analyst.name }}
+      </p>
+      @if (session.hasValue() && session.value().note) {
+        <p class="muted">{{ 'With your note:' | t }} “{{ session.value().note }}”</p>
+      }
+    } @else if (session.hasValue()) {
+      @let current = session.value();
+      @if (current.failure) {
+        <p class="notice error" role="alert">
+          {{ current.failure | fromServer }}
+          <button type="button" class="text-button" [disabled]="busy()" (click)="readAgain()">
+            {{ 'Try again' | t }}
+          </button>
+        </p>
+      }
+      @for (group of groups(); track group.name) {
+        @if (group.rows.length) {
+          @if (group.name === 'purchase') {
+            <h3>{{ 'Purchase' | t }}</h3>
+          }
+          <dl>
+            @for (row of group.rows; track row.field) {
+              <div class="row" [class.out]="!row.picked && !row.typing">
+                <dt>
+                  @if (row.typing) {
+                    <label [for]="'fact-' + row.field">{{ fields[row.field] }}</label>
+                  } @else {
+                    {{ fields[row.field] }}
+                  }
+                </dt>
+                <dd>
+                  @if (row.typing) {
+                    @if (choices[row.field]; as list) {
+                      <select
+                        #choice
+                        [id]="'fact-' + row.field"
+                        (change)="type(row.field, choice.value)"
+                      >
+                        <option value="" [selected]="!row.typed"></option>
+                        @for (option of list(); track option.value) {
+                          <option [value]="option.value" [selected]="option.value === row.typed">
+                            {{ option.label }}
+                          </option>
+                        }
+                      </select>
+                    } @else {
+                      <input
+                        #text
+                        [id]="'fact-' + row.field"
+                        [type]="inputs[row.field] ?? 'text'"
+                        [attr.step]="inputs[row.field] === 'number' ? 'any' : null"
+                        [attr.maxlength]="500"
+                        [attr.placeholder]="
+                          row.found.length
+                            ? null
+                            : ((row.needed ? 'not found, please fill in' : 'not found') | t)
+                        "
+                        [value]="row.typed"
+                        (input)="type(row.field, text.value)"
+                      />
+                    }
+                    @if (row.found.length) {
+                      <button
+                        type="button"
+                        class="text-button"
+                        (click)="untype(row.field); leaveOut(row.field, false)"
+                      >
+                        {{ 'Use what was read' | t }}
+                      </button>
+                    }
+                  } @else if (row.picked; as picked) {
+                    @if (row.found.length > 1) {
+                      <span class="doubt">{{
+                        'The photos disagree. Which one is right?' | t
+                      }}</span>
+                      @for (each of row.found; track each.id) {
+                        <label class="option">
+                          <input
+                            type="radio"
+                            [name]="'fact-' + row.field"
+                            [checked]="each.id === picked.id"
+                            (change)="pick(row.field, each.id)"
+                          />
+                          {{ describeValue(each) }}
+                        </label>
+                      }
+                    } @else {
+                      <strong>{{ describeValue(picked) }}</strong>
+                    }
+                    <span [class]="'sure ' + picked.confidence">{{
+                      confidences[picked.confidence]
+                    }}</span>
+                    <span class="change">
+                      <button
+                        type="button"
+                        class="text-button"
+                        [attr.aria-label]="'Change: {0}' | t: fields[row.field]"
+                        (click)="type(row.field, picked.value)"
+                      >
+                        {{ 'Change' | t }}
+                      </button>
+                      @if (!row.needed) {
+                        <button
+                          type="button"
+                          class="text-button"
+                          [attr.aria-label]="'Leave out: {0}' | t: fields[row.field]"
+                          (click)="leaveOut(row.field, true)"
+                        >
+                          {{ 'Leave out' | t }}
+                        </button>
+                      }
+                    </span>
+                    <small>{{ picked.evidence }}</small>
+                  } @else {
+                    <s>{{ describeValue(row.found[0]) }}</s>
+                    <button type="button" class="text-button" (click)="leaveOut(row.field, false)">
+                      {{ 'Use it after all' | t }}
+                    </button>
+                  }
+                  @if (row.field === 'WEIGHT_GRAMS' && hasWeight()) {
+                    <label class="option">
+                      <input
+                        #scale
+                        type="checkbox"
+                        [checked]="weighed()"
+                        (change)="weighed.set(scale.checked)"
+                      />
+                      {{ 'It was weighed, this is not an estimate' | t }}
+                    </label>
+                  }
+                </dd>
+              </div>
+            }
+            @if (group.name === 'cymbal') {
+              @for (each of damage(); track each.proposal.id) {
+                <div class="row" [class.out]="!each.used">
+                  <dt>{{ fields.DEFECT }}</dt>
+                  <dd>
+                    <strong>{{ describeValue(each.proposal) }}</strong>
+                    <span [class]="'sure ' + each.proposal.confidence">{{
+                      confidences[each.proposal.confidence]
+                    }}</span>
+                    <small>{{ each.proposal.evidence }}</small>
+                    <button
+                      type="button"
+                      class="text-button"
+                      (click)="leaveOut(each.proposal.id, each.used)"
+                    >
+                      {{ (each.used ? 'It is not damaged there' : 'Use it after all') | t }}
+                    </button>
+                  </dd>
+                </div>
+              }
+            }
+          </dl>
+        }
+      }
+      <div class="more">
+        @if (photos().length) {
+          <button type="button" class="text-button" (click)="moving.set(!moving())">
+            {{ 'A photo shows another cymbal' | t }}
+          </button>
+        }
+        <a [routerLink]="['/scan', batch().id, 'form', draft().id]">{{
+          'Open the complete form' | t
+        }}</a>
+        @if (removing()) {
+          <button type="button" class="button danger" [disabled]="busy()" (click)="remove()">
+            {{ 'Yes, remove it with its photos' | t }}
+          </button>
+          <button type="button" class="text-button" (click)="removing.set(false)">
+            {{ 'Keep it' | t }}
+          </button>
+        } @else {
+          <button type="button" class="text-button" (click)="removing.set(true)">
+            {{ 'Remove this cymbal' | t }}
+          </button>
+        }
+      </div>
+    } @else if (session.error()) {
+      <p class="notice error" role="alert">{{ describeError(session.error()) }}</p>
+    } @else {
+      <p class="muted" role="status">{{ 'Loading…' | t }}</p>
+    }
+  </div>
+
+  @if (moving()) {
+    <section class="panel move">
+      <cv-photo-mover
+        [batch]="batch().id"
+        [photos]="photos()"
+        [targets]="targets()"
+        (changed)="moved()"
+      />
+    </section>
+  }
+
+  @if (session.hasValue() && !isRegistered(draft()) && !isBeingRead(draft())) {
+    <div class="decide">
+      @if (error(); as message) {
+        <p class="notice error" role="alert">{{ message }}</p>
+      }
+      @if (noting()) {
+        <label for="note">{{ 'What is wrong or missing?' | t }}</label>
+        <textarea
+          #note
+          id="note"
+          rows="2"
+          maxlength="1000"
+          [placeholder]="'For example: it is a 20 inch ride, and it weighs 2300 g' | t"
+        ></textarea>
+        <div class="actions">
+          <button
+            type="button"
+            class="button primary"
+            [disabled]="busy()"
+            (click)="note.value.trim() ? sendBack(note.value) : note.focus()"
+          >
+            {{ 'Send, and go on with the next' | t }}
+          </button>
+          <button type="button" class="button" [disabled]="busy()" (click)="noting.set(false)">
+            {{ 'Cancel' | t }}
+          </button>
+        </div>
+      } @else {
+        @if (missing()) {
+          <p class="muted" role="status">{{ 'Still missing: {0}.' | t: missing() }}</p>
+        }
+        <div class="actions">
+          <button
+            type="button"
+            class="button primary approve"
+            [disabled]="busy() || !!missing()"
+            (click)="approve()"
+          >
+            {{ 'Approve' | t }}
+          </button>
+          @if (batch().analyst.available) {
+            <button type="button" class="button" [disabled]="busy()" (click)="noting.set(true)">
+              {{ 'Adjust with a note' | t }}
+            </button>
+          }
+        </div>
+      }
+    </div>
+  }
+</article>

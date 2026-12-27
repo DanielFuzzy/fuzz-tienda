@@ -15,6 +15,7 @@ import com.cymbalvault.aiingestion.domain.PhotoBatchRepository;
 import com.cymbalvault.aiingestion.domain.PhotoGroup;
 import com.cymbalvault.aiingestion.domain.ProposedField;
 import com.cymbalvault.aiingestion.domain.SessionStatus;
+import com.cymbalvault.collection.api.CatalogEntries;
 import com.cymbalvault.collection.api.CymbalModels;
 import com.cymbalvault.collection.api.CymbalModels.ModelFacts;
 import com.cymbalvault.collection.api.CymbalRegistration.NewCymbal;
@@ -30,8 +31,9 @@ import com.cymbalvault.shared.domain.RuleViolationException;
 import com.cymbalvault.storage.api.StoragePlanning;
 import com.cymbalvault.storage.api.StoragePlanning.PlannedArrival;
 import java.time.Clock;
+import java.time.LocalDate;
 import java.util.ArrayList;
-import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -60,6 +62,7 @@ public class BatchService {
   private final MediaIntake intake;
   private final CymbalAnalyst analyst;
   private final CymbalModels models;
+  private final CatalogEntries catalog;
   private final StoragePlanning planning;
   private final Outbox outbox;
   private final Clock clock;
@@ -72,6 +75,7 @@ public class BatchService {
       MediaIntake intake,
       CymbalAnalyst analyst,
       CymbalModels models,
+      CatalogEntries catalog,
       StoragePlanning planning,
       Outbox outbox,
       Clock clock) {
@@ -82,6 +86,7 @@ public class BatchService {
     this.intake = intake;
     this.analyst = analyst;
     this.models = models;
+    this.catalog = catalog;
     this.planning = planning;
     this.outbox = outbox;
     this.clock = clock;
@@ -144,6 +149,7 @@ public class BatchService {
     return new BatchDraftView(
         session.id(),
         session.status(),
+        session.version(),
         session.failure(),
         checked == null ? suggestedName(session) : checked.name(),
         checked,
@@ -200,6 +206,37 @@ public class BatchService {
     outbox.add(GroupingJob.TOPIC, id);
   }
 
+  /**
+   * Finds out which cymbals the photos show and reads the details of each, all on its own. The
+   * owner looks at every single one before it is registered.
+   */
+  public void scan(UUID id, OwnerLanguage language) {
+    if (!analyst.available()) {
+      throw new RuleViolationException(
+          "analysis_not_set_up", "Scanning is not set up. Sort the photos yourself");
+    }
+    PhotoBatch batch = load(id);
+    batch.requireCollecting();
+    List<UUID> usable =
+        preparedPhotos(id).stream()
+            .filter(file -> file.state() == State.USABLE)
+            .map(IntakeFile::mediaId)
+            .toList();
+    if (usable.isEmpty()) {
+      throw new RuleViolationException("nothing_to_analyze", "Add some photos first");
+    }
+    if (usable.size() == 1) {
+      batch.arrange(List.of(new PhotoGroup(UUID.randomUUID(), usable, null, null)));
+      batch.accept();
+      batches.save(batch);
+      startDrafts(batch, true, language);
+      return;
+    }
+    batch.startScan(language);
+    batches.save(batch);
+    outbox.add(GroupingJob.TOPIC, id);
+  }
+
   /** What was suggested about a group stays known as long as the group exists. */
   public void arrange(UUID id, Map<UUID, List<UUID>> photosByGroup) {
     PhotoBatch batch = load(id);
@@ -240,20 +277,124 @@ public class BatchService {
       throw new ConflictException("group_used", "This group was used before. Reload the page");
     }
     batches.save(batch);
+    startDrafts(batch, scan && analyst.available(), language);
+  }
+
+  /** Turns the groups of a sorted batch into drafts. */
+  void startDrafts(PhotoBatch batch, boolean scan, OwnerLanguage language) {
     intake.sort(
-        id, batch.groups().stream().collect(Collectors.toMap(PhotoGroup::id, PhotoGroup::photos)));
-    Set<UUID> usable = new HashSet<>();
-    photos.stream()
-        .filter(file -> file.state() == State.USABLE)
-        .forEach(file -> usable.add(file.mediaId()));
+        batch.id(),
+        batch.groups().stream().collect(Collectors.toMap(PhotoGroup::id, PhotoGroup::photos)));
     int position = 0;
     for (PhotoGroup group : batch.groups()) {
-      sessions.add(IngestionSession.startFromGroup(group.id(), language, clock.instant()));
-      drafts.add(id, group.id(), position++);
-      if (scan && analyst.available() && group.photos().stream().anyMatch(usable::contains)) {
-        ingestions.analyze(group.id(), null, language);
+      startDraft(batch.id(), group.id(), position++, language);
+      if (scan) {
+        read(group.id(), language);
       }
     }
+  }
+
+  private void startDraft(UUID id, UUID draftId, int position, OwnerLanguage language) {
+    sessions.add(IngestionSession.startFromGroup(draftId, language, clock.instant()));
+    drafts.add(id, draftId, position);
+  }
+
+  /** Without a usable photo there is nothing to read, and the owner fills in the details. */
+  private void read(UUID draftId, OwnerLanguage language) {
+    if (analyst.available()
+        && intake.files(draftId).stream().anyMatch(file -> file.state() == State.USABLE)) {
+      ingestions.analyze(draftId, null, language);
+    }
+  }
+
+  /**
+   * The owner says that these photos show another cymbal. Both are read again, because what was
+   * found may have come from the wrong photo.
+   *
+   * @param targetId a draft of the batch, or null for a cymbal of its own
+   */
+  public void movePhotos(UUID id, Set<UUID> photos, UUID targetId, OwnerLanguage language) {
+    PhotoBatch batch = load(id);
+    batch.requireSorted();
+    List<Member> open = members(id).stream().filter(each -> !each.session().isFinished()).toList();
+    Map<UUID, List<UUID>> found = new LinkedHashMap<>();
+    Stream.concat(Stream.of(id), open.stream().map(each -> each.session().id()))
+        .filter(place -> !place.equals(targetId))
+        .forEach(place -> {
+          List<UUID> here =
+              intake.files(place).stream()
+                  .map(IntakeFile::mediaId)
+                  .filter(photos::contains)
+                  .toList();
+          if (!here.isEmpty()) {
+            found.put(place, here);
+          }
+        });
+    if (found.isEmpty()) {
+      throw new NotFoundException("media_not_found", "File not found");
+    }
+    UUID target = targetId == null ? UUID.randomUUID() : targetId;
+    if (targetId == null) {
+      int count = drafts.of(id).size();
+      if (open.size() >= PhotoBatch.MAX_CYMBALS) {
+        throw new RuleViolationException(
+            "too_many_cymbals", "Register at most " + PhotoBatch.MAX_CYMBALS + " cymbals at once");
+      }
+      startDraft(id, target, count, language);
+    } else if (open.stream().noneMatch(each -> each.session().id().equals(targetId))) {
+      throw new NotFoundException("ingestion_not_found", "Draft not found");
+    }
+    open.stream()
+        .map(Member::session)
+        .filter(each -> found.containsKey(each.id()) || each.id().equals(target))
+        .forEach(IngestionSession::requireAcceptsFiles);
+    found.forEach((place, media) -> intake.sort(place, Map.of(target, media)));
+    if (intake.files(target).size() > PhotoBatch.MAX_PHOTOS_OF_ONE) {
+      throw new RuleViolationException(
+          "too_many_photos",
+          "Use at most "
+              + PhotoBatch.MAX_PHOTOS_OF_ONE
+              + " photos for one cymbal. More can follow later");
+    }
+    read(target, language);
+    for (UUID place : found.keySet()) {
+      if (place.equals(id)) {
+        continue;
+      }
+      if (intake.files(place).isEmpty()) {
+        ingestions.discard(place);
+      } else {
+        read(place, language);
+      }
+    }
+    replan(id);
+  }
+
+  /** The photos that belong to no cymbal are not needed. */
+  public void dropLeftPhotos(UUID id) {
+    PhotoBatch batch = load(id);
+    batch.requireSorted();
+    intake.discard(id);
+    finishIfDone(batch);
+  }
+
+  /** Sends one cymbal to the analyst again, with what the owner says about it. */
+  public void correct(UUID id, UUID draftId, String note, OwnerLanguage language) {
+    load(id).requireSorted();
+    member(id, draftId);
+    ingestions.correct(draftId, note, language);
+  }
+
+  /** Registers one cymbal exactly as the owner has seen it. Safe to repeat. */
+  public UUID approve(UUID id, UUID draftId, Approval approval, Locale language) {
+    IngestionSession session = member(id, draftId).session();
+    if (session.status() == SessionStatus.CONFIRMED) {
+      return session.cymbalId();
+    }
+    session.requireAcceptsFiles();
+    Sheet sheet = approval.toSheet(session, catalog, LocalDate.now(clock));
+    saveSheet(id, draftId, sheet, "{}");
+    return register(id, draftId, language);
   }
 
   private List<IntakeFile> preparedPhotos(UUID id) {
@@ -333,10 +474,14 @@ public class BatchService {
     }
   }
 
+  /** Photos that belong to no cymbal still wait for the owner's decision. */
   private void finishIfDone(PhotoBatch batch) {
-    if (members(batch.id()).stream().allMatch(each -> each.session().isFinished())) {
+    if (members(batch.id()).stream().allMatch(each -> each.session().isFinished())
+        && intake.files(batch.id()).isEmpty()) {
       batch.finish();
       batches.save(batch);
+      // They were registered one after the other. Now the places can suit all of them.
+      planning.settle(batch.id());
     }
   }
 

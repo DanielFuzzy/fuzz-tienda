@@ -44,12 +44,36 @@ nav {
   }
 }
 
-.more {
+/* Only holds the button and its links together. */
+.rest {
   display: contents;
 }
 
-.more-button {
+.more {
   display: none;
+
+  &.open {
+    display: grid;
+  }
+}
+
+.more-button {
+  display: flex;
+  align-items: center;
+  border: 0;
+  background: none;
+  color: var(--on-vault-muted);
+
+  /* Three dots. */
+  path {
+    stroke-width: 3;
+  }
+
+  &:hover,
+  &[aria-expanded='true'],
+  .current & {
+    color: var(--on-vault);
+  }
 }
 
 cv-language-switch {
@@ -120,7 +144,8 @@ main {
     flex-direction: column;
     gap: 0.15rem;
 
-    a {
+    a,
+    .more-button {
       gap: 0.9rem;
       min-height: 2.9rem;
       padding: 0 0.85rem;
@@ -203,24 +228,11 @@ nav svg {
     }
   }
 
-  .more-button {
-    border: 0;
-    background: none;
-    color: var(--on-vault-muted);
-
-    &[aria-expanded='true'] {
-      color: var(--on-vault);
-    }
-  }
-
   .more {
-    display: none;
-
     &.open {
       position: absolute;
       right: 0;
       bottom: 100%;
-      display: grid;
       min-width: 12rem;
       border-radius: var(--radius) 0 0;
       background: var(--vault);

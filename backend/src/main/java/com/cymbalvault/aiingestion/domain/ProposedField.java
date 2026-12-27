@@ -30,12 +30,16 @@ public enum ProposedField {
           "GONG",
           "OTHER"),
       "Kind of cymbal"),
-  DIAMETER_INCHES(number("4", "80", 2), "Diameter in inches, only if written somewhere"),
+  DIAMETER_INCHES(
+      number("4", "80", 2),
+      "Diameter in inches, only if written somewhere or shown by a ruler in a photo"),
   ALLOY(text(80), "Alloy, only if written somewhere"),
   FINISH(text(80), "Finish, such as brilliant or traditional"),
   MARKINGS(text(500), "Logos, stamps, ink and other markings that can be read"),
   SERIAL_NUMBER(text(120), "Serial number, exactly as written"),
-  WEIGHT_GRAMS(number("1", "100000", 0), "Weight in whole grams, only if written somewhere"),
+  WEIGHT_GRAMS(
+      number("1", "100000", 0),
+      "Weight in whole grams, only if written somewhere or shown by a scale in a photo"),
   PRODUCTION_YEAR(number("1600", "9999", 0), "Production year, only if the evidence supports it"),
   CONDITION_GRADE(
       choice("MINT", "EXCELLENT", "VERY_GOOD", "GOOD", "FAIR", "POOR"),

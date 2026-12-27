@@ -24,6 +24,7 @@ public final class PhotoBatch {
   private final long version;
 
   private BatchStatus status;
+  private boolean automatic;
   private OwnerLanguage language;
   private String failure;
   private String groupedBy;
@@ -33,6 +34,7 @@ public final class PhotoBatch {
   public PhotoBatch(
       UUID id,
       BatchStatus status,
+      boolean automatic,
       OwnerLanguage language,
       String failure,
       String groupedBy,
@@ -41,6 +43,7 @@ public final class PhotoBatch {
       long version) {
     this.id = id;
     this.status = status;
+    this.automatic = automatic;
     this.language = language;
     this.failure = failure;
     this.groupedBy = groupedBy;
@@ -53,6 +56,7 @@ public final class PhotoBatch {
     return new PhotoBatch(
         UUID.randomUUID(),
         BatchStatus.COLLECTING,
+        false,
         OwnerLanguage.ENGLISH,
         null,
         null,
@@ -77,6 +81,12 @@ public final class PhotoBatch {
     failure = null;
   }
 
+  /** The groups are taken over as they are found, see {@link #accept}. */
+  public void startScan(OwnerLanguage answerIn) {
+    startGrouping(answerIn);
+    automatic = true;
+  }
+
   /** Replaces what was there. The owner asked for it. */
   public void suggest(List<PhotoGroup> found, String analyst) {
     requireGrouping();
@@ -89,6 +99,19 @@ public final class PhotoBatch {
     requireGrouping();
     failure = reason;
     status = BatchStatus.COLLECTING;
+    automatic = false;
+  }
+
+  /**
+   * Takes over suggested groups without asking. Photos that belong to none stay with the batch, so
+   * that the owner can decide about them.
+   */
+  public void accept() {
+    requireCollecting();
+    if (groups.isEmpty()) {
+      throw new RuleViolationException("no_groups", "Sort the photos into cymbals first");
+    }
+    status = BatchStatus.SORTED;
   }
 
   /** The owner sorts the photos. They may still be incomplete. */
@@ -175,6 +198,10 @@ public final class PhotoBatch {
 
   public BatchStatus status() {
     return status;
+  }
+
+  public boolean isAutomatic() {
+    return automatic;
   }
 
   public OwnerLanguage language() {

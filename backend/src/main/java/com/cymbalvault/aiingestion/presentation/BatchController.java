@@ -1,11 +1,13 @@
 package com.cymbalvault.aiingestion.presentation;
 
+import com.cymbalvault.aiingestion.application.Approval;
 import com.cymbalvault.aiingestion.application.BatchRegistration;
 import com.cymbalvault.aiingestion.application.BatchService;
 import com.cymbalvault.aiingestion.application.BatchViews.BatchView;
 import com.cymbalvault.aiingestion.application.BatchViews.OpenBatchView;
 import com.cymbalvault.aiingestion.application.BatchViews.RegisteredView;
 import com.cymbalvault.aiingestion.domain.OwnerLanguage;
+import com.cymbalvault.aiingestion.domain.ProposedField;
 import com.cymbalvault.aiingestion.presentation.IngestionController.ConfirmationRequest;
 import com.cymbalvault.aiingestion.presentation.IngestionController.StartedResponse;
 import com.cymbalvault.aiingestion.presentation.IngestionController.UploadResponse;
@@ -20,6 +22,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -60,6 +63,23 @@ class BatchController {
 
   record RegistrationRequest(@NotEmpty @Size(max = 100) List<@NotNull UUID> drafts) {}
 
+  record PhotosRequest(@NotEmpty @Size(max = 100) Set<@NotNull UUID> photos, UUID draftId) {}
+
+  record NoteRequest(@NotBlank @Size(max = 4_000) String note) {}
+
+  record ApprovalRequest(
+      @NotNull @Size(max = 100) Set<@NotNull UUID> proposals,
+      @Size(max = 30) Map<@NotNull ProposedField, @NotBlank @Size(max = 4_000) String> entered,
+      Boolean weighed) {
+
+    Approval toApproval() {
+      return new Approval(
+          proposals, entered == null ? Map.of() : entered, Boolean.TRUE.equals(weighed));
+    }
+  }
+
+  record ApprovedResponse(UUID cymbalId) {}
+
   private final BatchService batches;
   private final BatchRegistration registration;
 
@@ -91,6 +111,51 @@ class BatchController {
         batches.allowUpload(id, request.fileName(), request.contentType(), request.sizeBytes());
     return new UploadResponse(
         permission.mediaId(), permission.uploadUrl(), permission.headers(), permission.expiresAt());
+  }
+
+  /**
+   * All photos are there. The AI provider finds out which cymbals they show and reads the details
+   * of each. They appear in the batch one after the other.
+   */
+  @PostMapping("/{id}/scan")
+  @ResponseStatus(HttpStatus.ACCEPTED)
+  void scan(@PathVariable UUID id, Locale locale) {
+    batches.scan(id, OwnerLanguage.of(locale));
+  }
+
+  /** Without a draft the photos show a cymbal of their own. */
+  @PostMapping("/{id}/photos/move")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  void movePhotos(@PathVariable UUID id, @Valid @RequestBody PhotosRequest request, Locale locale) {
+    batches.movePhotos(id, request.photos(), request.draftId(), OwnerLanguage.of(locale));
+  }
+
+  /** Removes the photos that belong to no cymbal. */
+  @DeleteMapping("/{id}/photos")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  void dropLeftPhotos(@PathVariable UUID id) {
+    batches.dropLeftPhotos(id);
+  }
+
+  /** Has one cymbal read again, with what the owner says about it. */
+  @PostMapping("/{id}/drafts/{draftId}/note")
+  @ResponseStatus(HttpStatus.ACCEPTED)
+  void correct(
+      @PathVariable UUID id,
+      @PathVariable UUID draftId,
+      @Valid @RequestBody NoteRequest request,
+      Locale locale) {
+    batches.correct(id, draftId, request.note(), OwnerLanguage.of(locale));
+  }
+
+  /** Registers one cymbal with the suggestions the owner has seen. Safe to repeat. */
+  @PostMapping("/{id}/drafts/{draftId}/approval")
+  ApprovedResponse approve(
+      @PathVariable UUID id,
+      @PathVariable UUID draftId,
+      @Valid @RequestBody ApprovalRequest request,
+      Locale locale) {
+    return new ApprovedResponse(batches.approve(id, draftId, request.toApproval(), locale));
   }
 
   /** Sends the photos to the AI provider. The groups appear in the batch later. */

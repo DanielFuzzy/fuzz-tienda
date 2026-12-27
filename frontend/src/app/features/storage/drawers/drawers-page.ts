@@ -16,7 +16,11 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { describeError } from '../../../core/api/problem';
 import { LocalDatePipe, TranslatePipe, t } from '../../../shared/i18n/i18n';
 import { Page } from '../../collection/collection.api';
+import { OpenBatch } from '../../ingestion/batch.api';
+import { DraftOverview } from '../../ingestion/ingestion.api';
+import { ScanButton } from '../../ingestion/scan-button';
 import { QrLabel } from '../../qr/qr.api';
+import { QrLookup } from '../../qr/qr-lookup';
 import { StorageUnit } from '../storage.api';
 import { closeUpOf } from './case-geometry';
 import { ColumnExplorer } from './column-explorer';
@@ -39,7 +43,7 @@ import {
 import { FlightCase } from './flight-case';
 import { DrawerForm } from './limits-form';
 
-/** The two flight cases with their real contents. */
+/** The home page: the two flight cases with their real contents, and the ways to scan. */
 @Component({
   selector: 'cv-drawers-page',
   imports: [
@@ -49,7 +53,9 @@ import { DrawerForm } from './limits-form';
     DrawerForm,
     FlightCase,
     LocalDatePipe,
+    QrLookup,
     RouterLink,
+    ScanButton,
     TranslatePipe,
   ],
   templateUrl: './drawers-page.html',
@@ -85,7 +91,31 @@ export class DrawersPage {
   );
   protected readonly otherUnits = httpResource<StorageUnit[]>(() => '/api/storage/units');
   /** Not part of the drawers until each cymbal is confirmed. */
-  protected readonly plans = httpResource<OpenPlan[]>(() => '/api/storage/plans');
+  private readonly plans = httpResource<OpenPlan[]>(() => '/api/storage/plans');
+  private readonly scans = httpResource<OpenBatch[]>(() => '/api/batches');
+  private readonly drafts = httpResource<DraftOverview>(() => '/api/ingestions');
+  protected readonly unfinished = computed(() => {
+    const scans = this.scans.hasValue() ? this.scans.value() : [];
+    const drafts = this.drafts.hasValue() ? this.drafts.value().drafts : [];
+    const links = [
+      ...scans.map((scan) => ['/scan', scan.id]),
+      ...drafts.map((draft) => ['/register', draft.id]),
+    ];
+    return links.length
+      ? { count: links.length, link: links.length === 1 ? links[0] : ['/scan'] }
+      : null;
+  });
+  protected readonly waiting = computed(() => {
+    const plans = this.plans.hasValue() ? this.plans.value() : [];
+    return plans.length
+      ? {
+          count: plans.reduce((sum, plan) => sum + plan.waiting, 0),
+          link: plans.length === 1 ? ['/storage/plans', plans[0].id] : ['/scan'],
+        }
+      : null;
+  });
+  /** Whether the camera is looking for a label. */
+  protected readonly reading = signal(false);
   /** Null unless all labels are known, because a missing one would be reported as none. */
   protected readonly labelled = computed(() => {
     const page = this.labels.hasValue() ? this.labels.value() : null;
@@ -109,7 +139,7 @@ export class DrawersPage {
   private readonly explorer = viewChild(ColumnExplorer);
   private readonly cases = viewChildren(FlightCase);
   protected readonly seen = computed(() => this.explorer()?.cymbal()?.id ?? null);
-  protected readonly open = signal<ReadonlySet<number>>(new Set([1]));
+  protected readonly open = signal<ReadonlySet<number>>(new Set([1, 2]));
   protected readonly editing = signal<number | null>(null);
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);

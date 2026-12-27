@@ -189,6 +189,7 @@ describe('DrawersPage', () => {
   let fixture: ComponentFixture<DrawersPage>;
   let page: HTMLElement;
   let plans: object[] = [];
+  let scans: object[] = [];
 
   async function open(answer: object, inputs: Record<string, string> = {}): Promise<void> {
     http = TestBed.inject(HttpTestingController);
@@ -203,6 +204,8 @@ describe('DrawersPage', () => {
       .flush({ items: [{ cymbal: { id: 'a' } }], total: 1, page: 0, size: 100 });
     http.expectOne('/api/storage/units').flush([]);
     http.expectOne('/api/storage/plans').flush(plans);
+    http.expectOne('/api/batches').flush(scans);
+    http.expectOne('/api/ingestions').flush({ drafts: [] });
     await fixture.whenStable();
   }
 
@@ -219,9 +222,30 @@ describe('DrawersPage', () => {
   it('guides the owner when both drawers are empty', async () => {
     await open(state(drawer(1), drawer(2)));
     expect(page.textContent).toContain('Both drawers are empty.');
-    expect(bays(page)).toHaveLength(8);
+    expect(bays(page)).toHaveLength(16);
     expect(page.textContent).toContain('no safety rating');
     expect(page.textContent).toContain('Approximate limit, not verified.');
+  });
+
+  it('leads back to an unfinished scan', async () => {
+    scans = [{ id: 's1', createdAt: '2026-12-26T10:00:00Z', status: 'SORTED', cymbals: 3 }];
+    await open(state(drawer(1), drawer(2)));
+    scans = [];
+    expect(page.textContent).toContain('Scans and emails you have not finished: 1.');
+    expect(page.querySelector('a[href="/scan/s1"]')).not.toBeNull();
+  });
+
+  it('opens the cymbal of a scanned label', async () => {
+    await open(state(drawer(1), drawer(2)));
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    await click('Scan QR');
+    const typed = page.querySelector<HTMLInputElement>('#typed-code')!;
+    typed.value = 'CV-1';
+    typed.form!.dispatchEvent(new Event('submit'));
+    http
+      .expectOne((each) => each.url.startsWith('/api/qr-labels/'))
+      .flush({ id: 'l1', status: 'ASSIGNED', cymbal: { id: 'a' } });
+    await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith(['/cymbals', 'a']));
   });
 
   it('keeps planned cymbals out of the drawers, and only leads to their plan', async () => {
@@ -253,9 +277,6 @@ describe('DrawersPage', () => {
     expect(panel()).toMatch(/1\s*Cymbal a\s*14″ · 900 g · QR label\s*Front/);
     expect(panel()).toMatch(/2\s*Cymbal b\s*18″ · 1,500 g, not measured · no QR label/);
 
-    page.querySelectorAll<HTMLElement>('cv-drawer-card h2 button')[1].click();
-    await fixture.whenStable();
-    expect(bays(page)).toHaveLength(16);
     await choose(15);
     expect(panel()).toContain('Drawer 2 · Column 8');
     expect(panel()).toContain('1 of unknown weight');

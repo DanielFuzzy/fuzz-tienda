@@ -43,7 +43,8 @@ class JpaCymbalModelRepository implements CymbalModelRepository {
     entity.type = model.type();
     entity.diameterInches = model.diameter().inches();
     entity.alloy = model.alloy();
-    jpa.save(entity);
+    // Other modules read it with plain SQL in the same transaction.
+    jpa.saveAndFlush(entity);
   }
 
   @Override

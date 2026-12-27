@@ -135,6 +135,8 @@ export interface Draft {
   id: string;
   status: 'OPEN' | 'ANALYZING' | 'ANALYZED' | 'CONFIRMED' | 'DISCARDED';
   text: string | null;
+  /** What the owner said about earlier suggestions. */
+  note: string | null;
   failure: string | null;
   cymbalId: string | null;
   analyst: Analyst;

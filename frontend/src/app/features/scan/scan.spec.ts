@@ -3,13 +3,17 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { Batch, BatchDraft } from '../ingestion/batch.api';
+import { Proposal } from '../ingestion/ingestion.api';
+import { PendingScan } from '../ingestion/pending-scan';
 import { MediaItem } from '../media/media.api';
 import { Drawer, Load, StandingCymbal } from '../storage/drawers/drawers.api';
 import { FlightCase } from '../storage/drawers/flight-case';
 import { ChecklistPage } from '../storage/plans/checklist-page';
 import { Plan, PlannedCymbal } from '../storage/plans/plans.api';
 import { PhotoSorter } from './photo-sorter';
-import { ReviewPage } from './review-page';
+import { ScanBatchPage } from './scan-batch-page';
+import { ScanIntake } from './scan-intake';
+import { ScanQueue } from './scan-queue';
 
 const load = (cymbals: number, measuredGrams = 0, withUnknownWeight = 0): Load => ({
   cymbals,
@@ -105,6 +109,7 @@ const plan = (cymbals: PlannedCymbal[], more: Partial<Plan> = {}): Plan => ({
 const draft = (id: string, more: Partial<BatchDraft> = {}): BatchDraft => ({
   id,
   status: 'ANALYZED',
+  version: 1,
   failure: null,
   name: `New ${id}`,
   sheet: {
@@ -257,45 +262,253 @@ describe('FlightCase with a plan', () => {
   });
 });
 
-describe('ReviewPage', () => {
-  let fixture: ComponentFixture<ReviewPage>;
+describe('ScanQueue', () => {
+  let fixture: ComponentFixture<ScanQueue>;
 
-  async function show(given: Batch, proposal: Plan): Promise<void> {
-    fixture = TestBed.createComponent(ReviewPage);
-    fixture.componentRef.setInput('id', 'b1');
-    await answer(fixture, '/api/batches/b1', given);
-    await answer(fixture, '/api/storage/plans/b1', proposal);
+  const found = (field: Proposal['field'], value: string, more: Partial<Proposal> = {}) => ({
+    id: `${field} ${value}`,
+    field,
+    value,
+    confidence: 'HIGH' as const,
+    mediaId: 'p1',
+    evidence: `Seen ${value}`,
+    ...more,
+  });
+  const NAMED = [
+    found('MANUFACTURER', 'Paiste'),
+    found('PRODUCT_LINE', '2002'),
+    found('MODEL_NAME', 'Crash'),
+    found('TYPE', 'CRASH'),
+  ];
+
+  async function show(given: Batch): Promise<void> {
+    fixture = TestBed.createComponent(ScanQueue);
+    fixture.componentRef.setInput('batch', given);
+    await answer(fixture, '/api/ingestions/b1/files', []);
   }
 
-  const cards = () => [...pageOf(fixture).querySelectorAll('.cards > li')];
+  async function read(id: string, proposals: Proposal[]): Promise<void> {
+    await answer(fixture, `/api/ingestions/${id}`, { id, note: null, failure: null, proposals });
+    await answer(fixture, `/api/ingestions/${id}/files`, []);
+  }
 
-  it('shows a place for each, and says what is not known about the weight', async () => {
-    const guess = { ...draft('y').sheet!, weightMeasured: false };
-    const unknown = { ...draft('z').sheet!, weightGrams: null, weightMeasured: false };
-    await show(
-      batch({
-        drafts: [draft('x'), draft('y', { sheet: guess }), draft('z', { sheet: unknown })],
-      }),
+  const heading = () => pageOf(fixture).querySelector('h2')!.textContent.trim();
+  const row = (name: string) =>
+    [...pageOf(fixture).querySelectorAll('.row')].find((each) =>
+      each.querySelector('dt')!.textContent.includes(name),
+    )!;
+  function enter(field: string, value: string): void {
+    const input = pageOf(fixture).querySelector<HTMLInputElement>(`#fact-${field}`)!;
+    input.value = value;
+    input.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+  }
+  const approve = () =>
+    [...pageOf(fixture).querySelectorAll('button')].find(
+      (each) => each.textContent.trim() === 'Approve',
+    )!;
+
+  it('offers what is ready while the others are still being read', async () => {
+    const drafts = [
+      draft('x', { status: 'ANALYZING' }),
+      draft('y'),
+      draft('z', { status: 'ANALYZING' }),
+    ];
+    await show(batch({ drafts }));
+    await read('y', [...NAMED, found('DIAMETER_INCHES', '18')]);
+    expect(heading()).toBe('Cymbal 2');
+    expect(pageOf(fixture).textContent).toContain('to approve: 1 · still being read: 2');
+
+    // Another one gets ready. It must not push away what the owner is looking at.
+    fixture.componentRef.setInput('batch', batch({ drafts: [draft('x'), draft('y'), drafts[2]] }));
+    fixture.detectChanges();
+    expect(heading()).toBe('Cymbal 2');
+
+    press(fixture, 'Approve');
+    const request = http.expectOne('/api/batches/b1/drafts/y/approval');
+    expect(request.request.body).toEqual({
+      proposals: [...NAMED, found('DIAMETER_INCHES', '18')].map((each) => each.id),
+      entered: {},
+      weighed: false,
+    });
+    request.flush({ cymbalId: 'c1' });
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(heading()).toBe('Cymbal 1');
+    });
+  });
+
+  it('stays with a cymbal that is being read until one is ready', async () => {
+    const being = (...ids: string[]) =>
+      ['x', 'y', 'z'].map((id) => draft(id, ids.includes(id) ? { status: 'ANALYZING' } : {}));
+    const refresh = (drafts: Batch['drafts']) => {
+      fixture.componentRef.setInput('batch', batch({ drafts }));
+      fixture.detectChanges();
+    };
+    await show(batch({ drafts: being('x', 'y', 'z') }));
+    expect(heading()).toBe('Cymbal 1');
+    refresh(being('x', 'y', 'z'));
+    refresh(being('x', 'y', 'z'));
+    expect(heading()).toBe('Cymbal 1');
+    refresh(being('x', 'y'));
+    expect(heading()).toBe('Cymbal 3');
+  });
+
+  it('asks for what is missing, and sends only what is shown', async () => {
+    await show(batch({ drafts: [draft('x')] }));
+    await read('x', [
+      ...NAMED,
+      found('MODEL_NAME', 'Medium', { confidence: 'LOW' }),
+      found('SERIAL_NUMBER', '831204', { confidence: 'LOW' }),
+      found('DEFECT', 'CRACK', { confidence: 'LOW' }),
+    ]);
+    expect(approve().disabled).toBe(true);
+    expect(pageOf(fixture).textContent).toContain('Still missing: Diameter, Overall condition.');
+    expect(pageOf(fixture).textContent).toContain('The photos disagree. Which one is right?');
+
+    press(fixture, 'It is not damaged there');
+    press(fixture, 'Leave out: Serial number');
+    row('Model name').querySelectorAll('input')[1].click();
+    enter('DIAMETER_INCHES', '20');
+    enter('WEIGHT_GRAMS', '2300');
+    row('Weight').querySelector<HTMLInputElement>('[type=checkbox]')!.click();
+    fixture.detectChanges();
+    expect(approve().disabled).toBe(false);
+    press(fixture, 'Approve');
+    expect(http.expectOne('/api/batches/b1/drafts/x/approval').request.body).toEqual({
+      proposals: ['MANUFACTURER Paiste', 'PRODUCT_LINE 2002', 'MODEL_NAME Medium', 'TYPE CRASH'],
+      entered: { DIAMETER_INCHES: '20', WEIGHT_GRAMS: '2300' },
+      weighed: true,
+    });
+  });
+
+  it('sends a cymbal back with a note, and goes on with the next', async () => {
+    await show(batch({ drafts: [draft('x'), draft('y')] }));
+    await read('x', [...NAMED, found('FINISH', 'Dark')]);
+    enter('DIAMETER_INCHES', '20');
+    press(fixture, 'Leave out: Finish');
+    press(fixture, 'Adjust with a note');
+    pageOf(fixture).querySelector('textarea')!.value = 'It is a ride';
+    press(fixture, 'Send, and go on with the next');
+    const request = http.expectOne('/api/batches/b1/drafts/x/note');
+    expect(request.request.body.note).toBe('It is a ride\nDiameter: 20\n✗ Finish: Dark');
+    request.flush(null);
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(heading()).toBe('Cymbal 2');
+    });
+  });
+
+  it('keeps photos that belong to nobody in sight', async () => {
+    fixture = TestBed.createComponent(ScanQueue);
+    fixture.componentRef.setInput('batch', batch({ drafts: [draft('x'), draft('y')] }));
+    await answer(fixture, '/api/ingestions/b1/files', [
+      { id: 'p9', fileName: 'p9.jpg', status: 'READY', links: { thumbnail: '/p9.webp' } },
+    ]);
+    expect(pageOf(fixture).textContent).toContain('Photos that belong to no cymbal yet: 1');
+    press(fixture, 'Select p9.jpg');
+    press(fixture, 'They show cymbal 2');
+    expect(http.expectOne('/api/batches/b1/photos/move').request.body).toEqual({
+      photos: ['p9'],
+      draftId: 'y',
+    });
+  });
+});
+
+describe('ScanBatchPage', () => {
+  it('asks again when an answer from before a change was still on its way', async () => {
+    const fixture = TestBed.createComponent(ScanBatchPage);
+    fixture.componentRef.setInput('id', 'b1');
+    fixture.detectChanges();
+    const early = http.expectOne('/api/batches/b1');
+    fixture.componentInstance['refresh']();
+    early.flush(batch({ status: 'GROUPING' }));
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      http.expectOne('/api/batches/b1').flush(batch({ status: 'GROUPING' }));
+    });
+    fixture.detectChanges();
+    http.expectNone('/api/batches/b1');
+    fixture.destroy();
+  });
+});
+
+describe('ScanIntake', () => {
+  it('uploads the photos and starts the scan when the vault has prepared them', async () => {
+    const photo = new File(['x'], 'bell.jpg', { type: 'image/jpeg' });
+    TestBed.inject(PendingScan).put('b1', [photo]);
+    const fixture = TestBed.createComponent(ScanIntake);
+    fixture.componentRef.setInput('batch', batch({ status: 'COLLECTING' }));
+    await answer(fixture, '/api/ingestions/b1/files', []);
+    const upload = await vi.waitFor(() =>
+      http.expectOne({ method: 'POST', url: '/api/batches/b1/files' }),
+    );
+    upload.flush({ id: 'f', uploadUrl: 'http://files/x', headers: {} });
+    (await vi.waitFor(() => http.expectOne('http://files/x'))).flush('');
+    http.expectNone('/api/batches/b1/scan');
+    (await vi.waitFor(() => http.expectOne('/api/media/f/completion'))).flush(null);
+    await answer(fixture, '/api/ingestions/b1/files', [
+      { id: 'f', status: 'READY', fileName: 'bell.jpg', links: {} },
+    ]);
+    const busy = { status: 409, statusText: 'Conflict' };
+    (await vi.waitFor(() => http.expectOne('/api/batches/b1/scan'))).flush(
+      { code: 'files_not_ready' },
+      busy,
+    );
+    (await vi.waitFor(() => http.expectOne('/api/batches/b1/scan'), 3000)).flush(null);
+  });
+
+  it('announces the photos in the order they were chosen', async () => {
+    const photos = ['a.jpg', 'b.jpg'].map((name) => new File(['x'], name, { type: 'image/jpeg' }));
+    TestBed.inject(PendingScan).put('b1', photos);
+    const fixture = TestBed.createComponent(ScanIntake);
+    fixture.componentRef.setInput('batch', batch({ status: 'COLLECTING' }));
+    await answer(fixture, '/api/ingestions/b1/files', []);
+    const announce = () =>
+      vi.waitFor(() => http.expectOne({ method: 'POST', url: '/api/batches/b1/files' }));
+    const first = await announce();
+    expect(first.request.body.fileName).toBe('a.jpg');
+    first.flush({ id: 'a', uploadUrl: 'http://files/a', headers: {} });
+    // The second doesn't wait until the first has arrived.
+    expect((await announce()).request.body.fileName).toBe('b.jpg');
+    http.expectOne('http://files/a');
+  });
+
+  it('leaves the start to the owner after a reload', async () => {
+    const fixture = TestBed.createComponent(ScanIntake);
+    fixture.componentRef.setInput('batch', batch({ status: 'COLLECTING' }));
+    await answer(fixture, '/api/ingestions/b1/files', [
+      { id: 'f', status: 'READY', fileName: 'bell.jpg', links: {} },
+    ]);
+    http.expectNone('/api/batches/b1/scan');
+    press(fixture, 'Start the scan');
+    http.expectOne('/api/batches/b1/scan');
+  });
+});
+
+describe('ChecklistPage', () => {
+  it('says why each place was chosen, and what is not known about the weight', async () => {
+    const fixture = TestBed.createComponent(ChecklistPage);
+    fixture.componentRef.setInput('id', 'b1');
+    await answer(
+      fixture,
+      '/api/storage/plans/b1',
       plan([
-        planned('x', 1, 1),
-        planned('y', 8, 0),
-        planned('z', 3, 0, { weightGrams: null, warnings: ['Its weight is unknown.'] }),
+        planned('x', 1, 1, { cymbalId: 'c1' }),
+        planned('y', 8, 0, { cymbalId: 'c2' }),
+        planned('z', 3, 0, {
+          cymbalId: 'c3',
+          weightGrams: null,
+          warnings: ['Its weight is unknown.'],
+        }),
       ]),
     );
-    expect(cards().map((each) => each.querySelector('.where')!.textContent)).toEqual([
-      expect.stringContaining('Drawer 1, C1'),
-      expect.stringContaining('Drawer 1, C8'),
-      expect.stringContaining('Drawer 1, C3'),
-    ]);
-    expect(cards().map((each) => each.querySelector('.weight')!.textContent)).toEqual([
-      'Weighed',
-      'Estimated weight',
-      'Weight unknown',
-    ]);
     await answer(fixture, '/api/storage/drawers', {
       drawers: [drawer(1, [standing('a', 14)]), drawer(2)],
     });
     const text = pageOf(fixture).textContent;
+    expect(text).toContain('It has the column to itself.');
+    expect(text).toContain('Its weight is unknown.');
     expect(pageOf(fixture).querySelectorAll('.cymbal.preview')).toHaveLength(3);
     expect(text).toContain('1 of unknown weight');
     expect(text).toContain('at least 4 kg');
@@ -305,59 +518,6 @@ describe('ReviewPage', () => {
     expect(text).toContain('approximate limit, not verified');
   });
 
-  it('keeps those that were registered and offers only the failed one again', async () => {
-    const drafts = [draft('x'), draft('y')];
-    await show(batch({ drafts }), plan([planned('x', 1, 1), planned('y', 8, 0)]));
-    press(fixture, 'Register 2 cymbals');
-    const first = http.expectOne('/api/batches/b1/registrations');
-    expect(first.request.body).toEqual({ drafts: ['x', 'y'] });
-    first.flush([
-      { draftId: 'x', cymbalId: 'c1', problem: null },
-      { draftId: 'y', cymbalId: null, problem: 'Choose the currency of the amounts' },
-    ]);
-    await answer(
-      fixture,
-      '/api/batches/b1',
-      batch({ drafts: [draft('x', { status: 'CONFIRMED', cymbalId: 'c1' }), draft('y')] }),
-    );
-    await answer(
-      fixture,
-      '/api/storage/plans/b1',
-      plan([planned('x', 1, 1, { cymbalId: 'c1' }), planned('y', 8, 0)]),
-    );
-    expect(TestBed.inject(Router).navigate).not.toHaveBeenCalled();
-    expect(cards()[0].textContent).toContain('Registered');
-    expect(cards()[1].textContent).toContain('Choose the currency of the amounts');
-
-    press(fixture, 'Register 1 cymbal');
-    const again = http.expectOne('/api/batches/b1/registrations');
-    expect(again.request.body).toEqual({ drafts: ['y'] });
-    again.flush([{ draftId: 'y', cymbalId: 'c2', problem: null }]);
-    await vi.waitFor(() =>
-      expect(TestBed.inject(Router).navigate).toHaveBeenCalledWith(['/storage/plans', 'b1']),
-    );
-  });
-
-  it('changes one place in the picture, only after the owner asked for it', async () => {
-    await show(batch({ drafts: [draft('x')] }), plan([planned('x', 1, 1)]));
-    await answer(fixture, '/api/storage/drawers', { drawers: [drawer(1), drawer(2)] });
-    const bays = pageOf(fixture).querySelectorAll('.hit');
-    bays[12].dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    http.expectNone({ method: 'PUT' });
-
-    press(fixture, 'Change the place of New x');
-    bays[12].dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    const request = http.expectOne('/api/storage/plans/b1/cymbals/x/place');
-    expect(request.request.body).toEqual({ drawerId: 'd2', compartment: 5, frontToBack: null });
-  });
-
-  it('calculates again by itself when the drawers have changed', async () => {
-    await show(batch({ drafts: [draft('x')] }), plan([planned('x', 1, 1)], { outdated: true }));
-    http.expectOne({ method: 'POST', url: '/api/storage/plans/b1/calculation' }).flush(null);
-  });
-});
-
-describe('ChecklistPage', () => {
   it('stores only what the owner confirms', async () => {
     const fixture = TestBed.createComponent(ChecklistPage);
     fixture.componentRef.setInput('id', 'b1');

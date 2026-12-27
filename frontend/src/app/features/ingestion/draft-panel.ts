@@ -257,10 +257,10 @@ export class DraftPanel {
       const batch = this.batch();
       if (batch) {
         await this.batches.removeDraft(batch, this.draft().id);
-        await this.router.navigate(['/bulk', batch]);
+        await this.router.navigate(['/scan', batch]);
       } else {
         await this.api.discard(this.draft().id);
-        await this.router.navigate(['/register']);
+        await this.router.navigate(['/scan']);
       }
     });
   }

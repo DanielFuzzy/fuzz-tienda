@@ -85,7 +85,7 @@ class OpenAiAnalyst implements CymbalAnalyst, DisposableBean {
             Answer.class,
             Briefing.INSTRUCTIONS,
             material.files(),
-            material.text(),
+            Briefing.texts(material),
             Briefing.request(material.language()))
         .toAnalysis();
   }
@@ -96,17 +96,21 @@ class OpenAiAnalyst implements CymbalAnalyst, DisposableBean {
             Grouping.class,
             Briefing.GROUPING_INSTRUCTIONS,
             photos,
-            null,
+            List.of(),
             Briefing.groupingRequest(language))
         .toGroups();
   }
 
   private <T> T answer(
-      Class<T> shape, String instructions, List<SourceFile> files, String text, String request) {
+      Class<T> shape,
+      String instructions,
+      List<SourceFile> files,
+      List<String> texts,
+      String request) {
     if (client == null) {
       throw new AnalysisImpossibleException("Scanning is not set up");
     }
-    StructuredResponse<T> response = ask(request(shape, instructions, files, text, request));
+    StructuredResponse<T> response = ask(request(shape, instructions, files, texts, request));
     try {
       List<StructuredResponseOutputMessage.Content<T>> content =
           response.output().orElse(List.of()).stream()
@@ -167,7 +171,11 @@ class OpenAiAnalyst implements CymbalAnalyst, DisposableBean {
   }
 
   private <T> StructuredResponseCreateParams<T> request(
-      Class<T> shape, String instructions, List<SourceFile> files, String text, String request) {
+      Class<T> shape,
+      String instructions,
+      List<SourceFile> files,
+      List<String> texts,
+      String request) {
     var message = ResponseInputItem.Message.builder().role(ResponseInputItem.Message.Role.USER);
     int number = 1;
     for (SourceFile file : files) {
@@ -188,8 +196,8 @@ class OpenAiAnalyst implements CymbalAnalyst, DisposableBean {
                 .build());
       }
     }
-    if (text != null) {
-      message.addContent(text(Briefing.heading(text)));
+    for (String text : texts) {
+      message.addContent(text(text));
     }
     message.addContent(text(request));
     return ResponseCreateParams.builder()

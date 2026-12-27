@@ -30,8 +30,8 @@
     <section class="panel done" role="status">
       <h2>{{ 'Everything is in its place' | t }}</h2>
       <div class="actions">
-        <a class="button primary" routerLink="/storage">{{ 'See the drawers' | t }}</a>
-        <a class="button" routerLink="/bulk">{{ 'Register more cymbals' | t }}</a>
+        <a class="button primary" routerLink="/">{{ 'See the drawers' | t }}</a>
+        <a class="button" routerLink="/scan">{{ 'Scan cymbals' | t }}</a>
       </div>
     </section>
   } @else {
@@ -82,6 +82,9 @@
                   >
                     {{ describePlace(place) }}, {{ describePosition(place) }}
                   </button>
+                  @for (reason of cymbal.reasons; track reason) {
+                    <span class="muted">{{ reason | fromServer }}</span>
+                  }
                   @if (differsNow(cymbal)) {
                     <span class="muted">{{
                       'Right now that is {0}.' | t: describeIndex(place.indexNow, place.standingNow)
@@ -89,6 +92,9 @@
                   }
                 } @else {
                   <span class="problem">{{ 'No column can take it within your limits.' | t }}</span>
+                }
+                @for (warning of cymbal.warnings; track warning) {
+                  <span class="warning">{{ warning | fromServer }}</span>
                 }
                 @if (problems().get(cymbal.key); as problem) {
                   <span class="problem" role="alert">{{ problem | fromServer }}</span>
@@ -150,17 +156,24 @@
       }
     </div>
     @if (!cancelled()) {
-      <cv-plan-drawers
-        [plan]="current"
-        [highlighted]="looking()"
-        (cymbalChosen)="looking.set($event)"
-      />
+      <div>
+        <cv-plan-drawers
+          [plan]="current"
+          [highlighted]="looking()"
+          (cymbalChosen)="looking.set($event)"
+        />
+        @if (waiting().length) {
+          @for (warning of current.warnings; track warning) {
+            <p class="muted">{{ warning | fromServer }}</p>
+          }
+        }
+      </div>
     }
   </div>
 } @else if (plan.error()) {
   <h1>{{ 'Put them away' | t }}</h1>
   <p class="notice error" role="alert">{{ describeError(plan.error()) }}</p>
-  <a routerLink="/storage">{{ 'Go to storage' | t }}</a>
+  <a routerLink="/">{{ 'Go to storage' | t }}</a>
 } @else {
   <p class="muted" role="status">{{ 'Loading…' | t }}</p>
 }

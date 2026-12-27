@@ -35,59 +35,83 @@ async function signIn(page: Page, address = '/'): Promise<void> {
   await page.getByRole('button', { name: 'Sign in' }).click();
 }
 
-test('a scan fills in the form, and only the owner registers', async ({ page }) => {
+const picture = (name: string) => ({
+  name,
+  mimeType: 'image/png',
+  buffer: readFileSync(PHOTO),
+});
+
+async function scan(page: Page, ...names: string[]): Promise<void> {
+  await page.locator('cv-scan-button input').first().setInputFiles(names.map(picture));
+  await expect(page).toHaveURL(/\/scan\/[0-9a-f-]+$/);
+}
+
+/** Replaces what was read, as an owner who knows better. */
+async function correct(page: Page, field: string, label: string, value: string): Promise<void> {
+  await page.getByRole('button', { name: `Change: ${label}` }).click();
+  await page.locator(`#fact-${field}`).fill(value);
+}
+
+test('cymbals are approved one by one while others are still being read', async ({ page }) => {
   await signIn(page);
-  await page
-    .locator('cv-scan-button input')
-    .first()
-    .setInputFiles(
-      ['cymbal.png', 'whole.png'].map((name) => ({
-        name,
-        mimeType: 'image/png',
-        buffer: readFileSync(PHOTO),
-      })),
-    );
+  // Two photos of the first cymbal, and one of each of the others.
+  await scan(page, 'cymbal.png', 'whole.png', 'c.png', 'd.png', 'e.png');
 
-  // Uploading and analyzing need no further click.
-  await expect(page.getByRole('heading', { name: 'What the scan found' })).toBeVisible();
-  const line = page.locator('#model-line');
-  await expect(line).toHaveValue(/^Scan \d+$/);
-  const name = await line.inputValue();
-  await expect(page.locator('#finish')).toHaveValue('Brilliant');
-  await expect(page.locator('#serial')).toHaveValue('');
-  await expect(page.locator('#assessed-grade')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: /as main picture/ })).toHaveCount(1);
-  await expect(page.getByRole('button', { name: 'Use cymbal.png as main picture' })).toBeVisible();
+  // Uploading, sorting and reading need no further click.
+  const title = page.getByRole('heading', { level: 2 }).first();
+  const approve = page.getByRole('button', { name: 'Approve', exact: true });
+  const count = page.locator('.count');
+  await expect(approve).toBeVisible({ timeout: 40_000 });
+  await expect(count).toHaveText('1 / 4');
+  await expect(page.getByText('to approve: 1 · still being read: 3')).toBeVisible();
+  const line = page.locator('.row', { hasText: 'Product line' }).locator('strong');
+  await expect(line).toHaveText(/^Scan \d+$/);
+  const name = await line.innerText();
 
-  await page.locator('#nickname').fill('Scanned');
-  await expect(page.getByText('What you type is kept')).toBeVisible();
-  const kept = page.waitForResponse((response) =>
-    Boolean(response.request().postData()?.includes('Scanned twice')),
-  );
-  await page.locator('#nickname').fill('Scanned twice');
-  await kept;
+  // The photos don't tell the size, and nobody makes one up.
+  await expect(page.getByText('Still missing: Diameter.')).toBeVisible();
+  await expect(approve).toBeDisabled();
+  await page.locator('#fact-DIAMETER_INCHES').fill('18');
+  await page.getByRole('button', { name: 'Leave out: Serial number' }).click();
+  await approve.click();
+
+  // The others are still on their way, and the first of them comes by itself.
+  await expect(title).toHaveText('Cymbal 2');
+  await expect(page.getByText(/is reading the photos of this cymbal/)).toBeVisible();
+  await expect(approve).toBeVisible({ timeout: 20_000 });
+  await page.getByRole('button', { name: 'Adjust with a note' }).click();
+  await page.getByLabel('What is wrong or missing?').fill('It has 20 inches');
+  await page.getByRole('button', { name: 'Send, and go on with the next' }).click();
+  await expect(title).toHaveText('Cymbal 3');
+  await page.getByRole('button', { name: 'Cymbal 2: waits for you' }).click();
+  await expect(page.locator('.row', { hasText: 'Diameter' })).toContainText('20″');
+  await approve.click();
+
+  // What was found is still there after the page was closed.
+  await expect(title).toHaveText('Cymbal 3');
   await page.reload();
-  await expect(page.locator('#nickname')).toHaveValue('Scanned twice');
-  await expect(line).toHaveValue(name);
+  for (const number of [3, 4]) {
+    await expect(title).toHaveText(`Cymbal ${number}`);
+    await page.locator('#fact-DIAMETER_INCHES').fill('14');
+    await approve.click();
+  }
 
-  await page.locator('#model-diameter').fill('18');
-  await page.getByRole('button', { name: 'Add model' }).click();
-  await expect(page.locator('#model')).toBeVisible();
-  await page.getByRole('button', { name: 'Register cymbal' }).click();
-  await page.getByRole('link', { name: 'Store it later' }).click();
-  await expect(page).toHaveURL(/\/cymbals\/[0-9a-f-]+$/);
+  await expect(page.getByRole('heading', { name: 'All 4 cymbals are registered' })).toBeVisible();
+  await page.getByRole('link', { name }).click();
   await expect(page.getByRole('heading', { level: 1 })).toContainText(name);
+  await expect(page.getByText('831204')).toHaveCount(0);
   const media = await page.evaluate(async () => {
     const id = location.pathname.split('/').at(-1);
     return (await fetch(`/api/cymbals/${id}/media`)).json();
   });
+  expect(media).toHaveLength(2);
   expect(media.find((each: { cover: boolean }) => each.cover).fileName).toBe('whole.png');
   expect(complaints).toEqual([]);
 });
 
 /** Has the mail service announce an email, and opens the draft made from it. */
 async function openForwarded(page: Page, request: APIRequestContext): Promise<string> {
-  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Your cases' })).toBeVisible();
   const order = `ORDER-${Date.now()}`;
   const body = JSON.stringify({
     type: 'email.received',
@@ -112,7 +136,7 @@ async function openForwarded(page: Page, request: APIRequestContext): Promise<st
 
   const draft = page.getByRole('link', { name: `Fwd: ${order}` });
   await expect(async () => {
-    await page.goto('/register');
+    await page.goto('/scan');
     await expect(draft).toBeVisible({ timeout: 2000 });
   }).toPass();
   await expect(page.getByText('purchases@vault.test')).toBeVisible();
@@ -130,7 +154,7 @@ test('a forwarded email becomes a draft', async ({ page, request }) => {
   await expect(page.locator('#listing-text')).toHaveValue(/US \$310\.00/);
   await page.getByRole('button', { name: 'Discard this draft' }).click();
   await page.getByRole('button', { name: 'Discard draft' }).click();
-  await expect(page).toHaveURL(/\/register$/);
+  await expect(page).toHaveURL(/\/scan$/);
   expect(complaints).toEqual([]);
 });
 
@@ -194,7 +218,7 @@ test('a cymbal goes from photo and receipt to label, value and archive', async (
   // Every run uses its own model, so it doesn't matter what the database already holds.
   const line = `Line ${Date.now()}`;
   await signIn(page);
-  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Your cases' })).toBeVisible();
 
   await page.goto('/studio');
   const background = page.getByRole('region', {
@@ -216,9 +240,9 @@ test('a cymbal goes from photo and receipt to label, value and archive', async (
     });
   await expect(page.getByRole('region', { name: 'Logo' }).locator('img')).toBeVisible();
 
-  await page.goto('/register');
-  await page.getByRole('button', { name: 'Start with a receipt' }).click();
-  await page.getByLabel('Add photos of the cymbal').setInputFiles(PHOTO);
+  await page.goto('/scan');
+  await scan(page, 'cymbal.png');
+  await page.getByRole('link', { name: 'Open the complete form' }).click();
   await page.getByLabel('Add a receipt or screenshot').setInputFiles(RECEIPT);
   // Uploaded to the bucket, and turned into a preview by libvips.
   const preview = page.locator('cv-draft-panel img');
@@ -227,18 +251,15 @@ test('a cymbal goes from photo and receipt to label, value and archive', async (
     .poll(() => preview.evaluate((img: HTMLImageElement) => img.naturalWidth))
     .toBeGreaterThan(0);
 
-  await page.getByRole('button', { name: "Add a model that isn't listed" }).click();
-  await page.locator('#model-manufacturer').selectOption('new');
-  await page.locator('#model-new-manufacturer').fill(`Brand ${line}`);
   await page.locator('#model-line').fill(line);
-  await page.locator('#model-name').fill('Crash');
   await page.locator('#model-diameter').fill('18');
   await page.getByRole('button', { name: 'Add model' }).click();
   await expect(page.locator('#model')).toBeVisible();
   await page.locator('#acq-price').fill('150');
   await page.locator('#acq-currency').selectOption('EUR');
   await page.getByRole('button', { name: 'Register cymbal' }).click();
-  await page.getByRole('link', { name: 'Store it later' }).click();
+  await expect(page.getByRole('heading', { name: 'The cymbal is registered' })).toBeVisible();
+  await page.getByRole('link', { name: line }).click();
   await expect(page).toHaveURL(/\/cymbals\/[0-9a-f-]+$/);
   const address = page.url();
   await expect(page.getByRole('heading', { level: 1 })).toContainText(line);
@@ -335,30 +356,24 @@ test('a cymbal goes from photo and receipt to label, value and archive', async (
 test('a cymbal is stored, found, taken out and returned in the drawers', async ({ page }) => {
   const line = `Drawer ${Date.now()}`;
   await signIn(page);
-  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Your cases' })).toBeVisible();
 
   // Both cases are there from the start, each with eight columns.
-  await page.goto('/storage');
+  await page.goto('/');
   const cases = page.locator('cv-drawer-card');
   await expect(cases).toHaveCount(2);
-  await cases.nth(1).getByRole('button', { name: 'Drawer 2' }).click();
   for (const each of [0, 1]) {
     await expect(cases.nth(each).getByRole('button', { name: /^C\d, / })).toHaveCount(8);
   }
 
-  await page.getByRole('main').getByRole('link', { name: 'Add cymbal' }).click();
-  await page.getByRole('button', { name: "Add a model that isn't listed" }).click();
-  await page.locator('#model-manufacturer').selectOption('new');
-  await page.locator('#model-new-manufacturer').fill(`Brand ${line}`);
-  await page.locator('#model-line').fill(line);
-  await page.locator('#model-name').fill('Crash');
-  await page.locator('#model-diameter').fill('18');
-  await page.getByRole('button', { name: 'Add model' }).click();
-  await expect(page.locator('#model')).toBeVisible();
-  await page.locator('#weight').fill('1500');
-  await page.locator('#weight-source').selectOption('MEASURED');
-  await page.getByRole('button', { name: 'Register cymbal' }).click();
-
+  await scan(page, 'cymbal.png');
+  await correct(page, 'PRODUCT_LINE', 'Product line', line);
+  await page.locator('#fact-DIAMETER_INCHES').fill('18');
+  await page.locator('#fact-WEIGHT_GRAMS').fill('1500');
+  await page.getByLabel('It was weighed, this is not an estimate').check();
+  await page.getByRole('button', { name: 'Approve', exact: true }).click();
+  const registered = await page.getByRole('link', { name: line }).getAttribute('href');
+  await page.goto(registered!.replace('/cymbals/', '/storage/place/'));
   await expect(page).toHaveURL(/\/storage\/place\//);
   const id = new URL(page.url()).pathname.split('/').at(-1)!;
   const recommended = page.getByRole('button', { name: /^C\d, .*Recommended/ });
@@ -391,6 +406,7 @@ test('a cymbal is stored, found, taken out and returned in the drawers', async (
   // The label comes from the same place as everywhere else.
   await expect(page.getByRole('button', { name: 'Generate a QR label' })).toBeVisible();
   await page.getByRole('link', { name: 'See it in the drawer' }).click();
+  await expect(page).toHaveURL(/\/\?drawer=/);
   await page.reload();
   await expect(page.locator(`[data-column="${column}"] [data-cymbal="${id}"]`)).toBeVisible();
   const stored = await load();
@@ -425,7 +441,9 @@ test('a cymbal is stored, found, taken out and returned in the drawers', async (
   const panel = page.locator('cv-column-panel');
   const whole = panel.getByRole('button', { name: /See the whole column/ });
   if (await whole.isVisible()) await whole.click();
-  await expect(panel.getByRole('link', { name: new RegExp(`^Brand ${line}`) })).toBeVisible();
+  await expect(
+    panel.getByRole('link', { name: new RegExp(`^Stand-in Cymbals ${line}`) }),
+  ).toBeVisible();
   await expect(panel.getByRole('link', { name: /^Move / })).toBeVisible();
   await panel.getByRole('button', { name: new RegExp(`What to do with .*${line}`) }).click();
   await panel.getByRole('button', { name: 'Take out' }).click();
@@ -456,85 +474,55 @@ test('a cymbal is stored, found, taken out and returned in the drawers', async (
   expect(complaints).toEqual([]);
 });
 
-test('seven cymbals are registered together, planned together and put away', async ({ page }) => {
+test('seven cymbals are scanned together, planned together and put away', async ({ page }) => {
   test.setTimeout(120_000);
   const measured = async () => {
     const all = await page.evaluate(async () => (await fetch('/api/storage/drawers')).json());
     return { cymbals: all.load.cymbals, grams: all.load.measuredGrams };
   };
   await signIn(page);
-  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
-  await page.goto('/register');
-  await page.getByRole('link', { name: 'Register several at once' }).click();
+  await expect(page.getByRole('heading', { name: 'Your cases' })).toBeVisible();
   const before = await measured();
-  await page.locator('input[type=file]').setInputFiles(
-    Array.from({ length: 8 }, (_, i) => ({
-      name: `photo-${i + 1}.png`,
-      mimeType: 'image/png',
-      buffer: readFileSync(PHOTO),
-    })),
-  );
+  await scan(page, ...Array.from({ length: 8 }, (_, i) => `photo-${i + 1}.png`));
 
-  // The suggestion can be corrected by hand before anything becomes a cymbal.
-  const suggest = page.getByRole('button', { name: 'Let OpenAI sort all photos' });
-  await expect(suggest).toBeEnabled({ timeout: 40_000 });
-  await suggest.click();
-  await expect(page.getByText('The same stain near the bell')).toBeVisible();
-  await expect(page.locator('section.group')).toHaveCount(7);
+  // A photo in the wrong place is moved, and both cymbals are read again.
+  const title = page.getByRole('heading', { level: 2 }).first();
+  await expect(title).toHaveText('Cymbal 1', { timeout: 60_000 });
+  await page.getByRole('button', { name: 'A photo shows another cymbal' }).click();
   await page.getByRole('button', { name: 'Select photo-2.png' }).click();
-  await page
-    .locator('section.group')
-    .nth(1)
-    .getByRole('button', { name: /^Move the/ })
-    .click();
-  await expect(page.locator('section.group').nth(1).locator('.photo')).toHaveCount(2);
-  await page.getByRole('button', { name: 'These are 7 cymbals. Go on' }).click();
-  await expect(page.locator('.sheets li')).toHaveCount(7);
-  await expect(page.getByText('Its photos are being read…')).toHaveCount(0, { timeout: 30_000 });
+  await page.getByRole('button', { name: 'They show a cymbal of its own' }).click();
+  await expect(page.locator('.count')).toHaveText(/\/ 8$/);
+  await page.getByRole('button', { name: /^Cymbal 8/ }).click();
+  await expect(title).toHaveText('Cymbal 8');
+  await page.getByRole('button', { name: 'Remove this cymbal' }).click({ timeout: 40_000 });
+  await page.getByRole('button', { name: 'Yes, remove it with its photos' }).click();
+  await expect(page.locator('.count')).toHaveText(/\/ 7$/);
 
-  await page.getByRole('link', { name: 'Check', exact: true }).first().click();
   const sizes = [20, 20, 18, 18, 14, 14, 10];
   for (const [i, inches] of sizes.entries()) {
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(`Check cymbal ${i + 1} of 7`);
-    await expect(page.locator('#model-line')).toHaveValue(/^Scan \d+$/);
-    await page.locator('#model-name').fill(`Batch ${i} ${Date.now()}`);
-    await page.locator('#model-diameter').fill(String(inches));
-    await page.getByRole('button', { name: 'Add model' }).click();
-    await expect(page.locator('#model')).toBeVisible();
+    await page.getByRole('button', { name: new RegExp(`^Cymbal ${i + 1}:`) }).click();
+    await expect(title).toHaveText(`Cymbal ${i + 1}`);
+    await page.locator('#fact-DIAMETER_INCHES').fill(String(inches), { timeout: 40_000 });
     // The last one was not weighed.
     if (i < 6) {
-      await page.locator('#weight').fill(String(1000 + i * 100));
-      await page.locator('#weight-source').selectOption('MEASURED');
+      await page.locator('#fact-WEIGHT_GRAMS').fill(String(1000 + i * 100));
+      await page.getByLabel('It was weighed, this is not an estimate').check();
     }
-    await page.getByRole('button', { name: 'Looks right, go on' }).click();
+    await page.getByRole('button', { name: 'Approve', exact: true }).click();
+    await expect(page.locator('.dot.done')).toHaveCount(i < 6 ? i + 1 : 0);
   }
-
-  await expect(page).toHaveURL(/\/bulk\/[0-9a-f-]+\/review$/);
-  const places = page.locator('.cards .where');
-  await expect(places).toHaveCount(7);
-  await expect(page.locator('.cymbal.preview')).toHaveCount(7);
-  await expect(page.locator('.cards .weight.unknown')).toHaveCount(1);
-  await expect(page.getByText('New cymbals of unknown weight: 1.')).toBeVisible();
-  await expect(page.locator('.cards img')).toHaveCount(7);
-
-  // One place is changed, and the others keep theirs.
-  const others = (await places.allInnerTexts()).slice(1);
-  const first = page.locator('.cards > li').first();
-  await first.getByRole('button', { name: /^Change the place of/ }).click();
-  await first.getByLabel('Drawer and column').selectOption('2-5');
-  await expect(places.first()).toContainText('Drawer 2, C5');
-  await expect(first.getByText('You chose this place.')).toBeVisible();
-  expect((await places.allInnerTexts()).slice(1).map((each) => each.slice(0, 12))).toEqual(
-    others.map((each) => each.slice(0, 12)),
-  );
   expect(await measured()).toEqual(before);
 
-  await page.getByRole('button', { name: 'Register 7 cymbals' }).click();
+  await page.getByRole('link', { name: 'See where they go' }).click();
   await expect(page).toHaveURL(/\/storage\/plans\//);
   await expect(page.getByText('0 of 7 are in their place')).toBeVisible();
+  await expect(page.locator('.cymbal.preview')).toHaveCount(7);
+  await expect(page.getByText('New cymbals of unknown weight: 1.')).toBeVisible();
   expect(await measured()).toEqual(before);
-  await page.goto('/storage');
-  await page.getByRole('link', { name: 'Show me where' }).first().click();
+  const plan = page.url();
+  await page.goto('/');
+  await expect(page.getByText(/^Registered cymbals still to be put away: \d+/)).toBeVisible();
+  await page.goto(plan);
 
   await page
     .getByRole('button', { name: /is there now$/ })
@@ -560,10 +548,10 @@ test('visitors see nothing, and come back to their page after signing in', async
   request,
 }) => {
   expect((await request.get('/api/cymbals')).status()).toBe(401);
-  await page.goto('/storage');
+  await page.goto('/collection');
   await expect(page).toHaveURL(/\/login/);
   await signIn(page, page.url());
-  await expect(page).toHaveURL('/storage');
+  await expect(page).toHaveURL('/collection');
   await page.getByRole('button', { name: 'Sign out' }).click();
   await expect(page).toHaveURL(/\/login/);
 });

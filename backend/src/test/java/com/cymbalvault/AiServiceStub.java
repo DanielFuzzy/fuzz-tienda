@@ -49,6 +49,9 @@ public class AiServiceStub {
   public volatile String errorCode;
   public volatile String answer;
 
+  /** For sorting photos, where it differs from the other answer. */
+  public volatile String grouping;
+
   private final HttpServer server;
 
   public AiServiceStub() throws IOException {
@@ -66,6 +69,7 @@ public class AiServiceStub {
     incompleteReason = null;
     errorCode = "some_error";
     answer = "{\"findings\":[]}";
+    grouping = null;
   }
 
   public String address() {
@@ -78,20 +82,22 @@ public class AiServiceStub {
 
   private void reply(HttpExchange exchange) throws IOException {
     authorization = exchange.getRequestHeaders().getFirst("Authorization");
-    requests.add(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
+    String request = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+    requests.add(request);
+    String text = grouping != null && request.contains("Sort these photos") ? grouping : answer;
     boolean openAi = exchange.getRequestURI().getPath().endsWith("/responses");
     String body =
         status != 200
             ? "{\"type\":\"error\",\"error\":{\"type\":\"some_error\",\"code\":\"%s\",\"message\":\"Stub\"}}"
                 .formatted(errorCode)
             : openAi
-                ? openAiAnswer()
+                ? openAiAnswer(text)
                 : """
                 {"id":"msg_1","type":"message","role":"assistant","model":"claude-opus-5-6",
                  "content":[{"type":"text","text":%s}],"stop_reason":"%s","stop_sequence":null,
                  "usage":{"input_tokens":1,"output_tokens":1}}
                 """
-                    .formatted(JsonMapper.shared().writeValueAsString(answer), stopReason);
+                    .formatted(JsonMapper.shared().writeValueAsString(text), stopReason);
     byte[] content = body.getBytes(StandardCharsets.UTF_8);
     exchange.getResponseHeaders().add("Content-Type", "application/json");
     // Keeps the SDK from repeating the request, so that tests don't wait.
@@ -101,7 +107,7 @@ public class AiServiceStub {
     exchange.close();
   }
 
-  private String openAiAnswer() {
+  private String openAiAnswer(String text) {
     return """
     {"id":"resp_1","object":"response","created_at":1,"model":"gpt-6.3-astra","status":"%s",
      "error":null,"incomplete_details":%s,"instructions":null,"metadata":{},"tools":[],
@@ -113,10 +119,10 @@ public class AiServiceStub {
             responseStatus,
             incompleteReason == null ? "null" : "{\"reason\":\"" + incompleteReason + "\"}",
             responseStatus,
-            answer == null
+            text == null
                 ? "{\"type\":\"refusal\",\"refusal\":\"No\"}"
                 : "{\"type\":\"output_text\",\"annotations\":[],\"logprobs\":[],\"text\":"
-                    + JsonMapper.shared().writeValueAsString(answer)
+                    + JsonMapper.shared().writeValueAsString(text)
                     + "}");
   }
 }

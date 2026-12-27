@@ -48,8 +48,8 @@ class CutOutJob implements OutboxHandler {
   }
 
   @Override
-  public boolean slow() {
-    return true;
+  public Queue queue() {
+    return Queue.HEAVY;
   }
 
   @Override

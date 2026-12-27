@@ -34,6 +34,12 @@ public interface StoragePlanning {
    */
   void update(UUID planId, List<PlannedArrival> batch, boolean complete);
 
+  /**
+   * Nobody else will join the batch. Looks for places that suit all of them together, unless some
+   * have been put away already. Does nothing when there is no such plan.
+   */
+  void settle(UUID planId);
+
   /** Does nothing when there is no such plan. */
   void cancel(UUID planId);
 }

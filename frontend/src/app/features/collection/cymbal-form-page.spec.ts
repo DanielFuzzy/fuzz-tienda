@@ -37,14 +37,6 @@ describe('CymbalFormPage', () => {
     fixture.detectChanges();
     http.expectOne('/api/cymbal-models').flush(models);
     http.expectOne('/api/manufacturers').flush([{ id: 'f1', name: 'Paiste' }]);
-    await vi.waitFor(() => {
-      fixture.detectChanges();
-      http.expectOne('/api/ingestions').flush({
-        analyst: { available: false },
-        drafts: [],
-        mailbox: { available: false, address: null, approvedSenders: [], ignored: [] },
-      });
-    });
     await fixture.whenStable();
   }
 
@@ -87,7 +79,7 @@ describe('CymbalFormPage', () => {
     );
   });
 
-  it('only checks a cymbal of a batch, and goes on to the next one', async () => {
+  it('registers a cymbal of a scan, and goes back to the others', async () => {
     fixture.componentRef.setInput('batch', 'b1');
     fixture.componentRef.setInput('draft', 's1');
     fixture.detectChanges();
@@ -107,18 +99,19 @@ describe('CymbalFormPage', () => {
       http.expectOne('/api/ingestions/s1/files').flush([]);
     });
     await fixture.whenStable();
-    expect(page.querySelector('h1')!.textContent).toContain('Check cymbal 1 of 2');
+    expect(page.querySelector('h1')!.textContent).toContain('Cymbal 1 of 2');
     fill('#model', 'm1');
-    await click('Looks right, go on');
+    await click('Register cymbal');
 
     const sheet = await vi.waitFor(() => http.expectOne('/api/batches/b1/drafts/s1/sheet'));
     expect(sheet.request.body.confirmation).toMatchObject({ details: { modelId: 'm1' } });
     expect(JSON.parse(sheet.request.body.form).details.modelId).toBe('m1');
     sheet.flush(null);
-    const now = [{ ...drafts[0], sheet: {}, changedSince: false }, drafts[1]];
-    (await vi.waitFor(() => http.expectOne('/api/batches/b1'))).flush({ id: 'b1', drafts: now });
+    const registration = await vi.waitFor(() => http.expectOne('/api/batches/b1/registrations'));
+    expect(registration.request.body).toEqual({ drafts: ['s1'] });
+    registration.flush([{ draftId: 's1', cymbalId: 'c1', problem: null }]);
     await vi.waitFor(() =>
-      expect(TestBed.inject(Router).navigate).toHaveBeenCalledWith(['/bulk', 'b1', 'sheet', 's2']),
+      expect(TestBed.inject(Router).navigate).toHaveBeenCalledWith(['/scan', 'b1']),
     );
     http.expectNone('/api/ingestions/s1/confirmation');
   });

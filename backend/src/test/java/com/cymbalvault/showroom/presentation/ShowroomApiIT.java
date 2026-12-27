@@ -13,6 +13,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.cymbalvault.CutOutServiceStub;
 import com.cymbalvault.IntegrationTest;
+import com.cymbalvault.shared.application.OutboxHandler.Queue;
 import com.cymbalvault.shared.infrastructure.OutboxWorker;
 import com.jayway.jsonpath.JsonPath;
 import java.net.URI;
@@ -308,7 +309,7 @@ class ShowroomApiIT {
         BodyHandlers.discarding());
     String id = JsonPath.read(permission, "$.id");
     send(post("/api/media/" + id + "/completion"), "").andExpect(status().isNoContent());
-    worker.drain(false);
+    worker.drain(Queue.QUICK);
     return id;
   }
 

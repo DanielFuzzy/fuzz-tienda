@@ -41,9 +41,9 @@ export class PhotoSorter {
   protected readonly confidences = CONFIDENCES;
   protected readonly pictureFiles = PICTURE_FILES;
 
-  protected readonly files = httpResource<MediaItem[]>(
-    () => `/api/ingestions/${this.batch().id}/files`,
-  );
+  /** Every answer about the batch brings new objects, and those must not load this again. */
+  private readonly id = computed(() => this.batch().id);
+  protected readonly files = httpResource<MediaItem[]>(() => `/api/ingestions/${this.id()}/files`);
   private readonly shown = linkedSignal<MediaItem[] | undefined, MediaItem[]>({
     source: () => (this.files.hasValue() ? this.files.value() : undefined),
     computation: (now, before) => now ?? before?.value ?? [],

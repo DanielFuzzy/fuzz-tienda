@@ -58,6 +58,7 @@ public interface IngestionViews {
       UUID id,
       SessionStatus status,
       String text,
+      String note,
       String failure,
       String analyzedBy,
       UUID cymbalId,

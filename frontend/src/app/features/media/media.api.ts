@@ -71,6 +71,7 @@ export function contentTypeOf(file: File): string {
 @Injectable({ providedIn: 'root' })
 export class MediaApi {
   private readonly http = inject(HttpClient);
+  private announced: Promise<unknown> = Promise.resolve();
 
   upload(
     cymbalId: string,
@@ -111,14 +112,19 @@ export class MediaApi {
     file: File,
     progress: (percent: number) => void,
   ): Promise<void> {
-    const permission = await firstValueFrom(
-      this.http.post<{ id: string; uploadUrl: string; headers: Record<string, string> }>(path, {
-        ...purpose,
-        fileName: file.name,
-        contentType: contentTypeOf(file),
-        sizeBytes: file.size,
-      }),
+    // Files can travel side by side, but the vault lists them in the order it hears of them.
+    const permitted = this.announced.then(() =>
+      firstValueFrom(
+        this.http.post<{ id: string; uploadUrl: string; headers: Record<string, string> }>(path, {
+          ...purpose,
+          fileName: file.name,
+          contentType: contentTypeOf(file),
+          sizeBytes: file.size,
+        }),
+      ),
     );
+    this.announced = permitted.catch(() => null);
+    const permission = await permitted;
     await lastValueFrom(
       this.http
         .put(permission.uploadUrl, file, {

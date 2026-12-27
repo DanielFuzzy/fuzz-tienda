@@ -31,7 +31,8 @@ class JpaManufacturerRepository implements ManufacturerRepository {
     entity.id = manufacturer.id();
     entity.name = manufacturer.name();
     entity.country = manufacturer.country();
-    jpa.save(entity);
+    // Other modules read it with plain SQL in the same transaction.
+    jpa.saveAndFlush(entity);
   }
 
   @Override

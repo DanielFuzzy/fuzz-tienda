@@ -42,10 +42,9 @@ describe('access to the application', () => {
     const page = harness.routeNativeElement!;
     const links = [...page.querySelectorAll('nav a')].map((a) => a.textContent.trim());
     expect(links).toEqual([
-      'Dashboard',
+      'Home',
       'Collection',
-      'Add cymbal',
-      'Storage',
+      'Dashboard',
       'On their way',
       'Movements',
       'Acquisitions',
@@ -56,6 +55,25 @@ describe('access to the application', () => {
       'Catalog',
     ]);
     expect(page.querySelector('nav a[aria-current="page"]')?.textContent.trim()).toBe('Catalog');
+
+    // Only the first two are in sight. The rest waits behind the three dots.
+    const more = page.querySelector<HTMLElement>('.more')!;
+    expect(more.querySelectorAll('a')).toHaveLength(links.length - 2);
+    expect(more.classList).not.toContain('open');
+    page.querySelector<HTMLElement>('.more-button')!.click();
+    harness.detectChanges();
+    expect(more.classList).toContain('open');
+    page.querySelector<HTMLElement>('main')!.click();
+    harness.detectChanges();
+    expect(more.classList).not.toContain('open');
+  });
+
+  it('starts with the cases, also under their earlier address', async () => {
+    const harness = await open('/storage?drawer=2&column=3', true);
+    expect(TestBed.inject(Router).url).toBe('/?drawer=2&column=3');
+    const page = harness.routeNativeElement!;
+    expect(page.querySelector('h1')?.textContent).toBe('Your cases');
+    expect(page.querySelector('nav a[aria-current="page"]')?.textContent.trim()).toBe('Home');
   });
 
   it('returns to the login when the session has expired', async () => {

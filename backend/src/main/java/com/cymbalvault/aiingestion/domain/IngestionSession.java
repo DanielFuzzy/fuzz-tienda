@@ -23,6 +23,7 @@ public final class IngestionSession extends AggregateRoot {
 
   private SessionStatus status;
   private String sourceText;
+  private String note;
   private OwnerLanguage language;
   private String failure;
   private String analyzedBy;
@@ -34,6 +35,7 @@ public final class IngestionSession extends AggregateRoot {
       UUID id,
       SessionStatus status,
       String sourceText,
+      String note,
       OwnerLanguage language,
       String failure,
       String analyzedBy,
@@ -44,6 +46,7 @@ public final class IngestionSession extends AggregateRoot {
     this.id = id;
     this.status = status;
     this.sourceText = sourceText;
+    this.note = note;
     this.language = language;
     this.failure = failure;
     this.analyzedBy = analyzedBy;
@@ -58,6 +61,7 @@ public final class IngestionSession extends AggregateRoot {
         UUID.randomUUID(),
         SessionStatus.OPEN,
         null,
+        null,
         OwnerLanguage.ENGLISH,
         null,
         null,
@@ -70,7 +74,7 @@ public final class IngestionSession extends AggregateRoot {
   /** The draft gets the id of the group of photos it is made from. */
   public static IngestionSession startFromGroup(UUID groupId, OwnerLanguage language, Instant now) {
     return new IngestionSession(
-        groupId, SessionStatus.OPEN, null, language, null, null, now, null, List.of(), 0);
+        groupId, SessionStatus.OPEN, null, null, language, null, null, now, null, List.of(), 0);
   }
 
   /** The draft gets the id of the email. Nobody has asked for an analysis yet. */
@@ -80,6 +84,7 @@ public final class IngestionSession extends AggregateRoot {
         emailId,
         SessionStatus.OPEN,
         Text.optional(text, "Email text", 10_000),
+        null,
         language,
         null,
         null,
@@ -102,6 +107,13 @@ public final class IngestionSession extends AggregateRoot {
     language = answerIn;
     status = SessionStatus.ANALYZING;
     failure = null;
+  }
+
+  /** The owner says what is wrong with the suggestions. Later notes are added to earlier ones. */
+  public void correct(String remark, OwnerLanguage answerIn) {
+    String added = Text.required(remark, "Note", 4_000);
+    startAnalysis(sourceText, answerIn);
+    note = Text.required(note == null ? added : note + "\n" + added, "All notes together", 8_000);
   }
 
   public void completeAnalysis(List<Proposal> found, String analyst, Instant now) {
@@ -177,6 +189,11 @@ public final class IngestionSession extends AggregateRoot {
 
   public String sourceText() {
     return sourceText;
+  }
+
+  /** What the owner said about earlier suggestions, or null. */
+  public String note() {
+    return note;
   }
 
   public OwnerLanguage language() {
