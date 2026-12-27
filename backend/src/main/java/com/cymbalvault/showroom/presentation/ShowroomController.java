@@ -1,6 +1,7 @@
 package com.cymbalvault.showroom.presentation;
 
 import com.cymbalvault.media.api.ShowroomPhotos.Size;
+import com.cymbalvault.showroom.application.ShopContact;
 import com.cymbalvault.showroom.application.ShowroomService;
 import com.cymbalvault.showroom.application.ShowroomViews.Exhibit;
 import com.cymbalvault.showroom.application.ShowroomViews.ExhibitDetail;
@@ -30,6 +31,11 @@ class ShowroomController {
 
   ShowroomController(ShowroomService showroom) {
     this.showroom = showroom;
+  }
+
+  @GetMapping("/contact")
+  ShopContact contact() {
+    return showroom.contact();
   }
 
   @GetMapping("/cymbals")

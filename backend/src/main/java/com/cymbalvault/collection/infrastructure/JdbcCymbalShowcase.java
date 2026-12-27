@@ -23,7 +23,8 @@ class JdbcCymbalShowcase implements CymbalShowcase {
               case when c.weight_source = 'MEASURED' then c.weight_grams end as weight_grams,
               c.production_year, c.finish,
               (select a.grade from collection.condition_assessment a where a.cymbal_id = c.id
-               order by a.assessed_on desc, a.recorded_at desc limit 1) as grade
+               order by a.assessed_on desc, a.recorded_at desc limit 1) as grade,
+              row_number() over (order by c.registered_at desc, c.id) as recency
             from collection.cymbal_asset c
             join collection.cymbal_model m on m.id = c.model_id
             join collection.manufacturer f on f.id = m.manufacturer_id
