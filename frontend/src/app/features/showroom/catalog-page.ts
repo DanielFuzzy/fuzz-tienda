@@ -4,7 +4,9 @@ import {
   ElementRef,
   Injector,
   afterNextRender,
+  afterRenderEffect,
   computed,
+  effect,
   inject,
   signal,
   viewChildren,
@@ -102,7 +104,7 @@ export class CatalogPage {
   private readonly route = inject(ActivatedRoute);
   private readonly injector = inject(Injector);
   private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
-  private readonly visit = inject(ShowroomVisit);
+  protected readonly visit = inject(ShowroomVisit);
 
   protected readonly describeError = describeError;
   protected readonly nameOf = nameOf;
@@ -187,6 +189,7 @@ export class CatalogPage {
       cutOut: each.cutOut,
     })),
   );
+  private arrived = false;
   private readonly drawnCases = viewChildren(DisplayCase);
 
   protected readonly summary = computed(() => {
@@ -231,6 +234,24 @@ export class CatalogPage {
   });
 
   constructor() {
+    // Who searches or follows a link into a case wants to see what is in it.
+    effect(() => {
+      const inside = this.section();
+      if (activeIn(this.wishes()).length) {
+        this.visit.open(0, 1);
+      } else if (inside) {
+        this.visit.open(inside.box);
+      }
+    });
+    // From the first page straight into a column.
+    afterRenderEffect(() => {
+      if (!this.arrived && this.exhibits.hasValue()) {
+        this.arrived = true;
+        if (this.section()) {
+          this.showInside();
+        }
+      }
+    });
     this.visit.catalog.set(addressOf(this.view()));
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => {
       // While somebody types, an earlier answer of the router must not bring back old letters.
@@ -284,13 +305,13 @@ export class CatalogPage {
 
   protected enter(box: number, column: number): void {
     this.go({ section: { box, column }, cymbal: null }, true);
-    afterNextRender(
-      () =>
-        this.host.nativeElement.querySelector('.case.inside')!.scrollIntoView({
-          behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
-        }),
-      { injector: this.injector },
-    );
+    afterNextRender(() => this.showInside(), { injector: this.injector });
+  }
+
+  private showInside(): void {
+    this.host.nativeElement.querySelector('.case.inside')?.scrollIntoView({
+      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+    });
   }
 
   protected look(index: number): void {

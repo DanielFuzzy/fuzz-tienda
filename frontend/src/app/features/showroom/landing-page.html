@@ -20,31 +20,44 @@
   </form>
 </section>
 
-<a class="cases" routerLink="/explore/catalog">
-  <div>
-    <h2>{{ 'Explore our collection' | t }}</h2>
+<section class="collection" aria-labelledby="open">
+  <h2 id="open">{{ 'Open the cases to see the catalog' | t }}</h2>
+  @if (count() === 0) {
+    <p role="status">{{ 'There is nothing on show yet.' | t }}</p>
+  } @else {
     <p>
-      {{
-        'Open the cases and look around between brands, sizes and models until you find the right one.'
-          | t
-      }}
-    </p>
-    @if (count(); as cymbals) {
-      <p class="count" role="status">
+      @if (count(); as cymbals) {
         <strong>{{ cymbals }}</strong>
-        {{ (cymbals === 1 ? 'cymbal in our collection' : 'cymbals in our collection') | t }}
-      </p>
-    } @else if (count() === 0) {
-      <p role="status">{{ 'There is nothing on show yet.' | t }}</p>
+        {{ (cymbals === 1 ? 'cymbal in our collection' : 'cymbals in our collection') | t }} ·
+      }
+      <span role="status">{{
+        (visit.opened().size ? 'Now tap a size to see its cymbals.' : 'Tap a case to open it.') | t
+      }}</span>
+    </p>
+    <div class="cases">
+      @for (box of cases(); track $index; let i = $index) {
+        <div class="case">
+          <h3>
+            {{ box.title || ('Display case {0}' | t: i + 1) }}
+            @if (exhibits.hasValue()) {
+              <span>{{ countOf(box.count) }}</span>
+            }
+          </h3>
+          <cv-display-case
+            [contents]="box.contents"
+            [closed]="!visit.opened().has(i)"
+            [name]="'Display case, {0}' | t: box.title || i + 1"
+            (opened)="visit.open(i)"
+            (sectionChosen)="look(i, $event)"
+          />
+        </div>
+      }
+    </div>
+    @if (visit.opened().size) {
+      <a class="button" routerLink="/explore/catalog">{{ 'See the whole catalog' | t }}</a>
     }
-    <span class="button primary">{{ 'Open the cases' | t }}</span>
-  </div>
-  <cv-display-case
-    [contents]="preview()"
-    [choosable]="false"
-    [name]="'An open flight case with cymbals' | t"
-  />
-</a>
+  }
+</section>
 @if (exhibits.error(); as problem) {
   <p class="notice error" role="alert">{{ describeError(problem) }}</p>
 }

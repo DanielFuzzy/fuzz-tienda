@@ -340,6 +340,20 @@ test('a cymbal goes from photo and receipt to label, value and archive', async (
   await visitor.getByRole('button', { name: 'English' }).click();
   await visitor.getByRole('link', { name: 'See the collection without signing in' }).click();
   await expect(visitor.getByText(/cymbals? in our collection/)).toBeVisible();
+
+  // Both cases are closed. Visitors open them, and go into a column.
+  const opener = visitor.getByRole('button', { name: 'Open the case' });
+  await expect(opener).toHaveCount(2);
+  await expect(visitor.locator('cv-display-case .hit')).toHaveCount(0);
+  await opener.first().click();
+  await expect(opener).toHaveCount(1);
+  await expect(visitor.locator('.lid').first()).toBeHidden();
+  await visitor.locator('cv-display-case .hit').first().click();
+  await expect(visitor).toHaveURL(/\/explore\/catalog\?look=1-\d$/);
+  await expect(visitor.locator('cv-cymbal-row')).toBeVisible();
+  await visitor.goBack();
+  await expect(opener).toHaveCount(1);
+
   await visitor.getByLabel('Search for a cymbal').fill(`${line} 18"`);
   await visitor.getByLabel('Search for a cymbal').press('Enter');
   await expect(visitor).toHaveURL(/\/explore\/catalog\?view=grid&q=/);

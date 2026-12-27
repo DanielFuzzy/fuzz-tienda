@@ -66,7 +66,17 @@ const COLLECTION = [
 
 let http: HttpTestingController;
 
+const scrolled = vi.fn();
+
 beforeEach(() => {
+  // The test browser has neither.
+  scrolled.mockClear();
+  Element.prototype.scrollIntoView = scrolled;
+  vi.stubGlobal('matchMedia', () => ({
+    matches: false,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  }));
   TestBed.configureTestingModule({
     providers: [
       provideRouter(
@@ -208,10 +218,15 @@ describe('LandingPage', () => {
     const page = harness.routeNativeElement!;
     http.expectOne('/api/showroom/cymbals').flush(COLLECTION);
     await harness.fixture.whenStable();
-    expect(page.querySelector('.count')!.textContent).toMatch(/4\s+cymbals in our collection/);
-    expect(page.querySelectorAll('a, input')).toHaveLength(2);
-    // Only a picture here, so there is nothing else to press.
-    expect(page.querySelectorAll('button, [role=button]')).toHaveLength(1);
+    expect(page.querySelector('.collection')!.textContent).toMatch(/4\s+cymbals in our collection/);
+    // Searching and two closed cases, nothing else.
+    expect(
+      [...page.querySelectorAll('a, button, [role=button]')].map((each) => each.textContent.trim()),
+    ).toEqual([
+      'Search',
+      expect.stringMatching(/^Display case, 14″ – 18″:\s*Open the case$/),
+      expect.stringMatching(/^Display case, 20″:\s*Open the case$/),
+    ]);
 
     page.querySelector('input')!.value = ' zildjian 18 ';
     page.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
@@ -219,6 +234,45 @@ describe('LandingPage', () => {
       expect(TestBed.inject(Router).url).toBe('/explore/catalog?view=grid&q=zildjian%2018'),
     );
     http.expectOne('/api/showroom/cymbals').flush([]);
+  });
+});
+
+describe('Opening the cases', () => {
+  it('shows what is inside, and leads into the chosen column', async () => {
+    const harness = await RouterTestingHarness.create('/explore');
+    let page = harness.routeNativeElement!;
+    http.expectOne('/api/showroom/cymbals').flush(COLLECTION);
+    await harness.fixture.whenStable();
+    const boxes = () => [...page.querySelectorAll('cv-display-case')];
+    const openers = () => page.querySelectorAll<HTMLButtonElement>('.opener');
+    expect(page.querySelectorAll('.hit, .sections')).toHaveLength(0);
+    expect(page.querySelector('.collection [role=status]')!.textContent).toBe(
+      'Tap a case to open it.',
+    );
+
+    openers()[0].click();
+    await harness.fixture.whenStable();
+    // The other one stays closed. The lid stays for its movement, and the keyboard goes inside.
+    expect(openers()).toHaveLength(1);
+    expect(boxes()[0].querySelector('.scene')!.className).toBe('scene lidded');
+    expect(boxes()[1].querySelector('.scene')!.className).toBe('scene closed lidded');
+    expect(boxes()[1].querySelectorAll('.hit')).toHaveLength(0);
+    expect(document.activeElement).toBe(boxes()[0].querySelector('.hit'));
+    expect(page.querySelector('.collection [role=status]')!.textContent).toBe(
+      'Now tap a size to see its cymbals.',
+    );
+
+    boxes()[0].querySelector<HTMLButtonElement>('.sections button')!.click();
+    await vi.waitFor(() =>
+      expect(TestBed.inject(Router).url).toMatch(/^\/explore\/catalog\?look=1-\d$/),
+    );
+    http.expectOne('/api/showroom/cymbals').flush(COLLECTION);
+    await harness.fixture.whenStable();
+    page = harness.routeNativeElement!;
+    expect(page.querySelectorAll('cv-cymbal-row .cymbal')).not.toHaveLength(0);
+    // What was opened is still open here, without a lid. The other one waits.
+    expect(boxes()[0].querySelector('.lid')).toBeNull();
+    expect(boxes()[1].querySelector('.opener')).not.toBeNull();
   });
 });
 
@@ -274,20 +328,17 @@ describe('CatalogPage', () => {
   it('opens a section of a case, and leads out again without losing the search', async () => {
     await open(COLLECTION, '?brand=Zildjian');
     const hits = () => [...page.querySelectorAll<SVGElement>('.hit')];
+    // Who searches doesn't have to open anything.
+    expect(page.querySelector('.opener')).toBeNull();
     // The sold Paiste is only a shadow, and the column with the Sabian can't be opened.
     expect(hits().map((each) => each.getAttribute('aria-label'))).toEqual([
       '14″, 1 cymbal: Zildjian',
       '18″, 1 cymbal: Zildjian',
     ]);
     expect(page.querySelector('.shadow')!.getAttribute('data-cymbal')).toBe('d');
-    // The test browser has neither.
-    const seen = vi.fn();
-    Element.prototype.scrollIntoView = seen;
-    vi.stubGlobal('matchMedia', () => ({ matches: false }));
     hits()[1].dispatchEvent(new MouseEvent('click', { bubbles: true }));
     await harness.fixture.whenStable();
-    expect(seen).toHaveBeenCalledOnce();
-    vi.unstubAllGlobals();
+    expect(scrolled).toHaveBeenCalledOnce();
     expect(inRow()).toEqual(['a']);
     expect(url()).toBe('/explore/catalog?brand=Zildjian&look=1-5');
     expect(page.querySelector('.quick')!.textContent).toContain('Ask for the price');

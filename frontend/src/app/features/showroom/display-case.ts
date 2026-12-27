@@ -1,38 +1,58 @@
-import { Component, ElementRef, computed, inject, input, output } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  computed,
+  inject,
+  input,
+  linkedSignal,
+  output,
+} from '@angular/core';
 import {
   COLUMN_SHAPES,
   PICTURE,
   drawing,
   standingShapes,
 } from '../../shared/flight-case/case-geometry';
-import { t } from '../../shared/i18n/i18n';
+import { TranslatePipe, t } from '../../shared/i18n/i18n';
 import { DisplayCase as Contents } from './arrangement';
 import { countOf, nameOf, pictureOf } from './showroom.api';
 
 let created = 0;
 
 /**
- * An open flight case like the owner's, set up for visitors. It looks the same as the private one
+ * A flight case like the owner's, set up for visitors, who open it themselves. It looks the same as the private one
  * and uses the same picture, but it doesn't know any drawer: only sizes and public cymbals.
  */
 @Component({
   selector: 'cv-display-case',
+  imports: [TranslatePipe],
   templateUrl: './display-case.html',
   styleUrl: './display-case.scss',
 })
 export class DisplayCase {
   private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
+  private readonly injector = inject(Injector);
 
   readonly contents = input.required<Contents>();
   /** Those that fit the search. The others stay as shadows, so that everything keeps its place. */
   readonly found = input<ReadonlySet<string> | null>(null);
   readonly name = input('');
-  /** Without this it is only a picture. */
-  readonly choosable = input(true);
+  /** With its lid on. It opens with a movement as soon as this ends. */
+  readonly closed = input(false);
   /** While somebody looks into a column, only the picture is left, which is what is zoomed. */
   readonly closeUp = input(false);
   /** Counted from 0. */
   readonly sectionChosen = output<number>();
+  /** Somebody wants to open the lid. */
+  readonly opened = output();
+
+  /** A case that was never closed here needs no lid, and shows no movement. */
+  protected readonly lid = linkedSignal<boolean, boolean>({
+    source: this.closed,
+    computation: (closed, before) => closed || !!before?.value,
+  });
 
   protected readonly prefix = `display-${++created}-`;
   protected readonly picture = PICTURE;
@@ -77,6 +97,20 @@ export class DisplayCase {
     this.host.nativeElement
       .querySelector<SVGElement>(`[data-section="${section}"]`)
       ?.focus({ preventScroll: true });
+  }
+
+  protected lift(): void {
+    this.opened.emit();
+    // The button is gone, so the keyboard goes on with what became visible.
+    afterNextRender(
+      () => {
+        const host = this.host.nativeElement;
+        host.querySelector<SVGElement>('.hit')?.focus({ preventScroll: true });
+        const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        host.scrollIntoView({ block: 'nearest', behavior: still ? 'auto' : 'smooth' });
+      },
+      { injector: this.injector },
+    );
   }
 
   protected choose(section: number, event?: Event): void {

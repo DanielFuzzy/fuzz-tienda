@@ -263,8 +263,19 @@ export function priceRanges(all: readonly Exhibit[], currency: string): PriceRan
   return limits.length ? [null, ...limits].map((min, i) => ({ min, max: limits[i] ?? null })) : [];
 }
 
-/** The last view of the catalog, so that a cymbal's page can lead back to exactly that. */
+/**
+ * What stays while a visitor walks around: the last view of the catalog, so that a cymbal's page can
+ * lead back to exactly that, and the cases that are open already.
+ */
 @Injectable({ providedIn: 'root' })
 export class ShowroomVisit {
   readonly catalog = signal<Params>({});
+  /** The display cases, counted from 0. */
+  readonly opened = signal<ReadonlySet<number>>(new Set());
+
+  open(...boxes: number[]): void {
+    this.opened.update((before) =>
+      boxes.every((each) => before.has(each)) ? before : new Set([...before, ...boxes]),
+    );
+  }
 }

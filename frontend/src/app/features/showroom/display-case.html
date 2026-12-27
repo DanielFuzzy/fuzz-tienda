@@ -1,78 +1,97 @@
-<svg
-  [attr.viewBox]="'0 0 ' + picture.width + ' ' + picture.height"
-  [attr.role]="choosable() ? 'group' : 'img'"
-  [attr.aria-label]="name()"
->
-  <defs>
-    <radialGradient [id]="prefix + 'shade'">
-      <stop offset="0.55" stop-color="#000" stop-opacity="0.75" />
-      <stop offset="1" stop-color="#000" stop-opacity="0" />
-    </radialGradient>
-    @for (bay of columns(); track bay.number) {
-      <clipPath [id]="prefix + 'opening-' + bay.number">
-        <path [attr.d]="bay.opening" />
-      </clipPath>
-    }
-  </defs>
-  <image
-    href="/case/empty.webp"
-    [attr.width]="picture.width"
-    [attr.height]="picture.height"
-    aria-hidden="true"
-  />
-  @for (bay of columns(); track bay.number; let i = $index) {
-    <g class="bay" [class.open]="choosable() && bay.open">
-      <g [attr.clip-path]="'url(#' + prefix + 'opening-' + bay.number + ')'" aria-hidden="true">
-        @for (cymbal of bay.cymbals; track cymbal.exhibit.id) {
-          <g
-            class="cymbal"
-            [class.shadow]="cymbal.shadow"
-            [attr.data-cymbal]="cymbal.exhibit.id"
-            [attr.transform]="cymbal.transform"
+<div class="scene" [class.closed]="closed()" [class.lidded]="lid()">
+  <svg
+    [attr.viewBox]="'0 0 ' + picture.width + ' ' + picture.height"
+    role="group"
+    [attr.aria-label]="name()"
+  >
+    <defs>
+      <radialGradient [id]="prefix + 'shade'">
+        <stop offset="0.55" stop-color="#000" stop-opacity="0.75" />
+        <stop offset="1" stop-color="#000" stop-opacity="0" />
+      </radialGradient>
+      @for (bay of columns(); track bay.number) {
+        <clipPath [id]="prefix + 'opening-' + bay.number">
+          <path [attr.d]="bay.opening" />
+        </clipPath>
+      }
+    </defs>
+    <image
+      class="photo"
+      href="/case/empty.webp"
+      [attr.width]="picture.width"
+      [attr.height]="picture.height"
+      aria-hidden="true"
+    />
+    @for (bay of columns(); track bay.number; let i = $index) {
+      <g class="bay" [class.open]="!closed() && bay.open">
+        <g [attr.clip-path]="'url(#' + prefix + 'opening-' + bay.number + ')'" aria-hidden="true">
+          @for (cymbal of bay.cymbals; track cymbal.exhibit.id) {
+            <g
+              class="cymbal"
+              [class.shadow]="cymbal.shadow"
+              [attr.data-cymbal]="cymbal.exhibit.id"
+              [attr.transform]="cymbal.transform"
+            >
+              <!-- In the units of the pictures, in which every cymbal has a radius of 250. -->
+              <ellipse
+                cx="-18"
+                cy="8"
+                ry="262"
+                [attr.rx]="cymbal.width + 30"
+                [attr.fill]="'url(#' + prefix + 'shade)'"
+              />
+              <image x="-100" y="-260" width="200" height="520" [attr.href]="cymbal.picture" />
+            </g>
+          }
+        </g>
+        @if (!closed() && bay.open) {
+          <path
+            class="hit"
+            role="button"
+            tabindex="0"
+            [attr.data-section]="i"
+            [attr.d]="bay.outline"
+            [attr.aria-label]="bay.description"
+            (click)="choose(i)"
+            (keydown.enter)="choose(i, $event)"
+            (keydown.space)="choose(i, $event)"
           >
-            <!-- In the units of the pictures, in which every cymbal has a radius of 250. -->
-            <ellipse
-              cx="-18"
-              cy="8"
-              ry="262"
-              [attr.rx]="cymbal.width + 30"
-              [attr.fill]="'url(#' + prefix + 'shade)'"
-            />
-            <image x="-100" y="-260" width="200" height="520" [attr.href]="cymbal.picture" />
+            <title>{{ bay.description }}</title>
+          </path>
+        }
+        @if (bay.label && !bay.long) {
+          <g
+            class="label"
+            [class.off]="!bay.open"
+            [attr.transform]="'translate(' + bay.at[0] + ' ' + bay.at[1] + ')'"
+            aria-hidden="true"
+          >
+            <rect x="-26" y="-11" width="52" height="22" rx="7" />
+            <text y="5" text-anchor="middle">{{ bay.label }}</text>
           </g>
         }
       </g>
-      @if (choosable() && bay.open) {
-        <path
-          class="hit"
-          role="button"
-          tabindex="0"
-          [attr.data-section]="i"
-          [attr.d]="bay.outline"
-          [attr.aria-label]="bay.description"
-          (click)="choose(i)"
-          (keydown.enter)="choose(i, $event)"
-          (keydown.space)="choose(i, $event)"
-        >
-          <title>{{ bay.description }}</title>
-        </path>
-      }
-      @if (bay.label && !bay.long) {
-        <g
-          class="label"
-          [class.off]="!bay.open"
-          [attr.transform]="'translate(' + bay.at[0] + ' ' + bay.at[1] + ')'"
-          aria-hidden="true"
-        >
-          <rect x="-26" y="-11" width="52" height="22" rx="7" />
-          <text y="5" text-anchor="middle">{{ bay.label }}</text>
-        </g>
-      }
-    </g>
-  }
-</svg>
+    }
+  </svg>
 
-@if (choosable() && !closeUp()) {
+  @if (lid()) {
+    <div class="lid" aria-hidden="true">
+      <img class="inside" src="/case/lid-inside.webp" alt="" />
+      <img class="top" src="/case/lid-top.webp" alt="" />
+      <img class="front" src="/case/lid-front.webp" alt="" />
+    </div>
+    <img class="latch" src="/case/latch.webp" alt="" />
+    <img class="latch right" src="/case/latch.webp" alt="" />
+  }
+  @if (closed()) {
+    <button type="button" class="opener" (click)="lift()">
+      <span class="visually-hidden">{{ name() }}:</span>
+      <span class="invitation">{{ 'Open the case' | t }}</span>
+    </button>
+  }
+</div>
+
+@if (!closed() && !closeUp()) {
   <!-- The same choices with a real photo each. Large enough for fingers, and for reading. -->
   <ul class="sections">
     @for (bay of columns(); track bay.number; let i = $index) {
