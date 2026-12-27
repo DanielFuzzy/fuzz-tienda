@@ -120,25 +120,13 @@
           {{ 'A PNG with a transparent background looks like a real object.' | t }}
         </small>
       }
-      <div class="pair">
-        <div class="field">
-          <label for="gift-case">{{ 'Display case' | t }}</label>
-          <select id="gift-case" #box (change)="place({ displayCase: +box.value })">
-            @for (each of [1, 2]; track each) {
-              <option [value]="each" [selected]="each === one.placement.displayCase">
-                {{ each }}
-              </option>
-            }
-          </select>
-        </div>
-        <div class="field">
-          <label for="gift-column">{{ 'Section' | t }}</label>
-          <select id="gift-column" #column (change)="place({ column: +column.value })">
-            @for (each of columns; track each) {
-              <option [value]="each" [selected]="each === one.placement.column">{{ each }}</option>
-            }
-          </select>
-        </div>
+      <div class="field">
+        <label for="gift-column">{{ 'Section' | t }}</label>
+        <select id="gift-column" #column (change)="place({ column: +column.value })">
+          @for (each of columns; track each) {
+            <option [value]="each" [selected]="each === one.placement.column">{{ each }}</option>
+          }
+        </select>
       </div>
       <label class="slider">
         <span>{{ 'Left or right' | t }}</span>
@@ -177,7 +165,7 @@
         />
       </label>
       <p class="muted">
-        {{ 'These are the cases that visitors see. Your own storage stays private.' | t }}
+        {{ 'This is the case that visitors see. Your own storage stays private.' | t }}
       </p>
     </div>
   </div>

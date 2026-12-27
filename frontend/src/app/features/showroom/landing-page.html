@@ -10,6 +10,7 @@
     <input
       #text
       type="search"
+      [value]="visit.wishes().text"
       name="q"
       enterkeyhint="search"
       autocomplete="off"
@@ -21,7 +22,7 @@
 </section>
 
 <section class="collection" aria-labelledby="open">
-  <h2 id="open">{{ 'Open the cases to see the catalog' | t }}</h2>
+  <h2 id="open">{{ 'Open the case to see the catalog' | t }}</h2>
   @if (count() === 0) {
     <p role="status">{{ 'There is nothing on show yet.' | t }}</p>
   } @else {
@@ -31,30 +32,39 @@
         {{ (cymbals === 1 ? 'cymbal in our collection' : 'cymbals in our collection') | t }} ·
       }
       <span role="status">{{
-        (visit.opened().size ? 'Now tap a size to see its cymbals.' : 'Tap a case to open it.') | t
+        (visit.opened() ? 'Now tap a section to see its cymbals.' : 'Tap the case to open it.') | t
       }}</span>
     </p>
-    <div class="cases">
-      @for (box of cases(); track $index; let i = $index) {
-        <div class="case">
-          <h3>
-            {{ box.title || ('Display case {0}' | t: i + 1) }}
-            @if (exhibits.hasValue()) {
-              <span>{{ countOf(box.count) }}</span>
-            }
-          </h3>
-          <cv-display-case
-            [contents]="box.contents"
-            [closed]="!visit.opened().has(i)"
-            [name]="'Display case, {0}' | t: box.title || i + 1"
-            (opened)="visit.open(i)"
-            (sectionChosen)="look(i, $event)"
-          />
-        </div>
+    @if (visit.opened()) {
+      <cv-order-buttons [order]="visit.order()" (chosen)="sort($event)" />
+      @if (searching()) {
+        <p class="kept">
+          {{ 'Your search still applies: {0}' | t: countOf(found().size) }}
+          <button type="button" class="text-button" (click)="clear()">
+            {{ 'Clear filters' | t }}
+          </button>
+        </p>
       }
+    }
+    <div class="case">
+      <cv-display-case
+        [contents]="contents()"
+        [found]="found()"
+        [closed]="!visit.opened()"
+        [name]="'Display case' | t"
+        (opened)="visit.open()"
+        (sectionChosen)="look($event)"
+      />
     </div>
-    @if (visit.opened().size) {
-      <a class="button" routerLink="/explore/catalog">{{ 'See the whole catalog' | t }}</a>
+    @if (visit.opened()) {
+      <div class="next">
+        <a class="button primary" routerLink="/explore/catalog" [queryParams]="visit.search()">{{
+          'Filter the whole catalog' | t
+        }}</a>
+        <button type="button" class="button" (click)="visit.close()">
+          {{ 'Close the case' | t }}
+        </button>
+      </div>
     }
   }
 </section>

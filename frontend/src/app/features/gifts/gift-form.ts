@@ -74,11 +74,9 @@ export class GiftForm {
   protected readonly error = signal<string | null>(null);
 
   private readonly exhibits = httpResource<Exhibit[]>(() => '/api/showroom/cymbals');
-  protected readonly contents = computed(
-    () =>
-      arrange(this.exhibits.hasValue() ? this.exhibits.value() : [])[
-        this.details().placement.displayCase - 1
-      ],
+  /** Mixed, like visitors see it at first. Each of them sees the cymbals in another order. */
+  protected readonly contents = computed(() =>
+    arrange(this.exhibits.hasValue() ? this.exhibits.value() : [], 'MIXED', 0),
   );
   protected readonly preview = computed<LyingGift[]>(() => {
     const { figure, placement } = this.details();

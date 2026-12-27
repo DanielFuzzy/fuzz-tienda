@@ -1,0 +1,222 @@
+/*
+ * The lid is a flat box in space that turns around the back edge of the case. The numbers are points
+ * of the picture (--u is one of them) and make it end exactly where the photo shows the open lid:
+ * the inside of the lid is cut out of that photo. Then the photo takes over.
+ */
+.scene {
+  --u: calc(100cqw / 990);
+  --opening: 1100ms cubic-bezier(0.5, 0, 0.2, 1) 220ms;
+
+  position: relative;
+  perspective: calc(1400 * var(--u));
+  transition: transform var(--opening);
+}
+
+.closed {
+  transform: translateY(-9%) scale(0.93);
+}
+
+.lidded .photo {
+  clip-path: inset(0);
+  transition: clip-path 1ms 1320ms;
+}
+
+.closed .photo {
+  transition: none;
+  clip-path: inset(39.8% 0 0);
+}
+
+.lid {
+  position: absolute;
+  left: calc(45 * var(--u));
+  top: 0;
+  width: calc(900 * var(--u));
+  height: calc(304.2 * var(--u));
+  transform-origin: 50% 0;
+  transform-style: preserve-3d;
+  transform: translate3d(0, calc(224.7 * var(--u)), calc(-89.4 * var(--u))) rotateX(133.6deg)
+    scale(0.948, 0.9555);
+  visibility: hidden;
+  transition:
+    transform var(--opening),
+    visibility 1ms 1330ms;
+  pointer-events: none;
+
+  img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    backface-visibility: hidden;
+  }
+
+  .inside {
+    transform: rotateY(180deg);
+  }
+
+  .top {
+    transform: translateZ(calc(75 * var(--u)));
+    opacity: 0;
+    transition: opacity 1ms 660ms;
+  }
+
+  /* The photo of the inside shows the front edge as well, so this one goes away on the way up. */
+  .front {
+    top: calc(100% - 75 * var(--u));
+    height: calc(75 * var(--u));
+    transform-origin: 50% 100%;
+    transform: rotateX(-90deg) scaleY(0);
+    opacity: 0;
+    transition:
+      transform 240ms 560ms,
+      opacity 110ms 660ms;
+  }
+}
+
+.closed .lid {
+  transform: translate3d(0, calc(222.6 * var(--u)), calc(-89.4 * var(--u))) rotateX(43.4deg)
+    scale(1, 1);
+  visibility: visible;
+  transition: transform 250ms;
+
+  .top {
+    opacity: 1;
+  }
+
+  .front {
+    transform: rotateX(-90deg) scaleY(1);
+    opacity: 1;
+  }
+}
+
+.latch {
+  position: absolute;
+  left: calc(114 * var(--u));
+  top: calc(461 * var(--u));
+  width: calc(44 * var(--u));
+  transition: transform 220ms ease-in;
+  pointer-events: none;
+
+  &.right {
+    left: calc(827 * var(--u));
+  }
+}
+
+.closed .latch {
+  transform: translateY(calc(-13 * var(--u)));
+}
+
+/* Down again. Where the lid was not there before, it starts open. */
+.closing {
+  --closing: 800ms cubic-bezier(0.5, 0, 0.3, 1);
+
+  transition: transform var(--closing);
+
+  .lid {
+    transition: transform var(--closing);
+
+    @starting-style {
+      transform: translate3d(0, calc(224.7 * var(--u)), calc(-89.4 * var(--u))) rotateX(133.6deg)
+        scale(0.948, 0.9555);
+    }
+  }
+
+  .lid .top {
+    transition: opacity 1ms 300ms;
+
+    @starting-style {
+      opacity: 0;
+    }
+  }
+
+  .lid .front {
+    transition:
+      transform 240ms 240ms,
+      opacity 110ms 260ms;
+
+    @starting-style {
+      transform: rotateX(-90deg) scaleY(0);
+      opacity: 0;
+    }
+  }
+
+  .latch {
+    transition: transform 150ms 780ms;
+
+    @starting-style {
+      transform: none;
+    }
+  }
+
+  .opener {
+    animation: appear 250ms 800ms both;
+  }
+}
+
+.opener {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: start center;
+  padding: 31% 0 0;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  cursor: pointer;
+}
+
+.invitation {
+  padding: 0.6rem 1.3rem;
+  border: 1px solid var(--violet-bright);
+  border-radius: 99px;
+  background: var(--violet);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 60%);
+  font-weight: 700;
+  animation: invite 2.4s ease-in-out infinite;
+}
+
+@keyframes invite {
+  50% {
+    transform: translateY(-3px);
+    box-shadow:
+      0 9px 24px rgb(0 0 0 / 60%),
+      0 0 0 7px rgb(165 139 255 / 22%);
+  }
+}
+
+/* Who points at it sees that it opens. */
+@media (hover: hover) {
+  .closed:has(.opener:hover) {
+    .lid {
+      transform: translate3d(0, calc(222.6 * var(--u)), calc(-89.4 * var(--u))) rotateX(48deg)
+        scale(1, 1);
+    }
+
+    .latch {
+      transform: none;
+    }
+  }
+}
+
+.lidded + .sections {
+  animation: appear 400ms 1100ms both;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scene,
+  .scene * {
+    transition: none !important;
+    animation: none !important;
+  }
+
+  .lidded + .sections {
+    animation: none;
+  }
+}

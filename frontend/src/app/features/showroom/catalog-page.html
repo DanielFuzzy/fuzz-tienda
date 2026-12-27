@@ -2,12 +2,12 @@
   <div>
     <h1>{{ 'Explore our cymbal collection' | t }}</h1>
     <p class="muted">
-      {{ 'Find your ideal cymbal: open a case, look around and pick what you need.' | t }}
+      {{ 'Open the case, look around and pick what you need.' | t }}
     </p>
   </div>
   <div class="views" role="group" [attr.aria-label]="'How to browse' | t">
     <button type="button" [attr.aria-pressed]="!view().grid" (click)="show(false)">
-      {{ 'In the cases' | t }}
+      {{ 'In the case' | t }}
     </button>
     <button type="button" [attr.aria-pressed]="view().grid" (click)="show(true)">
       {{ 'All at once' | t }}
@@ -27,110 +27,102 @@
 } @else if (!all().length) {
   <p class="notice" role="status">{{ 'There is nothing on show yet.' | t }}</p>
 } @else {
-  <cv-filter-bar [all]="all()" [wishes]="wishes()" (changed)="wish($event)" />
-
-  <div class="result">
-    <p>
-      <strong role="status">{{ countOf(found().length) }}</strong>
-      @if (summary().length) {
-        <span class="muted">{{ summary().join(' · ') }}</span>
-        <button type="button" class="text-button" (click)="clear()">
-          {{ 'Clear the search' | t }}
-        </button>
-      }
-    </p>
-    @if (view().grid) {
-      <div class="field order">
-        <label for="wish-order">{{ 'Sort by' | t }}</label>
-        <select id="wish-order" (change)="sort($event)">
-          @for (each of orders; track each.value) {
-            <option [value]="each.value" [selected]="each.value === view().order">
-              {{ each.label | t }}
-            </option>
+  <div class="browse">
+    <cv-filter-bar [all]="all()" [wishes]="wishes()" (changed)="wish($event)" />
+    <div>
+      <div class="result">
+        <p>
+          <strong role="status">{{ countOf(found().length) }}</strong>
+          @if (summary().length) {
+            <span class="muted">{{ summary().join(' · ') }}</span>
+            <button type="button" class="text-button" (click)="clear()">
+              {{ 'Clear filters' | t }}
+            </button>
           }
-        </select>
-      </div>
-    }
-  </div>
-
-  @if (!found().length) {
-    <div class="notice">
-      <p>{{ 'No cymbal fits. Try fewer words or another filter.' | t }}</p>
-      <div class="actions">
-        @for (way of ways(); track way.facet) {
-          <button type="button" class="button" (click)="drop(way.facet)">
-            {{ way.name }} ({{ way.count }})
-          </button>
+        </p>
+        @if (!view().grid && visit.opened()) {
+          <button type="button" class="button" (click)="close()">{{ 'Close the case' | t }}</button>
         }
       </div>
-    </div>
-  } @else if (view().grid) {
-    <ul class="cards">
-      @for (one of shown(); track one.id) {
-        <li>
-          <a [routerLink]="['/explore', one.id]">
-            <span class="picture">
-              @if (pictureOf(one); as picture) {
-                <img [class.photo]="!one.cutOut" [src]="picture" alt="" loading="lazy" />
-              } @else {
-                <cv-disc [inches]="one.diameterInches" />
-              }
-            </span>
-            <strong>{{ nameOf(one) }}</strong>
-            <span class="muted">{{ captionOf(one) }}</span>
-            <span class="muted">{{
-              one.grade ? grades[one.grade] : ('Condition not assessed' | t)
-            }}</span>
-          </a>
-          <div class="state">
-            <strong>{{ priceOf(one) }}</strong>
-            <cv-availability-badge [availability]="one.availability" />
+      <cv-order-buttons [order]="view().order" (chosen)="sort($event)" />
+
+      @if (!found().length) {
+        <div class="notice">
+          <p>{{ 'No cymbal fits. Try fewer words or another filter.' | t }}</p>
+          <div class="actions">
+            @for (way of ways(); track way.facet) {
+              <button type="button" class="button" (click)="drop(way.facet)">
+                {{ way.name }} ({{ way.count }})
+              </button>
+            }
           </div>
-        </li>
-      }
-    </ul>
-    @if (pages() > 1) {
-      <nav class="pages" [attr.aria-label]="'Pages' | t">
-        <button type="button" class="button" [disabled]="page() === 0" (click)="turn(page() - 1)">
-          {{ 'Previous' | t }}
-        </button>
-        <span>{{ '{0} of {1}' | t: page() + 1 : pages() }}</span>
-        <button
-          type="button"
-          class="button"
-          [disabled]="page() === pages() - 1"
-          (click)="turn(page() + 1)"
-        >
-          {{ 'Next' | t }}
-        </button>
-      </nav>
-    }
-  } @else {
-    <div class="cases">
-      @for (box of cases(); track $index; let i = $index) {
+        </div>
+      } @else if (view().grid) {
+        <ul class="cards">
+          @for (one of shown(); track one.id) {
+            <li>
+              <a [routerLink]="['/explore', one.id]">
+                <span class="picture">
+                  @if (pictureOf(one); as picture) {
+                    <img [class.photo]="!one.cutOut" [src]="picture" alt="" loading="lazy" />
+                  } @else {
+                    <cv-disc [inches]="one.diameterInches" />
+                  }
+                </span>
+                <strong>{{ nameOf(one) }}</strong>
+                <span class="muted">{{ captionOf(one) }}</span>
+                <span class="muted">{{
+                  one.grade ? grades[one.grade] : ('Condition not assessed' | t)
+                }}</span>
+              </a>
+              <div class="state">
+                <strong>{{ priceOf(one) }}</strong>
+                <cv-availability-badge [availability]="one.availability" />
+              </div>
+            </li>
+          }
+        </ul>
+        @if (pages() > 1) {
+          <nav class="pages" [attr.aria-label]="'Pages' | t">
+            <button
+              type="button"
+              class="button"
+              [disabled]="page() === 0"
+              (click)="turn(page() - 1)"
+            >
+              {{ 'Previous' | t }}
+            </button>
+            <span>{{ '{0} of {1}' | t: page() + 1 : pages() }}</span>
+            <button
+              type="button"
+              class="button"
+              [disabled]="page() === pages() - 1"
+              (click)="turn(page() + 1)"
+            >
+              {{ 'Next' | t }}
+            </button>
+          </nav>
+        }
+      } @else {
         @let at = section();
-        @let inside = at?.box === i;
-        <section class="case" [class.inside]="inside" [attr.aria-labelledby]="'case-' + i">
-          <h2 [id]="'case-' + i">
-            {{ box.title }}
-            <span>{{ countOf(box.count) }}</span>
-          </h2>
+        @let inside = at !== null;
+        <section class="case" [class.inside]="inside" [attr.aria-label]="'Display case' | t">
           <div class="stage">
             <div
               class="camera"
               [class.close]="inside"
               [inert]="inside"
-              [style.transform]="inside ? closeUpOf(at!.column + 1) : null"
+              [style.transform]="inside ? closeUpOf(at! + 1) : null"
             >
               <cv-display-case
-                [contents]="box.contents"
-                [gifts]="box.gifts"
+                [contents]="contents()"
+                [gifts]="lying()"
                 [found]="foundIds()"
                 [closeUp]="inside"
-                [closed]="!visit.opened().has(i)"
-                (opened)="visit.open(i)"
-                [name]="'Display case, {0}' | t: box.title"
-                (sectionChosen)="enter(i, $event)"
+                [closed]="!visit.opened()"
+                (opened)="visit.open()"
+                [name]="'Display case' | t"
+                (sectionChosen)="enter($event)"
               />
             </div>
             @if (inside) {
@@ -146,14 +138,14 @@
                   <div class="where">
                     <button
                       type="button"
-                      [attr.aria-label]="'Back to the cases' | t"
+                      [attr.aria-label]="'Back to the case' | t"
                       (click)="leave()"
                     >
                       <svg viewBox="0 0 24 24" aria-hidden="true">
                         <path d="M19 12H5M11 6l-6 6 6 6" />
                       </svg>
                     </button>
-                    <strong>{{ label() || ('An empty column' | t) }}</strong>
+                    <strong>{{ label() }}</strong>
                   </div>
                   @for (gift of giftsHere(); track gift.id) {
                     <cv-gift-find
@@ -186,10 +178,10 @@
             }
           </div>
         </section>
+        <p class="muted small">
+          {{ 'Set up for you to look around. It is not how the cymbals are stored.' | t }}
+        </p>
       }
     </div>
-    <p class="muted small">
-      {{ 'Set up by size for you to look around. It is not how the cymbals are stored.' | t }}
-    </p>
-  }
+  </div>
 }

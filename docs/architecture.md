@@ -150,11 +150,12 @@ See [ADR 0016](adr/0016-studio-pictures.md), [ADR 0017](adr/0017-cut-out-service
 - A **face** is the cymbal alone, cut out of the owner's photo with the accepted mask. The storage page shows the
   same faces when the owner looks into a column.
 
-- Only what stands in the two flight cases is public. Where it stands never leaves `storage`. The two cases that
-  visitors see are set up by the browser, by size.
+- Only what stands in the two flight cases is public. Where it stands never leaves `storage`. The one case that
+  visitors see is set up by the browser, mixed or sorted.
 
 See [ADR 0023](adr/0023-looking-into-a-column-and-the-public-collection.md) and
-[ADR 0026](adr/0026-a-shop-window-for-the-two-cases.md).
+[ADR 0026](adr/0026-a-shop-window-for-the-two-cases.md) and
+[ADR 0028](adr/0028-one-mixed-case.md).
 
 ## Acquisitions and currencies
 

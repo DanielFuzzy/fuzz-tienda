@@ -1,6 +1,6 @@
 # 26. A shop window for the two cases
 
-Status: accepted, 2026-12-26. Changes [ADR 0023](0023-looking-into-a-column-and-the-public-collection.md): who is in
+Status: accepted, 2026-12-26. Partly replaced by [ADR 0028](0028-one-mixed-case.md): visitors see one case. Changes [ADR 0023](0023-looking-into-a-column-and-the-public-collection.md): who is in
 the public collection, how visitors browse it, and how they get in touch
 
 ## Context

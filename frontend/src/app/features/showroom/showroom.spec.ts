@@ -20,6 +20,8 @@ import { LandingPage } from './landing-page';
 import { Exhibit, ShopContact } from './showroom.api';
 import {
   NOTHING,
+  ORDERS,
+  Order,
   Wishes,
   choicesOf,
   matching,
@@ -85,6 +87,7 @@ let http: HttpTestingController;
 const scrolled = vi.fn();
 
 beforeEach(() => {
+  sessionStorage.clear();
   // The test browser has neither.
   scrolled.mockClear();
   Element.prototype.scrollIntoView = scrolled;
@@ -189,7 +192,7 @@ describe('searching the public collection', () => {
   });
 });
 
-describe('the display cases', () => {
+describe('the display case', () => {
   const many = (sizes: number, each: number) =>
     Array.from({ length: sizes * each }, (_, i) =>
       exhibit(`${i}`.padStart(3, '0'), {
@@ -197,8 +200,10 @@ describe('the display cases', () => {
         manufacturer: i % 2 ? 'Meinl' : 'Sabian',
       }),
     );
-  const sections = (all: Exhibit[]) =>
-    arrange(all).flatMap((contents) => contents.flatMap((each) => (each ? [each] : [])));
+  const sections = (all: Exhibit[], order: Order, seed = 1) =>
+    arrange(all, order, seed).flatMap((each) => (each ? [each] : []));
+  const ids = (all: Exhibit[], order: Order, seed = 1) =>
+    sections(all, order, seed).flatMap((section) => section.exhibits.map((one) => one.id));
 
   it.each([
     [0, 0],
@@ -207,89 +212,128 @@ describe('the display cases', () => {
     [3, 60],
     [16, 2],
     [20, 3],
-  ])('hold %i sizes with %i cymbals each, every cymbal once', (sizes, each) => {
+  ])('holds %i sizes with %i cymbals each, every cymbal once', (sizes, each) => {
     const all = many(sizes, each);
-    const cases = arrange(all);
-    expect(cases.map((contents) => contents.length)).toEqual([8, 8]);
-    const placed = sections(all).flatMap((section) => section.exhibits.map((one) => one.id));
-    expect(placed).toHaveLength(all.length);
-    expect(new Set(placed).size).toBe(all.length);
-    // From small to large, whatever order the server answers in.
-    const inches = sections(all).flatMap((section) =>
+    for (const order of Object.keys(ORDERS) as Order[]) {
+      expect(arrange(all, order, 1)).toHaveLength(8);
+      expect(new Set(ids(all, order))).toEqual(new Set(all.map((one) => one.id)));
+      expect(ids(all, order)).toHaveLength(all.length);
+      // Whatever order the server answers in.
+      expect(ids([...all].reverse(), order)).toEqual(ids(all, order));
+    }
+    const inches = sections(all, 'SMALLEST').flatMap((section) =>
       section.exhibits.map((one) => one.diameterInches),
     );
     expect(inches).toEqual([...inches].sort((a, b) => a - b));
-    expect(arrange([...all].reverse())).toEqual(cases);
   });
 
-  it('name the sizes of a column', () => {
-    expect(sections(COLLECTION).map((section) => section.label)).toEqual(['14″', '18″', '20″']);
-    expect(sections(many(20, 1)).some((section) => section.label.includes(' – '))).toBe(true);
+  it('is mixed differently for every visit, and evenly filled', () => {
+    const all = many(6, 10);
+    expect(ids(all, 'MIXED', 1)).not.toEqual(ids(all, 'MIXED', 2));
+    expect(sections(all, 'MIXED').map((each) => each.exhibits.length)).toEqual(
+      expect.arrayContaining([7, 8]),
+    );
+    expect(sections(all, 'MIXED')).toHaveLength(8);
+    const sizes = sections(all, 'MIXED').map(
+      (each) => new Set(each.exhibits.map((one) => one.diameterInches)).size,
+    );
+    expect(Math.min(...sizes)).toBeGreaterThan(1);
+  });
+
+  it('names what the cymbals of a column have in common', () => {
+    const labels = (order: Order) => sections(COLLECTION, order).map((each) => each.label);
+    expect(labels('SMALLEST')).toEqual(['14″', '18″', '20″']);
+    expect(labels('LARGEST')).toEqual(['20″', '18″', '14″']);
+    expect(labels('NAME')).toEqual(['Paiste', 'Sabian', 'Zildjian']);
+    expect(labels('CHEAPEST')).toEqual([
+      '1,500 MXN',
+      '250 USD',
+      'Ask for the price',
+      'Ask for the price',
+    ]);
+    expect(labels('MIXED')).toEqual(['', '', '', '']);
+    expect(sections(many(20, 1), 'SMALLEST').some((each) => each.label.includes(' – '))).toBe(true);
   });
 });
 
 describe('LandingPage', () => {
-  it('has two ways in, and the number of cymbals from the server', async () => {
-    const harness = await RouterTestingHarness.create('/explore');
-    const page = harness.routeNativeElement!;
+  let harness: RouterTestingHarness;
+  let page: HTMLElement;
+  const url = () => TestBed.inject(Router).url;
+  const button = (name: string) =>
+    [...page.querySelectorAll('button')].find((each) => each.textContent.trim().startsWith(name))!;
+
+  async function open(): Promise<void> {
+    harness = await RouterTestingHarness.create('/explore');
+    page = harness.routeNativeElement!;
     http.expectOne('/api/showroom/cymbals').flush(COLLECTION);
     await harness.fixture.whenStable();
+  }
+
+  it('has two ways in, and the number of cymbals from the server', async () => {
+    await open();
     expect(page.querySelector('.collection')!.textContent).toMatch(/4\s+cymbals in our collection/);
-    // Searching and two closed cases, nothing else.
+    // Searching and one closed case, nothing else.
     expect(
       [...page.querySelectorAll('a, button, [role=button]')].map((each) => each.textContent.trim()),
-    ).toEqual([
-      'Search',
-      expect.stringMatching(/^Display case, 14″ – 18″:\s*Open the case$/),
-      expect.stringMatching(/^Display case, 20″:\s*Open the case$/),
-    ]);
+    ).toEqual(['Search', expect.stringMatching(/^Display case:\s*Open the case$/)]);
 
     page.querySelector('input')!.value = ' zildjian 18 ';
     page.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
-    await vi.waitFor(() =>
-      expect(TestBed.inject(Router).url).toBe('/explore/catalog?view=grid&q=zildjian%2018'),
-    );
+    await vi.waitFor(() => expect(url()).toBe('/explore/catalog?q=zildjian%2018&view=grid'));
     http.expectOne('/api/showroom/cymbals').flush([]);
   });
-});
 
-describe('Opening the cases', () => {
-  it('shows what is inside, and leads into the chosen column', async () => {
-    const harness = await RouterTestingHarness.create('/explore');
-    let page = harness.routeNativeElement!;
-    http.expectOne('/api/showroom/cymbals').flush(COLLECTION);
+  it('opens the case, sorts it, and leads into the chosen column', async () => {
+    await open();
+    expect(page.querySelectorAll('.hit, .sections, cv-order-buttons')).toHaveLength(0);
+    button('Display case').click();
     await harness.fixture.whenStable();
-    const boxes = () => [...page.querySelectorAll('cv-display-case')];
-    const openers = () => page.querySelectorAll<HTMLButtonElement>('.opener');
-    expect(page.querySelectorAll('.hit, .sections')).toHaveLength(0);
-    expect(page.querySelector('.collection [role=status]')!.textContent).toBe(
-      'Tap a case to open it.',
-    );
+    // The lid stays for its movement, and the keyboard goes inside.
+    expect(page.querySelector('.scene')!.className).toBe('scene lidded');
+    expect(document.activeElement).toBe(page.querySelector('.hit'));
 
-    openers()[0].click();
+    button('Size').click();
     await harness.fixture.whenStable();
-    // The other one stays closed. The lid stays for its movement, and the keyboard goes inside.
-    expect(openers()).toHaveLength(1);
-    expect(boxes()[0].querySelector('.scene')!.className).toBe('scene lidded');
-    expect(boxes()[1].querySelector('.scene')!.className).toBe('scene closed lidded');
-    expect(boxes()[1].querySelectorAll('.hit')).toHaveLength(0);
-    expect(document.activeElement).toBe(boxes()[0].querySelector('.hit'));
-    expect(page.querySelector('.collection [role=status]')!.textContent).toBe(
-      'Now tap a size to see its cymbals.',
-    );
+    const labels = () =>
+      [...page.querySelectorAll('.sections strong')].map((each) => each.textContent);
+    expect(labels()).toEqual(['14″', '18″', '20″']);
+    button('Size').click();
+    await harness.fixture.whenStable();
+    expect(labels()).toEqual(['20″', '18″', '14″']);
 
-    boxes()[0].querySelector<HTMLButtonElement>('.sections button')!.click();
-    await vi.waitFor(() =>
-      expect(TestBed.inject(Router).url).toMatch(/^\/explore\/catalog\?look=1-\d$/),
-    );
+    page.querySelector<HTMLButtonElement>('.sections button')!.click();
+    await vi.waitFor(() => expect(url()).toBe('/explore/catalog?sort=LARGEST&look=3'));
     http.expectOne('/api/showroom/cymbals').flush(COLLECTION);
     http.expectOne(GIFTS).flush([]);
     await harness.fixture.whenStable();
     page = harness.routeNativeElement!;
-    expect(page.querySelectorAll('cv-cymbal-row .cymbal')).not.toHaveLength(0);
-    // What was opened is still open here, without a lid. The other one waits.
-    expect(boxes()[0].querySelector('.lid')).toBeNull();
-    expect(boxes()[1].querySelector('.opener')).not.toBeNull();
+    expect(page.querySelector('.where')!.textContent).toContain('20″');
+    // It is still open here, without a lid.
+    expect(page.querySelector('.lid')).toBeNull();
+  });
+
+  it('remembers the search of this tab, until it is cleared', async () => {
+    sessionStorage.setItem(
+      'fuzz-showroom',
+      JSON.stringify({ catalog: { brand: ['Zildjian'], look: 2 }, opened: true, seed: 5 }),
+    );
+    await open();
+    expect(page.querySelector('.opener')).toBeNull();
+    expect(page.querySelector('.kept')!.textContent).toContain('2 cymbals');
+    expect(page.querySelector('.next a')!.getAttribute('href')).toBe(
+      '/explore/catalog?brand=Zildjian',
+    );
+    button('Clear filters').click();
+    await harness.fixture.whenStable();
+    expect(page.querySelector('.kept, .shadow')).toBeNull();
+    expect(JSON.parse(sessionStorage.getItem('fuzz-showroom')!)).toMatchObject({ catalog: {} });
+  });
+
+  it('copes with a memory that makes no sense', async () => {
+    sessionStorage.setItem('fuzz-showroom', '{"catalog":7,"opened":"yes"');
+    await open();
+    expect(page.querySelector('.opener')).not.toBeNull();
   });
 });
 
@@ -308,9 +352,10 @@ describe('CatalogPage', () => {
   }
 
   const press = async (label: string) => {
-    [...page.querySelectorAll('button')]
-      .find((each) => (each.ariaLabel ?? each.textContent).trim().startsWith(label))!
-      .click();
+    const buttons = [...page.querySelectorAll('button')];
+    const says = (each: HTMLElement) => (each.ariaLabel ?? each.textContent).trim();
+    (buttons.find((each) => says(each) === label) ??
+      buttons.find((each) => says(each).startsWith(label)))!.click();
     await harness.fixture.whenStable();
   };
   const cards = () =>
@@ -323,18 +368,20 @@ describe('CatalogPage', () => {
     );
 
   it('filters by several brands and sizes, and keeps that in the address', async () => {
-    await open(COLLECTION, '?view=grid');
+    await open(COLLECTION, '?view=grid&sort=NEWEST');
     expect(cards()).toEqual(['c', 'd', 'a', 'b']);
     await press('Zildjian');
     await press('Sabian');
     expect(cards()).toEqual(['c', 'a', 'b']);
     await press('14″');
     expect(cards()).toEqual(['b']);
-    expect(url()).toBe('/explore/catalog?brand=Zildjian&brand=Sabian&size=14&view=grid');
+    expect(url()).toBe(
+      '/explore/catalog?brand=Zildjian&brand=Sabian&size=14&sort=NEWEST&view=grid',
+    );
     expect(page.querySelector('.result')!.textContent).toContain('Zildjian · Sabian · 14″');
-    await press('Clear the search');
+    await press('Clear filters');
     expect(cards()).toHaveLength(4);
-    expect(url()).toBe('/explore/catalog?view=grid');
+    expect(url()).toBe('/explore/catalog?sort=NEWEST&view=grid');
   });
 
   it('says what a price is, or to ask for it, and nothing for what is sold', async () => {
@@ -345,7 +392,7 @@ describe('CatalogPage', () => {
   });
 
   it('opens a section of a case, and leads out again without losing the search', async () => {
-    await open(COLLECTION, '?brand=Zildjian');
+    await open(COLLECTION, '?brand=Zildjian&sort=SMALLEST');
     const hits = () => [...page.querySelectorAll<SVGElement>('.hit')];
     // Who searches doesn't have to open anything.
     expect(page.querySelector('.opener')).toBeNull();
@@ -359,21 +406,52 @@ describe('CatalogPage', () => {
     await harness.fixture.whenStable();
     expect(scrolled).toHaveBeenCalledOnce();
     expect(inRow()).toEqual(['a']);
-    expect(url()).toBe('/explore/catalog?brand=Zildjian&look=1-5');
+    expect(url()).toBe('/explore/catalog?brand=Zildjian&sort=SMALLEST&look=4');
     expect(page.querySelector('.quick')!.textContent).toContain('Ask for the price');
     expect(page.querySelector('cv-cymbal-row img')!.getAttribute('src')).toBe(
       '/api/showroom/cymbals/a/front',
     );
-    await press('Back to the cases');
+    await press('Back to the case');
     expect(inRow()).toEqual([]);
-    expect(url()).toBe('/explore/catalog?brand=Zildjian');
+    expect(url()).toBe('/explore/catalog?brand=Zildjian&sort=SMALLEST');
   });
 
   it('follows a shared link to the cymbal, wherever it stands now', async () => {
+    // An older link, which still names one of two cases.
     await open(COLLECTION, '?look=2-1&cymbal=d');
-    expect(inRow()).toEqual(['d', 'b']);
+    expect(inRow()).toEqual(['d']);
     expect(page.querySelector('.quick h3')!.textContent).toBe('Paiste 2002 Sound Edge');
     expect(page.textContent).not.toMatch(/drawer|C[1-8]\b/i);
+  });
+
+  it('keeps the filters of this tab, also when the address says nothing', async () => {
+    await open(COLLECTION, '?view=grid&brand=Sabian&sort=NAME');
+    await TestBed.inject(Router).navigateByUrl('/explore');
+    TestBed.inject(HttpTestingController)
+      .match(() => true)
+      .forEach((each) => each.flush([]));
+    await harness.navigateByUrl('/explore/catalog');
+    page = harness.routeNativeElement!;
+    http
+      .match(() => true)
+      .forEach((each) => each.flush(each.request.url === GIFTS ? [] : COLLECTION));
+    await harness.fixture.whenStable();
+    expect(url()).toBe('/explore/catalog?brand=Sabian&sort=NAME');
+    expect(page.querySelectorAll('.cymbal:not(.shadow)')).toHaveLength(1);
+  });
+
+  it('starts all over when the case is closed', async () => {
+    await open(COLLECTION, '?brand=Zildjian&sort=SMALLEST');
+    await press('Close the case');
+    // The lid comes down first, and the search is still there.
+    expect(page.querySelector('.scene')!.className).toBe('scene closed closing lidded');
+    expect(url()).toContain('brand=Zildjian');
+    await vi.waitFor(() => expect(url()).toBe('/explore'), 3000);
+    expect(JSON.parse(sessionStorage.getItem('fuzz-showroom')!)).toMatchObject({
+      catalog: {},
+      opened: false,
+    });
+    http.match(() => true).forEach((each) => each.flush([]));
   });
 
   describe('with a gift', () => {

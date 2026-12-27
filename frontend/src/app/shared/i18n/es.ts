@@ -1034,7 +1034,6 @@ export const INTERFACE = {
   'Brand, model, type or size': 'Marca, modelo, tipo o tamaño',
   Brand: 'Marca',
   Availability: 'Disponibilidad',
-  'Clear the search': 'Limpiar filtros',
   'No cymbal fits. Try fewer words or another filter.':
     'Ningún platillo coincide. Prueba con menos palabras u otro filtro.',
   'See details': 'Ver detalles',
@@ -1058,15 +1057,27 @@ export const INTERFACE = {
   'Search for a cymbal, brand or model…': 'Busca un platillo, marca o modelo…',
   'cymbal in our collection': 'platillo en nuestra colección',
   'cymbals in our collection': 'platillos en nuestra colección',
-  'Open the cases to see the catalog': 'Abre los estuches para ver el catálogo',
-  'Tap a case to open it.': 'Toca un estuche para abrirlo.',
-  'Now tap a size to see its cymbals.': 'Ahora toca un tamaño para ver sus platillos.',
   'Open the case': 'Abrir el estuche',
-  'Display case {0}': 'Estuche {0}',
-  'See the whole catalog': 'Ver todo el catálogo',
-  'Find your ideal cymbal: open a case, look around and pick what you need.':
-    'Encuentra tu platillo ideal: abre un estuche, curiosea y escoge lo que necesites.',
-  'In the cases': 'En los estuches',
+  'Open the case to see the catalog': 'Abre el estuche para ver el catálogo',
+  'Tap the case to open it.': 'Toca el estuche para abrirlo.',
+  'Now tap a section to see its cymbals.': 'Ahora toca una sección para ver sus platillos.',
+  'Close the case': 'Cerrar el estuche',
+  'Filter the whole catalog': 'Filtrar todo el catálogo',
+  'Your search still applies: {0}': 'Tus filtros siguen activos: {0}',
+  'Back to the case': 'Volver al estuche',
+  'In the case': 'En el estuche',
+  'Open the case, look around and pick what you need.':
+    'Abre el estuche, curiosea y escoge lo que necesites.',
+  'Set up for you to look around. It is not how the cymbals are stored.':
+    'Ordenados para que curiosees. No es como están guardados los platillos.',
+  'This is the case that visitors see. Your own storage stays private.':
+    'Este es el estuche que ven los visitantes. Tu almacenamiento sigue siendo privado.',
+  Mixed: 'Mezclados',
+  'Mixed cymbals': 'Platillos mezclados',
+  'By brand and name': 'Por marca y nombre',
+  'sort|New': 'Recién llegados',
+  'sort|Available': 'Disponibles',
+  'Column {0}': 'Columna {0}',
   'All at once': 'Todos a la vez',
   Minimum: 'Mínimo',
   Maximum: 'Máximo',
@@ -1085,12 +1096,7 @@ export const INTERFACE = {
   'Any condition': 'Cualquier estado',
   'Any availability': 'Cualquier disponibilidad',
   'Any price': 'Cualquier precio',
-  'Empty case': 'Estuche vacío',
-  'Display case, {0}': 'Estuche de exhibición, {0}',
-  'Back to the cases': 'Volver a los estuches',
   'Nothing here fits your search.': 'Aquí no hay nada que coincida con tu búsqueda.',
-  'Set up by size for you to look around. It is not how the cymbals are stored.':
-    'Ordenados por tamaño para que curiosees. No es como están guardados los platillos.',
   'Ask about this cymbal': 'Preguntar por este platillo',
   'Are you interested?': '¿Te interesa?',
   'If Messenger opens without a message, copy it here and paste it there.':
@@ -1390,11 +1396,9 @@ export const INTERFACE = {
   Appearance: 'Aspecto',
   'A PNG with a transparent background looks like a real object.':
     'Un PNG con fondo transparente parece un objeto real.',
-  'Display case': 'Vitrina',
+  'Display case': 'Estuche de exhibición',
   Section: 'Sección',
   'Turned by': 'Giro',
-  'These are the cases that visitors see. Your own storage stays private.':
-    'Estas son las vitrinas que ven los visitantes. Tu almacenamiento sigue siendo privado.',
   'Small things that visitors can find in the display cases of the public collection.':
     'Cosas pequeñas que los visitantes pueden encontrar en las vitrinas de la colección pública.',
   '{0} left of {1} · {2} reserved · {3} handed over':

@@ -107,6 +107,13 @@ details fieldset + fieldset {
   font-size: 0.875rem;
 }
 
+/* A column beside the case. */
+@media (min-width: 64rem) {
+  form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 @media (max-width: 52rem) {
   form {
     grid-template-columns: minmax(0, 1fr);

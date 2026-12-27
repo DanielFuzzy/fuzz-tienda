@@ -101,8 +101,8 @@ export class FilterBar {
         (state) => AVAILABILITIES[state],
       ),
     ].filter((each) => each.choices.length);
-    // On a phone the cases shall be in sight soon.
-    const always = this.narrow() ? ['brands', 'sizes'] : ['brands', 'sizes', 'types'];
+    // On a phone the case shall be in sight soon.
+    const always = this.narrow() ? ['brands'] : ['brands', 'sizes', 'types'];
     return {
       first: groups.filter((each) => always.includes(each.facet)),
       more: groups.filter((each) => !always.includes(each.facet)),
