@@ -17,7 +17,9 @@ import { CatalogPage } from './catalog-page';
 import { ExhibitPage } from './exhibit-page';
 import { Gift } from './gifts.api';
 import { LandingPage } from './landing-page';
-import { Exhibit, ShopContact } from './showroom.api';
+import { CurrencySwitch } from './currency-switch';
+import { ShopCurrency, pricedIn } from './shop-currency';
+import { Exhibit, ShopContact, priceOf } from './showroom.api';
 import {
   NOTHING,
   ORDERS,
@@ -88,6 +90,7 @@ const scrolled = vi.fn();
 
 beforeEach(() => {
   sessionStorage.clear();
+  localStorage.removeItem('fuzz-showroom.currency');
   // The test browser has neither.
   scrolled.mockClear();
   Element.prototype.scrollIntoView = scrolled;
@@ -253,6 +256,54 @@ describe('the display case', () => {
     ]);
     expect(labels('MIXED')).toEqual(['', '', '', '']);
     expect(sections(many(20, 1), 'SMALLEST').some((each) => each.label.includes(' – '))).toBe(true);
+  });
+});
+
+describe('the currency of the shop', () => {
+  const inDollars = exhibit('usd', {
+    price: {
+      amount: 250,
+      currency: 'USD',
+      converted: [{ amount: 4586.4, currency: 'MXN', rateDate: '2026-12-24' }],
+    },
+  });
+  const inPesos = exhibit('mxn', { price: { amount: 5000, currency: 'MXN', converted: [] } });
+
+  it('shows a converted price as such, and keeps what the owner has set', () => {
+    const shown = pricedIn(inDollars, 'MXN');
+    expect(priceOf(shown)).toBe('≈ MX$4,586');
+    expect(shown.price).toMatchObject({ set: { amount: 250, currency: 'USD' } });
+    expect(priceOf(pricedIn(inDollars, 'USD'))).toBe('$250.00');
+    // Without a rate, nothing is made up.
+    expect(pricedIn(inPesos, 'USD')).toBe(inPesos);
+    expect(priceOf(pricedIn(exhibit('none'), 'MXN'))).toBe('Ask for the price');
+  });
+
+  it('compares prices that were set in different currencies', () => {
+    const all = [inPesos, inDollars].map((each) => pricedIn(each, 'MXN'));
+    expect(sorted(all, 'CHEAPEST').map((each) => each.id)).toEqual(['usd', 'mxn']);
+    const below = (currency: string, max: number) =>
+      matching(all, { ...NOTHING, price: { currency, min: null, max } }).map((each) => each.id);
+    expect(below('MXN', 4800)).toEqual(['usd']);
+    // A link from somebody who looks at dollars.
+    expect(below('USD', 300)).toEqual(['usd']);
+    expect(below('EUR', 9999)).toEqual([]);
+  });
+
+  it('is pesos until somebody chooses, and remembers that', async () => {
+    const fixture = TestBed.createComponent(CurrencySwitch);
+    await fixture.whenStable();
+    const buttons: HTMLButtonElement[] = [...fixture.nativeElement.querySelectorAll('button')];
+    const pressed = () =>
+      buttons
+        .filter((each) => each.getAttribute('aria-pressed') === 'true')
+        .map((each) => each.textContent.trim());
+    expect(pressed()).toEqual(['MXN']);
+    buttons[1].click();
+    await fixture.whenStable();
+    expect(pressed()).toEqual(['USD']);
+    expect(TestBed.inject(ShopCurrency).code()).toBe('USD');
+    expect(localStorage.getItem('fuzz-showroom.currency')).toBe('USD');
   });
 });
 
@@ -438,6 +489,13 @@ describe('CatalogPage', () => {
     await harness.fixture.whenStable();
     expect(url()).toBe('/explore/catalog?brand=Sabian&sort=NAME');
     expect(page.querySelectorAll('.cymbal:not(.shadow)')).toHaveLength(1);
+  });
+
+  it('drops the price limits with the currency, and nothing else', async () => {
+    await open(COLLECTION, '?view=grid&brand=Sabian&currency=MXN&max=3000');
+    TestBed.inject(ShopCurrency).choose('USD');
+    await harness.fixture.whenStable();
+    expect(url()).toBe('/explore/catalog?brand=Sabian&view=grid');
   });
 
   it('starts all over when the case is closed', async () => {

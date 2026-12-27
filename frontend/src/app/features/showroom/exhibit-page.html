@@ -7,7 +7,7 @@
   <p class="notice error" role="alert">{{ describeError(problem) }}</p>
 } @else if (detail.hasValue()) {
   @let about = detail.value();
-  @let one = about.exhibit;
+  @let one = shown()!;
   <article>
     <div class="pictures">
       <div class="large">
@@ -41,6 +41,14 @@
       <cv-availability-badge [availability]="one.availability" />
       @if (priceOf(one); as price) {
         <p class="price">{{ price }}</p>
+        @if (one.price?.set; as set) {
+          <p class="muted small">
+            {{
+              'The price of the shop is {0}. Converted with the exchange rate of {1}, for orientation.'
+                | t: formatMoney(set) : (one.price!.rateDate | date: 'mediumDate')
+            }}
+          </p>
+        }
       }
       @if (one.availability === 'AVAILABLE_FOR_PURCHASE' && about.offerUrl) {
         <a class="button primary" [href]="about.offerUrl" target="_blank" rel="noopener">{{

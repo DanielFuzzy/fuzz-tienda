@@ -4,6 +4,9 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { greyPng } from '../png.mjs';
 
+/** Nothing chosen yet, so everything is in Spanish. The other tests have chosen English. */
+const NEW_HERE = { storageState: { cookies: [], origins: [] } };
+
 const PHOTO = path.join(__dirname, 'cymbal.png');
 const RECEIPT = {
   name: 'receipt.pdf',
@@ -327,7 +330,7 @@ test('a cymbal goes from photo and receipt to label, value and archive', async (
 
   // Now a visitor without an account finds it, with its own picture and the approved price only.
   const id = address.split('/').at(-1)!;
-  const visitor = await browser.newPage();
+  const visitor = await browser.newPage(NEW_HERE);
   // For sale, but nobody has put it into a case yet.
   expect((await visitor.request.get(`/api/showroom/cymbals/${id}`)).status()).toBe(404);
   await page.goto(`/storage/place/${id}`);
@@ -336,7 +339,7 @@ test('a cymbal goes from photo and receipt to label, value and archive', async (
   await page.goto(address);
 
   await visitor.goto('/login');
-  // The shop speaks Spanish to those who haven't chosen.
+  // Everything is in Spanish until somebody chooses.
   await visitor.getByRole('button', { name: 'English' }).click();
   await visitor.getByRole('link', { name: 'See the collection without signing in' }).click();
   await expect(visitor.getByText(/cymbals? in our collection/)).toBeVisible();
@@ -367,7 +370,17 @@ test('a cymbal goes from photo and receipt to label, value and archive', async (
   await visitor.getByLabel('Search for a cymbal').press('Enter');
   await expect(visitor).toHaveURL(/\/explore\/catalog\?q=.*&view=grid$/);
   await expect(visitor.locator('.cards li')).toHaveCount(1);
-  await expect(visitor.locator('.cards li')).toContainText('€198.00');
+  // In pesos, or as it was set if the exchange rates can't be reached.
+  await expect(visitor.locator('.cards li')).toContainText(/≈ MX\$[\d,]+|€198\.00/);
+  const dollars = visitor.getByRole('button', { name: /^USD/ });
+  await expect(visitor.getByRole('button', { name: /^MXN/ })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await dollars.click();
+  await expect(visitor.locator('.cards li')).toContainText(/≈ \$[\d,]+|€198\.00/);
+  await visitor.reload();
+  await expect(dollars).toHaveAttribute('aria-pressed', 'true');
 
   // The same search in the case, where only its own column can be opened.
   await visitor.getByRole('button', { name: 'In the case' }).click();
@@ -386,7 +399,7 @@ test('a cymbal goes from photo and receipt to label, value and archive', async (
   await visitor.getByRole('link', { name: 'See details' }).click();
   await expect(visitor.getByRole('heading', { level: 1 })).toContainText(line);
   await expect(visitor.getByText('Available to buy')).toBeVisible();
-  await expect(visitor.getByText('€198.00').first()).toBeVisible();
+  await expect(visitor.getByText(/€198\.00/).first()).toBeVisible();
   const whatsapp = await visitor.getByRole('link', { name: 'WhatsApp' }).getAttribute('href');
   expect(whatsapp).toMatch(/^https:\/\/wa\.me\/15550001111\?text=/);
   expect(new URL(whatsapp!).searchParams.get('text')).toContain(`/explore/${id}`);
@@ -655,6 +668,7 @@ test('a visitor finds a gift in a case, and the owner hands it over', async ({ p
 
   // A phone, in Spanish.
   const phone = await browser.newContext({
+    ...NEW_HERE,
     viewport: { width: 360, height: 740 },
     hasTouch: true,
     isMobile: true,
@@ -730,8 +744,8 @@ test('guessing is slowed down', async ({ page }) => {
   await expect(page.getByRole('alert')).toContainText('Too many attempts to sign in');
 });
 
-test.describe('in a Spanish browser', () => {
-  test.use({ locale: 'es-ES' });
+test.describe('for somebody new', () => {
+  test.use(NEW_HERE);
 
   test('starts in Spanish, and the flags switch everything at once', async ({ page }) => {
     await page.goto('/');

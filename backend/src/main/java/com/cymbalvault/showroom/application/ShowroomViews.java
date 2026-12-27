@@ -1,6 +1,7 @@
 package com.cymbalvault.showroom.application;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
@@ -18,7 +19,14 @@ public final class ShowroomViews {
     SOLD
   }
 
-  public record Price(BigDecimal amount, String currency) {}
+  /**
+   * @param amount as the owner has set it
+   * @param converted the same in the other currencies of the shop, as far as rates are known
+   */
+  public record Price(BigDecimal amount, String currency, List<Converted> converted) {}
+
+  /** Only for orientation. The price is the one that the owner has set. */
+  public record Converted(BigDecimal amount, String currency, LocalDate rateDate) {}
 
   /**
    * @param grade null when it was never assessed

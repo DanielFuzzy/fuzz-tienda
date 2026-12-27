@@ -3,22 +3,33 @@ import { Component, computed, effect, inject, input, linkedSignal } from '@angul
 import { RouterLink } from '@angular/router';
 import { describeError } from '../../core/api/problem';
 import { Disc } from '../../shared/disc';
-import { LocalNumberPipe, TranslatePipe, t } from '../../shared/i18n/i18n';
+import { LocalDatePipe, LocalNumberPipe, TranslatePipe, t } from '../../shared/i18n/i18n';
+import { formatMoney } from '../../shared/money';
 import { CYMBAL_TYPES, GRADES } from '../collection/collection.api';
 import { AvailabilityBadge } from './availability-badge';
 import { ContactButtons } from './contact-buttons';
 import { ExhibitDetail, captionOf, nameOf, photoOf, priceOf, sideOf } from './showroom.api';
+import { ShopCurrency, pricedIn } from './shop-currency';
 import { ShopSounds } from './shop-sounds';
 import { ShowroomVisit } from './wishes';
 
 /** One cymbal for visitors. A side that was never photographed is simply not there. */
 @Component({
   selector: 'cv-exhibit-page',
-  imports: [AvailabilityBadge, ContactButtons, Disc, LocalNumberPipe, RouterLink, TranslatePipe],
+  imports: [
+    AvailabilityBadge,
+    ContactButtons,
+    Disc,
+    LocalDatePipe,
+    LocalNumberPipe,
+    RouterLink,
+    TranslatePipe,
+  ],
   templateUrl: './exhibit-page.html',
   styleUrl: './exhibit-page.scss',
 })
 export class ExhibitPage {
+  private readonly currency = inject(ShopCurrency);
   private readonly sounds = inject(ShopSounds);
   readonly id = input.required<string>();
   protected readonly visit = inject(ShowroomVisit);
@@ -33,6 +44,10 @@ export class ExhibitPage {
   protected readonly detail = httpResource<ExhibitDetail>(
     () => `/api/showroom/cymbals/${this.id()}`,
   );
+  protected readonly shown = computed(() =>
+    this.detail.hasValue() ? pricedIn(this.detail.value().exhibit, this.currency.code()) : null,
+  );
+  protected readonly formatMoney = formatMoney;
   protected readonly pictures = computed(() => {
     if (!this.detail.hasValue()) {
       return [];

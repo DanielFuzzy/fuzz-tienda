@@ -152,11 +152,10 @@ const among = <T>(wanted: readonly T[], value: T | null) =>
   !wanted.length || (value !== null && wanted.includes(value));
 
 function within(one: Exhibit, price: NonNullable<Wishes['price']>): boolean {
-  return (
-    one.price?.currency === price.currency &&
-    one.price.amount >= (price.min ?? 0) &&
-    one.price.amount <= (price.max ?? Infinity)
-  );
+  // A link may ask in another currency than the one that is shown.
+  const known = one.price && [one.price, one.price.set, ...(one.price.converted ?? [])];
+  const amount = known?.find((each) => each?.currency === price.currency)?.amount;
+  return amount !== undefined && amount >= (price.min ?? 0) && amount <= (price.max ?? Infinity);
 }
 
 export function matching(all: readonly Exhibit[], wishes: Wishes): Exhibit[] {

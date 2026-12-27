@@ -73,7 +73,7 @@ export class ListingPage {
         detail.estimate?.amount.currency ??
         detail.cost?.currency ??
         this.currencies.value()?.reporting ??
-        '',
+        'MXN',
     };
   });
   protected readonly draft = linkedSignal<Draft | null>(() => this.saved());

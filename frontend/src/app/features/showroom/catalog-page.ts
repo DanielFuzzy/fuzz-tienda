@@ -10,6 +10,7 @@ import {
   effect,
   inject,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -29,6 +30,7 @@ import { GiftFind } from './gift-find';
 import { GIFTS, Gift, GiftClaim, LyingGift, giftPicture } from './gifts.api';
 import { FilterBar } from './filter-bar';
 import { ShopSounds } from './shop-sounds';
+import { ShopCurrency, pricedIn } from './shop-currency';
 import { OrderButtons } from './order-buttons';
 import {
   AVAILABILITIES,
@@ -115,6 +117,7 @@ function addressOf(view: View): Params {
   host: { '(document:keydown.escape)': 'leave()' },
 })
 export class CatalogPage {
+  private readonly currency = inject(ShopCurrency);
   private readonly sounds = inject(ShopSounds);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
@@ -135,7 +138,11 @@ export class CatalogPage {
   protected readonly wishes = computed(() => this.view().wishes);
 
   protected readonly exhibits = httpResource<Exhibit[]>(() => '/api/showroom/cymbals');
-  protected readonly all = computed(() => (this.exhibits.hasValue() ? this.exhibits.value() : []));
+  protected readonly all = computed(() =>
+    (this.exhibits.hasValue() ? this.exhibits.value() : []).map((each) =>
+      pricedIn(each, this.currency.code()),
+    ),
+  );
   /** On its own, so that not every step in the catalog asks for the gifts again. */
   private readonly inCases = computed(() => !this.view().grid);
   /** They only lie in the cases, not in the grid. Without an answer there are none. */
@@ -274,6 +281,17 @@ export class CatalogPage {
     effect(() => {
       if (activeIn(this.wishes()).length || this.section() !== null) {
         this.visit.open();
+      }
+    });
+    // Limits in the old currency would no longer fit what is shown.
+    let before = this.currency.code();
+    effect(() => {
+      const code = this.currency.code();
+      if (code !== before) {
+        before = code;
+        if (untracked(this.wishes).price) {
+          untracked(() => this.drop('price'));
+        }
       }
     });
     // The cymbal at the front of the row is the one in the hand.
