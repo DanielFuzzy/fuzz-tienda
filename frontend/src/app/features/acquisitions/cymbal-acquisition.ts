@@ -2,7 +2,8 @@ import { httpResource } from '@angular/common/http';
 import { Component, effect, inject, input, output, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { describeError } from '../../core/api/problem';
-import { formatMoney } from '../../shared/money';
+import { approximately, formatMoney } from '../../shared/money';
+import { reloadWithCurrency } from '../../shared/reporting-currency';
 import { DeliveriesApi } from '../deliveries/deliveries.api';
 import { AcquisitionEvidence } from '../media/acquisition-evidence';
 import { AcquisitionForm } from './acquisition-form';
@@ -41,7 +42,7 @@ export class CymbalAcquisition {
   readonly deliveryChanged = output<void>();
 
   protected readonly describeError = describeError;
-  protected readonly money = formatMoney;
+  protected readonly approximately = approximately;
   protected readonly sourceLabel = sourceLabel;
   protected readonly acquisitions = httpResource<Acquisition[]>(
     () => `/api/cymbals/${this.cymbalId()}/acquisitions`,
@@ -55,6 +56,10 @@ export class CymbalAcquisition {
   protected readonly busy = signal(false);
 
   constructor() {
+    reloadWithCurrency(() => {
+      this.currencies.reload();
+      this.acquisitions.reload();
+    });
     effect((onCleanup) => {
       const waiting =
         this.acquisitions.hasValue() &&

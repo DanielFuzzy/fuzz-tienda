@@ -1,8 +1,7 @@
-import { Component, inject } from '@angular/core';
-import { Flag } from '../../shared/flag';
-import { TranslatePipe } from '../../shared/i18n/i18n';
-import { currencyLabel } from '../../shared/money';
-import { ShopCurrency } from './shop-currency';
+import { Component, input, output } from '@angular/core';
+import { Flag } from './flag';
+import { TranslatePipe } from './i18n/i18n';
+import { currencyLabel } from './money';
 
 /** Like the switch for the language. The code tells the two apart. */
 @Component({
@@ -15,8 +14,8 @@ import { ShopCurrency } from './shop-currency';
           type="button"
           [title]="label(each.code)"
           [attr.aria-label]="label(each.code)"
-          [attr.aria-pressed]="currency.code() === each.code"
-          (click)="currency.choose(each.code)"
+          [attr.aria-pressed]="code() === each.code"
+          (click)="chosen.emit(each.code)"
         >
           <cv-flag [of]="each.flag" />
           {{ each.code }}
@@ -59,7 +58,10 @@ import { ShopCurrency } from './shop-currency';
   `,
 })
 export class CurrencySwitch {
-  protected readonly currency = inject(ShopCurrency);
+  /** Neither is chosen when it is another currency. */
+  readonly code = input.required<string | null>();
+  readonly chosen = output<'MXN' | 'USD'>();
+
   protected readonly label = currencyLabel;
   protected readonly choices = [
     { code: 'MXN', flag: 'mx' },

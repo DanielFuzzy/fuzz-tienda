@@ -1,7 +1,8 @@
 import { httpResource } from '@angular/common/http';
 import { Component, effect, inject, input, signal } from '@angular/core';
 import { describeError } from '../../core/api/problem';
-import { formatMoney } from '../../shared/money';
+import { formatMoney, inBoth } from '../../shared/money';
+import { reloadWithCurrency } from '../../shared/reporting-currency';
 import {
   CONFIDENCES,
   LISTING_KINDS,
@@ -31,6 +32,7 @@ export class CymbalValuation {
 
   protected readonly describeError = describeError;
   protected readonly money = formatMoney;
+  protected readonly inBoth = inBoth;
   protected readonly methods = METHODS;
   protected readonly confidences = CONFIDENCES;
   protected readonly kinds = LISTING_KINDS;
@@ -43,6 +45,7 @@ export class CymbalValuation {
   protected readonly busy = signal(false);
 
   constructor() {
+    reloadWithCurrency(() => this.valuations.reload());
     effect((onCleanup) => {
       const waiting =
         this.valuations.hasValue() &&

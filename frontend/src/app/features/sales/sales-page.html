@@ -54,9 +54,17 @@
                 }
               </p>
             </div>
-            <strong>{{
-              listing.content.price ? money(listing.content.price) : ('No price yet' | t)
-            }}</strong>
+            @if (listing.content.price; as price) {
+              @let shown = inBoth(price, listing.inReportingCurrency?.amount, true);
+              <div>
+                <strong>{{ shown.main }}</strong>
+                @if (shown.original) {
+                  <p class="muted">{{ shown.original }}</p>
+                }
+              </div>
+            } @else {
+              <strong>{{ 'No price yet' | t }}</strong>
+            }
           </li>
         }
       </ul>

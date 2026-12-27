@@ -74,6 +74,8 @@ export interface Listing {
   cymbal: { id: string; displayName: string; archived: boolean };
   status: ListingStatus;
   content: ListingContent;
+  /** The price at the current rate, when the owner looks at another currency. */
+  inReportingCurrency: { amount: Money; rateDate: string } | null;
   url: string | null;
   createdAt: string;
   updatedAt: string;

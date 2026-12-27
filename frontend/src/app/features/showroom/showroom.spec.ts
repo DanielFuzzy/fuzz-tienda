@@ -17,7 +17,7 @@ import { CatalogPage } from './catalog-page';
 import { ExhibitPage } from './exhibit-page';
 import { Gift } from './gifts.api';
 import { LandingPage } from './landing-page';
-import { CurrencySwitch } from './currency-switch';
+import { ShowroomFrame } from './showroom-frame';
 import { ShopCurrency, pricedIn } from './shop-currency';
 import { Exhibit, ShopContact, priceOf } from './showroom.api';
 import {
@@ -291,9 +291,11 @@ describe('the currency of the shop', () => {
   });
 
   it('is pesos until somebody chooses, and remembers that', async () => {
-    const fixture = TestBed.createComponent(CurrencySwitch);
+    const fixture = TestBed.createComponent(ShowroomFrame);
     await fixture.whenStable();
-    const buttons: HTMLButtonElement[] = [...fixture.nativeElement.querySelectorAll('button')];
+    const buttons: HTMLButtonElement[] = [
+      ...fixture.nativeElement.querySelectorAll('cv-currency-switch button'),
+    ];
     const pressed = () =>
       buttons
         .filter((each) => each.getAttribute('aria-pressed') === 'true')

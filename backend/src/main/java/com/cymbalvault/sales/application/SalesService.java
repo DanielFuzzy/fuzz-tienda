@@ -9,6 +9,9 @@ import com.cymbalvault.collection.api.CymbalDescriptions.Damage;
 import com.cymbalvault.collection.api.CymbalDescriptions.Description;
 import com.cymbalvault.collection.api.CymbalDirectory;
 import com.cymbalvault.collection.api.CymbalDirectory.CymbalReference;
+import com.cymbalvault.currency.api.CurrentRates;
+import com.cymbalvault.currency.api.CurrentRates.Converted;
+import com.cymbalvault.currency.api.ReportingCurrency;
 import com.cymbalvault.media.api.SalePhotos;
 import com.cymbalvault.sales.api.ListingPreparation;
 import com.cymbalvault.sales.application.ListingViews.Arrival;
@@ -23,6 +26,7 @@ import com.cymbalvault.sales.domain.SellingSetup;
 import com.cymbalvault.sales.domain.SellingSetupRepository;
 import com.cymbalvault.shared.application.DomainEventPublisher;
 import com.cymbalvault.shared.domain.ConflictException;
+import com.cymbalvault.shared.domain.Money;
 import com.cymbalvault.shared.domain.NotFoundException;
 import com.cymbalvault.shared.domain.RuleViolationException;
 import com.cymbalvault.valuation.api.LatestEstimates;
@@ -49,6 +53,8 @@ public class SalesService implements ListingPreparation {
   private final LatestEstimates estimates;
   private final AcquisitionCosts costs;
   private final CymbalDeliveries deliveries;
+  private final ReportingCurrency reporting;
+  private final CurrentRates rates;
   private final DomainEventPublisher events;
   private final Clock clock;
 
@@ -61,6 +67,8 @@ public class SalesService implements ListingPreparation {
       LatestEstimates estimates,
       AcquisitionCosts costs,
       CymbalDeliveries deliveries,
+      ReportingCurrency reporting,
+      CurrentRates rates,
       DomainEventPublisher events,
       Clock clock) {
     this.listings = listings;
@@ -71,6 +79,8 @@ public class SalesService implements ListingPreparation {
     this.estimates = estimates;
     this.costs = costs;
     this.deliveries = deliveries;
+    this.reporting = reporting;
+    this.rates = rates;
     this.events = events;
     this.clock = clock;
   }
@@ -237,14 +247,22 @@ public class SalesService implements ListingPreparation {
     return new NotFoundException("cymbal_not_found", "Cymbal not found");
   }
 
-  private static ListingView view(
-      MarketplaceListing listing, CymbalReference cymbal, Expected expected) {
+  private Converted converted(Money price) {
+    return reporting
+        .current()
+        .filter(currency -> price != null && !currency.equals(price.currency()))
+        .flatMap(currency -> rates.convert(price, currency))
+        .orElse(null);
+  }
+
+  private ListingView view(MarketplaceListing listing, CymbalReference cymbal, Expected expected) {
     MarketplaceListing.Progress progress = listing.progress();
     return new ListingView(
         listing.id(),
         cymbal,
         listing.status(),
         listing.content(),
+        converted(listing.content().price()),
         progress.url(),
         listing.createdAt(),
         progress.updatedAt(),

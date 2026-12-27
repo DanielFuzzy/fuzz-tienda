@@ -28,10 +28,11 @@
       @for (item of valuations.value(); track item.id) {
         <li>
           <div class="spread">
-            <h3>{{ money(item.amount) }}</h3>
+            @let shown = inBoth(item.amount, item.reporting.amount);
+            <h3>{{ shown.main }}</h3>
             @switch (item.reporting.state) {
               @case ('CONVERTED') {
-                <span>{{ money(item.reporting.amount!) }}</span>
+                <span>{{ shown.original }}</span>
               }
               @case ('WAITING') {
                 <span class="muted" role="status">{{ 'Converting…' | t }}</span>

@@ -189,6 +189,28 @@ class SalesApiIT {
   }
 
   @Test
+  void thePriceIsAlsoShownInTheCurrencyTheOwnerLooksAt() throws Exception {
+    jdbc.update(
+        """
+        insert into currency.rate (from_currency, to_currency, asked_for, rate, rate_date, source)
+        select 'GBP', 'CHF', current_date + n, 1.1, current_date, 'test'
+        from generate_series(-1, 1) n on conflict do nothing
+        """);
+    send(put("/api/currencies/reporting"), "{'currency':'CHF'}");
+    String listing = id(start());
+    send(
+            put("/api/listings/" + listing),
+            "{'version':0,'title':'Ride','price':200,'currency':'GBP','photos':[]}")
+        .andExpect(status().isNoContent());
+    detail(listing)
+        .andExpect(jsonPath("$.listing.content.price.amount").value(200))
+        .andExpect(jsonPath("$.listing.inReportingCurrency.amount.amount").value(220))
+        .andExpect(jsonPath("$.listing.inReportingCurrency.amount.currency").value("CHF"));
+    send(put("/api/currencies/reporting"), "{'currency':'GBP'}");
+    detail(listing).andExpect(jsonPath("$.listing.inReportingCurrency").doesNotExist());
+  }
+
+  @Test
   void buyersAreToldUntilItHasArrivedEvenAfterPublishing() throws Exception {
     String purchase =
         id(send(post("/api/cymbals/" + cymbal + "/acquisitions"), "{'source':'EBAY'}"));

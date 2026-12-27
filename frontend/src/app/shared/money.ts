@@ -23,6 +23,27 @@ export function formatMoney(money: Money, round = false): string {
     : written;
 }
 
+/** An amount and the same in the currency that the owner looks at, if it had to be converted. */
+export function inBoth(
+  original: Money,
+  converted: Money | null | undefined,
+  round = false,
+): { main: string; original: string | null } {
+  return converted && converted.currency !== original.currency
+    ? {
+        main: approximately(
+          round ? { ...converted, amount: Math.round(converted.amount) } : converted,
+          round,
+        ),
+        original: formatMoney(original),
+      }
+    : { main: formatMoney(original), original: null };
+}
+
+export function approximately(money: Money, round = false): string {
+  return `≈ ${formatMoney(money, round)}`;
+}
+
 /** With a plus or minus sign, except for zero. */
 export function formatDifference(money: Money): string {
   return new Intl.NumberFormat(locale(), {

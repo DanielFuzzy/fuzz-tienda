@@ -33,17 +33,19 @@
     </section>
   } @else {
     @if (figures.reportingCurrency) {
-      <dl>
-        <div>
-          <dt>
-            {{
-              'Paid for {0} of {1} cymbals in the collection'
-                | t: figures.costKnown : figures.cymbals
-            }}
-          </dt>
-          <dd>{{ inReportingCurrency(figures.collectionCost!) }}</dd>
-        </div>
-      </dl>
+      @if (figures.costKnown) {
+        <dl>
+          <div>
+            <dt>
+              {{
+                'Paid for {0} of {1} cymbals in the collection'
+                  | t: figures.costKnown : figures.cymbals
+              }}
+            </dt>
+            <dd>{{ inReportingCurrency(figures.collectionCost!) }}</dd>
+          </div>
+        </dl>
+      }
       @if (figures.incomplete) {
         <p class="notice">
           {{
@@ -108,10 +110,11 @@
               </span>
             </span>
             <span class="amount">
-              <strong>{{ item.total ? money(item.total) : ('Price unknown' | t) }}</strong>
+              @let shown = item.total && inBoth(item.total, item.reporting.amount);
+              <strong>{{ shown ? shown.main : ('Price unknown' | t) }}</strong>
               @switch (item.reporting.state) {
                 @case ('CONVERTED') {
-                  <span class="muted">{{ money(item.reporting.amount!) }}</span>
+                  <span class="muted">{{ shown?.original }}</span>
                 }
                 @case ('WAITING') {
                   <span class="muted">{{ 'Converting…' | t }}</span>

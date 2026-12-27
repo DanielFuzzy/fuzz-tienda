@@ -22,12 +22,22 @@ import { describeError } from '../api/problem';
 import { AuthService } from '../auth/auth.service';
 import { DeliveriesApi, OpenDelivery } from '../../features/deliveries/deliveries.api';
 import { BrandLogo } from '../../shared/brand-logo';
+import { CurrencySwitch } from '../../shared/currency-switch';
+import { ReportingCurrency, reloadWithCurrency } from '../../shared/reporting-currency';
 import { LanguageSwitch } from '../../shared/i18n/language-switch';
 import { TranslatePipe, text } from '../../shared/i18n/i18n';
 
 @Component({
   selector: 'cv-shell',
-  imports: [BrandLogo, TranslatePipe, LanguageSwitch, RouterLink, RouterLinkActive, RouterOutlet],
+  imports: [
+    BrandLogo,
+    CurrencySwitch,
+    TranslatePipe,
+    LanguageSwitch,
+    RouterLink,
+    RouterLinkActive,
+    RouterOutlet,
+  ],
   templateUrl: './shell.html',
   styleUrl: './shell.scss',
   host: {
@@ -39,6 +49,12 @@ export class Shell {
   private readonly router = inject(Router);
   protected readonly auth = inject(AuthService);
   protected readonly error = signal<string | null>(null);
+
+  private readonly reporting = inject(ReportingCurrency);
+  private readonly currencies = httpResource<{ reporting: string | null }>(() => '/api/currencies');
+  protected readonly currency = computed(() =>
+    this.currencies.hasValue() ? this.currencies.value().reporting : null,
+  );
 
   /** Looking into the cases, scanning and finding a cymbal is nearly all that happens here. */
   protected readonly links = [
@@ -132,6 +148,19 @@ export class Shell {
   ];
   protected readonly menuOpen = signal(false);
   private readonly more = viewChild.required<ElementRef<HTMLElement>>('more');
+
+  constructor() {
+    reloadWithCurrency(() => this.currencies.reload());
+  }
+
+  protected async chooseCurrency(code: string): Promise<void> {
+    this.error.set(null);
+    try {
+      await this.reporting.choose(code);
+    } catch (error) {
+      this.error.set(describeError(error));
+    }
+  }
 
   protected closeOutside(event: Event): void {
     if (!this.more().nativeElement.contains(event.target as Node)) {

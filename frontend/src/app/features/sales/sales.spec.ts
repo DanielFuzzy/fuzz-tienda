@@ -20,6 +20,7 @@ const LISTING: Listing = {
     location: null,
     photos: ['p1', 'p2'],
   },
+  inReportingCurrency: null,
   url: null,
   createdAt: '2026-12-25T10:00:00Z',
   updatedAt: '2026-12-25T10:00:00Z',
