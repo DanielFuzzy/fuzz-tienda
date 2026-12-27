@@ -1,14 +1,27 @@
 import { DestroyRef, Injectable, signal } from '@angular/core';
-import { closeLid, openLid, pickUp, putBack, renderBeat } from './drum-kit';
 
 const STORED_AS = 'fuzz-showroom.sound';
+
+/** Single hits of a real drum kit, mixed for the shop. See docs/sounds. */
+const RECORDINGS = ['beat', 'lid', 'latch', 'pick-up', 'put-back'] as const;
+type Recording = (typeof RECORDINGS)[number];
+
 /** Behind everything else. */
-const BEAT = 0.28;
-const EFFECTS = 0.6;
+const BEAT = 0.16;
+const EFFECTS = 0.35;
+/** Eight bars. The recording has a bit more on both sides, so that the seam is never heard. */
+const BEAT_FROM = 0.125;
+const BEAT_LASTS = 25.6;
+/** Just before the first stroke. */
+const BEAT_FIRST = 0.2;
+/** A sound that loads for longer than this no longer fits what is on the screen. In seconds. */
+const LATE = 0.4;
+/** The crash that was recorded. Others sound higher or lower. */
+const RECORDED_INCHES = 17;
 /** The beat waits for the lid, comes slowly, and goes faster. In seconds. */
 const WAIT = 1.2;
-const FADE_IN = 2;
-const FADE_OUT = 0.5;
+const FADE_IN = 4;
+const FADE_OUT = 1;
 
 function wanted(): boolean {
   try {
@@ -28,7 +41,7 @@ export class ShopSounds {
   readonly on = this.chosen.asReadonly();
 
   private context: AudioContext | null = null;
-  private beat: Promise<AudioBuffer> | null = null;
+  private readonly recordings = new Map<Recording, Promise<AudioBuffer | null>>();
   private playing: { source: AudioBufferSourceNode; gain: GainNode } | null = null;
   /** Whether the case is open, in the shop. */
   private wantsBeat = false;
@@ -80,12 +93,16 @@ export class ShopSounds {
     }
   }
 
+  /** The times are those of the lid that moves on the screen. */
   lidUp(): void {
-    this.make((to, at) => openLid(to, at, stillness()));
+    this.make('latch', 0.7);
+    this.make('lid', 0.35, stillness() ? 0.15 : 1.15);
   }
 
   lidDown(): void {
-    this.make((to, at) => closeLid(to, at, stillness()));
+    const shut = stillness() ? 0 : 0.66;
+    this.make('lid', 1, shut);
+    this.make('latch', 0.7, shut + 0.14);
   }
 
   /** One cymbal at a time. Who takes another one puts the first one back. */
@@ -95,14 +112,12 @@ export class ShopSounds {
       return;
     }
     this.held = cymbal && { id: cymbal.id, inches: cymbal.diameterInches };
-    this.make((to, at) => {
-      if (before) {
-        putBack(to, at, before.inches);
-      }
-      if (cymbal) {
-        pickUp(to, at + (before ? 0.09 : 0), cymbal.diameterInches);
-      }
-    });
+    if (before) {
+      this.make('put-back', 0.6, 0, before.inches);
+    }
+    if (cymbal) {
+      this.make('pick-up', 0.6, before ? 0.09 : 0, cymbal.diameterInches);
+    }
   }
 
   /** Has to happen within the click, or the browser stays silent. */
@@ -114,12 +129,26 @@ export class ShopSounds {
     if (this.context.state !== 'running') {
       this.context.resume().catch(() => undefined);
     }
+    RECORDINGS.filter((each) => each !== 'beat').forEach((each) => this.recording(each));
     if (this.wantsBeat) {
       void this.start();
     }
   }
 
-  private make(sound: (to: AudioNode, at: number) => void): void {
+  /** Null where it can't be had. The shop works without it. */
+  private recording(name: Recording): Promise<AudioBuffer | null> {
+    let loading = this.recordings.get(name);
+    if (!loading) {
+      loading = fetch(`/sounds/${name}.mp3`)
+        .then((answer) => (answer.ok ? answer.arrayBuffer() : Promise.reject(answer.status)))
+        .then((file) => this.context!.decodeAudioData(file))
+        .catch(() => null);
+      this.recordings.set(name, loading);
+    }
+    return loading;
+  }
+
+  private make(name: Recording, level: number, after = 0, inches = RECORDED_INCHES): void {
     const { context } = this;
     // What was missed must not all be heard at once later.
     if (
@@ -129,10 +158,20 @@ export class ShopSounds {
     ) {
       return;
     }
-    const gain = context.createGain();
-    gain.gain.value = EFFECTS;
-    gain.connect(context.destination);
-    sound(gain, context.currentTime + 0.01);
+    const at = context.currentTime + after;
+    void this.recording(name).then((buffer) => {
+      if (!buffer || !this.on() || context.currentTime > at + LATE) {
+        return;
+      }
+      const source = context.createBufferSource();
+      source.buffer = buffer;
+      // Half of the way is enough to hear the difference, and stays natural.
+      source.playbackRate.value = Math.sqrt(RECORDED_INCHES / inches);
+      const gain = context.createGain();
+      gain.gain.value = EFFECTS * level;
+      source.connect(gain).connect(context.destination);
+      source.start(Math.max(at, context.currentTime));
+    });
   }
 
   private async start(): Promise<void> {
@@ -140,26 +179,22 @@ export class ShopSounds {
     if (!context || !this.on() || this.playing) {
       return;
     }
-    let buffer: AudioBuffer;
-    try {
-      buffer = await (this.beat ??= renderBeat(context.sampleRate));
-    } catch {
-      // The shop works without music.
-      return;
-    }
+    const buffer = await this.recording('beat');
     // Meanwhile the case may be closed again, or somebody else was faster.
-    if (!this.wantsBeat || !this.on() || this.playing) {
+    if (!buffer || !this.wantsBeat || !this.on() || this.playing) {
       return;
     }
     const source = context.createBufferSource();
     source.buffer = buffer;
     source.loop = true;
+    source.loopStart = BEAT_FROM;
+    source.loopEnd = BEAT_FROM + BEAT_LASTS;
     const gain = context.createGain();
     const at = context.currentTime + WAIT;
     gain.gain.setValueAtTime(0, at);
     gain.gain.linearRampToValueAtTime(BEAT, at + FADE_IN);
     source.connect(gain).connect(context.destination);
-    source.start(at);
+    source.start(at, BEAT_FIRST);
     this.playing = { source, gain };
   }
 
