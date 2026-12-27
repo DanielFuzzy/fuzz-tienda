@@ -6,6 +6,7 @@ import { TranslatePipe } from '../../shared/i18n/i18n';
 import { arrange } from './arrangement';
 import { DisplayCase } from './display-case';
 import { Exhibit, countOf } from './showroom.api';
+import { ShopSounds } from './shop-sounds';
 import { OrderButtons } from './order-buttons';
 import { Order, ShowroomVisit, activeIn, addressOfSearch, matching } from './wishes';
 
@@ -38,6 +39,11 @@ export class LandingPage {
   );
   /** Left from before, in the same tab. */
   protected readonly searching = computed(() => activeIn(this.visit.wishes()).length > 0);
+
+  constructor() {
+    // Whoever comes back from a cymbal has put it down.
+    inject(ShopSounds).hold(null);
+  }
 
   protected sort(sort: Order): void {
     this.visit.remember(addressOfSearch(this.visit.wishes(), sort));

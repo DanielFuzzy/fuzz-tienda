@@ -1062,6 +1062,7 @@ export const INTERFACE = {
   'Tap the case to open it.': 'Toca el estuche para abrirlo.',
   'Now tap a section to see its cymbals.': 'Ahora toca una sección para ver sus platillos.',
   'Close the case': 'Cerrar el estuche',
+  'Music and sounds': 'Música y sonidos',
   'Filter the whole catalog': 'Filtrar todo el catálogo',
   'Your search still applies: {0}': 'Tus filtros siguen activos: {0}',
   'Back to the case': 'Volver al estuche',

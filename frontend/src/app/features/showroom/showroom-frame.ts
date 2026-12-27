@@ -1,9 +1,11 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, DestroyRef, effect, inject, signal } from '@angular/core';
 import { RouterLink, RouterOutlet } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import { BrandLogo } from '../../shared/brand-logo';
 import { LanguageSwitch } from '../../shared/i18n/language-switch';
 import { TranslatePipe } from '../../shared/i18n/i18n';
+import { ShopSounds } from './shop-sounds';
+import { ShowroomVisit } from './wishes';
 
 /** What surrounds the public pages. Everybody can open them without an account. */
 @Component({
@@ -15,6 +17,23 @@ import { TranslatePipe } from '../../shared/i18n/i18n';
       <a class="brand" routerLink="/explore">
         <cv-brand-logo compact />
       </a>
+      <button
+        type="button"
+        class="sound"
+        [title]="'Music and sounds' | t"
+        [attr.aria-label]="'Music and sounds' | t"
+        [attr.aria-pressed]="sounds.on()"
+        (click)="sounds.turn(!sounds.on())"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path class="speaker" d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" />
+          @if (sounds.on()) {
+            <path d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11" />
+          } @else {
+            <path d="M16 9.5l5 5M21 9.5l-5 5" />
+          }
+        </svg>
+      </button>
       <cv-language-switch />
       @if (owner()) {
         <a routerLink="/">{{ 'My application' | t }}</a>
@@ -38,6 +57,33 @@ import { TranslatePipe } from '../../shared/i18n/i18n';
       display: flex;
       margin-right: auto;
     }
+    .sound {
+      display: grid;
+      place-items: center;
+      width: 2.75rem;
+      min-height: 2.75rem;
+      margin-right: -0.5rem;
+      padding: 0;
+      border: 0;
+      background: none;
+      color: var(--ink-muted);
+
+      &:hover,
+      &[aria-pressed='true'] {
+        color: var(--bronze-bright);
+      }
+    }
+    svg {
+      width: 1.5rem;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .speaker {
+      fill: currentColor;
+    }
     main {
       max-width: 92rem;
       margin: 0 auto;
@@ -59,8 +105,12 @@ import { TranslatePipe } from '../../shared/i18n/i18n';
 })
 export class ShowroomFrame {
   protected readonly owner = signal(false);
+  protected readonly sounds = inject(ShopSounds);
 
   constructor() {
+    const visit = inject(ShowroomVisit);
+    this.sounds.visit(inject(DestroyRef));
+    effect(() => this.sounds.play(visit.opened()));
     // Only decides which link is offered. Without an answer, it is the one for visitors.
     inject(AuthService)
       .isSignedIn()

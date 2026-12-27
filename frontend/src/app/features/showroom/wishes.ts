@@ -1,7 +1,8 @@
-import { Injectable, computed, signal, untracked } from '@angular/core';
+import { Injectable, computed, inject, signal, untracked } from '@angular/core';
 import { ParamMap, Params, convertToParamMap } from '@angular/router';
 import { labels, language } from '../../shared/i18n/i18n';
 import { CYMBAL_TYPES, CymbalType, GRADES, Grade } from '../collection/collection.api';
+import { ShopSounds } from './shop-sounds';
 import { AVAILABILITIES, Availability, Exhibit, nameOf } from './showroom.api';
 
 export const ORDERS = labels({
@@ -318,6 +319,7 @@ function remembered(): Remembered {
  */
 @Injectable({ providedIn: 'root' })
 export class ShowroomVisit {
+  private readonly sounds = inject(ShopSounds);
   private readonly state = signal(remembered());
 
   readonly catalog = computed(() => this.state().catalog);
@@ -356,6 +358,12 @@ export class ShowroomVisit {
     return addressOfSearch(this.wishes(), this.order());
   }
 
+  /** The visitor lifts the lid. */
+  lift(): void {
+    this.sounds.lidUp();
+    this.open();
+  }
+
   open(): void {
     if (!untracked(this.opened)) {
       this.change({ opened: true });
@@ -364,6 +372,7 @@ export class ShowroomVisit {
 
   /** The search only goes once the lid is down, so that nothing jumps before everybody's eyes. */
   close(then?: () => void): void {
+    this.sounds.lidDown();
     this.change({ opened: false });
     setTimeout(() => {
       if (!this.opened()) {

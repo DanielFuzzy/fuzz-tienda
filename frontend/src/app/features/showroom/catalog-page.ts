@@ -28,6 +28,7 @@ import { DisplayCase } from './display-case';
 import { GiftFind } from './gift-find';
 import { GIFTS, Gift, GiftClaim, LyingGift, giftPicture } from './gifts.api';
 import { FilterBar } from './filter-bar';
+import { ShopSounds } from './shop-sounds';
 import { OrderButtons } from './order-buttons';
 import {
   AVAILABILITIES,
@@ -114,6 +115,7 @@ function addressOf(view: View): Params {
   host: { '(document:keydown.escape)': 'leave()' },
 })
 export class CatalogPage {
+  private readonly sounds = inject(ShopSounds);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly injector = inject(Injector);
@@ -272,6 +274,12 @@ export class CatalogPage {
     effect(() => {
       if (activeIn(this.wishes()).length || this.section() !== null) {
         this.visit.open();
+      }
+    });
+    // The cymbal at the front of the row is the one in the hand.
+    effect(() => {
+      if (this.exhibits.hasValue()) {
+        this.sounds.hold(this.section() === null ? null : (this.row()[this.current()] ?? null));
       }
     });
     // From the first page straight into a column.

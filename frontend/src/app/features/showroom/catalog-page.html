@@ -120,7 +120,7 @@
                 [found]="foundIds()"
                 [closeUp]="inside"
                 [closed]="!visit.opened()"
-                (opened)="visit.open()"
+                (opened)="visit.lift()"
                 [name]="'Display case' | t"
                 (sectionChosen)="enter($event)"
               />
