@@ -667,11 +667,17 @@ test('a visitor finds a gift in a case, and the owner hands it over', async ({ p
   const object = visitor.getByRole('button', {
     name: /^Aquí hay algo pequeño\. Tómalo/,
   });
-  const { width, height } = (await object.boundingBox())!;
-  expect(Math.min(width, height)).toBeGreaterThanOrEqual(44);
-  const row = (await visitor.locator('cv-cymbal-row').boundingBox())!;
-  const { y } = (await object.boundingBox())!;
-  expect(y + height).toBeLessThanOrEqual(row.y + row.height);
+  await expect(object).toBeVisible();
+  // The column arrives with a zoom from less than a third of its size, and the page scrolls to it.
+  // So wait for the end, and measure both at the same moment.
+  const lying = await visitor.locator('.look').evaluate(async (look) => {
+    await Promise.all(look.getAnimations().map((each) => each.finished));
+    const { width, height, bottom } = look.querySelector('.object')!.getBoundingClientRect();
+    const row = look.querySelector('cv-cymbal-row')!.getBoundingClientRect();
+    return { smallest: Math.min(width, height), below: bottom - row.bottom };
+  });
+  expect(lying.smallest).toBeGreaterThanOrEqual(44);
+  expect(lying.below).toBeLessThanOrEqual(0);
   await object.tap();
   const message = visitor.locator('cv-gift-find .message');
   await expect(message).toContainText(`¡Encontraste un regalo: ${name}!`);
