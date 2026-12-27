@@ -1,0 +1,187 @@
+@let settings = draft();
+@let id = background().id;
+<section class="panel" [attr.aria-label]="settings.name">
+  <div class="stage" [class.off]="!background().settings.enabled">
+    <img [src]="background().picture" alt="" />
+    <span
+      class="spot"
+      [style.left.%]="(settings.placement.x - settings.placement.size / 2) * 100"
+      [style.top.%]="(settings.placement.y - settings.placement.size / 2) * 100"
+      [style.width.%]="settings.placement.size * 100"
+    ></span>
+    @if (comparedSize(); as size) {
+      <span
+        class="spot compared"
+        [style.left.%]="(settings.placement.x - size / 2) * 100"
+        [style.top.%]="(settings.placement.y - size / 2) * 100"
+        [style.width.%]="size * 100"
+      ></span>
+    }
+    <span class="corner"></span>
+  </div>
+
+  <h2>{{ settings.name }}</h2>
+  <p [class.warning]="background().settings.enabled && !background().settings.referenceInches">
+    @if (!background().settings.enabled) {
+      {{ 'Switched off. It is not used until you switch it on.' | t }}
+    } @else if (!background().settings.referenceInches) {
+      {{ 'In use, but without a scale: every cymbal gets the same size here.' | t }}
+    } @else {
+      {{ 'In use, with true sizes.' | t }}
+    }
+  </p>
+  @if (problem(); as message) {
+    <p class="notice error" role="alert">{{ message }}</p>
+  }
+
+  <details [open]="!background().settings.enabled">
+    <summary>{{ 'Set up' | t }}</summary>
+    <div class="field">
+      <label [for]="'name-' + id">{{ 'Name' | t }}</label>
+      <input
+        [id]="'name-' + id"
+        maxlength="80"
+        [value]="settings.name"
+        (input)="set({ name: $any($event.target).value })"
+      />
+    </div>
+
+    <fieldset>
+      <legend>{{ 'What it is for' | t }}</legend>
+      @for (profile of profiles; track profile) {
+        <label class="check">
+          <input
+            type="checkbox"
+            [checked]="settings.profiles.includes(profile)"
+            (change)="set({ profiles: toggle(settings.profiles, profile) })"
+          />
+          {{ profileNames[profile] }}
+        </label>
+      }
+    </fieldset>
+    <fieldset>
+      <legend>{{ 'For photos that show the cymbal like this' | t }}</legend>
+      @for (view of views; track view) {
+        <label class="check">
+          <input
+            type="checkbox"
+            [checked]="settings.views.includes(view)"
+            (change)="set({ views: toggle(settings.views, view) })"
+          />
+          {{ viewNames[view] }}
+        </label>
+      }
+    </fieldset>
+
+    <fieldset>
+      <legend>{{ 'Place and scale' | t }}</legend>
+      <p class="muted">
+        {{
+          'Put the circle where the cymbal goes and make it as large as a real one would look there. For hi-hats together, it stands for one of them. The white corner is for the logo.'
+            | t
+        }}
+      </p>
+      @for (slider of places; track slider.key) {
+        <label class="slider">
+          <span>{{ slider.label | t }}</span>
+          <input
+            type="range"
+            step="0.5"
+            [min]="slider.key === 'size' ? 30 : settings.placement.size * 50"
+            [max]="slider.key === 'size' ? 100 : 100 - settings.placement.size * 50"
+            [value]="settings.placement[slider.key] * 100"
+            (input)="move(slider.key, +$any($event.target).value)"
+          />
+        </label>
+      }
+      <div class="field">
+        <label [for]="'inches-' + id">{{ 'The circle is a cymbal of this many inches' | t }}</label>
+        <input
+          [id]="'inches-' + id"
+          type="number"
+          min="4"
+          max="30"
+          step="0.5"
+          [value]="settings.referenceInches"
+          (input)="set({ referenceInches: +$any($event.target).value || null })"
+        />
+      </div>
+      @if (comparedSize(); as size) {
+        <label class="slider">
+          <span>{{ 'Compare with {0}″' | t: compared() }}</span>
+          <input
+            type="range"
+            min="6"
+            max="24"
+            [value]="compared()"
+            (input)="compared.set(+$any($event.target).value)"
+          />
+        </label>
+        @if (size > 1) {
+          <p class="warning">{{ 'A cymbal of this size does not fit here.' | t }}</p>
+        }
+      }
+      <div class="field">
+        <label [for]="'light-' + id">{{ 'Where the light comes from' | t }}</label>
+        <select [id]="'light-' + id" (change)="set({ light: $any($event.target).value })">
+          @for (light of lights; track light) {
+            <option [value]="light" [selected]="settings.light === light">
+              {{ lightNames[light] }}
+            </option>
+          }
+        </select>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>{{ 'Small differences between pictures, at most' | t }}</legend>
+      @for (each of differences; track each.key) {
+        <label class="slider">
+          <span>{{ each.label | t }}: {{ shown(each.key, each.unit) }} {{ each.unit }}</span>
+          <input
+            type="range"
+            min="0"
+            step="0.1"
+            [max]="each.most"
+            [value]="shown(each.key, each.unit)"
+            (input)="vary(each.key, +$any($event.target).value, each.unit)"
+          />
+        </label>
+      }
+    </fieldset>
+  </details>
+
+  <div class="actions">
+    @if (!background().settings.enabled) {
+      <button
+        type="button"
+        class="button primary"
+        [disabled]="busy()"
+        (click)="save({ enabled: true })"
+      >
+        {{ 'Save and use it' | t }}
+      </button>
+    }
+    @if (dirty()) {
+      <button
+        type="button"
+        class="button"
+        [class.primary]="background().settings.enabled"
+        [disabled]="busy()"
+        (click)="save()"
+      >
+        {{ 'Save' | t }}
+      </button>
+      <button type="button" class="text-button" (click)="reset()">{{ 'Cancel' | t }}</button>
+    } @else if (background().settings.enabled) {
+      <button
+        type="button"
+        class="text-button"
+        [disabled]="busy()"
+        (click)="save({ enabled: false })"
+      >
+        {{ 'Switch off' | t }}
+      </button>
+    }
+  </div>
+</section>

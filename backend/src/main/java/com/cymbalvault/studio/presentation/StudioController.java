@@ -30,7 +30,18 @@ class StudioController {
    */
   record StudioResponse(boolean available, List<StudioPhotoView> photos) {}
 
-  record StartRequest(@NotEmpty @Size(max = 20) List<@NotNull UUID> mediaIds) {}
+  /**
+   * @param pair whether each photo shows both hi-hats. Absent means no
+   */
+  record StartRequest(@NotEmpty @Size(max = 20) List<@NotNull UUID> mediaIds, Boolean pair) {}
+
+  /**
+   * Without anything, a background is chosen by chance.
+   *
+   * @param backgroundId the background to use
+   * @param compositionId an earlier picture to make again exactly as it was
+   */
+  record ComposeRequest(UUID backgroundId, UUID compositionId) {}
 
   record AcceptRequest(@NotNull StudioView view, @NotNull Long version) {}
 
@@ -57,7 +68,7 @@ class StudioController {
   @PostMapping("/cymbals/{cymbalId}/studio")
   @ResponseStatus(HttpStatus.ACCEPTED)
   void start(@PathVariable UUID cymbalId, @Valid @RequestBody StartRequest request) {
-    studio.start(cymbalId, request.mediaIds());
+    studio.start(cymbalId, request.mediaIds(), Boolean.TRUE.equals(request.pair()));
   }
 
   @PostMapping("/studio/photos/{id}/acceptance")
@@ -68,8 +79,12 @@ class StudioController {
 
   @PostMapping("/studio/photos/{id}/composition")
   @ResponseStatus(HttpStatus.ACCEPTED)
-  void compose(@PathVariable UUID id) {
-    studio.compose(id);
+  void compose(@PathVariable UUID id, @RequestBody(required = false) ComposeRequest request) {
+    if (request != null && request.compositionId() != null) {
+      studio.restore(id, request.compositionId());
+    } else {
+      studio.compose(id, request == null ? null : request.backgroundId());
+    }
   }
 
   @PostMapping("/studio/photos/{id}/approval")

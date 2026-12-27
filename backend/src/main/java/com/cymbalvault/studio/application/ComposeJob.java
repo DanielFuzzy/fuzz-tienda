@@ -5,10 +5,12 @@ import com.cymbalvault.shared.application.OutboxHandler;
 import com.cymbalvault.shared.domain.NotFoundException;
 import com.cymbalvault.studio.application.PictureComposer.ComposingImpossibleException;
 import com.cymbalvault.studio.application.PictureComposer.Task;
-import com.cymbalvault.studio.domain.LookEntry;
-import com.cymbalvault.studio.domain.LookRepository;
+import com.cymbalvault.studio.domain.Background;
+import com.cymbalvault.studio.domain.BackgroundRepository;
+import com.cymbalvault.studio.domain.Composition;
+import com.cymbalvault.studio.domain.LogoRepository;
+import com.cymbalvault.studio.domain.Measurements.Extent;
 import com.cymbalvault.studio.domain.StudioPhoto;
-import com.cymbalvault.studio.domain.StudioPhoto.Result;
 import com.cymbalvault.studio.domain.StudioPhotoRepository;
 import com.cymbalvault.studio.domain.StudioStatus;
 import java.util.Optional;
@@ -25,26 +27,29 @@ class ComposeJob implements OutboxHandler {
   static final String TOPIC = "studio.compose";
 
   private final StudioPhotoRepository photos;
-  private final LookRepository looks;
+  private final BackgroundRepository backgrounds;
+  private final LogoRepository logos;
   private final StudioPictures pictures;
   private final PictureComposer composer;
   private final TransactionTemplate transaction;
 
   ComposeJob(
       StudioPhotoRepository photos,
-      LookRepository looks,
+      BackgroundRepository backgrounds,
+      LogoRepository logos,
       StudioPictures pictures,
       PictureComposer composer,
       PlatformTransactionManager transactions) {
     this.photos = photos;
-    this.looks = looks;
+    this.backgrounds = backgrounds;
+    this.logos = logos;
     this.pictures = pictures;
     this.composer = composer;
     this.transaction = new TransactionTemplate(transactions);
   }
 
-  static String fileOf(Result result) {
-    return "result-" + result.id() + ".png";
+  static String fileOf(UUID compositionId) {
+    return "result-" + compositionId + ".png";
   }
 
   @Override
@@ -65,14 +70,15 @@ class ComposeJob implements OutboxHandler {
     }
     StudioPhoto photo = waiting.get();
     try {
-      LookEntry background = looks.find(photo.result().backgroundId()).orElseThrow();
+      Composition composition = photos.findComposition(photo.resultId()).orElseThrow();
+      Background background = backgrounds.find(composition.backgroundId()).orElseThrow();
       byte[] logo =
-          photo
-              .result()
+          composition
               .logoId()
-              .flatMap(looks::find)
+              .flatMap(logos::find)
               .map(entry -> pictures.readSharedFile(entry.fileId()))
               .orElse(null);
+      Extent extent = photo.measurements().extent();
       byte[] made =
           composer.compose(
               new Task(
@@ -80,10 +86,16 @@ class ComposeJob implements OutboxHandler {
                   pictures.readWorkFile(photo.sourceId(), photoId, CutOutJob.MASK),
                   photo.view().whole(),
                   pictures.readSharedFile(background.fileId()),
-                  background.placement(),
+                  composition.layout(),
+                  extent == null ? null : extent.rimDiameter(),
                   logo));
-      pictures.keepWorkFile(photo.sourceId(), photoId, fileOf(photo.result()), made, "image/png");
-      finish(photoId, StudioPhoto::composed);
+      pictures.keepWorkFile(photo.sourceId(), photoId, fileOf(photo.resultId()), made, "image/png");
+      finish(
+          photoId,
+          composed -> {
+            composed.composed();
+            photos.finished(composed.resultId());
+          });
     } catch (ComposingImpossibleException exception) {
       finish(photoId, failed -> failed.failComposing(exception.getMessage()));
     } catch (NotFoundException _) {

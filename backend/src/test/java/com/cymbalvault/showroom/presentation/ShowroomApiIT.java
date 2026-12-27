@@ -56,7 +56,7 @@ class ShowroomApiIT {
 
   @BeforeEach
   void setUpACymbal() throws Exception {
-    jdbc.execute("truncate studio.photo, studio.look");
+    jdbc.execute("truncate studio.photo, studio.look, studio.background, studio.composition");
     jdbc.execute("truncate media.asset cascade");
     jdbc.execute("truncate messaging.outbox");
     jdbc.execute("truncate sales.listing cascade");
@@ -254,6 +254,8 @@ class ShowroomApiIT {
 
   @Test
   void everyCymbalShowsItsOwnPicturesAndNoOthers() throws Exception {
+    // Seen from an angle, so nothing is shown before the owner has looked at it.
+    cutter.wholeCymbal(0.8);
     String photo = upload(cymbal, "PHOTO");
     String damage = upload(cymbal, "INSPECTION");
     String twin = stored(2);

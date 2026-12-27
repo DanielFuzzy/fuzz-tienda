@@ -23,7 +23,6 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpRequest.BodyPublishers;
 import java.net.http.HttpResponse.BodyHandlers;
 import java.nio.charset.StandardCharsets;
-import java.util.List;
 import javax.imageio.ImageIO;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -51,7 +50,7 @@ class StudioApiIT {
 
   @BeforeEach
   void setUpACymbal() throws Exception {
-    jdbc.execute("truncate studio.photo, studio.look");
+    jdbc.execute("truncate studio.photo, studio.look, studio.background, studio.composition");
     jdbc.execute("truncate media.asset cascade");
     jdbc.execute("truncate messaging.outbox");
     jdbc.execute("truncate collection.manufacturer cascade");
@@ -190,8 +189,8 @@ class StudioApiIT {
 
   @Test
   void approvedPictureJoinsThePhotosOfTheCymbal() throws Exception {
-    look("STRAIGHT", picture(1600, 1300)).andExpect(status().isNoContent());
-    look("LOGO", picture(300, 100)).andExpect(status().isNoContent());
+    background("SINGLE_CYMBAL", 0.5, 0.86, "20");
+    logo(picture(300, 100)).andExpect(status().isNoContent());
     String source = photo(cymbal);
     start(source);
     worker.drain();
@@ -201,7 +200,7 @@ class StudioApiIT {
     worker.drain();
 
     String view = body(studio().andExpect(jsonPath("$.photos[0].status").value("COMPOSED")));
-    byte[] png = download(JsonPath.read(view, "$.photos[0].result"));
+    byte[] png = download(JsonPath.read(view, "$.photos[0].result.picture"));
     BufferedImage made = ImageIO.read(new ByteArrayInputStream(png));
     assertThat(made.getWidth()).isEqualTo(made.getHeight());
     int version = JsonPath.read(view, "$.photos[0].version");
@@ -234,52 +233,211 @@ class StudioApiIT {
     assertCode(
         send(post("/api/studio/photos/" + id + "/composition"), ""), 422, "studio_no_background");
 
-    look("STRAIGHT", picture(1200, 1200));
     // So large that the logo would cover it.
-    look("LOGO", picture(300, 100));
-    place("STRAIGHT", 0.52, 0.52, 0.96).andExpect(status().isNoContent());
+    logo(picture(300, 100));
+    background("SINGLE_CYMBAL", 0.52, 0.96, "20");
     send(post("/api/studio/photos/" + id + "/composition"), "").andExpect(status().isAccepted());
     worker.drain();
     studio()
         .andExpect(jsonPath("$.photos[0].status").value("ACCEPTED"))
+        .andExpect(jsonPath("$.photos[0].earlier").isEmpty())
         .andExpect(
             jsonPath("$.photos[0].failure")
                 .value("The logo would cover the cymbal. Make the cymbal smaller or move it"));
   }
 
   @Test
-  void lookIsCheckedAndKeepsItsPlacement() throws Exception {
-    assertCode(look("STRAIGHT", "no picture at all".getBytes()), 422, "media_type_unsupported");
-    assertCode(look("STRAIGHT", picture(1300, 800)), 422, "background_too_small");
-    assertCode(place("STRAIGHT", 0.5, 0.5, 0.8), 404, "background_not_found");
-    look("LOGO", picture(300, 100));
-    assertCode(place("LOGO", 0.5, 0.5, 0.8), 404, "background_not_found");
-    look("STRAIGHT", picture(1200, 1200));
-    assertCode(place("STRAIGHT", 0.1, 0.5, 0.8), 422, "placement_outside");
-    place("STRAIGHT", 0.5, 0.45, 0.8).andExpect(status().isNoContent());
-    look("STRAIGHT", picture(1250, 1250));
-    String look =
+  void picturesCanVaryAndEveryOneCanBeMadeAgain() throws Exception {
+    String first = background("SINGLE_CYMBAL", 0.45, 0.6, "20");
+    String second = background("SINGLE_CYMBAL", 0.45, 0.6, "20");
+    background("HI_HAT_PAIR_OVERLAPPED", 0.45, 0.6, "20");
+    start(photo(cymbal));
+    worker.drain();
+    String id = JsonPath.read(body(studio()), "$.photos[0].id");
+    accept(id, "FRONT", 1);
+    worker.drain();
+    String view =
         body(
-            mvc.perform(get("/api/studio/look"))
-                .andExpect(jsonPath("$.length()").value(2))
-                .andExpect(jsonPath("$[?(@.part == 'STRAIGHT')].placement.y").value(0.45)));
-    List<String> link = JsonPath.read(look, "$[?(@.part == 'STRAIGHT')].picture");
-    assertThat(ImageIO.read(new ByteArrayInputStream(download(link.getFirst()))).getWidth())
-        .isEqualTo(1200);
+            studio()
+                .andExpect(jsonPath("$.photos[0].profile").value("SINGLE_CYMBAL"))
+                .andExpect(jsonPath("$.photos[0].backgrounds.length()").value(2))
+                .andExpect(jsonPath("$.photos[0].result.trueToSize").value(true)));
+    String made = JsonPath.read(view, "$.photos[0].result.id");
+    String used = JsonPath.read(view, "$.photos[0].result.backgroundId");
+    byte[] picture = download(JsonPath.read(view, "$.photos[0].result.picture"));
+    String other = used.equals(first) ? second : first;
+
+    // By chance, but not the same background twice in a row.
+    compose(id, "{}").andExpect(status().isAccepted());
+    worker.drain();
+    studio()
+        .andExpect(jsonPath("$.photos[0].result.backgroundId").value(other))
+        .andExpect(jsonPath("$.photos[0].earlier[0].id").value(made));
+    compose(id, "{'backgroundId':'%s'}".formatted(other)).andExpect(status().isAccepted());
+    worker.drain();
+    studio()
+        .andExpect(jsonPath("$.photos[0].result.backgroundId").value(other))
+        .andExpect(jsonPath("$.photos[0].earlier.length()").value(2));
+
+    // Setting a background up differently doesn't change what was made with it.
+    change(used, "SINGLE_CYMBAL", 0.5, 0.4, "18", false).andExpect(status().isNoContent());
+    assertCode(compose(id, "{'backgroundId':'%s'}".formatted(used)), 422, "studio_no_background");
+    compose(id, "{'compositionId':'%s'}".formatted(made)).andExpect(status().isAccepted());
+    worker.drain();
+    view = body(studio().andExpect(jsonPath("$.photos[0].result.id").value(made)));
+    assertThat(download(JsonPath.read(view, "$.photos[0].result.picture"))).isEqualTo(picture);
+    assertThat(service.pictures).as("cut out only once").hasSize(1);
+    assertCode(compose(id, "{'compositionId':'%s'}".formatted(first)), 404, "picture_not_found");
   }
 
-  private ResultActions look(String part, byte[] picture) throws Exception {
+  @Test
+  void hiHatsTogetherAreOneObject() throws Exception {
+    String photo = photo(cymbal);
+    String path = "/api/cymbals/%s/studio";
+    assertCode(
+        send(post(path.formatted(cymbal)), "{'mediaIds':['%s'],'pair':true}".formatted(photo)),
+        422,
+        "studio_no_hi_hat");
+    jdbc.execute("update collection.cymbal_model set type = 'HI_HAT', diameter_inches = 14");
+    service.pair();
+    background("SINGLE_CYMBAL", 0.45, 0.6, "20");
+    String shared = background("HI_HAT_PAIR_OVERLAPPED", 0.45, 0.7, "20");
+    send(post(path.formatted(cymbal)), "{'mediaIds':['%s'],'pair':true}".formatted(photo))
+        .andExpect(status().isAccepted());
+    worker.drain();
+    String id = JsonPath.read(body(studio()), "$.photos[0].id");
+    accept(id, "FRONT", 1).andExpect(status().isNoContent());
+    worker.drain();
+    studio()
+        .andExpect(jsonPath("$.photos[0].profile").value("HI_HAT_PAIR_OVERLAPPED"))
+        .andExpect(jsonPath("$.photos[0].status").value("COMPOSED"))
+        .andExpect(jsonPath("$.photos[0].result.backgroundId").value(shared));
+    mvc.perform(get("/api/studio/faces?cymbalIds=" + cymbal)).andExpect(jsonPath("$").isEmpty());
+  }
+
+  @Test
+  void mainPhotoBecomesTheFrontWithoutAsking() throws Exception {
+    String first = photo(cymbal);
+    photo(cymbal);
+    worker.drain();
+    String view =
+        body(
+            studio()
+                .andExpect(jsonPath("$.photos.length()").value(1))
+                .andExpect(jsonPath("$.photos[0].sourceId").value(first))
+                .andExpect(jsonPath("$.photos[0].automatic").value(true))
+                .andExpect(jsonPath("$.photos[0].status").value("ACCEPTED"))
+                .andExpect(jsonPath("$.photos[0].view").value("FRONT")));
+    mvc.perform(get("/api/studio/faces?cymbalIds=" + cymbal))
+        .andExpect(jsonPath("$[0].front").isNotEmpty());
+
+    // It was the back after all. Nothing is started again, not even after discarding it.
+    String id = JsonPath.read(view, "$.photos[0].id");
+    accept(id, "BACK", JsonPath.read(view, "$.photos[0].version"));
+    send(post("/api/studio/photos/" + id + "/rejection"), "").andExpect(status().isNoContent());
+    send(post("/api/media/" + first + "/cover"), "").andExpect(status().isNoContent());
+    worker.drain();
+    studio().andExpect(jsonPath("$.photos").isEmpty());
+  }
+
+  @Test
+  void anotherMainPhotoIsCutOutAndDoubtfulOnesWait() throws Exception {
+    photo(cymbal);
+    worker.drain();
+    String second = photo(cymbal);
+    service.wholeCymbal(0.8);
+    send(post("/api/media/" + second + "/cover"), "").andExpect(status().isNoContent());
+    worker.drain();
+    studio()
+        .andExpect(jsonPath("$.photos.length()").value(2))
+        .andExpect(jsonPath("$.photos[1].sourceId").value(second))
+        .andExpect(jsonPath("$.photos[1].status").value("NEEDS_REVIEW"))
+        .andExpect(jsonPath("$.photos[1].view").value("ISOMETRIC"));
+  }
+
+  @Test
+  void whatIsTooLargeOrHasNoScaleIsSaid() throws Exception {
+    String scene = background("SINGLE_CYMBAL", 0.5, 0.86, "14");
+    start(photo(cymbal));
+    worker.drain();
+    String id = JsonPath.read(body(studio()), "$.photos[0].id");
+    accept(id, "FRONT", 1);
+    studio()
+        .andExpect(jsonPath("$.photos[0].status").value("ACCEPTED"))
+        .andExpect(
+            jsonPath("$.photos[0].noBackground")
+                .value(
+                    "This cymbal is too large for the chosen background. Set the background up with"
+                        + " more room"));
+    change(scene, "SINGLE_CYMBAL", 0.5, 0.86, "null", true);
+    compose(id, "{}").andExpect(status().isAccepted());
+    worker.drain();
+    studio().andExpect(jsonPath("$.photos[0].result.trueToSize").value(false));
+  }
+
+  @Test
+  void backgroundsAreCheckedAndStartSwitchedOff() throws Exception {
+    assertCode(upload("Room", "no picture".getBytes()), 422, "media_type_unsupported");
+    assertCode(upload("Room", picture(1300, 800)), 422, "background_too_small");
+    upload(" ", picture(1200, 1200)).andExpect(status().isBadRequest());
+    String id = id(upload("Room", picture(1250, 1250)));
+    String list =
+        body(
+            mvc.perform(get("/api/studio/backgrounds"))
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].settings.name").value("Room"))
+                .andExpect(jsonPath("$[0].settings.enabled").value(false))
+                .andExpect(jsonPath("$[0].settings.referenceInches").doesNotExist()));
+    assertThat(
+            ImageIO.read(new ByteArrayInputStream(download(JsonPath.read(list, "$[0].picture"))))
+                .getWidth())
+        .isEqualTo(1250);
+    assertCode(change(id, "SINGLE_CYMBAL", 0.1, 0.8, "18", true), 422, "placement_outside");
+    assertCode(change(id, "SINGLE_CYMBAL", 0.5, 0.8, "99", true), 422, "background_scale");
+    assertCode(change(cymbal, "DETAIL", 0.5, 0.8, "18", true), 404, "background_not_found");
+    mvc.perform(get("/api/studio/logo")).andExpect(jsonPath("$.picture").doesNotExist());
+  }
+
+  /** Set up and switched on. */
+  private String background(String profile, double centre, double size, String inches)
+      throws Exception {
+    String id = id(upload("Room", picture(1300, 1300)));
+    change(id, profile, centre, size, inches, true).andExpect(status().isNoContent());
+    return id;
+  }
+
+  private ResultActions upload(String name, byte[] picture) throws Exception {
     return mvc.perform(
-        put("/api/studio/look/" + part)
+        post("/api/studio/backgrounds")
+            .param("name", name)
+            .with(csrfCookie())
+            .contentType(MediaType.APPLICATION_OCTET_STREAM)
+            .content(picture));
+  }
+
+  private ResultActions change(
+      String id, String profile, double centre, double size, String inches, boolean enabled)
+      throws Exception {
+    return send(
+        put("/api/studio/backgrounds/" + id),
+        """
+        {'name':'Room','profiles':['%s'],'views':['FRONT'],'referenceInches':%s,
+         'placement':{'x':%s,'y':%s,'size':%s},'light':'LEFT','enabled':%s,
+         'variation':{'across':0.01,'down':0.01,'scale':0.01,'framing':0.04,'rotation':1}}
+        """
+            .formatted(profile, inches, centre, centre, size, enabled));
+  }
+
+  private ResultActions logo(byte[] picture) throws Exception {
+    return mvc.perform(
+        put("/api/studio/logo")
             .with(csrfCookie())
             .contentType(MediaType.IMAGE_PNG)
             .content(picture));
   }
 
-  private ResultActions place(String part, double x, double y, double size) throws Exception {
-    return send(
-        put("/api/studio/look/" + part + "/placement"),
-        "{'x':%s,'y':%s,'size':%s}".formatted(x, y, size));
+  private ResultActions compose(String id, String request) throws Exception {
+    return send(post("/api/studio/photos/" + id + "/composition"), request);
   }
 
   private ResultActions approve(String id, int version) throws Exception {

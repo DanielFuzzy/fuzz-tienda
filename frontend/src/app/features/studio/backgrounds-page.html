@@ -1,0 +1,81 @@
+<div class="page-head">
+  <h1>{{ 'Backgrounds and logo' | t }}</h1>
+</div>
+<p class="muted intro">
+  {{
+    'Photograph your places once, without a cymbal. For every picture the app picks a background that suits it, and places the cymbal at its true size. Finished pictures stay as they are.'
+      | t
+  }}
+</p>
+
+@if (backgrounds.error(); as error) {
+  <p class="notice error" role="alert">
+    {{ describeError(error) }}
+    <button type="button" class="text-button" (click)="backgrounds.reload()">
+      {{ 'Try again' | t }}
+    </button>
+  </p>
+}
+@if (problem()?.part === 'background') {
+  <p class="notice error" role="alert">{{ problem()?.message }}</p>
+}
+
+<p>
+  <label class="button primary">
+    {{ (busy() === 'background' ? 'Saving…' : 'Add a background') | t }}
+    <input
+      #photo
+      type="file"
+      class="visually-hidden"
+      [accept]="accept"
+      [disabled]="!!busy()"
+      (change)="add(photo)"
+    />
+  </label>
+</p>
+@if (backgrounds.hasValue() && !sorted().length) {
+  <p class="muted">
+    {{ 'There are no backgrounds yet. Without one, only the cut-out is made.' | t }}
+  </p>
+}
+
+<div class="cards">
+  @for (each of sorted(); track each.id) {
+    <cv-background-card [background]="each" (changed)="backgrounds.reload()" />
+  }
+
+  <section class="panel" aria-labelledby="logo-heading">
+    <h2 id="logo-heading">{{ 'Logo' | t }}</h2>
+    <p class="muted">
+      {{
+        'Appears on a white panel in the lower right corner. A PNG with a transparent or white background works best.'
+          | t
+      }}
+    </p>
+    @if (problem()?.part === 'logo') {
+      <p class="notice error" role="alert">{{ problem()?.message }}</p>
+    }
+    @if (logo.hasValue() && logo.value().picture; as picture) {
+      <img class="logo" [src]="picture" alt="" />
+    }
+    <label class="button">
+      {{
+        (busy() === 'logo'
+          ? 'Saving…'
+          : logo.hasValue() && logo.value().picture
+            ? 'Choose another picture'
+            : 'Choose a picture'
+        ) | t
+      }}
+      <input
+        #file
+        type="file"
+        class="visually-hidden"
+        [accept]="accept"
+        [disabled]="!!busy()"
+        aria-describedby="logo-heading"
+        (change)="replaceLogo(file)"
+      />
+    </label>
+  </section>
+</div>

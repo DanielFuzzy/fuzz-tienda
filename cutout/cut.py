@@ -1,4 +1,6 @@
-"""Cuts one cymbal out of one photo. Reads the photo from standard input and writes JSON.
+"""Cuts one cymbal out of one photo, or a pair of hi-hats that overlap ("cut.py pair").
+
+Reads the photo from standard input and writes JSON.
 
 A process of its own for every photo: the model needs about 3 GB, and only the end of a process
 surely gives them back.
@@ -50,18 +52,18 @@ def distances(ellipse, x, y):
     return (np.hypot(u / (a / 2), v / (b / 2)) - 1) * min(a, b) / 2, np.arctan2(v / b, u / a)
 
 
-def rim(mask):
-    """The rim of a whole cymbal as an ellipse, and the share of it that is in sight.
-
-    A stand or anything else that sticks out does not disturb it. Returns None for a close-up.
-    """
+def outline(mask, share=1.0):
+    """The points around whatever is large compared to the largest thing that was found, without those on the border of the photo."""
     height, width = mask.shape
     outlines, _ = cv2.findContours(
         (mask > 0.5).astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE
     )
     if not outlines:
-        return None
-    points = max(outlines, key=cv2.contourArea)[:, 0].astype(np.float32)
+        return np.empty((0, 2), np.float32)
+    largest = max(cv2.contourArea(each) for each in outlines)
+    points = np.concatenate(
+        [each[:, 0] for each in outlines if cv2.contourArea(each) >= share * largest]
+    ).astype(np.float32)
     # The border of the photo is no outline of the cymbal.
     inside = (
         (points[:, 0] > 2)
@@ -69,13 +71,24 @@ def rim(mask):
         & (points[:, 0] < width - 3)
         & (points[:, 1] < height - 3)
     )
-    points = points[inside]
+    return points[inside]
+
+
+def tolerance(width, height):
+    return max(1.5, 0.0025 * min(height, width))
+
+
+def fit(points, width, height, tries=1500):
+    """The ellipse that most of the points lie on, or None.
+
+    A stand or anything else that sticks out does not disturb it.
+    """
     if len(points) < 100:
         return None
-    near = max(1.5, 0.0025 * min(height, width))
+    near = tolerance(width, height)
     random = np.random.default_rng(1)
     best, most = None, 0
-    for _ in range(1500):
+    for _ in range(tries):
         ellipse = cv2.fitEllipseDirect(points[random.choice(len(points), 6, replace=False)])
         if not plausible(ellipse, width, height):
             continue
@@ -89,11 +102,84 @@ def rim(mask):
         if len(kept) < 100:
             return None
         best = cv2.fitEllipseDirect(kept)
-    if not plausible(best, width, height):
+    return best if plausible(best, width, height) else None
+
+
+def in_sight(ellipse, points, near):
+    """Which of 180 equal pieces of the rim the outline follows."""
+    away, angles = distances(ellipse, *points.T)
+    seen = ((angles[np.abs(away) < near] + np.pi) / (2 * np.pi) * 180).astype(int) % 180
+    return np.isin(np.arange(180), seen)
+
+
+def along(ellipse, offset=0.0):
+    """The middle of each of the 180 pieces, some pixels outside the rim."""
+    (cx, cy), (a, b), turn = ellipse
+    turn = np.deg2rad(turn)
+    angles = (np.arange(180) + 0.5) / 180 * 2 * np.pi - np.pi
+    u, v = (a / 2 + offset) * np.cos(angles), (b / 2 + offset) * np.sin(angles)
+    return cx + u * np.cos(turn) - v * np.sin(turn), cy + u * np.sin(turn) + v * np.cos(turn)
+
+
+def rim(mask):
+    """The rim of a whole cymbal as an ellipse, and the share of it that is in sight.
+
+    Returns None for a close-up.
+    """
+    height, width = mask.shape
+    points = outline(mask)
+    best = fit(points, width, height)
+    if best is None:
         return None
-    away, angles = distances(best, *points.T)
-    seen = np.unique(((angles[np.abs(away) < near] + np.pi) / (2 * np.pi) * 180).astype(int) % 180)
-    return best, len(seen) / 180
+    return best, np.count_nonzero(in_sight(best, points, tolerance(width, height))) / 180
+
+
+def edge_along(photo, ellipse, other):
+    """How clearly the photo shows this rim where it crosses the other cymbal."""
+    grey = cv2.GaussianBlur(cv2.cvtColor(photo, cv2.COLOR_BGR2GRAY), (0, 0), 1).astype(np.float32)
+    reach = max(3.0, 0.006 * max(ellipse[1]))
+    crossing = distances(other, *along(ellipse))[0] < -2 * reach
+    if np.count_nonzero(crossing) < 5:
+        return None
+
+    def values(offset):
+        x, y = along(ellipse, offset)
+        return cv2.remap(
+            grey,
+            x[crossing].astype(np.float32)[None],
+            y[crossing].astype(np.float32)[None],
+            cv2.INTER_LINEAR,
+        )[0]
+
+    # The rim is a line, so the change is measured across it and at the same place all along.
+    return max(
+        float(np.median(np.abs(values(shift + reach / 2) - values(shift - reach / 2))))
+        for shift in np.linspace(-reach / 2, reach / 2, 5)
+    )
+
+
+def two_rims(photo, mask):
+    """Both rims of a pair, the front one first, and whether the photo shows which one that is."""
+    height, width = mask.shape
+    points = outline(mask, 0.3)
+    near = tolerance(width, height)
+    first = fit(points, width, height, 4000)
+    second = None
+    if first is not None:
+        rest = points[np.abs(distances(first, *points.T)[0]) > 3 * near]
+        second = fit(rest, width, height, 4000)
+    if second is None:
+        raise Unusable("Two cymbals side by side were not found in this photo")
+    sizes = max(first[1]), max(second[1])
+    apart = np.hypot(first[0][0] - second[0][0], first[0][1] - second[0][1])
+    if min(sizes) < 0.7 * max(sizes) or not 0.25 * max(sizes) < apart < 0.6 * sum(sizes):
+        raise Unusable("Two cymbals side by side were not found in this photo")
+    clear = [edge_along(photo, first, second), edge_along(photo, second, first)]
+    if None in clear:
+        return first, second, False
+    if clear[1] > clear[0]:
+        first, second, clear = second, first, clear[::-1]
+    return first, second, clear[0] > 4 and clear[0] > 1.5 * clear[1]
 
 
 def plausible(ellipse, width, height):
@@ -162,33 +248,73 @@ def encode(kind, picture, options=()):
     return base64.b64encode(content.tobytes()).decode()
 
 
-def cut(photo, mask):
+def away_from(ellipse, shape):
+    rows, columns = np.mgrid[: shape[0], : shape[1]].astype(np.float32)
+    return distances(ellipse, columns, rows)[0]
+
+
+def cut(photo, mask, pair=False):
     """Everything that follows once the subject is known. The colours of the photo never change."""
-    found = rim(mask)
-    middle = None
-    if found:
-        ellipse, _ = found
-        height, width = mask.shape
-        rows, columns = np.mgrid[:height, :width].astype(np.float32)
-        away, _ = distances(ellipse, columns, rows)
-        # Only what lies outside the rim goes, such as the stand. Nicks are inside and stay as cut.
-        mask = mask * np.clip(2 - away, 0, 1)
-        middle = hole(photo, ellipse)
-        if middle is not None:
-            mask = mask * (1 - middle)
+    rims, parts, facts = [], None, {}
+    if pair:
+        front, back, sure = two_rims(photo, mask)
+        rims = [front, back]
+        points, near = outline(mask, 0.3), tolerance(*mask.shape)
+        shares = []
+        for this, other in ((front, back), (back, front)):
+            alone = distances(other, *along(this))[0] > near
+            shares.append(np.count_nonzero(in_sight(this, points, near) & alone) / max(1, alone.sum()))
+        facts["rimInSight"] = round(float(min(shares)), 3)
+        facts["sizeRatio"] = round(max(back[1]) / max(front[1]), 3)
+    else:
+        found = rim(mask)
+        if found:
+            rims = [found[0]]
+            facts["rimInSight"] = round(found[1], 3)
+    middles = []
+    if rims:
+        away = [away_from(each, mask.shape) for each in rims]
+        # Only what lies outside every rim goes, such as the stand. Nicks are inside and stay as cut.
+        found_before = max(1, np.count_nonzero(mask > 0.5))
+        mask = mask * np.clip(2 - np.minimum.reduce(away), 0, 1)
+        facts["leftOut"] = round(1 - np.count_nonzero(mask > 0.5) / found_before, 3)
+        for number, each in enumerate(rims):
+            covered = number == 1 and distances(rims[0], *each[0])[0] < 0.05 * max(each[1])
+            if not covered:
+                middles.append(hole(photo, each))
+        for middle in middles:
+            if middle is not None:
+                mask = mask * (1 - middle)
+        if pair and sure:
+            # Which visible pixels belong to which cymbal. Nothing is made up for the hidden part.
+            belongs = np.where(away[0] < 0.5, 255, 128)
+            parts = np.where(mask > 0.5, belongs, 0).astype(np.uint8)
     grey = (mask * 255).round().astype(np.uint8)
-    edge = max(1, np.count_nonzero(cv2.Canny((grey > 127).astype(np.uint8) * 255, 50, 150)))
+    solid = grey > 127
+    edge = max(1, np.count_nonzero(cv2.Canny(solid.astype(np.uint8) * 255, 50, 150)))
     unsure = np.count_nonzero((grey > 25) & (grey < 230))
+    left, top, across, down = cv2.boundingRect(solid.astype(np.uint8))
+    light = cv2.cvtColor(photo, cv2.COLOR_BGR2GRAY)[solid]
     return {
         "width": photo.shape[1],
         "height": photo.shape[0],
-        "subjectShare": round(np.count_nonzero(grey > 127) / grey.size, 4),
-        "rimInSight": round(found[1], 3) if found else None,
-        "roundness": round(min(found[0][1]) / max(found[0][1]), 3) if found else None,
-        "holeFound": middle is not None,
+        "subjectShare": round(np.count_nonzero(solid) / grey.size, 4),
+        "rimInSight": facts.get("rimInSight"),
+        "roundness": round(min(min(each[1]) / max(each[1]) for each in rims), 3) if rims else None,
+        "holeFound": bool(middles) and all(each is not None for each in middles),
         "edgeWidth": round(unsure / edge / (max(grey.shape) / SIDE), 2),
         "fingerprint": fingerprint(photo),
+        # Pixels of the photo. The long axis of the rim is the diameter, however it is turned.
+        "rimDiameter": round(float(max(rims[0][1])), 1) if rims else None,
+        "subjectWidth": across,
+        "subjectHeight": down,
+        "brightness": round(float(np.median(light)) / 255, 3) if light.size else None,
+        "pair": pair,
+        "sizeRatio": facts.get("sizeRatio"),
+        # Much more than a stand is probably a second cymbal.
+        "leftOut": facts.get("leftOut"),
         "mask": encode(".png", grey),
+        "parts": encode(".png", parts) if parts is not None else None,
         "preview": preview(photo, grey),
     }
 
@@ -200,7 +326,7 @@ def main():
         raise Unusable("The picture can't be read")
     if min(photo.shape[:2]) < 200:
         raise Unusable("The picture is too small")
-    json.dump(cut(photo, subject(photo)), sys.stdout)
+    json.dump(cut(photo, subject(photo), sys.argv[1:] == ["pair"]), sys.stdout)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,33 @@
+.intro {
+  max-width: 65ch;
+  margin-bottom: 1.25rem;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: 1.25rem;
+  align-items: start;
+  margin-top: 1.25rem;
+}
+
+label.button {
+  display: inline-flex;
+
+  &:focus-within {
+    outline: 3px solid var(--bronze-bright);
+    outline-offset: 2px;
+  }
+}
+
+.logo {
+  display: block;
+  width: 100%;
+  margin-bottom: 1rem;
+  padding: 1rem;
+  aspect-ratio: 3 / 1;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: #fff;
+  object-fit: contain;
+}

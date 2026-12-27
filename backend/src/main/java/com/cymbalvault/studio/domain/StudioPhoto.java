@@ -2,20 +2,14 @@ package com.cymbalvault.studio.domain;
 
 import com.cymbalvault.shared.domain.ConflictException;
 import com.cymbalvault.shared.domain.RuleViolationException;
+import com.cymbalvault.studio.domain.Measurements.Extent;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 
 /** The way of one photo towards a studio picture. The photo itself is never changed. */
 public final class StudioPhoto {
-
-  /**
-   * One finished picture and the versions of the look it was made with.
-   *
-   * @param id becomes the id of the picture in the collection once it is approved
-   */
-  public record Result(UUID id, UUID backgroundId, Optional<UUID> logoId) {}
 
   private final UUID id;
   private final UUID cymbalId;
@@ -23,11 +17,13 @@ public final class StudioPhoto {
   private final Instant createdAt;
   private final long version;
 
+  private boolean automatic;
   private StudioStatus status;
+  private Profile profile;
   private StudioView view;
   private Measurements measurements;
   private String failure;
-  private Result result;
+  private UUID resultId;
 
   /** For the repository. New ones come from {@link #start}. */
   public StudioPhoto(
@@ -35,31 +31,47 @@ public final class StudioPhoto {
       UUID cymbalId,
       UUID sourceId,
       Instant createdAt,
+      boolean automatic,
       StudioStatus status,
+      Profile profile,
       StudioView view,
       Measurements measurements,
       String failure,
-      Result result,
+      UUID resultId,
       long version) {
     this.id = id;
     this.cymbalId = cymbalId;
     this.sourceId = sourceId;
     this.createdAt = createdAt;
+    this.automatic = automatic;
     this.status = status;
+    this.profile = profile;
     this.view = view;
     this.measurements = measurements;
     this.failure = failure;
-    this.result = result;
+    this.resultId = resultId;
     this.version = version;
   }
 
-  public static StudioPhoto start(UUID cymbalId, UUID sourceId, Instant now) {
+  public static StudioPhoto start(UUID cymbalId, UUID sourceId, boolean pair, Instant now) {
+    return start(cymbalId, sourceId, pair, false, now);
+  }
+
+  /** For the main photo of a cymbal, which the owner didn't have to choose. */
+  public static StudioPhoto startAutomatically(UUID cymbalId, UUID sourceId, Instant now) {
+    return start(cymbalId, sourceId, false, true, now);
+  }
+
+  private static StudioPhoto start(
+      UUID cymbalId, UUID sourceId, boolean pair, boolean automatic, Instant now) {
     return new StudioPhoto(
         UUID.randomUUID(),
         cymbalId,
         sourceId,
         now,
+        automatic,
         StudioStatus.ANALYZING,
+        pair ? Profile.HI_HAT_PAIR_OVERLAPPED : Profile.SINGLE_CYMBAL,
         null,
         null,
         null,
@@ -74,6 +86,9 @@ public final class StudioPhoto {
       return;
     }
     measurements = measured;
+    if (!measured.whole()) {
+      profile = Profile.DETAIL;
+    }
     view = measured.suggestedView();
     status = StudioStatus.NEEDS_REVIEW;
   }
@@ -88,6 +103,21 @@ public final class StudioPhoto {
     requireStatus(StudioStatus.FAILED);
     status = StudioStatus.ANALYZING;
     failure = null;
+  }
+
+  /**
+   * Takes the main photo of a cymbal as its front without a review, but only when its outline is
+   * beyond doubt. Otherwise it waits for the owner like any other.
+   *
+   * @return whether it was accepted
+   */
+  public boolean acceptByItself() {
+    if (!automatic || status != StudioStatus.NEEDS_REVIEW || !measurements.clearlyRound()) {
+      return false;
+    }
+    accept(StudioView.FRONT);
+    automatic = true;
+    return true;
   }
 
   /** Accepting again corrects the view, and the picture has to be made again. */
@@ -107,20 +137,40 @@ public final class StudioPhoto {
           "studio_not_close", "This photo shows a whole cymbal and can't be used as a close-up");
     }
     view = chosen;
+    automatic = false;
     status = StudioStatus.ACCEPTED;
     failure = null;
-    result = null;
+    resultId = null;
   }
 
-  /** Also makes it again, for example after the background has changed. */
-  public void compose(Look look) {
+  /**
+   * What a background has to hold.
+   *
+   * @param diameterInches null when it is unknown
+   */
+  public Subject subject(BigDecimal diameterInches) {
+    Extent extent = measurements.extent();
+    boolean measured = extent != null && extent.rimDiameter() != null;
+    return new Subject(
+        profile,
+        view,
+        diameterInches,
+        measured ? extent.width() / extent.rimDiameter() : 1,
+        measured ? extent.height() / extent.rimDiameter() : 1);
+  }
+
+  /** Pictures are only made of photos whose cut-out the owner has accepted. */
+  public void requireReviewed() {
     requireStatus(StudioStatus.ACCEPTED, StudioStatus.COMPOSED, StudioStatus.READY);
-    LookEntry background =
-        look.backgroundFor(view)
-            .orElseThrow(
-                () -> new RuleViolationException("studio_no_background", "Add a background first"));
-    result =
-        new Result(UUID.randomUUID(), background.id(), look.part(LookPart.LOGO).map(LookEntry::id));
+  }
+
+  /** Makes a picture, another one, or one of the earlier ones again. */
+  public void compose(Composition composition) {
+    requireReviewed();
+    if (!composition.photoId().equals(id)) {
+      throw new IllegalArgumentException("This picture was made from another photo");
+    }
+    resultId = composition.id();
     status = StudioStatus.COMPOSING;
     failure = null;
   }
@@ -135,7 +185,7 @@ public final class StudioPhoto {
     requireStatus(StudioStatus.COMPOSING);
     status = StudioStatus.ACCEPTED;
     failure = reason;
-    result = null;
+    resultId = null;
   }
 
   public void approve() {
@@ -154,15 +204,20 @@ public final class StudioPhoto {
     status = StudioStatus.REJECTED;
   }
 
-  /** Whether the owner has confirmed that it shows the front or the back of the whole cymbal. */
+  /** Whether the owner has confirmed that it shows the front or the back of one whole cymbal. */
   public boolean showsASide() {
-    return (view == StudioView.FRONT || view == StudioView.BACK)
+    return profile == Profile.SINGLE_CYMBAL
+        && (view == StudioView.FRONT || view == StudioView.BACK)
         && List.of(
                 StudioStatus.ACCEPTED,
                 StudioStatus.COMPOSING,
                 StudioStatus.COMPOSED,
                 StudioStatus.READY)
             .contains(status);
+  }
+
+  public boolean showsTheFront() {
+    return showsASide() && view == StudioView.FRONT;
   }
 
   public void requireVersion(long expected) {
@@ -198,8 +253,18 @@ public final class StudioPhoto {
     return createdAt;
   }
 
+  /** Nobody has looked at it yet. A decision of the owner ends that. */
+  public boolean automatic() {
+    return automatic;
+  }
+
   public StudioStatus status() {
     return status;
+  }
+
+  /** Close-ups are recognised while cutting out. The owner says beforehand if it is a pair. */
+  public Profile profile() {
+    return profile;
   }
 
   /** Before the review only a suggestion, or null. */
@@ -216,9 +281,9 @@ public final class StudioPhoto {
     return failure;
   }
 
-  /** Null until a picture has been asked for. */
-  public Result result() {
-    return result;
+  /** The composition that counts at the moment. Null until a picture has been asked for. */
+  public UUID resultId() {
+    return resultId;
   }
 
   public long version() {

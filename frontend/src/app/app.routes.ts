@@ -134,8 +134,8 @@ export const routes: Routes = [
       },
       {
         path: 'studio',
-        title: text('Background and logo'),
-        loadComponent: () => import('./features/studio/look-page').then((m) => m.LookPage),
+        title: text('Backgrounds and logo'),
+        loadComponent: () => import('./features/studio/backgrounds-page').then((m) => m.BackgroundsPage),
       },
       {
         path: 'sales',

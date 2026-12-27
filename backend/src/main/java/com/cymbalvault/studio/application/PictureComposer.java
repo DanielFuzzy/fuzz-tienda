@@ -1,6 +1,6 @@
 package com.cymbalvault.studio.application;
 
-import com.cymbalvault.studio.domain.Placement;
+import com.cymbalvault.studio.domain.Composition.Layout;
 
 /** Port to whatever puts a cymbal in front of a background. All pictures are PNG files. */
 public interface PictureComposer {
@@ -15,7 +15,8 @@ public interface PictureComposer {
   /**
    * @param mask as large as the photo: white is cymbal, black is not
    * @param whole false for close-ups, which keep their framing and get a blurred background
-   * @param placement counts only for whole cymbals
+   * @param layout only its background and light count for close-ups
+   * @param rimDiameter in pixels of the photo, or null for everything from side to side
    * @param logo null for a picture without one
    */
   record Task(
@@ -23,10 +24,11 @@ public interface PictureComposer {
       byte[] mask,
       boolean whole,
       byte[] background,
-      Placement placement,
+      Layout layout,
+      Double rimDiameter,
       byte[] logo) {}
 
-  /** Never changes or enlarges the cymbal beyond shrinking it evenly. */
+  /** Never does more to the cymbal than shrinking it evenly and, if asked for, turning it. */
   byte[] compose(Task task);
 
   /**
@@ -35,6 +37,6 @@ public interface PictureComposer {
    */
   byte[] face(byte[] photo, byte[] mask);
 
-  /** The middle of a picture as a square of the size that finished pictures have. */
+  /** The middle of a picture as a square, as large as finished pictures or a little larger. */
   byte[] background(byte[] picture);
 }

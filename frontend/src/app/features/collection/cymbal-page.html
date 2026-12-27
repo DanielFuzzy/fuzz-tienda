@@ -95,6 +95,7 @@
   @if (media(); as files) {
     <cv-cymbal-studio
       [cymbalId]="item.id"
+      [hiHat]="item.model.type === 'HI_HAT'"
       [readOnly]="archived"
       [media]="files"
       (approved)="pictures.reload()"

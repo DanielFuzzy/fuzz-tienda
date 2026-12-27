@@ -3,11 +3,12 @@ package com.cymbalvault.studio.domain;
 import com.cymbalvault.shared.domain.RuleViolationException;
 
 /**
- * Where a whole cymbal sits in front of a background, as shares of the square picture.
+ * Where a whole cymbal sits in front of a background, as shares of the square picture. For a pair,
+ * the centre is that of both together and the size that of one cymbal.
  *
  * @param x centre, from the left
  * @param y centre, from the top
- * @param size longest side of the cymbal
+ * @param size diameter of the cymbal
  */
 public record Placement(double x, double y, double size) {
 

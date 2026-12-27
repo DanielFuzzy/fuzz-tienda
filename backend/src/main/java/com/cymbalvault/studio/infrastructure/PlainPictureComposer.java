@@ -2,7 +2,9 @@ package com.cymbalvault.studio.infrastructure;
 
 import com.cymbalvault.shared.domain.RuleViolationException;
 import com.cymbalvault.studio.application.PictureComposer;
-import com.cymbalvault.studio.domain.Placement;
+import com.cymbalvault.studio.domain.Composition.Layout;
+import com.cymbalvault.studio.domain.Light;
+import com.cymbalvault.studio.domain.LogoPanel;
 import java.awt.image.BufferedImage;
 import java.awt.image.Raster;
 import java.io.ByteArrayInputStream;
@@ -15,18 +17,21 @@ import org.springframework.stereotype.Component;
 
 /**
  * Plain arithmetic on pixels, so that it is clear what happens to the cymbal: it is shrunk evenly,
- * and where the mask is solid, those pixels go into the picture unchanged. The logo is the only
- * thing on top, and it never touches a whole cymbal.
+ * turned by a few degrees only if the owner allowed that, and where the mask is solid, those pixels
+ * go into the picture unchanged. The logo is the only thing on top, and it never touches a whole
+ * cymbal.
  */
 @Component
 class PlainPictureComposer implements PictureComposer {
 
   static final int SIDE = 1200;
+
+  /** A little more than a picture needs, so that framing it closer doesn't blur it. */
+  static final int BACKGROUND_SIDE = 1400;
+
   static final int FACE_SIDE = 800;
 
   // Shares of the side, measured on the pictures the shop used before.
-  private static final double PANEL_WIDTH = 0.298;
-  private static final double PANEL_HEIGHT = 0.092;
   private static final double PANEL_CORNER = 0.0135;
   private static final double PANEL_MARGIN = 0.012;
 
@@ -44,6 +49,9 @@ class PlainPictureComposer implements PictureComposer {
   /** The square part of a picture that becomes the result. One step is one pixel of the result. */
   private record Cut(double left, double top, double step, int side) {}
 
+  /** Turns the photo around one of its points, which stays where it is. */
+  private record Turn(double degrees, double x, double y) {}
+
   @Override
   public byte[] background(byte[] picture) {
     Picture whole = read(picture);
@@ -53,31 +61,58 @@ class PlainPictureComposer implements PictureComposer {
           "background_too_small",
           "The background needs at least " + SIDE + " pixels on its shorter side");
     }
+    int side = Math.min(shortest, BACKGROUND_SIDE);
     Cut middle =
         new Cut(
             (whole.width() - shortest) / 2.0,
             (whole.height() - shortest) / 2.0,
-            (double) shortest / SIDE,
-            SIDE);
-    return write(colours(whole, middle), SIDE);
+            (double) shortest / side,
+            side);
+    return write(colours(whole, middle), side);
   }
 
   @Override
   public byte[] compose(Task task) {
     Picture photo = read(task.photo());
     float[] mask = matching(task.mask(), photo).colours()[0];
-    Cut cut = task.whole() ? around(mask, photo, task.placement()) : middle(photo);
+    Layout layout = task.layout();
+    Cut cut;
+    Turn turn = null;
+    if (task.whole()) {
+      Bounds bounds = bounds(mask, photo);
+      cut = around(bounds, layout, task.rimDiameter());
+      if (layout.rotation() != 0) {
+        turn = new Turn(layout.rotation(), bounds.middleX(), bounds.middleY());
+      }
+    } else {
+      cut = middle(photo);
+    }
     int side = cut.side();
-    float[][] cymbal = colours(photo, cut);
-    float[] solid = shrink(mask, photo.width(), photo.height(), cut, false);
+    float[][] cymbal = turn == null ? colours(photo, cut) : new float[3][];
+    float[] solid;
+    if (turn == null) {
+      solid = shrink(mask, photo.width(), photo.height(), cut, false);
+    } else {
+      for (int c = 0; c < 3; c++) {
+        cymbal[c] = turned(photo.colours()[c], photo.width(), photo.height(), cut, turn, true);
+      }
+      solid = turned(mask, photo.width(), photo.height(), cut, turn, false);
+    }
     for (int i = 0; i < solid.length; i++) {
       // The model rarely says exactly 255.
       solid[i] = solid[i] >= 253.5f ? 1 : solid[i] / 255;
     }
 
     Picture studio = read(task.background());
-    float[][] result = colours(studio, new Cut(0, 0, (double) studio.width() / side, side));
-    float[] light = task.whole() ? shadow(solid, side) : null;
+    float[][] result =
+        colours(
+            studio,
+            new Cut(
+                layout.cropLeft() * studio.width(),
+                layout.cropTop() * studio.width(),
+                layout.cropSide() * studio.width() / side,
+                side));
+    float[] light = task.whole() ? shadow(solid, side, layout.light()) : null;
     for (float[] channel : result) {
       if (task.whole()) {
         for (int i = 0; i < channel.length; i++) {
@@ -171,10 +206,9 @@ class PlainPictureComposer implements PictureComposer {
   }
 
   /** Smaller photos give a smaller picture, because enlarging would invent detail. */
-  private static Cut around(float[] mask, Picture photo, Placement place) {
-    Bounds bounds = bounds(mask, photo);
-    double longest = Math.max(bounds.width(), bounds.height());
-    double wanted = longest / place.size();
+  private static Cut around(Bounds bounds, Layout place, Double rimDiameter) {
+    double diameter = rimDiameter != null ? rimDiameter : Math.max(bounds.width(), bounds.height());
+    double wanted = diameter / place.size();
     int side = (int) Math.min(SIDE, Math.floor(wanted));
     double step = side < SIDE ? 1 : wanted / side;
     double x = bounds.middleX() - place.x() * side * step;
@@ -193,12 +227,17 @@ class PlainPictureComposer implements PictureComposer {
         side);
   }
 
-  private static float[] shadow(float[] solid, int side) {
+  private static float[] shadow(float[] solid, int side, Light from) {
     float[] light = new float[solid.length];
-    int right = (int) Math.round(SHADOW_RIGHT * side);
+    int right = (int) Math.round(SHADOW_RIGHT * side) * from.shadow();
     int down = (int) Math.round(SHADOW_DOWN * side);
     for (int y = down; y < side; y++) {
-      System.arraycopy(solid, (y - down) * side, light, y * side + right, side - right);
+      System.arraycopy(
+          solid,
+          (y - down) * side + Math.max(0, -right),
+          light,
+          y * side + Math.max(0, right),
+          side - Math.abs(right));
     }
     blur(light, side, SHADOW_BLUR * side);
     for (int i = 0; i < light.length; i++) {
@@ -208,8 +247,8 @@ class PlainPictureComposer implements PictureComposer {
   }
 
   private static void addLogo(float[][] result, int side, Picture logo, float[] cymbal) {
-    int width = (int) Math.round(PANEL_WIDTH * side);
-    int height = (int) Math.round(PANEL_HEIGHT * side);
+    int width = (int) Math.round(LogoPanel.WIDTH * side);
+    int height = (int) Math.round(LogoPanel.HEIGHT * side);
     double corner = PANEL_CORNER * side;
     double margin = PANEL_MARGIN * side;
     double step =
@@ -282,6 +321,52 @@ class PlainPictureComposer implements PictureComposer {
       average(rows, x, side, height, cut.top(), cut.step(), result, x, side, side, repeat);
     }
     return result;
+  }
+
+  /** Like {@link #shrink}, but reads several points inside every new pixel of the turned photo. */
+  private static float[] turned(
+      float[] from, int width, int height, Cut cut, Turn turn, boolean repeat) {
+    int points = Math.max(2, (int) Math.ceil(cut.step()));
+    double cos = Math.cos(Math.toRadians(turn.degrees()));
+    double sin = Math.sin(Math.toRadians(turn.degrees()));
+    float[] result = new float[cut.side() * cut.side()];
+    for (int i = 0; i < result.length; i++) {
+      double sum = 0;
+      for (int k = 0; k < points * points; k++) {
+        double x = i % cut.side() + (k % points + 0.5) / points;
+        double y = i / cut.side() + (k / points + 0.5) / points;
+        double right = cut.left() + x * cut.step() - turn.x();
+        double below = cut.top() + y * cut.step() - turn.y();
+        sum +=
+            between(
+                from,
+                width,
+                height,
+                turn.x() + right * cos + below * sin - 0.5,
+                turn.y() - right * sin + below * cos - 0.5,
+                repeat);
+      }
+      result[i] = (float) (sum / (points * points));
+    }
+    return result;
+  }
+
+  private static double between(
+      float[] from, int width, int height, double x, double y, boolean repeat) {
+    int left = (int) Math.floor(x);
+    int top = (int) Math.floor(y);
+    double sum = 0;
+    for (int k = 0; k < 4; k++) {
+      int column = left + k % 2;
+      int row = top + k / 2;
+      if (repeat || (column >= 0 && column < width && row >= 0 && row < height)) {
+        sum +=
+            (1 - Math.abs(x - column))
+                * (1 - Math.abs(y - row))
+                * from[Math.clamp(row, 0, height - 1) * width + Math.clamp(column, 0, width - 1)];
+      }
+    }
+    return sum;
   }
 
   private static void average(

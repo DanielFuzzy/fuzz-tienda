@@ -36,7 +36,7 @@ Browser ── Angular ── /api ── Spring Boot ── PostgreSQL
 | Currency | `currency` | Reporting currency, archive of exchange rates | Built |
 | AI ingestion | `aiingestion` | IngestionSession with its proposals and their review, PhotoBatch, ReceivedEmail | Built |
 | Valuation | `valuation` | Dated estimates with their evidence, conversions | Built, without realized sales |
-| Studio | `studio` | StudioPhoto with its measurements and reviews, the look | Built, without recognising the view by AI |
+| Studio | `studio` | StudioPhoto with its measurements and reviews, Background, Composition, the logo | Built, without recognising the view by AI |
 | Sales | `sales` | MarketplaceListing with its history, the setup for ZapLister | Built, publishing stays in ZapLister |
 | Showroom | `showroom` | Nothing. Puts together what visitors may see | Built |
 | Gifts | `gifts` | Campaign with its placement in the public cases, Claim | Built |
@@ -131,14 +131,17 @@ See [ADR 0008](adr/0008-media.md) and [Media storage](media-storage.md).
 - A **StudioPhoto** is the way of one photo towards a studio picture. Its photo is never changed.
 - `CymbalCutter` is the port to the service in the folder `cutout`, which returns a mask, a preview and
   measurements. The work runs through the heavy queue of the outbox.
-- The owner checks every cut-out and says what it shows. Measurements only suggest and warn.
-- The **look** is what all pictures share: backgrounds with the place of the cymbal, and the logo. The owner
-  uploads them. Entries never change; the newest one of each part counts.
+- The main photo of a cymbal is cut out without being asked. If its outline is beyond doubt, it counts as the
+  front and the cases show it. Everything else waits for the owner, who says what a photo shows.
+- A **Background** is a photo of a real place with the kinds of pictures it suits, a scale and the limits for small
+  differences. Backgrounds can be switched off, but their file never changes.
+- A **Composition** is one picture with everything it was made with. It never changes, so the picture can be made
+  again from the same cut-out.
 - `PictureComposer` puts the cymbal in front of the background. After the owner's approval, the result joins
   the pictures of the cymbal through `StudioPictures` in the `media` API.
 
-See [ADR 0016](adr/0016-studio-pictures.md), [ADR 0017](adr/0017-cut-out-service.md) and
-[ADR 0018](adr/0018-finished-studio-pictures.md).
+See [ADR 0016](adr/0016-studio-pictures.md), [ADR 0017](adr/0017-cut-out-service.md),
+[ADR 0018](adr/0018-finished-studio-pictures.md) and [ADR 0031](adr/0031-background-library.md).
 
 ## The public collection
 
