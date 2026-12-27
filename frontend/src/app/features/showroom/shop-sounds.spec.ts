@@ -14,6 +14,7 @@ const node = () => {
     start: vi.fn(),
     stop: vi.fn(),
     loop: false,
+    playbackRate: { value: 1 },
     connect: vi.fn((to: unknown) => to),
   };
   return made;
@@ -33,6 +34,7 @@ class Speaker {
   }
   resume = vi.fn(async () => void (this.state = 'running'));
   suspend = vi.fn(async () => void (this.state = 'suspended'));
+  decodeAudioData = vi.fn(async () => ({}));
   createGain = node;
   createBufferSource = () => {
     const source = node();
@@ -49,17 +51,22 @@ describe('ShopSounds', () => {
     await settle();
   };
   const settle = () => new Promise((done) => setTimeout(done));
-  const running = () => Speaker.made[0].sources.filter((each) => !each.stop.mock.calls.length);
+  const running = () =>
+    Speaker.made[0].sources.filter((each) => each.loop && !each.stop.mock.calls.length);
+  /** Sizes are heard in the speed. */
+  const effects = () =>
+    Speaker.made[0].sources.filter((each) => !each.loop).map((each) => each.playbackRate.value);
 
   beforeEach(() => {
     localStorage.removeItem('fuzz-showroom.sound');
     Speaker.made = [];
     vi.stubGlobal('AudioContext', Speaker);
-    vi.stubGlobal('OfflineAudioContext', undefined);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({ ok: true, arrayBuffer: async () => new ArrayBuffer(1) })),
+    );
     vi.stubGlobal('matchMedia', () => ({ matches: false }));
     sounds = TestBed.inject(ShopSounds);
-    // The beat itself needs a real browser.
-    (sounds as unknown as { beat: Promise<object> }).beat = Promise.resolve({});
     sounds.visit({ onDestroy: (then: () => void) => (leave = then) } as unknown as DestroyRef);
   });
 
@@ -120,18 +127,39 @@ describe('ShopSounds', () => {
 
   it('makes no sound that nobody asked for, and none twice', async () => {
     // Arriving with a cymbal in the hand, before any click.
-    sounds.hold({ id: 'a', diameterInches: 18 });
+    sounds.hold({ id: 'a', diameterInches: 17 });
     await click();
-    const gains = vi.spyOn(Speaker.made[0], 'createGain').mockImplementation(() => {
-      throw new Error('made a sound');
-    });
-    sounds.hold({ id: 'a', diameterInches: 18 });
-    expect(() => sounds.hold(null)).toThrow('made a sound');
+    sounds.hold({ id: 'a', diameterInches: 17 });
+    await settle();
+    expect(effects()).toEqual([]);
+
+    // One goes back, a smaller one comes out and sounds higher.
+    sounds.hold({ id: 'b', diameterInches: 14 });
+    await settle();
+    expect(effects()).toEqual([1, expect.closeTo(1.1, 1)]);
     sounds.hold(null);
+    sounds.hold(null);
+    await settle();
+    expect(effects()).toHaveLength(3);
+
     sounds.turn(false);
     sounds.hold({ id: 'b', diameterInches: 14 });
     sounds.lidUp();
     sounds.lidDown();
-    expect(gains).toHaveBeenCalledTimes(1);
+    await settle();
+    expect(effects()).toHaveLength(3);
+  });
+
+  it('loads each recording once, and does without the missing ones', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({ ok: false, status: 404 })),
+    );
+    await click();
+    sounds.play(true);
+    sounds.lidUp();
+    await click();
+    expect(fetch).toHaveBeenCalledTimes(5);
+    expect(Speaker.made[0].sources).toHaveLength(0);
   });
 });
