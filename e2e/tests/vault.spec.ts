@@ -187,12 +187,18 @@ test('a purchase is for sale before it arrives, and its arrival is quick', async
   await expect(page.locator('.photos img')).toHaveCount(1);
   const listing = page.url();
 
-  await page.goto('/deliveries');
-  const card = page.locator('cv-delivery-card').filter({ hasText: name });
+  // The tab counts what is still to come.
+  const tab = page.getByRole('navigation').getByRole('link', { name: 'On their way' });
+  await tab.click();
+  const cards = page.locator('cv-delivery-card');
+  const card = cards.filter({ hasText: name });
   await expect(card).toContainText('Expected in 3 to 7 days');
+  const coming = await cards.count();
+  await expect(tab.locator('.count')).toHaveText(String(coming));
   await card.getByRole('button', { name: 'It has arrived' }).click();
 
   await expect(page).toHaveURL(/\/arrived$/);
+  await expect(tab).toHaveText(coming > 1 ? `On their way ${coming - 1}` : 'On their way');
   await page.locator('#arrival-weight').fill('1480');
   await page.getByRole('button', { name: 'Save the weight' }).click();
   await expect(page.locator('li.done', { hasText: 'Weigh it' })).toBeVisible();

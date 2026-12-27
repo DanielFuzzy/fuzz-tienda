@@ -11,8 +11,11 @@
         ariaCurrentWhenActive="page"
         [routerLinkActiveOptions]="match(link.path)"
         ><svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="link.icon" /></svg
-        >{{ link.label | t }}</a
-      >
+        >{{ link.label | t }}
+        @if (counts()[link.path]; as count) {
+          <span class="count">{{ count }}</span>
+        }
+      </a>
     }
     <div #more class="rest" routerLinkActive="current" [routerLinkActiveOptions]="match('')">
       <button
