@@ -13,7 +13,7 @@ import {
   Currencies,
   sourceLabel,
 } from './acquisitions.api';
-import { FromServerPipe, LocalDatePipe, TranslatePipe, language, t } from '../../shared/i18n/i18n';
+import { FromServerPipe, LocalDatePipe, TranslatePipe, locale, t } from '../../shared/i18n/i18n';
 
 const POLL_MILLISECONDS = 2500;
 
@@ -86,7 +86,7 @@ export class CymbalAcquisition {
 
   /** Large and tiny rates both keep their meaningful digits. */
   protected rate(value: number): string {
-    return new Intl.NumberFormat(language(), { maximumSignificantDigits: 6 }).format(value);
+    return new Intl.NumberFormat(locale(), { maximumSignificantDigits: 6 }).format(value);
   }
 
   protected edit(key: string | null): void {

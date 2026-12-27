@@ -1111,6 +1111,8 @@ export const INTERFACE = {
   'Now tap a section to see its cymbals.': 'Ahora toca una sección para ver sus platillos.',
   'Close the case': 'Cerrar el estuche',
   'Music and sounds': 'Música y sonidos',
+  'The price of the shop is {0}. Converted with the exchange rate of {1}, for orientation.':
+    'El precio de la tienda es {0}. Convertido con el tipo de cambio del {1}, solo como referencia.',
   'Filter the whole catalog': 'Filtrar todo el catálogo',
   'Your search still applies: {0}': 'Tus filtros siguen activos: {0}',
   'Back to the case': 'Volver al estuche',

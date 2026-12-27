@@ -1,5 +1,5 @@
 import { formatDate, formatNumber, registerLocaleData } from '@angular/common';
-import spanish from '@angular/common/locales/es';
+import spanish from '@angular/common/locales/es-MX';
 import { Pipe, PipeTransform, signal } from '@angular/core';
 import type { INTERFACE } from './es';
 
@@ -19,7 +19,7 @@ const patterns = signal<readonly { matches: RegExp; key: string }[]>([]);
 /** The language of the interface. Whatever reads it is shown again after a change. */
 export const language = current.asReadonly();
 
-/** What was chosen before, otherwise what the browser prefers. The shop itself speaks Spanish. */
+/** What was chosen before, otherwise Spanish. */
 export function preferredLanguage(): Language {
   try {
     const stored = localStorage.getItem(STORED_AS);
@@ -29,8 +29,7 @@ export function preferredLanguage(): Language {
   } catch {
     // The browser keeps nothing for this page.
   }
-  const inTheShop = /^\/explore(\/|$)/.test(location.pathname);
-  return inTheShop || navigator.language.toLowerCase().startsWith('es') ? 'es' : 'en';
+  return 'es';
 }
 
 /** Switches everything at once, without reloading, so that nothing typed is lost. */
@@ -143,4 +142,5 @@ export function localNumber(value: number, digits?: string): string {
   return formatNumber(value, locale(), digits);
 }
 
-const locale = () => (current() === 'es' ? 'es' : 'en-US');
+/** Numbers and dates as in Mexico: 1,234.50 */
+export const locale = () => (current() === 'es' ? 'es-MX' : 'en-US');

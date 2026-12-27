@@ -25,18 +25,10 @@ describe('languages', () => {
     expect(preferredLanguage()).toBe('es');
   });
 
-  it('greets visitors of the shop in Spanish until they choose', () => {
-    const before = location.pathname;
-    try {
-      history.replaceState(null, '', '/explorer');
-      expect(preferredLanguage()).toBe('en');
-      history.replaceState(null, '', '/explore/catalog');
-      expect(preferredLanguage()).toBe('es');
-      rememberLanguage('en');
-      expect(preferredLanguage()).toBe('en');
-    } finally {
-      history.replaceState(null, '', before);
-    }
+  it('starts in Spanish until somebody chooses', () => {
+    expect(preferredLanguage()).toBe('es');
+    rememberLanguage('en');
+    expect(preferredLanguage()).toBe('en');
   });
 
   it('translates texts, names of codes and amounts', async () => {
@@ -47,7 +39,9 @@ describe('languages', () => {
     expect(t('Page {0} of {1}', 1, 3)).toBe('Página 1 de 3');
     expect(LABEL_STATUSES.LOST).toBe('Perdida');
     expect(types.find((type) => type.value === 'BELL')?.label).toBe('Campana');
-    expect(formatMoney({ amount: 12345.5, currency: 'EUR' })).toMatch(/^12\.345,50\s€$/);
+    // As in Mexico, and never with a sign that could mean dollars.
+    expect(formatMoney({ amount: 12345.5, currency: 'MXN' })).toBe('$12,345.50 MXN');
+    expect(formatMoney({ amount: 12345.5, currency: 'USD' })).toMatch(/^USD\s12,345\.50$/);
   });
 
   it('translates sentences of the backend, also those with values', async () => {

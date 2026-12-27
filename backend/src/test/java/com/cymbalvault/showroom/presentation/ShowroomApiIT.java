@@ -109,6 +109,9 @@ class ShowroomApiIT {
 
     visit("/cymbals/" + forSale)
         .andExpect(jsonPath("$.exhibit.price.amount").value(2500))
+        .andExpect(jsonPath("$.exhibit.price.currency").value("MXN"))
+        // The rates of the test are far too old to say anything about today.
+        .andExpect(jsonPath("$.exhibit.price.converted").isEmpty())
         .andExpect(jsonPath("$.description").value("For buyers"))
         .andExpect(jsonPath("$.offerUrl").value("https://facebook.com/item/1"));
     visit("/cymbals/" + drafted)
