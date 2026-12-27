@@ -80,6 +80,18 @@ public class PlanService implements StoragePlanning {
   }
 
   @Override
+  public void settle(UUID planId) {
+    plans
+        .findById(planId)
+        .filter(plan -> !plan.isCancelled())
+        .filter(plan -> plan.cymbals().stream().noneMatch(PlannedCymbal::isPlaced))
+        .ifPresent(plan -> {
+          plan.recalculate(situation(plan));
+          plans.save(plan);
+        });
+  }
+
+  @Override
   public void cancel(UUID planId) {
     plans
         .findById(planId)

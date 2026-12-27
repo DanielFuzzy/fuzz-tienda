@@ -104,6 +104,7 @@ public class IngestionService {
         id,
         session.status(),
         session.sourceText(),
+        session.note(),
         session.failure(),
         session.analyzedBy(),
         session.cymbalId(),
@@ -152,7 +153,22 @@ public class IngestionService {
     }
     IngestionSession session = load(id);
     session.startAnalysis(text, language);
-    List<IntakeFile> files = intake.files(id);
+    send(session);
+  }
+
+  /** Has the files read once more, with what the owner says about the earlier suggestions. */
+  void correct(UUID id, String note, OwnerLanguage language) {
+    if (!analyst.available()) {
+      throw new RuleViolationException(
+          "analysis_not_set_up", "Scanning is not set up. Fill in the details yourself");
+    }
+    IngestionSession session = load(id);
+    session.correct(note, language);
+    send(session);
+  }
+
+  private void send(IngestionSession session) {
+    List<IntakeFile> files = intake.files(session.id());
     if (files.stream().anyMatch(file -> file.state() == State.PREPARING)) {
       throw new ConflictException("files_not_ready", "Wait until every picture is prepared");
     }
@@ -167,7 +183,7 @@ public class IngestionService {
           "documents_too_large", "The PDF files are too large to analyze. Use screenshots instead");
     }
     sessions.save(session);
-    outbox.add(AnalysisJob.TOPIC, id);
+    outbox.add(AnalysisJob.TOPIC, session.id());
   }
 
   /**
@@ -179,6 +195,10 @@ public class IngestionService {
   public Confirmed confirm(UUID id, Sheet sheet, Locale language) {
     IngestionSession session = load(id);
     session.requireUnfinished();
+    if (intake.files(id).stream()
+        .noneMatch(file -> file.purpose() == Purpose.PHOTO && file.state() != State.UNUSABLE)) {
+      throw new RuleViolationException("photo_required", "Add a photo of the cymbal first");
+    }
     UUID cymbalId = registration.register(sheet.cymbal());
     UUID acquisitionId =
         sheet.acquisition() == null ? null : acquisitions.record(cymbalId, sheet.acquisition());

@@ -1,5 +1,6 @@
 package com.cymbalvault.collection.application;
 
+import com.cymbalvault.collection.api.CatalogEntries;
 import com.cymbalvault.collection.domain.CymbalAssetRepository;
 import com.cymbalvault.collection.domain.CymbalModel;
 import com.cymbalvault.collection.domain.CymbalModelRepository;
@@ -9,6 +10,7 @@ import com.cymbalvault.collection.domain.Manufacturer;
 import com.cymbalvault.collection.domain.ManufacturerRepository;
 import com.cymbalvault.shared.domain.ConflictException;
 import com.cymbalvault.shared.domain.NotFoundException;
+import com.cymbalvault.shared.domain.Text;
 import java.math.BigDecimal;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
@@ -17,7 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 /** Maintains the reusable reference catalog: manufacturers and cymbal models. */
 @Service
 @Transactional
-public class CatalogService {
+public class CatalogService implements CatalogEntries {
 
   public record ManufacturerData(String name, String country) {}
 
@@ -75,6 +77,31 @@ public class CatalogService {
       throw new ConflictException("model_in_use", "Cymbals are registered with this model");
     }
     models.delete(id);
+  }
+
+  @Override
+  public UUID findOrCreate(ModelDescription model) {
+    UUID maker =
+        manufacturers
+            .findByName(Text.required(model.manufacturer(), "Manufacturer", 120))
+            .map(Manufacturer::id)
+            .orElseGet(() -> createManufacturer(new ManufacturerData(model.manufacturer(), null)));
+    CymbalModel wanted =
+        new CymbalModel(
+            UUID.randomUUID(),
+            maker,
+            model.productLine(),
+            model.name(),
+            CymbalType.valueOf(model.type()),
+            new Diameter(model.diameterInches()),
+            model.alloy());
+    return models
+        .findEquivalent(wanted)
+        .map(CymbalModel::id)
+        .orElseGet(() -> {
+          models.save(wanted);
+          return wanted.id();
+        });
   }
 
   private UUID saveManufacturer(UUID id, ManufacturerData data) {

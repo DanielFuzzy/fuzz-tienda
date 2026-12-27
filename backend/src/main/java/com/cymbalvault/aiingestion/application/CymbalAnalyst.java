@@ -2,6 +2,7 @@ package com.cymbalvault.aiingestion.application;
 
 import com.cymbalvault.aiingestion.domain.Confidence;
 import com.cymbalvault.aiingestion.domain.OwnerLanguage;
+import com.cymbalvault.aiingestion.domain.Proposal;
 import com.cymbalvault.aiingestion.domain.ProposedField;
 import java.util.List;
 
@@ -20,13 +21,23 @@ public interface CymbalAnalyst {
 
   record SourceFile(String fileName, boolean evidence, String contentType, byte[] content) {}
 
-  /** The text is null when the owner pasted none. The language is the one to answer in. */
-  record Material(String text, List<SourceFile> files, OwnerLanguage language) {}
+  /**
+   * What the owner said about earlier suggestions. It is right, whatever the photos seem to show.
+   */
+  record Correction(String note, List<Proposal> earlier) {}
+
+  /**
+   * @param text null when the owner pasted none
+   * @param correction null the first time
+   * @param language the one to answer in
+   */
+  record Material(
+      String text, List<SourceFile> files, Correction correction, OwnerLanguage language) {}
 
   /**
    * An unchecked suggestion.
    *
-   * @param file position in the list of files, starting at 1, or 0 for the pasted text
+   * @param file position in the list of files, starting at 1, or 0 for the pasted text and the note
    */
   record Suggestion(
       ProposedField field, String value, Confidence confidence, int file, String evidence) {}

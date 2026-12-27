@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.cymbalvault.IntegrationTest;
 import com.cymbalvault.OutboxProbe;
 import com.cymbalvault.shared.application.Outbox;
+import com.cymbalvault.shared.application.OutboxHandler.Queue;
 import com.cymbalvault.shared.infrastructure.OutboxWorker;
 import java.util.List;
 import java.util.UUID;
@@ -101,13 +102,13 @@ class OutboxIT {
   void slowWorkHasItsOwnQueue() {
     UUID slow = add("slow-probe");
     UUID quick = add();
-    assertThat(worker.drain(false)).isTrue();
+    assertThat(worker.drain(Queue.QUICK)).isTrue();
     assertThat(probe.handled).containsExactly(quick);
     assertThat(slowProbe.handled).as("waits for its own worker").isEmpty();
 
-    assertThat(worker.drain(true)).isTrue();
+    assertThat(worker.drain(Queue.HEAVY)).isTrue();
     assertThat(slowProbe.handled).containsExactly(slow);
-    assertThat(worker.drain(true)).isFalse();
+    assertThat(worker.drain(Queue.HEAVY)).isFalse();
   }
 
   private UUID add() {

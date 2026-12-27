@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { CymbalType } from '../collection/collection.api';
-import { Analyst, Confirmation, Draft, Proposal } from './ingestion.api';
+import { Analyst, Confirmation, Draft, Proposal, ProposedField } from './ingestion.api';
 
 /** Photos of one physical cymbal. Only suggested groups have a confidence and evidence. */
 export interface PhotoGroup {
@@ -25,6 +25,8 @@ export interface Sheet {
 export interface BatchDraft {
   id: string;
   status: Draft['status'];
+  /** Changes whenever something new is known about it. */
+  version: number;
   failure: string | null;
   name: string | null;
   /** Null until the owner has checked it. */
@@ -69,11 +71,18 @@ export interface IntakeCover {
 
 export const isRegistered = (draft: BatchDraft) => draft.status === 'CONFIRMED';
 export const isDiscarded = (draft: BatchDraft) => draft.status === 'DISCARDED';
-/** Can be registered as it is. */
-export const isChecked = (draft: BatchDraft) =>
-  !isRegistered(draft) && !isDiscarded(draft) && !!draft.sheet && !draft.changedSince;
-export const needsChecking = (draft: BatchDraft) =>
-  !isRegistered(draft) && !isDiscarded(draft) && !isChecked(draft);
+export const isBeingRead = (draft: BatchDraft) => draft.status === 'ANALYZING';
+/** Waits for the owner. */
+export const isReady = (draft: BatchDraft) =>
+  !isRegistered(draft) && !isDiscarded(draft) && !isBeingRead(draft);
+
+/** What the owner has seen and agreed to. */
+export interface Approval {
+  proposals: string[];
+  /** Typed where something was missing or wrong. */
+  entered: Partial<Record<ProposedField, string>>;
+  weighed: boolean;
+}
 
 const idsOf = (groups: PhotoGroup[]) => groups.map(({ id, photos }) => ({ id, photos }));
 
@@ -87,6 +96,36 @@ export class BatchApi {
 
   view(id: string): Promise<Batch> {
     return firstValueFrom(this.http.get<Batch>(`/api/batches/${id}`));
+  }
+
+  /** Everything from sorting the photos to reading the details. The photos have to be there. */
+  scan(id: string): Promise<unknown> {
+    return firstValueFrom(this.http.post(`/api/batches/${id}/scan`, null));
+  }
+
+  /** Registers one cymbal. */
+  approve(id: string, draftId: string, approval: Approval): Promise<{ cymbalId: string }> {
+    return firstValueFrom(
+      this.http.post<{ cymbalId: string }>(
+        `/api/batches/${id}/drafts/${draftId}/approval`,
+        approval,
+      ),
+    );
+  }
+
+  /** Has one cymbal read again, with what the owner says about it. */
+  correct(id: string, draftId: string, note: string): Promise<unknown> {
+    return firstValueFrom(this.http.post(`/api/batches/${id}/drafts/${draftId}/note`, { note }));
+  }
+
+  /** Without a draft the photos become a cymbal of their own. */
+  movePhotos(id: string, photos: string[], draftId: string | null): Promise<unknown> {
+    return firstValueFrom(this.http.post(`/api/batches/${id}/photos/move`, { photos, draftId }));
+  }
+
+  /** Removes the photos that belong to no cymbal. */
+  dropLeftPhotos(id: string): Promise<unknown> {
+    return firstValueFrom(this.http.delete(`/api/batches/${id}/photos`));
   }
 
   suggestGroups(id: string): Promise<unknown> {

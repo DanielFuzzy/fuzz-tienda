@@ -13,7 +13,7 @@ import { DeliveryCard } from './delivery-card';
   template: `
     <div class="page-head">
       <h1>{{ 'On their way' | t }}</h1>
-      <a class="button" routerLink="/register">{{ 'Register a cymbal' | t }}</a>
+      <a class="button" routerLink="/scan">{{ 'Scan cymbals' | t }}</a>
     </div>
     @if (deliveries.error(); as problem) {
       <p class="notice error" role="alert">{{ describeError(problem) }}</p>

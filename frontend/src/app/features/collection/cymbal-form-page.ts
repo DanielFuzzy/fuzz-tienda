@@ -18,8 +18,7 @@ import { AcquisitionInput, Source } from '../acquisitions/acquisitions.api';
 import { DeliveryInput } from '../deliveries/deliveries.api';
 import { DeliveryFields } from '../deliveries/delivery-fields';
 import { DraftPanel } from '../ingestion/draft-panel';
-import { DraftStarter } from '../ingestion/draft-starter';
-import { Batch, BatchApi, isDiscarded, needsChecking } from '../ingestion/batch.api';
+import { Batch, BatchApi, isDiscarded } from '../ingestion/batch.api';
 import {
   Confirmation,
   DELIVERY_FIELDS,
@@ -45,7 +44,7 @@ import {
   WeightSource,
 } from './collection.api';
 import { ModelEditor, ModelSuggestion, sameText } from './model-editor';
-import { LocalNumberPipe, TranslatePipe, t } from '../../shared/i18n/i18n';
+import { LocalNumberPipe, TranslatePipe, t, fromServer } from '../../shared/i18n/i18n';
 
 const KEEP_MILLISECONDS = 1000;
 
@@ -94,7 +93,6 @@ interface Typed {
     DeliveryFields,
     LocalNumberPipe,
     DraftPanel,
-    DraftStarter,
     ModelEditor,
     ReactiveFormsModule,
     RouterLink,
@@ -110,7 +108,7 @@ export class CymbalFormPage {
 
   readonly id = input<string>();
   readonly draft = input<string>();
-  /** Set for a cymbal of a batch: it is only checked here, and registered with the others. */
+  /** Set for a cymbal of a batch: it goes back to the others afterwards. */
   readonly batch = input<string>();
 
   protected readonly types = CYMBAL_TYPES;
@@ -333,10 +331,6 @@ export class CymbalFormPage {
     }
   }
 
-  /** Text typed before the photos were chosen moves into the new draft. */
-  protected readonly keepTyped = (draft: string): Promise<unknown> =>
-    this.ingestions.keepForm(draft, JSON.stringify(this.typed()));
-
   private lastKept: string | null = null;
   private pauses = 0;
   /** It must arrive before a sheet, or it would look like a later change. */
@@ -522,16 +516,22 @@ export class CymbalFormPage {
     };
   }
 
-  /** Keeps what was checked, and goes on to the next cymbal of the batch or to the last review. */
-  private async saveSheet(batch: string, draft: string, checked: Confirmation): Promise<void> {
+  /** Registers a cymbal of a scan, and goes back to the others. */
+  private async registerScanned(
+    batch: string,
+    draft: string,
+    checked: Confirmation,
+  ): Promise<void> {
     await this.keeping;
     const form = JSON.stringify(this.typed());
     await this.batches.saveSheet(batch, draft, form, checked);
     this.lastKept = form;
-    const next = (await this.batches.view(batch)).drafts.find(needsChecking);
-    await this.router.navigate(
-      next ? ['/bulk', batch, 'sheet', next.id] : ['/bulk', batch, 'review'],
-    );
+    const [result] = await this.batches.register(batch, [draft]);
+    if (result.problem) {
+      this.error.set(fromServer(result.problem));
+    } else {
+      await this.router.navigate(['/scan', batch]);
+    }
   }
 
   protected async save(): Promise<void> {
@@ -569,7 +569,7 @@ export class CymbalFormPage {
         await this.router.navigate(['/cymbals', id]);
       } else if (this.batch()) {
         const checked = this.confirmation(details, purchase, delivery);
-        await this.saveSheet(this.batch()!, this.draft()!, checked);
+        await this.registerScanned(this.batch()!, this.draft()!, checked);
       } else if (this.draft()) {
         const confirmed = await this.ingestions.confirm(
           this.draft()!,

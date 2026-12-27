@@ -128,7 +128,7 @@ See [ADR 0008](adr/0008-media.md) and [Media storage](media-storage.md).
 
 - A **StudioPhoto** is the way of one photo towards a studio picture. Its photo is never changed.
 - `CymbalCutter` is the port to the service in the folder `cutout`, which returns a mask, a preview and
-  measurements. The work runs through the slow queue of the outbox.
+  measurements. The work runs through the heavy queue of the outbox.
 - The owner checks every cut-out and says what it shows. Measurements only suggest and warn.
 - The **look** is what all pictures share: backgrounds with the place of the cymbal, and the logo. The owner
   uploads them. Entries never change; the newest one of each part counts.
@@ -175,13 +175,15 @@ See [ADR 0009](adr/0009-acquisitions-and-currencies.md) and [ADR 0022](adr/0022-
 - The owner's confirmation registers the cymbal, its purchase and the files in one transaction,
   through the `api` packages of the modules that own them.
 
-- A **PhotoBatch** sorts photos of several cymbals. Each confirmed group becomes a draft with the same id, and
-  each draft is registered in a transaction of its own.
+- A **PhotoBatch** is one scan. The AI groups its photos, each group becomes a draft with the same id, and each
+  draft is read, approved and registered on its own. `Approval` turns the suggestions the owner has seen into a
+  record.
 - A forwarded email starts a draft with the same id. A signed request announces it, a worker fetches it, and
   only approved senders that passed DMARC get a draft. Everything else is listed as ignored.
 
 See [ADR 0010](adr/0010-ai-ingestion.md), [ADR 0013](adr/0013-scan-a-cymbal.md),
-[ADR 0020](adr/0020-purchases-by-email.md) and [ADR 0024](adr/0024-several-cymbals-at-once.md).
+[ADR 0020](adr/0020-purchases-by-email.md), [ADR 0024](adr/0024-several-cymbals-at-once.md) and
+[ADR 0025](adr/0025-one-button-and-a-queue.md).
 
 ## Valuation
 
@@ -227,8 +229,9 @@ transaction. Storage listens to `CymbalArchived` to free the place, and acquisit
 `ReportingCurrencyChanged` to convert totals. The others have no subscriber yet.
 
 Work that must survive a restart goes through the transactional outbox: a use case calls
-`Outbox.add` in its transaction, and an `OutboxHandler` for that topic does the work later. Handlers that
-say they are `slow` have their own queue, so that nothing else waits for them.
+`Outbox.add` in its transaction, and an `OutboxHandler` for that topic does the work later. There are
+three queues, so that none waits for another: quick work and heavy work, one entry at a time each, and work that
+waits for another service, four at a time.
 
 ## Frontend
 

@@ -1,21 +1,40 @@
 <div class="page-head">
-  <div>
-    <h1>{{ 'Storage' | t }}</h1>
-    <p class="muted">
-      {{ 'See, organise and look after where your cymbals physically are.' | t }}
-    </p>
+  <h1>{{ 'Your cases' | t }}</h1>
+  <div class="actions">
+    <button
+      type="button"
+      class="button"
+      [attr.aria-expanded]="reading()"
+      (click)="reading.set(!reading())"
+    >
+      {{ 'Scan QR' | t }}
+    </button>
+    <cv-scan-button />
   </div>
-  <a class="button primary" routerLink="/register">+ {{ 'Add cymbal' | t }}</a>
 </div>
 
-@if (plans.hasValue()) {
-  @for (plan of plans.value(); track plan.id) {
-    <p class="notice">
-      {{ 'Registered cymbals still to be put away: {0}.' | t: plan.waiting }}
-      <a [routerLink]="['/storage/plans', plan.id]">{{ 'Show me where' | t }}</a>
-    </p>
-  }
+@if (reading()) {
+  <section class="panel lookup" [attr.aria-label]="'Scan QR' | t">
+    <cv-qr-lookup (closed)="reading.set(false)" />
+  </section>
 }
+@if (unfinished() || waiting()) {
+  <p class="notice open">
+    @if (unfinished(); as left) {
+      <span>
+        {{ 'Scans and emails you have not finished: {0}.' | t: left.count }}
+        <a [routerLink]="left.link">{{ 'Continue' | t }}</a>
+      </span>
+    }
+    @if (waiting(); as left) {
+      <span>
+        {{ 'Registered cymbals still to be put away: {0}.' | t: left.count }}
+        <a [routerLink]="left.link">{{ 'Show me where' | t }}</a>
+      </span>
+    }
+  </p>
+}
+
 @if (error(); as message) {
   <p class="notice error" role="alert">{{ message }}</p>
 }

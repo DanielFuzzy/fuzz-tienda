@@ -1,9 +1,6 @@
 <div class="page-head">
   <h1>{{ 'Collection' | t }}</h1>
-  <div class="actions">
-    <cv-scan-button />
-    <a class="button" routerLink="/register">{{ 'Register by hand' | t }}</a>
-  </div>
+  <cv-scan-button />
 </div>
 
 <form [formGroup]="filters" role="search">
@@ -118,7 +115,7 @@
   } @else {
     <p role="status">
       {{ 'The vault is empty.' | t }}
-      <a routerLink="/register">{{ 'Register your first cymbal' | t }}</a>
+      <a routerLink="/scan">{{ 'Scan cymbals' | t }}</a>
     </p>
   }
 } @else {

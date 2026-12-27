@@ -73,7 +73,7 @@ class ClaudeAnalyst implements CymbalAnalyst, DisposableBean {
             Answer.class,
             Briefing.INSTRUCTIONS,
             material.files(),
-            material.text(),
+            Briefing.texts(material),
             Briefing.request(material.language()))
         .map(Answer::toAnalysis)
         .orElseGet(() -> new Analysis(List.of(), 0));
@@ -85,18 +85,22 @@ class ClaudeAnalyst implements CymbalAnalyst, DisposableBean {
             Grouping.class,
             Briefing.GROUPING_INSTRUCTIONS,
             photos,
-            null,
+            List.of(),
             Briefing.groupingRequest(language))
         .map(Grouping::toGroups)
         .orElseGet(List::of);
   }
 
   private <T> Optional<T> answer(
-      Class<T> shape, String instructions, List<SourceFile> files, String text, String request) {
+      Class<T> shape,
+      String instructions,
+      List<SourceFile> files,
+      List<String> texts,
+      String request) {
     if (client == null) {
       throw new AnalysisImpossibleException("Scanning is not set up");
     }
-    StructuredMessage<T> response = ask(request(shape, instructions, files, text, request));
+    StructuredMessage<T> response = ask(request(shape, instructions, files, texts, request));
     BetaStopReason stop = response.stopReason().orElse(null);
     if (BetaStopReason.REFUSAL.equals(stop)) {
       throw new AnalysisImpossibleException("Claude declined to analyze these files");
@@ -136,15 +140,19 @@ class ClaudeAnalyst implements CymbalAnalyst, DisposableBean {
   }
 
   private <T> StructuredMessageCreateParams<T> request(
-      Class<T> shape, String instructions, List<SourceFile> files, String text, String request) {
+      Class<T> shape,
+      String instructions,
+      List<SourceFile> files,
+      List<String> texts,
+      String request) {
     List<BetaContentBlockParam> content = new ArrayList<>();
     int number = 1;
     for (SourceFile file : files) {
       content.add(BetaContentBlockParam.ofText(Briefing.heading(number++, file)));
       content.add(block(file));
     }
-    if (text != null) {
-      content.add(BetaContentBlockParam.ofText(Briefing.heading(text)));
+    for (String text : texts) {
+      content.add(BetaContentBlockParam.ofText(text));
     }
     content.add(BetaContentBlockParam.ofText(request));
     return MessageCreateParams.builder()

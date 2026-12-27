@@ -34,6 +34,12 @@ export const routes: Routes = [
       {
         path: '',
         pathMatch: 'full',
+        title: text('Home'),
+        loadComponent: () =>
+          import('./features/storage/drawers/drawers-page').then((m) => m.DrawersPage),
+      },
+      {
+        path: 'dashboard',
         title: text('Dashboard'),
         loadComponent: () =>
           import('./features/dashboard/dashboard-page').then((m) => m.DashboardPage),
@@ -45,37 +51,30 @@ export const routes: Routes = [
           import('./features/collection/collection-page').then((m) => m.CollectionPage),
       },
       {
-        path: 'register',
-        title: text('Register a cymbal'),
-        loadComponent: () =>
-          import('./features/collection/cymbal-form-page').then((m) => m.CymbalFormPage),
+        path: 'scan',
+        title: text('Scan cymbals'),
+        loadComponent: () => import('./features/scan/scan-page').then((m) => m.ScanPage),
       },
       {
+        path: 'scan/:id',
+        title: text('Scan cymbals'),
+        loadComponent: () => import('./features/scan/scan-batch-page').then((m) => m.ScanBatchPage),
+      },
+      {
+        path: 'scan/:batch/form/:draft',
+        title: text('Register a cymbal'),
+        loadComponent: () => import('./features/scan/sheet-page').then((m) => m.SheetPage),
+      },
+      {
+        // Only for drafts that a forwarded email has started.
         path: 'register/:draft',
         title: text('Register a cymbal'),
         loadComponent: () =>
           import('./features/collection/cymbal-form-page').then((m) => m.CymbalFormPage),
       },
-      {
-        path: 'bulk',
-        title: text('Register several cymbals'),
-        loadComponent: () => import('./features/batch/batches-page').then((m) => m.BatchesPage),
-      },
-      {
-        path: 'bulk/:id',
-        title: text('Register several cymbals'),
-        loadComponent: () => import('./features/batch/batch-page').then((m) => m.BatchPage),
-      },
-      {
-        path: 'bulk/:batch/sheet/:draft',
-        title: text('Check each cymbal'),
-        loadComponent: () => import('./features/batch/sheet-page').then((m) => m.SheetPage),
-      },
-      {
-        path: 'bulk/:id/review',
-        title: text('Review and register'),
-        loadComponent: () => import('./features/batch/review-page').then((m) => m.ReviewPage),
-      },
+      { path: 'register', redirectTo: 'scan' },
+      { path: 'bulk', redirectTo: 'scan' },
+      { path: 'bulk/:id', redirectTo: 'scan/:id' },
       {
         path: 'cymbals/:id',
         title: text('Cymbal'),
@@ -104,12 +103,8 @@ export const routes: Routes = [
         title: text('Catalog'),
         loadComponent: () => import('./features/catalog/catalog-page').then((m) => m.CatalogPage),
       },
-      {
-        path: 'storage',
-        title: text('Storage'),
-        loadComponent: () =>
-          import('./features/storage/drawers/drawers-page').then((m) => m.DrawersPage),
-      },
+      // The cases were here before they became the home page. Keeps the chosen column.
+      { path: 'storage', pathMatch: 'full', redirectTo: '' },
       {
         path: 'storage/place/:id',
         title: text('Find a place'),

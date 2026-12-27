@@ -35,6 +35,7 @@ class ClaudeAnalystTest {
           List.of(
               new SourceFile("bell.jpg", false, "image/webp", new byte[] {1, 2, 3}),
               new SourceFile("receipt.pdf", true, "application/pdf", new byte[] {4, 5, 6})),
+          null,
           OwnerLanguage.ENGLISH);
 
   private AiServiceStub service;
@@ -139,7 +140,7 @@ class ClaudeAnalystTest {
   void asksForTheLanguageOfTheOwner() {
     service.answer = "{\"findings\":[],\"mainPhoto\":0}";
     analyst.analyze(MATERIAL);
-    analyst.analyze(new Material("Buen estado", List.of(), OwnerLanguage.SPANISH));
+    analyst.analyze(new Material("Buen estado", List.of(), null, OwnerLanguage.SPANISH));
     assertThat(service.requests.getFirst()).doesNotContain("in Spanish");
     assertThat(service.requests.getLast()).contains("in Spanish");
   }

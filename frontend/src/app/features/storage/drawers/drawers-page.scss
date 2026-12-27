@@ -1,3 +1,13 @@
+.open {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 2rem;
+}
+
+.lookup {
+  margin-bottom: 1.25rem;
+}
+
 .page-head p {
   margin: 0.35rem 0 0;
 }

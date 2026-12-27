@@ -15,7 +15,11 @@ type Send = (upload: Upload, progress: (percent: number) => void) => Promise<voi
 export class UploadQueue {
   readonly uploads = signal<Upload[]>([]);
 
-  constructor(private readonly done: () => void) {}
+  /** One at a time is kinder to a phone connection, more are faster when all are waited for. */
+  constructor(
+    private readonly done: () => void,
+    private readonly atOnce = 1,
+  ) {}
 
   /** Empties the field, so that the same file can be chosen again. */
   add(kind: MediaKind, field: HTMLInputElement, send: Send): void {
@@ -26,7 +30,10 @@ export class UploadQueue {
   addFiles(kind: MediaKind, files: File[], send: Send): void {
     const added = files.map((file) => ({ file, kind, percent: 0, error: null }));
     this.uploads.update((all) => [...all, ...added]);
-    void this.sendInTurn(added, send);
+    const waiting = [...added];
+    for (let i = 0; i < this.atOnce; i++) {
+      void this.sendInTurn(waiting, send);
+    }
   }
 
   again(upload: Upload, send: Send): void {
@@ -38,15 +45,15 @@ export class UploadQueue {
     this.uploads.update((all) => all.filter((other) => other.file !== upload.file));
   }
 
-  /** One at a time, which is kinder to a phone connection than all at once. */
-  private async sendInTurn(uploads: Upload[], send: Send): Promise<void> {
-    for (const upload of uploads) {
+  private async sendInTurn(waiting: Upload[], send: Send): Promise<void> {
+    for (let upload = waiting.shift(); upload; upload = waiting.shift()) {
+      const { file } = upload;
       try {
-        await send(upload, (percent) => this.patch(upload.file, { percent }));
+        await send(upload, (percent) => this.patch(file, { percent }));
         this.dismiss(upload);
         this.done();
       } catch (error) {
-        this.patch(upload.file, { error: describeError(error) });
+        this.patch(file, { error: describeError(error) });
       }
     }
   }

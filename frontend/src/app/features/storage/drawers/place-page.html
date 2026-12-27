@@ -1,7 +1,7 @@
 @if (advice.error(); as problem) {
   <h1>{{ 'Find a place' | t }}</h1>
   <p class="notice error" role="alert">{{ describeError(problem) }}</p>
-  <a routerLink="/storage">{{ 'Go to storage' | t }}</a>
+  <a routerLink="/">{{ 'Go to storage' | t }}</a>
 } @else if (known(); as found) {
   <div class="page-head">
     <div>
@@ -28,12 +28,12 @@
       <div class="actions">
         <a
           class="button primary"
-          routerLink="/storage"
+          routerLink="/"
           [queryParams]="{ drawer: spot.drawer, column: spot.column }"
           >{{ 'See it in the drawer' | t }}</a
         >
         <a class="button" [routerLink]="['/cymbals', id()]">{{ 'Open the cymbal' | t }}</a>
-        <a class="button" routerLink="/register">{{ 'Register another one' | t }}</a>
+        <a class="button" routerLink="/scan">{{ 'Scan cymbals' | t }}</a>
       </div>
     </section>
     <cv-cymbal-label [cymbalId]="id()" />

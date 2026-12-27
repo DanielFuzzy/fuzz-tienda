@@ -9,7 +9,7 @@
     >
       {{ 'Generate labels' | t }}
     </button>
-    <button type="button" class="button primary" (click)="found.set(null); panel.set('scanning')">
+    <button type="button" class="button primary" (click)="panel.set('scanning')">
       {{ 'Scan a label' | t }}
     </button>
   </div>
@@ -21,7 +21,7 @@
 
 @if (panel() === 'scanning') {
   <section class="panel" [attr.aria-label]="'Scan a label' | t">
-    <cv-qr-scanner (scanned)="scanned($event)" (cancelled)="panel.set('none')" />
+    <cv-qr-lookup (closed)="panel.set('none')" (registered)="labels.reload()" />
   </section>
 } @else if (panel() === 'generating') {
   <form class="panel generate" (submit)="$event.preventDefault(); generate(+count.value)">
@@ -32,35 +32,6 @@
     </div>
     <button class="button primary" [disabled]="busy()">{{ 'Generate and print' | t }}</button>
   </form>
-}
-
-@if (found(); as result) {
-  <section class="panel" [attr.aria-label]="'Scanned code' | t">
-    <h2>
-      {{ result.label ? ('Label: {0}' | t: statusNames[result.label.status]) : ('New code' | t) }}
-    </h2>
-    <p class="payload">{{ result.payload }}</p>
-    @if (result.label) {
-      <p class="muted">{{ "It doesn't identify a cymbal at the moment." | t }}</p>
-    } @else {
-      <p class="muted">
-        {{
-          "The vault doesn't know this code. Register it now to link it later, or scan it from the page of a cymbal."
-            | t
-        }}
-      </p>
-      <div class="actions">
-        <button
-          type="button"
-          class="button primary"
-          [disabled]="busy()"
-          (click)="register(result.payload)"
-        >
-          {{ 'Register as available' | t }}
-        </button>
-      </div>
-    }
-  </section>
 }
 
 <div class="list-head">

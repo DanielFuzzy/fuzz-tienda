@@ -1,9 +1,11 @@
 package com.cymbalvault.shared.infrastructure;
 
 import com.cymbalvault.shared.application.OutboxHandler;
+import com.cymbalvault.shared.application.OutboxHandler.Queue;
 import com.cymbalvault.shared.infrastructure.JdbcOutbox.Entry;
 import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -13,7 +15,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
-/** Works through the outbox. Slow and other work are two queues, each one entry at a time. */
+/** Works through the outbox. Safe to be called by several threads at once. */
 @Component
 public class OutboxWorker {
 
@@ -26,23 +28,31 @@ public class OutboxWorker {
 
   private final JdbcOutbox outbox;
   private final Map<String, OutboxHandler> handlers;
-  private final List<String> slowTopics;
+  private final Map<Queue, List<String>> topics;
   private final Clock clock;
 
   OutboxWorker(JdbcOutbox outbox, List<OutboxHandler> handlers, Clock clock) {
     this.outbox = outbox;
     this.handlers =
         handlers.stream().collect(Collectors.toMap(OutboxHandler::topic, Function.identity()));
-    this.slowTopics =
-        handlers.stream().filter(OutboxHandler::slow).map(OutboxHandler::topic).toList();
+    this.topics =
+        handlers.stream()
+            .collect(
+                Collectors.groupingBy(
+                    OutboxHandler::queue,
+                    Collectors.mapping(OutboxHandler::topic, Collectors.toList())));
     this.clock = clock;
   }
 
-  /** Handles everything that is due now, also what slow work leaves for the other queue. */
+  /** Handles everything that is due now, also what the work of one queue leaves for another. */
   public void drain() {
+    boolean any;
     do {
-      drain(false);
-    } while (drain(true));
+      any = false;
+      for (Queue queue : Queue.values()) {
+        any |= drain(queue);
+      }
+    } while (any);
   }
 
   /**
@@ -50,14 +60,28 @@ public class OutboxWorker {
    *
    * @return whether there was anything
    */
-  public boolean drain(boolean slow) {
+  public boolean drain(Queue queue) {
     boolean any = false;
     Optional<Entry> next;
-    while ((next = outbox.claim(clock.instant().plus(LEASE), slowTopics, slow)).isPresent()) {
+    while ((next = claim(queue)).isPresent()) {
       handle(next.get());
       any = true;
     }
     return any;
+  }
+
+  /** A topic that nothing handles is quickly found to be broken, so it goes with the quick ones. */
+  private Optional<Entry> claim(Queue queue) {
+    Instant hiddenUntil = clock.instant().plus(LEASE);
+    if (queue != Queue.QUICK) {
+      return outbox.claim(hiddenUntil, topics.getOrDefault(queue, List.of()), true);
+    }
+    List<String> others =
+        handlers.values().stream()
+            .filter(each -> each.queue() != Queue.QUICK)
+            .map(OutboxHandler::topic)
+            .toList();
+    return outbox.claim(hiddenUntil, others, false);
   }
 
   private void handle(Entry entry) {

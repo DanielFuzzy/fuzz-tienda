@@ -31,8 +31,9 @@
 8. **Looking into a column, and the public collection**, see
    [ADR 0023](adr/0023-looking-into-a-column-and-the-public-collection.md). Built. Still missing: a way for visitors to
    ask about a cymbal without Facebook.
-9. **Several cymbals at once**, see [ADR 0024](adr/0024-several-cymbals-at-once.md). Built. Still missing: a test of the
-   sorting with real photos and a real AI key.
+9. **One button and a queue to approve**, see [ADR 0025](adr/0025-one-button-and-a-queue.md), with places for several
+   cymbals together, see [ADR 0024](adr/0024-several-cymbals-at-once.md). Built. Still missing: a test of the sorting
+   and reading with real photos and a real AI key.
 
 Left out of media so far: duration, codec, sample rate and channels of recordings, resumable uploads,
 and a library page across all cymbals.

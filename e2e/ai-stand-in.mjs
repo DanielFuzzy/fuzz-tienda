@@ -38,10 +38,15 @@ const groups = (photos) => ({
   })),
 });
 
+/** Only the first cymbal of a scan is read at once, so that a test can see the others follow. */
+let read = 0;
+const pause = (milliseconds) =>
+  new Promise((resolve) => setTimeout(resolve, milliseconds));
+
 createServer((request, response) => {
   const chunks = [];
   request.on("data", (chunk) => chunks.push(chunk));
-  request.on("end", () => {
+  request.on("end", async () => {
     response.setHeader("content-type", "application/json");
     if (request.method !== "POST" || !request.url.endsWith("/responses")) {
       response.end("{}");
@@ -52,7 +57,18 @@ createServer((request, response) => {
       (part) => part.type === "input_image",
     ).length;
     const sorting = JSON.stringify(input).includes("Sort these photos");
-    const text = JSON.stringify(sorting ? groups(photos) : answer(photos));
+    const asked = JSON.stringify(input);
+    const found = answer(photos);
+    if (sorting) {
+      read = 0;
+    } else if (asked.includes("note from the owner")) {
+      found.findings.push(
+        finding("DIAMETER_INCHES", "20", "HIGH", 0, "The owner's note"),
+      );
+    } else if (read++) {
+      await pause(6000);
+    }
+    const text = JSON.stringify(sorting ? groups(photos) : found);
     const content = [
       { type: "output_text", text, annotations: [], logprobs: [] },
     ];

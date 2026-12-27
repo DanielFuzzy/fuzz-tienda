@@ -10,12 +10,17 @@ public interface OutboxHandler {
 
   String topic();
 
-  /**
-   * Whether the work can take minutes. Such work has its own queue, one entry at a time, so that
-   * everything else does not have to wait for it.
-   */
-  default boolean slow() {
-    return false;
+  /** Work of one queue never waits for work of another. */
+  enum Queue {
+    QUICK,
+    /** Takes long and needs much of this computer, so there is one at a time. */
+    HEAVY,
+    /** Mostly waits for somebody else, so several can wait at once. */
+    WAITING
+  }
+
+  default Queue queue() {
+    return Queue.QUICK;
   }
 
   void handle(UUID subjectId);

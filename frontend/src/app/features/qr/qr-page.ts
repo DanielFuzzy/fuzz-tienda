@@ -5,7 +5,7 @@ import { describeError, problemCode } from '../../core/api/problem';
 import { Page, options } from '../collection/collection.api';
 import { CymbalPicker } from './cymbal-picker';
 import { LABEL_STATUSES, LabelAction, LabelStatus, QrApi, QrLabel } from './qr.api';
-import { QrScanner } from './qr-scanner';
+import { QrLookup } from './qr-lookup';
 import { TranslatePipe, t } from '../../shared/i18n/i18n';
 
 const PAGE_SIZE = 50;
@@ -14,7 +14,7 @@ export const MAX_GENERATED = 60;
 /** Every label the vault knows, with scanning, printing and lifecycle actions. */
 @Component({
   selector: 'cv-qr-page',
-  imports: [TranslatePipe, CymbalPicker, QrScanner, RouterLink],
+  imports: [TranslatePipe, CymbalPicker, QrLookup, RouterLink],
   templateUrl: './qr-page.html',
   styleUrl: './qr-page.scss',
 })
@@ -42,8 +42,6 @@ export class QrPage {
   );
 
   protected readonly panel = signal<'none' | 'scanning' | 'generating'>('none');
-  /** The last scanned code that does not lead to a cymbal. */
-  protected readonly found = signal<{ payload: string; label: QrLabel | null } | null>(null);
   protected readonly selected = signal<ReadonlySet<string>>(new Set());
   protected readonly assigning = signal<string | null>(null);
   protected readonly retiring = signal<string | null>(null);
@@ -60,26 +58,6 @@ export class QrPage {
       next.add(id);
     }
     this.selected.set(next);
-  }
-
-  protected scanned(payload: string): Promise<void> {
-    this.panel.set('none');
-    return this.run(async () => {
-      const label = await this.api.resolve(payload);
-      if (label?.cymbal) {
-        await this.router.navigate(['/cymbals', label.cymbal.id]);
-      } else {
-        this.found.set({ payload, label });
-      }
-    });
-  }
-
-  protected register(payload: string): Promise<void> {
-    return this.run(async () => {
-      await this.api.registerPreprinted(payload);
-      this.found.set(null);
-      this.labels.reload();
-    });
   }
 
   protected generate(count: number): Promise<void> {
@@ -121,7 +99,6 @@ export class QrPage {
   private async run(action: () => Promise<void>): Promise<void> {
     this.busy.set(true);
     this.error.set(null);
-    this.found.set(null);
     try {
       await action();
     } catch (error) {

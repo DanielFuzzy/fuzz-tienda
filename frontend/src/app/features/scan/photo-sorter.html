@@ -1,12 +1,6 @@
 @if (error() ?? (files.error() && describeError(files.error())); as message) {
   <p class="notice error" role="alert">{{ message }}</p>
 }
-<ol class="steps">
-  <li class="current">{{ 'Sort the photos' | t }}</li>
-  <li>{{ 'Check each cymbal' | t }}</li>
-  <li>{{ 'See their places and register' | t }}</li>
-</ol>
-
 @if (grouping()) {
   <p class="notice" role="status">
     {{ '{0} is sorting the photos…' | t: batch().analyst.name }}

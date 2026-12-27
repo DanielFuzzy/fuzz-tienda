@@ -32,22 +32,30 @@ class GroupingJob implements OutboxHandler {
   private final PhotoBatchRepository batches;
   private final MediaIntake intake;
   private final CymbalAnalyst analyst;
+  private final BatchService service;
   private final TransactionTemplate transaction;
 
   GroupingJob(
       PhotoBatchRepository batches,
       MediaIntake intake,
       CymbalAnalyst analyst,
+      BatchService service,
       PlatformTransactionManager transactions) {
     this.batches = batches;
     this.intake = intake;
     this.analyst = analyst;
+    this.service = service;
     this.transaction = new TransactionTemplate(transactions);
   }
 
   @Override
   public String topic() {
     return TOPIC;
+  }
+
+  @Override
+  public Queue queue() {
+    return Queue.WAITING;
   }
 
   @Override
@@ -68,7 +76,7 @@ class GroupingJob implements OutboxHandler {
               })
               .toList();
       List<PhotoGroup> found = check(analyst.group(photos, waiting.get().language()), files);
-      finish(batchId, batch -> batch.suggest(found, analyst.name()));
+      finish(batchId, batch -> take(batch, found));
     } catch (AnalysisImpossibleException exception) {
       finish(batchId, batch -> batch.failGrouping(exception.getMessage()));
     }
@@ -79,6 +87,18 @@ class GroupingJob implements OutboxHandler {
     finish(
         batchId,
         batch -> batch.failGrouping(analyst.name() + " could not be reached. Try again later"));
+  }
+
+  private void take(PhotoBatch batch, List<PhotoGroup> found) {
+    if (!batch.isAutomatic()) {
+      batch.suggest(found, analyst.name());
+    } else if (found.isEmpty()) {
+      batch.failGrouping("No cymbal was found in these photos");
+    } else {
+      batch.suggest(found, analyst.name());
+      batch.accept();
+      service.startDrafts(batch, true, batch.language());
+    }
   }
 
   /** Drops numbers of photos that do not exist or were used before, and what exceeds the limits. */

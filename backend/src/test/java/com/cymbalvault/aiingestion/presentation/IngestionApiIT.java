@@ -164,6 +164,11 @@ class IngestionApiIT {
     keepForm("half a form").andExpect(status().isNoContent());
     session().andExpect(jsonPath("$.form").value("half a form"));
     keepForm("x".repeat(60_001)).andExpect(status().isBadRequest());
+    upload(
+        "PHOTO",
+        "whole.png",
+        "image/png",
+        new ClassPathResource("media/plain.png").getContentAsByteArray());
     confirm("'notes':null", "null", "").andExpect(status().isCreated());
     session().andExpect(jsonPath("$.form").isEmpty());
     assertCode(keepForm("too late"), 409, "ingestion_finished");
@@ -195,6 +200,12 @@ class IngestionApiIT {
   @Test
   void confirmationIsAllOrNothing() throws Exception {
     upload("EVIDENCE", "receipt.pdf", "application/pdf", PDF);
+    assertCode(confirm("'notes':null", "null", ""), 422, "photo_required");
+    upload(
+        "PHOTO",
+        "whole.png",
+        "image/png",
+        new ClassPathResource("media/plain.png").getContentAsByteArray());
     assertCode(confirm("'notes':null", "null", ""), 422, "evidence_needs_acquisition");
     assertCode(
         confirm("'notes':null", "{'source':'EBAY','price':5}", ""), 422, "currency_required");
@@ -202,7 +213,7 @@ class IngestionApiIT {
     mvc.perform(get("/api/cymbals")).andExpect(jsonPath("$.total").value(0));
     mvc.perform(get("/api/ingestions"))
         .andExpect(jsonPath("$.drafts[0].id").value(draft))
-        .andExpect(jsonPath("$.drafts[0].files").value(1))
+        .andExpect(jsonPath("$.drafts[0].files").value(2))
         .andExpect(jsonPath("$.analyst.available").value(true));
   }
 
@@ -230,6 +241,11 @@ class IngestionApiIT {
     session()
         .andExpect(jsonPath("$.status").value("OPEN"))
         .andExpect(jsonPath("$.failure").value("OpenAI could not be reached. Try again later"));
+    upload(
+        "PHOTO",
+        "whole.png",
+        "image/png",
+        new ClassPathResource("media/plain.png").getContentAsByteArray());
     confirm("'notes':null", "null", "").andExpect(status().isCreated());
   }
 

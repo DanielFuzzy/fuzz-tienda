@@ -1,5 +1,11 @@
-import { Component, inject, signal } from '@angular/core';
-import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { Component, ElementRef, inject, signal, viewChild } from '@angular/core';
+import {
+  IsActiveMatchOptions,
+  Router,
+  RouterLink,
+  RouterLinkActive,
+  RouterOutlet,
+} from '@angular/router';
 import { describeError } from '../api/problem';
 import { AuthService } from '../auth/auth.service';
 import { BrandLogo } from '../../shared/brand-logo';
@@ -11,81 +17,88 @@ import { TranslatePipe, text } from '../../shared/i18n/i18n';
   imports: [BrandLogo, TranslatePipe, LanguageSwitch, RouterLink, RouterLinkActive, RouterOutlet],
   templateUrl: './shell.html',
   styleUrl: './shell.scss',
-  host: { '(document:keydown.escape)': 'menuOpen.set(false)' },
+  host: {
+    '(document:keydown.escape)': 'menuOpen.set(false)',
+    '(document:click)': 'closeOutside($event)',
+  },
 })
 export class Shell {
   private readonly router = inject(Router);
   protected readonly auth = inject(AuthService);
   protected readonly error = signal<string | null>(null);
 
+  /** Looking into the cases, scanning and finding a cymbal is nearly all that happens here. */
   protected readonly links = [
-    { path: '/', label: text('Dashboard'), exact: true, icon: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z' },
+    { path: '/', label: text('Home'), icon: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z' },
     {
       path: '/collection',
       label: text('Collection'),
-      exact: false,
       icon: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6',
     },
-    { path: '/register', label: text('Add cymbal'), exact: false, icon: 'M12 5v14M5 12h14' },
-    {
-      path: '/storage',
-      label: text('Storage'),
-      exact: false,
-      icon: 'M4 8l2-4h12l2 4v12H4zM4 8h16M9 13h6',
-    },
   ];
-  /** On phones these wait behind a button. */
+  /** The home page is only itself, also with a column chosen. */
+  protected readonly match = (path: string): IsActiveMatchOptions => ({
+    paths: path === '/' ? 'exact' : 'subset',
+    queryParams: 'ignored',
+    matrixParams: 'ignored',
+    fragment: 'ignored',
+  });
+  /** These wait behind the three dots. */
   protected readonly moreLinks = [
+    {
+      path: '/dashboard',
+      label: text('Dashboard'),
+      icon: 'M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z',
+    },
     {
       path: '/deliveries',
       label: text('On their way'),
-      exact: false,
       icon: 'M3 7h11v9H3zM14 10h4l3 3v3h-7zM7 16a2 2 0 1 0 0 4a2 2 0 1 0 0-4M17 16a2 2 0 1 0 0 4a2 2 0 1 0 0-4',
     },
     {
       path: '/movements',
       label: text('Movements'),
-      exact: false,
       icon: 'M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4',
     },
     {
       path: '/acquisitions',
       label: text('Acquisitions'),
-      exact: false,
       icon: 'M6 8h12l1 12H5zM9 8a3 3 0 0 1 6 0',
     },
     {
       path: '/valuation',
       label: text('Valuation'),
-      exact: false,
       icon: 'M4 20V10M10 20V4M16 20v-8M21 20H3',
     },
     {
       path: '/qr',
       label: text('QR labels'),
-      exact: false,
       icon: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h3v3h-3zM18 18h2v2h-2z',
     },
     {
       path: '/sales',
       label: text('Sales'),
-      exact: false,
       icon: 'M4 4h8l8 8-8 8-8-8zM8.5 8.5v.01',
     },
     {
       path: '/explore',
       label: text('Public collection'),
-      exact: false,
       icon: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6',
     },
     {
       path: '/catalog',
       label: text('Catalog'),
-      exact: false,
       icon: 'M5 4h13v16H5zM9 8h5M9 12h5M9 16h5',
     },
   ];
   protected readonly menuOpen = signal(false);
+  private readonly more = viewChild.required<ElementRef<HTMLElement>>('more');
+
+  protected closeOutside(event: Event): void {
+    if (!this.more().nativeElement.contains(event.target as Node)) {
+      this.menuOpen.set(false);
+    }
+  }
 
   protected async signOut(): Promise<void> {
     try {

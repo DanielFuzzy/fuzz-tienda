@@ -19,10 +19,12 @@ when two of them are the same model. The repository is called `fuzz-tienda` for 
   three WebP versions in the background; originals stay untouched.
 - Acquisitions with the original currency, receipts and screenshots, and totals in a currency you choose,
   converted at the rate of the day of purchase.
-- **Scan a cymbal**: take or choose photos, and OpenAI (or Claude) fills in the registration form and picks
-  the main picture. You check it, and nothing enters the collection until you register it. Needs an API key.
-- **Register several cymbals at once**: add all photos, sort them by cymbal (the AI can suggest it), check each
-  one, and see a place for all of them, planned together. A checklist then leads you through putting them away.
+- **Home**: the two flight cases with what is in them, and the buttons **Scan cymbals** and **Scan QR**. The menu has
+  Home and Collection. Everything else is behind the three dots.
+- **Scan cymbals**: one button for one cymbal or many. Choose the photos, and OpenAI (or Claude) finds out which
+  cymbals they show and reads their details. You approve them one by one, or send one back with a note, while the
+  others are still being read. Nothing enters the collection before that. Needs an API key.
+- **Places for all of them**, planned together, with a checklist that leads you through putting them away.
 - **Forward the email of a purchase**, and it becomes a draft to review. Needs a free account with a mail
   service, see [Deployment](docs/deployment.md#purchases-by-email).
 - Dated estimates of what each cymbal is worth, with comparable listings, their history, and a
@@ -96,7 +98,7 @@ The accounts and keys there are placeholders. These issues track replacing them:
 [source of market prices](https://github.com/DanielFuzzy/fuzz-tienda/issues/15) and the
 [service that receives purchase emails](https://github.com/DanielFuzzy/fuzz-tienda/issues/35).
 
-### Turning on "Scan a cymbal"
+### Turning on "Scan cymbals"
 
 Create an API key at OpenAI, with a spending limit. For the image from `docker compose --profile app`, put
 it in a file named `.env` in this folder, which Git ignores, and start the app again:

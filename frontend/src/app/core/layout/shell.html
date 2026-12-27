@@ -9,32 +9,35 @@
         [routerLink]="link.path"
         routerLinkActive="active"
         ariaCurrentWhenActive="page"
-        [routerLinkActiveOptions]="{ exact: link.exact }"
+        [routerLinkActiveOptions]="match(link.path)"
         ><svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="link.icon" /></svg
         >{{ link.label | t }}</a
       >
     }
-    <button
-      type="button"
-      class="more-button"
-      aria-controls="more-links"
-      [attr.aria-expanded]="menuOpen()"
-      (click)="menuOpen.set(!menuOpen())"
-    >
-      {{ 'More' | t }}
-    </button>
-    <div id="more-links" class="more" [class.open]="menuOpen()">
-      @for (link of moreLinks; track link.path) {
-        <a
-          (click)="menuOpen.set(false)"
-          [routerLink]="link.path"
-          routerLinkActive="active"
-          ariaCurrentWhenActive="page"
-          [routerLinkActiveOptions]="{ exact: link.exact }"
-          ><svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="link.icon" /></svg
-          >{{ link.label | t }}</a
-        >
-      }
+    <div #more class="rest" routerLinkActive="current" [routerLinkActiveOptions]="match('')">
+      <button
+        type="button"
+        class="more-button"
+        aria-controls="more-links"
+        [attr.aria-expanded]="menuOpen()"
+        (click)="menuOpen.set(!menuOpen())"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12v.01M12 12v.01M19 12v.01" /></svg
+        >{{ 'More' | t }}
+      </button>
+      <div id="more-links" class="more" [class.open]="menuOpen()">
+        @for (link of moreLinks; track link.path) {
+          <a
+            (click)="menuOpen.set(false)"
+            [routerLink]="link.path"
+            routerLinkActive="active"
+            ariaCurrentWhenActive="page"
+            [routerLinkActiveOptions]="match(link.path)"
+            ><svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="link.icon" /></svg
+            >{{ link.label | t }}</a
+          >
+        }
+      </div>
     </div>
   </nav>
   <cv-language-switch />

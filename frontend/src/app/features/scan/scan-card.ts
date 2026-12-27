@@ -1,0 +1,277 @@
+import { httpResource } from '@angular/common/http';
+import { Component, computed, inject, input, linkedSignal, output, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { describeError } from '../../core/api/problem';
+import { FromServerPipe, TranslatePipe } from '../../shared/i18n/i18n';
+import { SOURCES } from '../acquisitions/acquisitions.api';
+import { CYMBAL_TYPES, GRADES, options } from '../collection/collection.api';
+import { Batch, BatchApi, BatchDraft, isBeingRead, isRegistered } from '../ingestion/batch.api';
+import {
+  CONFIDENCES,
+  DELIVERY_FIELDS,
+  Draft,
+  FIELDS,
+  IngestionApi,
+  MODEL_FIELDS,
+  PURCHASE_FIELDS,
+  Proposal,
+  ProposedField,
+  describeValue,
+} from '../ingestion/ingestion.api';
+import { MediaItem } from '../media/media.api';
+import { PhotoMover, Target } from './photo-mover';
+
+/** The least that names a cymbal. */
+const NEEDED: readonly ProposedField[] = MODEL_FIELDS.filter((each) => each !== 'ALLOY');
+const RANK = { HIGH: 0, MEDIUM: 1, LOW: 2 };
+const CHOICES: Partial<Record<ProposedField, () => { value: string; label: string }[]>> = {
+  TYPE: () => options(CYMBAL_TYPES),
+  CONDITION_GRADE: () => options(GRADES),
+  SOURCE: () => options(SOURCES),
+};
+const INPUTS: Partial<Record<ProposedField, 'number' | 'date'>> = {
+  DIAMETER_INCHES: 'number',
+  WEIGHT_GRAMS: 'number',
+  PRODUCTION_YEAR: 'number',
+  PRICE: 'number',
+  SHIPPING: 'number',
+  FEES_AND_TAXES: 'number',
+  ACQUIRED_ON: 'date',
+  EXPECTED_FROM: 'date',
+  EXPECTED_BY: 'date',
+};
+
+interface Row {
+  field: ProposedField;
+  /** The surest one first. */
+  found: Proposal[];
+  picked: Proposal | null;
+  typing: boolean;
+  typed: string;
+  needed: boolean;
+}
+
+/** What was read about one cymbal. The owner approves it, or says what is wrong. */
+@Component({
+  selector: 'cv-scan-card',
+  imports: [FromServerPipe, PhotoMover, RouterLink, TranslatePipe],
+  templateUrl: './scan-card.html',
+  styleUrl: './scan-card.scss',
+})
+export class ScanCard {
+  private readonly api = inject(BatchApi);
+  private readonly ingestions = inject(IngestionApi);
+
+  readonly batch = input.required<Batch>();
+  readonly draft = input.required<BatchDraft>();
+  readonly number = input.required<number>();
+  /** The other cymbals that its photos could belong to. */
+  readonly targets = input.required<Target[]>();
+  /** Approved, sent back or removed: the owner can go on with the next one. */
+  readonly settled = output<void>();
+  readonly changed = output<void>();
+
+  protected readonly describeError = describeError;
+  protected readonly describeValue = describeValue;
+  protected readonly fields = FIELDS;
+  protected readonly confidences = CONFIDENCES;
+  protected readonly inputs = INPUTS;
+  protected readonly choices = CHOICES;
+  protected readonly isRegistered = isRegistered;
+  protected readonly isBeingRead = isBeingRead;
+
+  /** Every answer about the batch brings new objects, and those must not load this again. */
+  private readonly id = computed(() => this.draft().id);
+  protected readonly session = httpResource<Draft>(() => `/api/ingestions/${this.id()}`);
+  private readonly files = httpResource<MediaItem[]>(() => `/api/ingestions/${this.id()}/files`);
+  protected readonly photos = linkedSignal<MediaItem[] | undefined, MediaItem[]>({
+    source: () => (this.files.hasValue() ? this.files.value() : undefined),
+    computation: (now, before) => now ?? before?.value ?? [],
+  });
+  private readonly lookingAt = signal<string | null>(null);
+  protected readonly photo = computed(
+    () =>
+      this.photos().find((each) => each.id === this.lookingAt()) ??
+      this.photos().find((each) => each.cover) ??
+      this.photos()[0],
+  );
+  private lastRefresh = 0;
+
+  private readonly proposals = computed(() =>
+    this.session.hasValue() ? this.session.value().proposals : [],
+  );
+  private readonly picks = signal<ReadonlyMap<ProposedField, string>>(new Map());
+  private readonly leftOut = signal<ReadonlySet<string>>(new Set());
+  private readonly typed = signal<ReadonlyMap<ProposedField, string>>(new Map());
+  protected readonly weighed = signal(false);
+
+  protected readonly damage = computed(() =>
+    this.proposals()
+      .filter((each) => each.field === 'DEFECT')
+      .map((proposal) => ({ proposal, used: !this.leftOut().has(proposal.id) })),
+  );
+
+  protected readonly rows = computed<Row[]>(() => {
+    const rows = (Object.keys(FIELDS) as ProposedField[])
+      .filter((field) => field !== 'DEFECT')
+      .map((field) => {
+        const found = this.proposals()
+          .filter((each) => each.field === field)
+          .sort((a, b) => RANK[a.confidence] - RANK[b.confidence]);
+        const picked = found.find((each) => each.id === this.picks().get(field)) ?? found[0];
+        const typed = this.typed().get(field);
+        const unused = typed !== undefined || !picked || this.leftOut().has(field);
+        return { field, found, picked: unused ? null : picked, typed: typed ?? '' };
+      });
+    const has = (fields: readonly ProposedField[]) =>
+      rows.some((row) => fields.includes(row.field) && (row.picked || row.typed.trim()));
+    const needed = new Set<ProposedField>(NEEDED);
+    if (this.damage().some((each) => each.used)) {
+      needed.add('CONDITION_GRADE');
+    }
+    if (has(['PRICE', 'SHIPPING', 'FEES_AND_TAXES'])) {
+      needed.add('CURRENCY');
+    }
+    return rows
+      .filter(({ field, found }) => found.length || needed.has(field) || field === 'WEIGHT_GRAMS')
+      .map((row) => ({
+        ...row,
+        needed: needed.has(row.field),
+        typing:
+          !row.picked &&
+          (this.typed().has(row.field) || !row.found.length || needed.has(row.field)),
+      }));
+  });
+  protected readonly groups = computed(() => {
+    const purchase = [...PURCHASE_FIELDS, ...DELIVERY_FIELDS];
+    return [
+      { name: 'cymbal', rows: this.rows().filter((each) => !purchase.includes(each.field)) },
+      { name: 'purchase', rows: this.rows().filter((each) => purchase.includes(each.field)) },
+    ];
+  });
+  protected readonly missing = computed(() =>
+    this.rows()
+      .filter((row) => row.needed && !row.picked && !row.typed.trim())
+      .map((row) => FIELDS[row.field])
+      .join(', '),
+  );
+  protected readonly hasWeight = computed(() =>
+    this.rows().some((row) => row.field === 'WEIGHT_GRAMS' && (row.picked || row.typed.trim())),
+  );
+  protected readonly noting = signal(false);
+  protected readonly moving = signal(false);
+  protected readonly removing = signal(false);
+  protected readonly busy = signal(false);
+  protected readonly error = signal<string | null>(null);
+
+  protected look(id: string): void {
+    this.lookingAt.set(id);
+  }
+
+  protected pick(field: ProposedField, id: string): void {
+    this.picks.update((all) => new Map(all).set(field, id));
+  }
+
+  protected type(field: ProposedField, value: string): void {
+    this.typed.update((all) => new Map(all).set(field, value));
+  }
+
+  /** Back to what was found. */
+  protected untype(field: ProposedField): void {
+    this.typed.update((all) => {
+      const next = new Map(all);
+      next.delete(field);
+      return next;
+    });
+  }
+
+  /** A field, or the id of a possible damage. */
+  protected leaveOut(what: string, out: boolean): void {
+    this.leftOut.update((all) => {
+      const next = new Set(all);
+      if (out) {
+        next.add(what);
+      } else {
+        next.delete(what);
+      }
+      return next;
+    });
+  }
+
+  protected approve(): Promise<void> {
+    return this.run(async () => {
+      const entered = this.rows().filter((row) => !row.picked && row.typed.trim());
+      await this.api.approve(this.batch().id, this.draft().id, {
+        proposals: [
+          ...this.rows().flatMap((row) => row.picked?.id ?? []),
+          ...this.damage().flatMap((each) => (each.used ? each.proposal.id : [])),
+        ],
+        entered: Object.fromEntries(entered.map((row) => [row.field, row.typed.trim()])),
+        weighed: this.weighed() && this.hasWeight(),
+      });
+      this.settled.emit();
+    });
+  }
+
+  /** What was already typed or left out here belongs to the note, or it would be lost. */
+  protected sendBack(note: string): Promise<void> {
+    return this.run(async () => {
+      const short = (value: string) => value.trim().slice(0, 80);
+      const corrections = this.rows().flatMap((row) => {
+        if (!row.picked && row.typed.trim()) {
+          return [`${FIELDS[row.field]}: ${short(row.typed)}`];
+        }
+        return !row.picked && row.found.length
+          ? [`✗ ${FIELDS[row.field]}: ${short(describeValue(row.found[0]))}`]
+          : [];
+      });
+      await this.api.correct(
+        this.batch().id,
+        this.draft().id,
+        [note.trim(), ...corrections].filter(Boolean).join('\n'),
+      );
+      this.settled.emit();
+    });
+  }
+
+  protected readAgain(): Promise<void> {
+    return this.run(async () => {
+      await this.ingestions.analyze(this.draft().id, null);
+      this.settled.emit();
+    });
+  }
+
+  protected remove(): Promise<void> {
+    return this.run(async () => {
+      await this.api.removeDraft(this.batch().id, this.draft().id);
+      this.settled.emit();
+    });
+  }
+
+  protected moved(): void {
+    this.moving.set(false);
+    this.files.reload();
+    this.changed.emit();
+  }
+
+  /** Links expire, so a picture that fails to load gets one new set of links. */
+  protected refreshLinks(): void {
+    if (Date.now() - this.lastRefresh > 30_000) {
+      this.lastRefresh = Date.now();
+      this.files.reload();
+    }
+  }
+
+  private async run(action: () => Promise<unknown>): Promise<void> {
+    this.busy.set(true);
+    this.error.set(null);
+    try {
+      await action();
+    } catch (error) {
+      this.error.set(describeError(error));
+      this.changed.emit();
+    } finally {
+      this.busy.set(false);
+    }
+  }
+}

@@ -27,10 +27,7 @@ import { FromServerPipe, LocalDatePipe, TranslatePipe } from '../../shared/i18n/
   template: `
     <div class="page-head">
       <h1>{{ 'Dashboard' | t }}</h1>
-      <div class="actions">
-        <cv-scan-button />
-        <a class="button" routerLink="/register">{{ 'Register by hand' | t }}</a>
-      </div>
+      <cv-scan-button />
     </div>
     @if (summary.error(); as error) {
       <p class="notice error" role="alert">
@@ -46,7 +43,7 @@ import { FromServerPipe, LocalDatePipe, TranslatePipe } from '../../shared/i18n/
           <h2>{{ 'The vault is empty' | t }}</h2>
           <p>
             {{
-              'Scan your first cymbal from photos, or register it by hand. It gets its own record, with specifications and history.'
+              'Scan your first cymbals from photos. Each gets its own record, with specifications and history.'
                 | t
             }}
           </p>

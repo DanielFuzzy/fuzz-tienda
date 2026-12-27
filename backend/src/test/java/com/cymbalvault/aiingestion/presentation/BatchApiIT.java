@@ -4,8 +4,10 @@ import static com.cymbalvault.CsrfCookie.csrfCookie;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.everyItem;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.is;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -269,6 +271,171 @@ class BatchApiIT {
     plan()
         .andExpect(jsonPath("$.status").value("AWAITING_PHYSICAL_PLACEMENT"))
         .andExpect(jsonPath("$.cymbals", hasSize(1)));
+  }
+
+  private static final String FOUND =
+      """
+      {"findings":[
+        {"field":"MANUFACTURER","value":"paiste","confidence":"HIGH","file":1,"evidence":"Logo"},
+        {"field":"PRODUCT_LINE","value":"2002","confidence":"HIGH","file":1,"evidence":"Print"},
+        {"field":"MODEL_NAME","value":"Crash","confidence":"HIGH","file":1,"evidence":"Print"},
+        {"field":"TYPE","value":"CRASH","confidence":"HIGH","file":1,"evidence":"Profile"},
+        {"field":"WEIGHT_GRAMS","value":"1500","confidence":"HIGH","file":1,"evidence":"Ink"},
+        {"field":"CONDITION_GRADE","value":"GOOD","confidence":"HIGH","file":1,"evidence":"Wear"},
+        {"field":"DEFECT","value":"CRACK","confidence":"LOW","file":1,"evidence":"Or a reflection"}
+      ],"mainPhoto":1}
+      """;
+
+  @Test
+  void aScanNeedsNothingButTheOwnersApproval() throws Exception {
+    List<String> photos = new ArrayList<>();
+    for (int i = 0; i < 4; i++) {
+      photos.add(photo(i + ".png"));
+    }
+    worker.drain();
+    ai.grouping =
+        """
+        {"groups":[{"files":[1,2],"confidence":"HIGH","evidence":"Same stain"},
+          {"files":[3],"confidence":"MEDIUM","evidence":"Other logo"}]}
+        """;
+    ai.answer = FOUND;
+    send(post(path("/scan")), "").andExpect(status().isAccepted());
+    worker.drain();
+    ResultActions scanned =
+        batch()
+            .andExpect(jsonPath("$.status").value("SORTED"))
+            .andExpect(jsonPath("$.drafts", hasSize(2)))
+            .andExpect(jsonPath("$.drafts[*].status", everyItem(is("ANALYZED"))));
+    mvc.perform(get("/api/cymbals")).andExpect(jsonPath("$.total").value(0));
+    String first = read(scanned, "$.drafts[0].id");
+    String second = read(scanned, "$.drafts[1].id");
+    // The photo that belongs to nobody is not lost.
+    mvc.perform(get("/api/ingestions/" + batch + "/files"))
+        .andExpect(jsonPath("$", hasSize(1)))
+        .andExpect(jsonPath("$[0].id").value(photos.get(3)));
+
+    // Nobody has told the size. It is not invented.
+    assertCode(approve(first, seen(first, "DEFECT"), "{}", false), 422, "details_missing");
+    assertCode(
+        approve(first, seen(first, "DEFECT"), "{'DIAMETER_INCHES':'900'}", false),
+        422,
+        "value_invalid");
+    assertCode(
+        approve(first, List.of(UUID.randomUUID().toString()), "{}", false),
+        409,
+        "suggestions_changed");
+    mvc.perform(get("/api/cymbal-models")).andExpect(jsonPath("$", hasSize(0)));
+    ResultActions approved =
+        approve(first, seen(first, "DEFECT"), "{'DIAMETER_INCHES':'18'}", false)
+            .andExpect(status().isOk());
+    String cymbal = read(approved, "$.cymbalId");
+    mvc.perform(get("/api/cymbals/" + cymbal))
+        .andExpect(jsonPath("$.model.manufacturerName").value("Paiste"))
+        .andExpect(jsonPath("$.weightGrams").value(1500))
+        .andExpect(jsonPath("$.weightSource").value("ESTIMATED"));
+    assertThat(
+            jdbc.queryForObject("select count(*) from collection.condition_defect", Integer.class))
+        .as("left out by the owner")
+        .isZero();
+    assertThat(read(approve(first, List.of(), "{}", false), "$.cymbalId")).isEqualTo(cymbal);
+
+    // A note sends one cymbal back, and only that one.
+    ai.requests.clear();
+    ai.answer =
+        FOUND.replace(
+            "{\"findings\":[",
+            "{\"findings\":[{\"field\":\"DIAMETER_INCHES\",\"value\":\"18\",\"confidence\":\"HIGH\",\"file\":0,\"evidence\":\"It has 18\"},");
+    send(post(path("/drafts/" + second + "/note")), "{'note':'It has 18 inches'}")
+        .andExpect(status().isAccepted());
+    batch().andExpect(jsonPath("$.drafts[1].status").value("ANALYZING"));
+    assertCode(approve(second, List.of(), "{}", false), 409, "analysis_running");
+    worker.drain();
+    assertThat(ai.requests).hasSize(1);
+    assertThat(ai.requests.getFirst()).contains("It has 18 inches", "MODEL_NAME: Crash");
+    mvc.perform(get("/api/ingestions/" + second))
+        .andExpect(jsonPath("$.note").value("It has 18 inches"))
+        .andExpect(jsonPath("$.proposals[0].mediaId").doesNotExist());
+    approve(second, seen(second), "{}", true).andExpect(status().isOk());
+    mvc.perform(get("/api/cymbal-models")).andExpect(jsonPath("$", hasSize(1)));
+
+    // The photo that is left keeps the batch open until the owner has decided.
+    batch().andExpect(jsonPath("$.status").value("SORTED"));
+    send(post(path("/photos/move")), "{'photos':['%s']}".formatted(photos.get(3)))
+        .andExpect(status().isNoContent());
+    worker.drain();
+    String third = read(batch(), "$.drafts[2].id");
+    assertCode(approve(third, seen(third), "{}", true), 422, "details_missing");
+    approve(third, seen(third), "{'DIAMETER_INCHES':'16'}", true).andExpect(status().isOk());
+    batch().andExpect(jsonPath("$.status").value("FINISHED"));
+    plan()
+        .andExpect(jsonPath("$.status").value("AWAITING_PHYSICAL_PLACEMENT"))
+        .andExpect(jsonPath("$.cymbals", hasSize(3)));
+    assertThat(places(plan()).values()).doesNotContainNull().doesNotHaveDuplicates();
+    assertThat(stored()).isZero();
+  }
+
+  @Test
+  void aSinglePhotoIsReadAtOnce() throws Exception {
+    photo("only.png");
+    assertCode(send(post(path("/scan")), ""), 409, "files_not_ready");
+    worker.drain();
+    send(post(path("/scan")), "").andExpect(status().isAccepted());
+    worker.drain();
+    assertThat(ai.requests).hasSize(1);
+    batch().andExpect(jsonPath("$.drafts[0].status").value("ANALYZED"));
+  }
+
+  @Test
+  void aScanWithoutACymbalCanBeRepeated() throws Exception {
+    photo("a.png");
+    photo("b.png");
+    worker.drain();
+    ai.grouping = "{\"groups\":[]}";
+    send(post(path("/scan")), "").andExpect(status().isAccepted());
+    worker.drain();
+    batch()
+        .andExpect(jsonPath("$.status").value("COLLECTING"))
+        .andExpect(jsonPath("$.failure").value("No cymbal was found in these photos"));
+    send(post(path("/scan")), "").andExpect(status().isAccepted());
+  }
+
+  @Test
+  void photosCanChangeTheirCymbal() throws Exception {
+    List<String> drafts = sorted(3);
+    String moved = read(mvc.perform(get("/api/ingestions/" + drafts.get(0) + "/files")), "$[0].id");
+    send(
+            post(path("/photos/move")),
+            "{'photos':['%s'],'draftId':'%s'}".formatted(moved, drafts.get(1)))
+        .andExpect(status().isNoContent());
+    batch()
+        .andExpect(jsonPath("$.drafts[0].status").value("DISCARDED"))
+        .andExpect(jsonPath("$.drafts[1].status").value("ANALYZING"))
+        .andExpect(jsonPath("$.drafts[2].status").value("OPEN"));
+    mvc.perform(get("/api/ingestions/" + drafts.get(1) + "/files"))
+        .andExpect(jsonPath("$", hasSize(2)));
+    assertCode(
+        send(
+            post(path("/photos/move")),
+            "{'photos':['%s'],'draftId':'%s'}".formatted(moved, drafts.get(0))),
+        404,
+        "ingestion_not_found");
+  }
+
+  private ResultActions approve(
+      String draft, List<String> proposals, String entered, boolean weighed) throws Exception {
+    return send(
+        post(path("/drafts/" + draft + "/approval")),
+        "{'proposals':%s,'entered':%s,'weighed':%s}".formatted(list(proposals), entered, weighed));
+  }
+
+  /** The suggestions of a draft without those the owner leaves out. */
+  private List<String> seen(String draft, String... leftOut) throws Exception {
+    List<Map<String, Object>> all =
+        JsonPath.read(body(mvc.perform(get("/api/ingestions/" + draft))), "$.proposals");
+    return all.stream()
+        .filter(each -> !List.of(leftOut).contains((String) each.get("field")))
+        .map(each -> (String) each.get("id"))
+        .toList();
   }
 
   /** One photo and one draft for each. */
