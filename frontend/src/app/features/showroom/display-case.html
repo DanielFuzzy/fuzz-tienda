@@ -1,7 +1,7 @@
 <div class="scene" [class.closed]="closed()" [class.lidded]="lid()">
   <svg
     [attr.viewBox]="'0 0 ' + picture.width + ' ' + picture.height"
-    role="group"
+    [attr.role]="choosable() ? 'group' : 'img'"
     [attr.aria-label]="name()"
   >
     <defs>
@@ -23,7 +23,7 @@
       aria-hidden="true"
     />
     @for (bay of columns(); track bay.number; let i = $index) {
-      <g class="bay" [class.open]="!closed() && bay.open">
+      <g class="bay" [class.open]="choosable() && !closed() && bay.open">
         <g [attr.clip-path]="'url(#' + prefix + 'opening-' + bay.number + ')'" aria-hidden="true">
           @for (cymbal of bay.cymbals; track cymbal.exhibit.id) {
             <g
@@ -44,7 +44,7 @@
             </g>
           }
         </g>
-        @if (!closed() && bay.open) {
+        @if (choosable() && !closed() && bay.open) {
           <path
             class="hit"
             role="button"
@@ -97,7 +97,7 @@
   }
 </div>
 
-@if (!closed() && !closeUp()) {
+@if (choosable() && !closed() && !closeUp()) {
   <!-- The same choices with a real photo each. Large enough for fingers, and for reading. -->
   <ul class="sections">
     @for (bay of columns(); track bay.number; let i = $index) {
