@@ -1,6 +1,7 @@
 # 18. Finished studio pictures from the owner's own background
 
-Status: accepted, 2026-12-25. Continues [ADR 0017](0017-cut-out-service.md)
+Status: accepted, 2026-12-25. Continues [ADR 0017](0017-cut-out-service.md). [ADR 0031](0031-background-library.md) replaces the
+two fixed backgrounds and the fixed size
 
 ## Context
 

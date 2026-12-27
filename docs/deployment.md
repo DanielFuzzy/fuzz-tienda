@@ -116,6 +116,8 @@ Then set in the service of the vault:
 | `CYMBAL_CUTOUT_URL` | `http://${{cutout.RAILWAY_PRIVATE_DOMAIN}}:8000` |
 | `CYMBAL_CUTOUT_TOKEN` | `${{cutout.CUTOUT_TOKEN}}` |
 
+The main photo of every new cymbal is cut out by itself, so the service works after each registration.
+
 It uses 3 to 4 GB while it works on a photo and a few megabytes otherwise. "cut.py ended with -9" in its log
 means that the memory ran out.
 

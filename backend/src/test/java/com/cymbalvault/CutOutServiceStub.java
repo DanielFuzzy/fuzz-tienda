@@ -68,6 +68,17 @@ public class CutOutServiceStub {
             + ",\"holeFound\":true";
   }
 
+  /** Two cymbals, together 1.6 times as wide as one of them. */
+  public void pair() {
+    facts =
+        """
+        "subjectShare":0.4,"rimInSight":0.97,"roundness":0.99,"holeFound":true,"rimDiameter":600,
+        "subjectWidth":960,"subjectHeight":620,"brightness":0.5,"sizeRatio":1.0,"leftOut":0.01,
+        "parts":"%s"
+        """
+            .formatted(encode(PREVIEW));
+  }
+
   public void closeUp() {
     facts = "\"subjectShare\":0.58,\"rimInSight\":null,\"roundness\":null,\"holeFound\":false";
   }
@@ -90,10 +101,14 @@ public class CutOutServiceStub {
     String body =
         status == 200
             ? """
-            {"width":1206,"height":1204,%s,"edgeWidth":1.3,"fingerprint":"f1f0e2decece8f1f",
+            {"width":1206,"height":1204,"pair":%s,%s,"edgeWidth":1.3,"fingerprint":"f1f0e2decece8f1f",
              "mask":"%s","preview":"%s"}
             """
-                .formatted(facts, encode(mask(pictures.getLast())), encode(PREVIEW))
+                .formatted(
+                    exchange.getRequestURI().getQuery() != null,
+                    facts,
+                    encode(mask(pictures.getLast())),
+                    encode(PREVIEW))
             : "{\"detail\":\"" + problem + "\"}";
     byte[] content = body.getBytes(StandardCharsets.UTF_8);
     exchange.sendResponseHeaders(status, content.length);

@@ -4,7 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { MediaItem } from '../media/media.api';
 import { CymbalStudio } from './cymbal-studio';
-import { StudioPhoto } from './studio.api';
+import { MadePicture, StudioPhoto } from './studio.api';
 
 const STUDIO = '/api/cymbals/c1/studio';
 
@@ -37,13 +37,40 @@ const photo = (change: Partial<StudioPhoto>): StudioPhoto => ({
   sourceId: 'm1',
   fileName: 'm1.jpg',
   status: 'NEEDS_REVIEW',
+  automatic: false,
+  profile: 'SINGLE_CYMBAL',
   view: null,
   choices: ['FRONT', 'ISOMETRIC', 'BACK'],
   concerns: [],
   failure: null,
   preview: 'p',
+  backgrounds: [],
+  noBackground: null,
   result: null,
+  earlier: [],
   version: 1,
+  ...change,
+});
+
+const made = (id: string, change: Partial<MadePicture> = {}): MadePicture => ({
+  id,
+  picture: `picture-${id}`,
+  backgroundId: 'b1',
+  background: 'Stage',
+  backgroundPicture: 'stage',
+  layout: {
+    x: 0.5,
+    y: 0.48,
+    size: 0.7,
+    rotation: 0,
+    cropLeft: 0,
+    cropTop: 0,
+    cropSide: 0.97,
+    light: 'LEFT',
+  },
+  seed: 7,
+  trueToSize: true,
+  createdAt: '2026-12-26T10:00:00Z',
   ...change,
 });
 
@@ -103,7 +130,7 @@ describe('CymbalStudio', () => {
     fixture.detectChanges();
     button('Cut out the chosen photos')!.click();
     const sent = http.expectOne({ method: 'POST', url: STUDIO });
-    expect(sent.request.body).toEqual({ mediaIds: ['m2'] });
+    expect(sent.request.body).toEqual({ mediaIds: ['m2'], pair: false });
     sent.flush(null);
     await answer([photo({})]);
   });
@@ -128,9 +155,14 @@ describe('CymbalStudio', () => {
   it('approves a finished picture and tells the page', async () => {
     const approved = vi.fn();
     fixture.componentInstance.approved.subscribe(approved);
-    const finished = photo({ status: 'COMPOSED', view: 'FRONT', result: 'r', version: 4 });
+    const finished = photo({
+      status: 'COMPOSED',
+      view: 'FRONT',
+      result: made('r'),
+      version: 4,
+    });
     await open([item('m1')], [finished]);
-    expect(page.querySelector('.finished')!.getAttribute('src')).toBe('r');
+    expect(page.querySelector('.finished')!.getAttribute('src')).toBe('picture-r');
     expect(page.querySelector('.facts a')!.getAttribute('href')).toBe('d');
     button('Approve')!.click();
     const sent = http.expectOne('/api/studio/photos/s1/approval');
@@ -139,7 +171,81 @@ describe('CymbalStudio', () => {
     await answer([photo({ ...finished, status: 'READY', version: 5 })]);
     expect(approved).toHaveBeenCalledOnce();
     expect(button('Approve')).toBeUndefined();
-    expect(button('Make it again')).toBeDefined();
+  });
+
+  it('makes other pictures from the same cut-out and brings back an earlier one', async () => {
+    const backgrounds = [
+      { id: 'b1', name: 'Stage' },
+      { id: 'b2', name: 'Studio' },
+    ];
+    const finished = photo({
+      status: 'COMPOSED',
+      view: 'FRONT',
+      backgrounds,
+      result: made('r2', { trueToSize: false }),
+      earlier: [made('r1')],
+    });
+    await open([item('m1')], [finished]);
+    expect(page.textContent).toContain('Not true to size');
+    const url = '/api/studio/photos/s1/composition';
+    const sends = async (label: string, body: object) => {
+      await vi.waitFor(() => {
+        fixture.detectChanges();
+        expect(button(label)!.disabled).toBe(false);
+      });
+      button(label)!.click();
+      const sent = http.expectOne(url);
+      expect(sent.request.body).toEqual(body);
+      sent.flush(null);
+      await answer([finished]);
+    };
+    await sends('Another background', {});
+    page.querySelector<HTMLSelectElement>('#studio-scene-s1')!.value = 'b2';
+    await sends('New picture', { backgroundId: 'b2' });
+    await sends('Use this one', { compositionId: 'r1' });
+  });
+
+  it('notices when the main photo was started by itself', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    await open([item('m1')], []);
+    vi.advanceTimersByTime(3000);
+    await answer([photo({ status: 'ANALYZING', automatic: true, preview: null, choices: [] })]);
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(page.textContent).toContain('Cutting out m1.jpg');
+    });
+  });
+
+  it('says why there is no picture and what was done without asking', async () => {
+    await open(
+      [item('m1')],
+      [
+        photo({
+          status: 'ACCEPTED',
+          view: 'FRONT',
+          automatic: true,
+          noBackground: 'There is no background for this kind of photo. Add one, or switch one on',
+        }),
+      ],
+    );
+    expect(page.textContent).toContain('Cut out by itself as the front');
+    expect(page.textContent).toContain('There is no background for this kind of photo');
+    expect(button('Make the picture')).toBeUndefined();
+  });
+
+  it('offers to take hi-hats as a pair, and only hi-hats', async () => {
+    await open([item('m1')], []);
+    expect(page.querySelector('.pair')).toBeNull();
+    fixture.componentRef.setInput('hiHat', true);
+    fixture.detectChanges();
+    page.querySelector<HTMLInputElement>('.choices input')!.click();
+    page.querySelector<HTMLInputElement>('.pair input')!.click();
+    fixture.detectChanges();
+    button('Cut out the chosen photos')!.click();
+    const sent = http.expectOne({ method: 'POST', url: STUDIO });
+    expect(sent.request.body).toEqual({ mediaIds: ['m1'], pair: true });
+    sent.flush(null);
+    await answer([photo({ profile: 'HI_HAT_PAIR_OVERLAPPED' })]);
   });
 
   it('asks again while a photo is being cut out', async () => {

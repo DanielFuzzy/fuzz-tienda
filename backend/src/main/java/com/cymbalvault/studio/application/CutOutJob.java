@@ -5,6 +5,7 @@ import com.cymbalvault.shared.application.OutboxHandler;
 import com.cymbalvault.shared.domain.NotFoundException;
 import com.cymbalvault.studio.application.CymbalCutter.CutOut;
 import com.cymbalvault.studio.application.CymbalCutter.CuttingImpossibleException;
+import com.cymbalvault.studio.domain.Profile;
 import com.cymbalvault.studio.domain.StudioPhoto;
 import com.cymbalvault.studio.domain.StudioPhotoRepository;
 import com.cymbalvault.studio.domain.StudioStatus;
@@ -21,6 +22,7 @@ class CutOutJob implements OutboxHandler {
 
   static final String TOPIC = "studio.cut-out";
   static final String MASK = "mask.png";
+  static final String PARTS = "parts.png";
   static final String PREVIEW = "preview.webp";
 
   /** Twice what a finished picture needs. The largest side in pixels. */
@@ -29,16 +31,19 @@ class CutOutJob implements OutboxHandler {
   private final StudioPhotoRepository photos;
   private final StudioPictures pictures;
   private final CymbalCutter cutter;
+  private final StudioService studio;
   private final TransactionTemplate transaction;
 
   CutOutJob(
       StudioPhotoRepository photos,
       StudioPictures pictures,
       CymbalCutter cutter,
+      StudioService studio,
       PlatformTransactionManager transactions) {
     this.photos = photos;
     this.pictures = pictures;
     this.cutter = cutter;
+    this.studio = studio;
     this.transaction = new TransactionTemplate(transactions);
   }
 
@@ -60,10 +65,21 @@ class CutOutJob implements OutboxHandler {
     }
     UUID sourceId = waiting.get().sourceId();
     try {
-      CutOut result = cutter.cut(pictures.workingPicture(sourceId, WORKING_SIZE));
+      CutOut result =
+          cutter.cut(
+              pictures.workingPicture(sourceId, WORKING_SIZE),
+              waiting.get().profile() == Profile.HI_HAT_PAIR_OVERLAPPED);
       pictures.keepWorkFile(sourceId, photoId, MASK, result.mask(), "image/png");
+      if (result.parts() != null) {
+        pictures.keepWorkFile(sourceId, photoId, PARTS, result.parts(), "image/png");
+      }
       pictures.keepWorkFile(sourceId, photoId, PREVIEW, result.preview(), "image/webp");
-      finish(photoId, photo -> photo.cutOut(result.measurements()));
+      finish(
+          photoId,
+          photo -> {
+            photo.cutOut(result.measurements());
+            studio.acceptByItself(photo);
+          });
     } catch (CuttingImpossibleException exception) {
       finish(photoId, photo -> photo.fail(exception.getMessage()));
     } catch (NotFoundException _) {

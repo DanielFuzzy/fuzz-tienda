@@ -13,6 +13,12 @@ public interface StudioPictures {
   Optional<Source> source(UUID mediaId);
 
   /**
+   * The photo that represents a cymbal, or the one that its main studio picture was made from.
+   * Without a choice, the first finished photo.
+   */
+  Optional<Source> mainPhoto(UUID cymbalId);
+
+  /**
    * The original as a PNG: upright, in sRGB, without location, and shrunk if it is larger than the
    * given size. Otherwise its pixels are untouched.
    */

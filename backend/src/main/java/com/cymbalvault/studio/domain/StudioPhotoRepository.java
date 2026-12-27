@@ -16,8 +16,21 @@ public interface StudioPhotoRepository {
 
   Optional<StudioPhoto> findById(UUID id);
 
+  /** Whether this source was ever worked on, even if that was rejected. */
+  boolean known(UUID sourceId);
+
   /** Everything that was not rejected, oldest first. */
   List<StudioPhoto> findCurrent(UUID cymbalId);
+
+  void add(Composition composition);
+
+  Optional<Composition> findComposition(UUID id);
+
+  /** Notes that the picture is there. Doing it twice changes nothing. */
+  void finished(UUID compositionId);
+
+  /** Every finished picture of the photos of this cymbal, newest first. */
+  List<Composition> findCompositions(UUID cymbalId);
 
   /** Notes that the cymbal of this photo was stored as a picture of its own. */
   void faceMade(UUID photoId, Instant at);

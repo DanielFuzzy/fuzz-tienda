@@ -7,7 +7,7 @@
           'Cuts the cymbal out of its photo and puts it in front of your studio background. Your photos are never changed.'
             | t
         }}
-        <a class="text-link" routerLink="/studio">{{ 'Background and logo' | t }}</a>
+        <a class="text-link" routerLink="/studio">{{ 'Backgrounds and logo' | t }}</a>
       </p>
       @if (error(); as message) {
         <p class="notice error" role="alert">{{ message }}</p>
@@ -17,11 +17,11 @@
         <ul class="results">
           @for (photo of state.photos; track photo.id) {
             <li>
-              @if (photo.result) {
-                <a [href]="photo.result" target="_blank" rel="noopener">
+              @if (photo.result; as made) {
+                <a [href]="made.picture" target="_blank" rel="noopener">
                   <img
                     class="finished"
-                    [src]="photo.result"
+                    [src]="made.picture"
                     [alt]="'{0}, finished picture' | t: photo.fileName"
                     (error)="refreshLinks()"
                   />
@@ -44,6 +44,19 @@
               <div class="facts">
                 @if (photo.failure) {
                   <p class="problem">{{ photo.failure | fromServer }}</p>
+                }
+                @if (photo.automatic) {
+                  <p class="muted">
+                    {{
+                      (photo.view === 'FRONT' && photo.status !== 'NEEDS_REVIEW'
+                        ? 'Cut out by itself as the front, and shown in your case. If it shows something else, change it here.'
+                        : 'Cut out by itself, because it is the main photo.'
+                      ) | t
+                    }}
+                  </p>
+                }
+                @if (photo.noBackground) {
+                  <p class="concern">{{ photo.noBackground | fromServer }}</p>
                 }
                 @switch (photo.status) {
                   @case ('ACCEPTED') {
@@ -130,22 +143,29 @@
                           {{ 'Approve' | t }}
                         </button>
                       }
-                      <button
-                        type="button"
-                        class="button"
-                        [disabled]="busy()"
-                        [attr.aria-label]="
-                          (photo.status === 'ACCEPTED'
-                            ? 'Make the picture of {0}'
-                            : 'Make the picture of {0} again'
-                          ) | t: photo.fileName
-                        "
-                        (click)="compose(photo)"
-                      >
-                        {{
-                          (photo.status === 'ACCEPTED' ? 'Make the picture' : 'Make it again') | t
-                        }}
-                      </button>
+                      @if (photo.backgrounds.length) {
+                        <button
+                          type="button"
+                          class="button"
+                          [disabled]="busy()"
+                          [attr.aria-label]="
+                            (photo.result
+                              ? 'Another background for {0}'
+                              : 'Make the picture of {0}'
+                            ) | t: photo.fileName
+                          "
+                          (click)="compose(photo)"
+                        >
+                          {{
+                            (!photo.result
+                              ? 'Make the picture'
+                              : photo.backgrounds.length > 1
+                                ? 'Another background'
+                                : 'Make it again'
+                            ) | t
+                          }}
+                        </button>
+                      }
                     }
                     <button
                       type="button"
@@ -157,6 +177,101 @@
                       {{ 'Discard' | t }}
                     </button>
                   </div>
+                }
+                @if (photo.result; as made) {
+                  <details>
+                    <summary>{{ 'How it was made' | t }}</summary>
+                    <div class="stages">
+                      @if (original(photo); as link) {
+                        <figure>
+                          <img [src]="link" alt="" />
+                          <figcaption>{{ 'Photo' | t }}</figcaption>
+                        </figure>
+                      }
+                      <figure>
+                        <img [src]="photo.preview" alt="" />
+                        <figcaption>{{ 'Cut-out' | t }}</figcaption>
+                      </figure>
+                      <figure>
+                        <img [src]="made.backgroundPicture" alt="" />
+                        <figcaption>{{ made.background }}</figcaption>
+                      </figure>
+                    </div>
+                    @if (photo.profile !== 'DETAIL') {
+                      <p [class.concern]="!made.trueToSize">
+                        {{
+                          (made.trueToSize
+                            ? 'True to size, calculated from the diameter.'
+                            : 'Not true to size: the background has no scale or the diameter is unknown.'
+                          ) | t
+                        }}
+                      </p>
+                    }
+                    <dl>
+                      <dt>{{ 'Kind of picture' | t }}</dt>
+                      <dd>{{ profileNames[photo.profile] }}</dd>
+                      <dt>{{ 'Place' | t }}</dt>
+                      <dd>{{ percent(made.layout.x) }} % · {{ percent(made.layout.y) }} %</dd>
+                      <dt>{{ 'Size' | t }}</dt>
+                      <dd>{{ percent(made.layout.size) }} %</dd>
+                      <dt>{{ 'Framing' | t }}</dt>
+                      <dd>{{ percent(made.layout.cropSide) }} %</dd>
+                      <dt>{{ 'Turned by' | t }}</dt>
+                      <dd>{{ made.layout.rotation.toFixed(1) }}°</dd>
+                      <dt>{{ 'Number of the draw' | t }}</dt>
+                      <dd>{{ made.seed }}</dd>
+                    </dl>
+                    @if (!readOnly() && !working(photo) && photo.backgrounds.length) {
+                      <div class="field">
+                        <label [for]="'studio-scene-' + photo.id">{{
+                          'Make it with this background' | t
+                        }}</label>
+                        <div class="with">
+                          <select [id]="'studio-scene-' + photo.id" #scene>
+                            @for (each of photo.backgrounds; track each.id) {
+                              <option [value]="each.id" [selected]="each.id === made.backgroundId">
+                                {{ each.name }}
+                              </option>
+                            }
+                          </select>
+                          <button
+                            type="button"
+                            class="button"
+                            [disabled]="busy()"
+                            (click)="compose(photo, { backgroundId: scene.value })"
+                          >
+                            {{ 'New picture' | t }}
+                          </button>
+                        </div>
+                      </div>
+                    }
+                  </details>
+                }
+                @if (photo.earlier.length && !readOnly() && !working(photo)) {
+                  <details>
+                    <summary>{{ 'Earlier pictures ({0})' | t: photo.earlier.length }}</summary>
+                    <div class="stages">
+                      @for (made of photo.earlier; track made.id) {
+                        <figure>
+                          <a [href]="made.picture" target="_blank" rel="noopener">
+                            <img
+                              [src]="made.picture"
+                              [alt]="'Earlier picture with {0}' | t: made.background"
+                              loading="lazy"
+                            />
+                          </a>
+                          <button
+                            type="button"
+                            class="text-button"
+                            [disabled]="busy()"
+                            (click)="compose(photo, { compositionId: made.id })"
+                          >
+                            {{ 'Use this one' | t }}
+                          </button>
+                        </figure>
+                      }
+                    </div>
+                  </details>
                 }
               </div>
             </li>
@@ -179,6 +294,16 @@
               </label>
             }
           </div>
+          @if (hiHat()) {
+            <label class="pair">
+              <input
+                type="checkbox"
+                [checked]="pair()"
+                (change)="pair.set($any($event.target).checked)"
+              />
+              {{ 'Each photo shows both hi-hats, one partly behind the other' | t }}
+            </label>
+          }
           <button type="button" class="button" [disabled]="!canStart()" (click)="start()">
             {{ 'Cut out the chosen photos' | t }}
           </button>

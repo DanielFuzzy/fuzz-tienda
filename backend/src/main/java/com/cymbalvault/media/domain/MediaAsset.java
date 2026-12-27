@@ -1,5 +1,6 @@
 package com.cymbalvault.media.domain;
 
+import com.cymbalvault.media.api.MainPictureChosen;
 import com.cymbalvault.media.api.MediaProcessingCompleted;
 import com.cymbalvault.media.api.MediaProcessingFailed;
 import com.cymbalvault.media.api.MediaUploaded;
@@ -289,6 +290,9 @@ public final class MediaAsset extends AggregateRoot {
           "cover_not_possible", "Only a finished photo can represent the cymbal");
     }
     coverChosenAt = now;
+    if (cymbalId != null) {
+      raise(new MainPictureChosen(UUID.randomUUID(), now, id, cymbalId));
+    }
   }
 
   /** Moves a waiting file to another intake. Its keys keep the one it arrived in. */

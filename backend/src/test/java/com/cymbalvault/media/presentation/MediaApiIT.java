@@ -140,7 +140,11 @@ class MediaApiIT {
     byte[] page = "<html><script>alert(1)</script></html>".getBytes(StandardCharsets.UTF_8);
     String fake = upload("PHOTO", "cymbal.jpg", "image/jpeg", page);
     assertCode(complete(fake), 422, "media_type_unsupported");
-    assertThat(jdbc.queryForObject("select count(*) from messaging.outbox", Long.class)).isZero();
+    assertThat(
+            jdbc.queryForObject(
+                "select count(*) from messaging.outbox where topic = 'media.optimize-picture'",
+                Long.class))
+        .isZero();
     assertThat(keys("temporary/" + fake)).isEmpty();
 
     // A wrong claim about an accepted type is corrected.

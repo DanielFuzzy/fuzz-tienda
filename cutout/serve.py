@@ -1,4 +1,5 @@
 """POST /cut-out with a JPEG or PNG and the shared token returns the cut-out as JSON.
+"/cut-out?pair=true" expects two hi-hats that overlap.
 
 Meant for a private network. One photo at a time, because each one needs most of the memory.
 """
@@ -32,7 +33,7 @@ class Handler(BaseHTTPRequestHandler):
         given = self.headers.get("Authorization", "").encode()
         if not hmac.compare_digest(given, f"Bearer {self.token}".encode()):
             return self.problem(401, "Not allowed")
-        if self.path != "/cut-out":
+        if self.path not in ("/cut-out", "/cut-out?pair=true"):
             return self.problem(404, "Not found")
         try:
             size = int(self.headers.get("Content-Length", ""))
@@ -41,9 +42,10 @@ class Handler(BaseHTTPRequestHandler):
         if not 0 < size <= LARGEST:
             return self.problem(413, "The picture is empty or too large")
         photo = self.rfile.read(size)
+        command = [*CUT, "pair"] if self.path.endswith("?pair=true") else CUT
         with one_at_a_time:
             try:
-                done = subprocess.run(CUT, input=photo, capture_output=True, timeout=SECONDS)
+                done = subprocess.run(command, input=photo, capture_output=True, timeout=SECONDS)
             except subprocess.TimeoutExpired:
                 return self.problem(500, "Cutting out took too long")
         if done.returncode == 3:

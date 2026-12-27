@@ -367,6 +367,67 @@ export const INTERFACE = {
   'Remove file': 'Quitar archivo',
 
   // Studio pictures
+  'Backgrounds and logo': 'Fondos y logotipo',
+  'One cymbal': 'Un platillo',
+  'Both hi-hats together': 'Los dos hi-hats juntos',
+  'Close-ups, blurred': 'Detalles, desenfocado',
+  'From the left': 'Desde la izquierda',
+  'From above': 'Desde arriba',
+  'From the right': 'Desde la derecha',
+  'A large part beside the cymbal was cut away. If that was the second hi-hat, discard this and choose the photo again as a pair.':
+    'Se recortó una parte grande junto al platillo. Si era el segundo hi-hat, descarta esto y vuelve a elegir la foto como pareja.',
+  'This photo is dark. The app never brightens the metal, so take it again with more light.':
+    'Esta foto es oscura. La aplicación nunca aclara el metal, así que repítela con más luz.',
+  'The two cymbals differ in size in this photo. The size follows the one in front.':
+    'Los dos platillos tienen distinto tamaño en esta foto. El tamaño se calcula con el de delante.',
+  'To the sides': 'Hacia los lados',
+  'Up and down': 'Arriba y abajo',
+  Framing: 'Encuadre',
+  Turning: 'Giro',
+  'A cymbal of this size does not fit here.': 'Un platillo de este tamaño no cabe aquí.',
+  'Compare with {0}″': 'Comparar con {0}″',
+  'Cut-out': 'Recorte',
+  'Each photo shows both hi-hats, one partly behind the other':
+    'Cada foto muestra los dos hi-hats, uno parcialmente detrás del otro',
+  'Earlier picture with {0}': 'Foto anterior con {0}',
+  'Earlier pictures ({0})': 'Fotos anteriores ({0})',
+  'For photos that show the cymbal like this': 'Para fotos que muestran el platillo así',
+  'How it was made': 'Cómo se hizo',
+  'In use, but without a scale: every cymbal gets the same size here.':
+    'En uso, pero sin escala: aquí todos los platillos salen del mismo tamaño.',
+  'In use, with true sizes.': 'En uso, con tamaños reales.',
+  'Kind of picture': 'Tipo de foto',
+  'Make it with this background': 'Hacerla con este fondo',
+  'New picture': 'Foto nueva',
+  'Number of the draw': 'Número del sorteo',
+  'Photograph your places once, without a cymbal. For every picture the app picks a background that suits it, and places the cymbal at its true size. Finished pictures stay as they are.':
+    'Fotografía tus lugares una vez, sin platillo. Para cada foto, la aplicación elige un fondo adecuado y coloca el platillo a su tamaño real. Las fotos terminadas quedan como están.',
+  Place: 'Lugar',
+  'Place and scale': 'Lugar y escala',
+  'Put the circle where the cymbal goes and make it as large as a real one would look there. For hi-hats together, it stands for one of them. The white corner is for the logo.':
+    'Pon el círculo donde va el platillo y hazlo tan grande como se vería uno real ahí. Para los hi-hats juntos, representa uno de ellos. La esquina blanca es para el logotipo.',
+  'Save and use it': 'Guardar y usar',
+  'Set up': 'Configurar',
+  'Small differences between pictures, at most': 'Pequeñas diferencias entre fotos, como máximo',
+  'Switch off': 'Desactivar',
+  'Switched off. It is not used until you switch it on.':
+    'Desactivado. No se usa hasta que lo actives.',
+  'The circle is a cymbal of this many inches': 'El círculo es un platillo de estas pulgadas',
+  'There are no backgrounds yet. Without one, only the cut-out is made.':
+    'Todavía no hay fondos. Sin uno, solo se hace el recorte.',
+  'Use this one': 'Usar esta',
+  'What it is for': 'Para qué sirve',
+  'Where the light comes from': 'De dónde viene la luz',
+  'Add a background': 'Añadir un fondo',
+  'Another background': 'Otro fondo',
+  'Another background for {0}': 'Otro fondo para {0}',
+  'Cut out by itself as the front, and shown in your case. If it shows something else, change it here.':
+    'Recortado automáticamente como el frente y mostrado en tu estuche. Si muestra otra cosa, cámbialo aquí.',
+  'Cut out by itself, because it is the main photo.':
+    'Recortado automáticamente porque es la foto principal.',
+  'True to size, calculated from the diameter.': 'A tamaño real, calculado a partir del diámetro.',
+  'Not true to size: the background has no scale or the diameter is unknown.':
+    'No está a tamaño real: el fondo no tiene escala o no se conoce el diámetro.',
   'Studio pictures': 'Fotos de estudio',
   '{0}, cut out': '{0}, recortado',
   'Cutting out {0}…': 'Recortando {0}…',
@@ -400,7 +461,6 @@ export const INTERFACE = {
   'Make studio pictures': 'Crear fotos de estudio',
   'Cuts the cymbal out of its photo and puts it in front of your studio background. Your photos are never changed.':
     'Recorta el platillo de su foto y lo coloca delante de tu fondo de estudio. Tus fotos nunca se modifican.',
-  'Background and logo': 'Fondo y logotipo',
   '{0}, finished picture': '{0}, foto terminada',
   'Cut-out accepted.': 'Recorte aceptado.',
   'Making the picture…': 'Creando la foto…',
@@ -413,25 +473,13 @@ export const INTERFACE = {
   'Make the picture': 'Crear la foto',
   'Make it again': 'Crearla de nuevo',
   'Make the picture of {0}': 'Crear la foto de {0}',
-  'Make the picture of {0} again': 'Crear de nuevo la foto de {0}',
   'Discard the work on {0}': 'Descartar el trabajo con {0}',
-  'Background, straight on': 'Fondo, de frente',
-  'Photograph your studio with the stand but without a cymbal. For fronts and backs, and blurred for close-ups.':
-    'Fotografía tu estudio con el soporte, pero sin platillo. Para fotos de frente y por detrás, y desenfocado para los detalles.',
-  'Background, at an angle': 'Fondo, en ángulo',
-  'The same studio from the side you usually take angled photos from. Without it, the straight one is used.':
-    'El mismo estudio desde el lado en que sueles hacer las fotos en ángulo. Sin él, se usa el fondo de frente.',
   Logo: 'Logotipo',
   'Appears on a white panel in the lower right corner. A PNG with a transparent or white background works best.':
     'Aparece sobre un recuadro blanco en la esquina inferior derecha. Lo mejor es un PNG con fondo transparente o blanco.',
   Size: 'Tamaño',
   'Left or right': 'Izquierda o derecha',
   'Up or down': 'Arriba o abajo',
-  'Every studio picture uses these. Changes count for new pictures; finished ones stay as they are.':
-    'Todas las fotos de estudio los usan. Los cambios valen para las fotos nuevas; las terminadas quedan como están.',
-  'The circle shows where a whole cymbal goes, the white corner is for the logo.':
-    'El círculo muestra dónde va un platillo entero; la esquina blanca es para el logotipo.',
-  'Save the position': 'Guardar la posición',
   'Choose a picture': 'Elegir una imagen',
   'Choose another picture': 'Elegir otra imagen',
   'Saving…': 'Guardando…',
@@ -1587,7 +1635,19 @@ export const SERVER: Readonly<Record<string, string>> = {
   "The picture is damaged or can't be read": 'La imagen está dañada o no se puede leer',
 
   // Studio pictures
-  'Add a background first': 'Añade primero un fondo',
+  'This cymbal is too large for the chosen background. Set the background up with more room':
+    'Este platillo es demasiado grande para el fondo. Configura el fondo con más espacio',
+  'There is no background for this kind of photo. Add one, or switch one on':
+    'No hay ningún fondo para este tipo de foto. Añade uno o activa uno',
+  'Only hi-hats are photographed as a pair': 'Solo los hi-hats se fotografían en pareja',
+  'Two cymbals side by side were not found in this photo':
+    'No se encontraron dos platillos juntos en esta foto',
+  'These differences are too large to look natural':
+    'Estas diferencias son demasiado grandes para parecer naturales',
+  'Say what the background is for': 'Indica para qué sirve el fondo',
+  'Say from where the background is seen': 'Indica desde dónde se ve el fondo',
+  'The diameter has to be between 4 and 30 inches':
+    'El diámetro tiene que estar entre 4 y 30 pulgadas',
   "This background doesn't exist": 'Este fondo no existe',
   'The whole cymbal has to fit into the picture': 'El platillo entero tiene que caber en la foto',
   'The background needs at least {0} pixels on its shorter side':

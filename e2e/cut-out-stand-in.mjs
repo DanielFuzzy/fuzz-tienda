@@ -37,6 +37,8 @@ createServer((request, response) => {
         holeFound: true,
         edgeWidth: 1.3,
         fingerprint: 'f1f0e2decece8f1f',
+        pair: false,
+        leftOut: 0.01,
         mask: mask(Buffer.concat(chunks)),
         preview: PREVIEW,
       }),

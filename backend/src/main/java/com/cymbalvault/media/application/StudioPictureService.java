@@ -17,6 +17,8 @@ import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
+import java.util.Comparator;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
@@ -54,6 +56,21 @@ class StudioPictureService implements StudioPictures {
   @Override
   public Optional<Source> source(UUID mediaId) {
     return photo(mediaId).map(asset -> new Source(asset.id(), asset.cymbalId(), asset.fileName()));
+  }
+
+  @Override
+  public Optional<Source> mainPhoto(UUID cymbalId) {
+    List<MediaAsset> all = assets.findUploaded(List.of(cymbalId));
+    return all.stream()
+        .filter(asset -> asset.canBeCover() && asset.coverChosenAt() != null)
+        .max(Comparator.comparing(MediaAsset::coverChosenAt))
+        .map(asset -> asset.derivedFromId() == null ? asset.id() : asset.derivedFromId())
+        .flatMap(this::source)
+        .or(() ->
+            all.stream()
+                .filter(asset -> asset.kind() == MediaKind.PHOTO && asset.canBeCover())
+                .findFirst()
+                .flatMap(asset -> source(asset.id())));
   }
 
   @Override

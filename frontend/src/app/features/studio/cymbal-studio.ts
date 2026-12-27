@@ -14,6 +14,8 @@ import { FromServerPipe, TranslatePipe } from '../../shared/i18n/i18n';
 import { MediaItem } from '../media/media.api';
 import {
   CONCERN_TEXTS,
+  ComposeRequest,
+  PROFILE_NAMES,
   Studio,
   StudioApi,
   StudioPhoto,
@@ -22,6 +24,8 @@ import {
 } from './studio.api';
 
 const POLL_MILLISECONDS = 3000;
+/** The main photo of a new cymbal is started by itself, a moment after the page was opened. */
+const POLLS_FOR_THE_FIRST = 20;
 const LARGEST_BATCH = 20;
 const working = (photo: StudioPhoto) =>
   photo.status === 'ANALYZING' || photo.status === 'COMPOSING';
@@ -40,15 +44,19 @@ export class CymbalStudio {
   /** Everything the cymbal has. Only finished pictures are offered. */
   readonly media = input.required<MediaItem[]>();
   readonly readOnly = input(false);
+  /** Only hi-hats can be photographed as a pair. */
+  readonly hiHat = input(false);
 
   /** A finished picture has joined those of the cymbal. */
   readonly approved = output<void>();
 
   protected readonly viewNames = VIEW_NAMES;
+  protected readonly profileNames = PROFILE_NAMES;
   protected readonly concernTexts = CONCERN_TEXTS;
   protected readonly working = working;
   protected readonly studio = signal<Studio | null>(null);
   protected readonly picked = signal<ReadonlySet<string>>(new Set());
+  protected readonly pair = signal(false);
   /** What the owner has chosen but not accepted yet. */
   protected readonly chosen = signal<Readonly<Record<string, StudioView>>>({});
   protected readonly error = signal<string | null>(null);
@@ -76,8 +84,15 @@ export class CymbalStudio {
       untracked(() => this.load());
     });
     effect((onCleanup) => {
-      if (this.studio()?.photos.some(working)) {
-        const timer = setInterval(() => this.poll(), POLL_MILLISECONDS);
+      const studio = this.studio();
+      const first = !studio?.photos.length && studio?.available && this.offered().length > 0;
+      if (first || studio?.photos.some(working)) {
+        let left = first ? POLLS_FOR_THE_FIRST : Infinity;
+        const timer = setInterval(() => {
+          if (left-- > 0) {
+            void this.poll();
+          }
+        }, POLL_MILLISECONDS);
         onCleanup(() => clearInterval(timer));
       }
     });
@@ -93,8 +108,9 @@ export class CymbalStudio {
 
   protected start(): Promise<void> {
     return this.run(async () => {
-      await this.api.start(this.cymbalId(), [...this.picked()]);
+      await this.api.start(this.cymbalId(), [...this.picked()], this.hiHat() && this.pair());
       this.picked.set(new Set());
+      this.pair.set(false);
     });
   }
 
@@ -116,8 +132,8 @@ export class CymbalStudio {
     return this.run(() => this.api.accept(photo, this.viewOf(photo)!));
   }
 
-  protected compose(photo: StudioPhoto): Promise<void> {
-    return this.run(() => this.api.compose(photo.id));
+  protected compose(photo: StudioPhoto, request: ComposeRequest = {}): Promise<void> {
+    return this.run(() => this.api.compose(photo.id, request));
   }
 
   protected approve(photo: StudioPhoto): Promise<void> {
@@ -138,6 +154,10 @@ export class CymbalStudio {
 
   protected retry(photo: StudioPhoto): Promise<void> {
     return this.run(() => this.api.retry(photo.id));
+  }
+
+  protected percent(share: number): number {
+    return Math.round(share * 1000) / 10;
   }
 
   /** Links expire, so a picture that fails to load gets a new one, but not again and again. */

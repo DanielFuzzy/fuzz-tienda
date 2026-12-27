@@ -230,15 +230,20 @@ test('a cymbal goes from photo and receipt to label, value and archive', async (
   await expect(page.getByRole('heading', { name: 'Your cases' })).toBeVisible();
 
   await page.goto('/studio');
-  const background = page.getByRole('region', {
-    name: 'Background, straight on',
-  });
-  await background.locator('input[type=file]').setInputFiles({
-    name: 'studio.png',
-    mimeType: 'image/png',
-    buffer: greyPng(1600, 1200, (x: number) => (x / 1600) * 120),
-  });
-  await expect(background.locator('img')).toBeVisible();
+  const name = `Room ${line}`;
+  await page
+    .locator('input[type=file]')
+    .first()
+    .setInputFiles({
+      name: `${name}.png`,
+      mimeType: 'image/png',
+      buffer: greyPng(1600, 1200, (x: number) => (x / 1600) * 120),
+    });
+  const background = page.getByRole('region', { name });
+  await expect(background.getByText('Switched off.')).toBeVisible();
+  await background.getByLabel('The circle is a cymbal of this many inches').fill('20');
+  await background.getByRole('button', { name: 'Save and use it' }).click();
+  await expect(background.getByText('In use, with true sizes.')).toBeVisible();
   await page
     .getByRole('region', { name: 'Logo' })
     .locator('input[type=file]')
@@ -278,11 +283,11 @@ test('a cymbal goes from photo and receipt to label, value and archive', async (
   await expect(page.locator('cv-cymbal-label img, cv-cymbal-label svg').first()).toBeVisible();
 
   const studio = page.locator('cv-cymbal-studio');
-  await studio.getByRole('checkbox', { name: 'cymbal.png' }).check();
-  await studio.getByRole('button', { name: 'Cut out the chosen photos' }).click();
-  await studio.getByLabel('What it shows').selectOption({ label: 'Front, whole' });
-  await studio.getByRole('button', { name: 'Accept cymbal.png' }).click();
+  // The main photo is cut out and put in front of a background without being asked.
   await expect(studio.getByRole('img', { name: 'cymbal.png, finished picture' })).toBeVisible();
+  await expect(studio.getByText('Cut out by itself as the front')).toBeVisible();
+  await studio.getByText('How it was made').click();
+  await expect(studio.getByText('True to size, calculated from the diameter.')).toBeVisible();
   await studio.getByRole('button', { name: 'Approve the picture of cymbal.png' }).click();
   const finished = page.locator('section[aria-labelledby=media-STUDIO] img');
   await expect(finished).toBeVisible();

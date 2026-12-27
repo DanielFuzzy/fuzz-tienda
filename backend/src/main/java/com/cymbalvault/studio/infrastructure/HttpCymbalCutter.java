@@ -2,6 +2,7 @@ package com.cymbalvault.studio.infrastructure;
 
 import com.cymbalvault.studio.application.CymbalCutter;
 import com.cymbalvault.studio.domain.Measurements;
+import com.cymbalvault.studio.domain.Measurements.Extent;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.net.http.HttpClient;
@@ -24,6 +25,7 @@ class HttpCymbalCutter implements CymbalCutter {
   /** Longer than the service gives itself, and well below the lease of the outbox. */
   private static final Duration PATIENCE = Duration.ofMinutes(8);
 
+  /** What a version of the service from before pairs doesn't send is null or false. */
   record Answer(
       int width,
       int height,
@@ -33,8 +35,23 @@ class HttpCymbalCutter implements CymbalCutter {
       boolean holeFound,
       double edgeWidth,
       String fingerprint,
+      Double rimDiameter,
+      Integer subjectWidth,
+      Integer subjectHeight,
+      Double brightness,
+      boolean pair,
+      Double sizeRatio,
+      Double leftOut,
       byte[] mask,
-      byte[] preview) {}
+      byte[] parts,
+      byte[] preview) {
+
+    Extent extent() {
+      return subjectWidth == null || subjectHeight == null
+          ? null
+          : new Extent(rimDiameter, subjectWidth, subjectHeight, brightness, sizeRatio, leftOut);
+    }
+  }
 
   record Problem(String detail) {}
 
@@ -57,14 +74,17 @@ class HttpCymbalCutter implements CymbalCutter {
   }
 
   @Override
-  public CutOut cut(byte[] png) {
+  public CutOut cut(byte[] png, boolean pair) {
     if (!available()) {
       throw new CuttingImpossibleException("Cutting out is not set up");
     }
-    HttpResponse<byte[]> response = send(png);
+    HttpResponse<byte[]> response = send(png, pair);
     switch (response.statusCode()) {
       case 200 -> {
         Answer answer = json.readValue(response.body(), Answer.class);
+        if (answer.pair() != pair) {
+          throw new IllegalStateException("The cut-out service is not up to date yet");
+        }
         return new CutOut(
             new Measurements(
                 answer.width(),
@@ -74,8 +94,10 @@ class HttpCymbalCutter implements CymbalCutter {
                 answer.roundness(),
                 answer.holeFound(),
                 answer.edgeWidth(),
-                Long.parseUnsignedLong(answer.fingerprint(), 16)),
+                Long.parseUnsignedLong(answer.fingerprint(), 16),
+                answer.extent()),
             answer.mask(),
+            answer.parts(),
             answer.preview());
       }
       case 401 -> {
@@ -92,9 +114,9 @@ class HttpCymbalCutter implements CymbalCutter {
     }
   }
 
-  private HttpResponse<byte[]> send(byte[] png) {
+  private HttpResponse<byte[]> send(byte[] png, boolean pair) {
     HttpRequest request =
-        HttpRequest.newBuilder(properties.url().resolve("/cut-out"))
+        HttpRequest.newBuilder(properties.url().resolve(pair ? "/cut-out?pair=true" : "/cut-out"))
             .header("Authorization", "Bearer " + properties.token().strip())
             .header("Content-Type", "image/png")
             .timeout(PATIENCE)
