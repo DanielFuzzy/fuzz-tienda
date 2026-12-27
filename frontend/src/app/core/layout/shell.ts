@@ -1,13 +1,26 @@
-import { Component, ElementRef, inject, signal, viewChild } from '@angular/core';
+import { httpResource } from '@angular/common/http';
+import {
+  Component,
+  ElementRef,
+  computed,
+  inject,
+  linkedSignal,
+  signal,
+  viewChild,
+} from '@angular/core';
 import {
   IsActiveMatchOptions,
+  NavigationEnd,
   Router,
   RouterLink,
   RouterLinkActive,
   RouterOutlet,
 } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { filter, map } from 'rxjs';
 import { describeError } from '../api/problem';
 import { AuthService } from '../auth/auth.service';
+import { DeliveriesApi, OpenDelivery } from '../../features/deliveries/deliveries.api';
 import { BrandLogo } from '../../shared/brand-logo';
 import { LanguageSwitch } from '../../shared/i18n/language-switch';
 import { TranslatePipe, text } from '../../shared/i18n/i18n';
@@ -35,7 +48,33 @@ export class Shell {
       label: text('Collection'),
       icon: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6',
     },
+    {
+      path: '/deliveries',
+      label: text('On their way'),
+      icon: 'M3 7h11v9H3zM14 10h4l3 3v3h-7zM7 16a2 2 0 1 0 0 4a2 2 0 1 0 0-4M17 16a2 2 0 1 0 0 4a2 2 0 1 0 0-4',
+    },
   ];
+  /** Without what is only chosen on a page. */
+  private readonly page = toSignal(
+    this.router.events.pipe(
+      filter((event) => event instanceof NavigationEnd),
+      map((event) => event.urlAfterRedirects.split('?')[0]),
+    ),
+  );
+  private readonly deliveryChanges = inject(DeliveriesApi).changes;
+  /** Asked for again on every page, because a purchase can also arrive by email. */
+  private readonly deliveries = httpResource<OpenDelivery[]>(() => {
+    this.page();
+    this.deliveryChanges();
+    return '/api/deliveries';
+  });
+  private readonly onTheirWay = linkedSignal<number | undefined, number>({
+    source: () => (this.deliveries.hasValue() ? this.deliveries.value().length : undefined),
+    computation: (now, before) => now ?? before?.value ?? 0,
+  });
+  protected readonly counts = computed<Record<string, number>>(() => ({
+    '/deliveries': this.onTheirWay(),
+  }));
   /** The home page is only itself, also with a column chosen. */
   protected readonly match = (path: string): IsActiveMatchOptions => ({
     paths: path === '/' ? 'exact' : 'subset',
@@ -49,11 +88,6 @@ export class Shell {
       path: '/dashboard',
       label: text('Dashboard'),
       icon: 'M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z',
-    },
-    {
-      path: '/deliveries',
-      label: text('On their way'),
-      icon: 'M3 7h11v9H3zM14 10h4l3 3v3h-7zM7 16a2 2 0 1 0 0 4a2 2 0 1 0 0-4M17 16a2 2 0 1 0 0 4a2 2 0 1 0 0-4',
     },
     {
       path: '/movements',

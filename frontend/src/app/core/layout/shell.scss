@@ -35,6 +35,23 @@ nav {
   }
 }
 
+nav a {
+  position: relative;
+}
+
+.count {
+  min-width: 1.5rem;
+  margin-left: auto;
+  padding: 0 0.4rem;
+  border-radius: 1rem;
+  background: var(--bronze-bright);
+  color: var(--vault);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1.5rem;
+  text-align: center;
+}
+
 /* Only holds the button and its links together. */
 .rest {
   display: contents;
@@ -187,6 +204,17 @@ nav svg {
 
   .sign-out {
     margin-left: 0;
+  }
+
+  /* At the corner of the icon. */
+  .count {
+    position: absolute;
+    top: 0.35rem;
+    left: calc(50% + 0.4rem);
+    min-width: 1.15rem;
+    padding: 0 0.25rem;
+    font-size: 0.6875rem;
+    line-height: 1.15rem;
   }
 
   /* Thumb-reachable navigation on phones. */

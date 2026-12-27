@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
-import { Injectable, inject } from '@angular/core';
-import { firstValueFrom } from 'rxjs';
+import { Injectable, inject, signal } from '@angular/core';
+import { Observable, firstValueFrom } from 'rxjs';
 import { t } from '../../shared/i18n/i18n';
 
 /** Null means "not known". A single day is the last one. */
@@ -84,22 +84,31 @@ export function trackingPage({
 @Injectable({ providedIn: 'root' })
 export class DeliveriesApi {
   private readonly http = inject(HttpClient);
+  private readonly changed = signal(0);
+  /** Grows whenever a delivery was changed here. */
+  readonly changes = this.changed.asReadonly();
 
   follow(acquisitionId: string, delivery: DeliveryInput): Promise<unknown> {
-    return firstValueFrom(this.http.put(`/api/acquisitions/${acquisitionId}/delivery`, delivery));
+    return this.send(this.http.put(`/api/acquisitions/${acquisitionId}/delivery`, delivery));
   }
 
   unfollow(acquisitionId: string): Promise<unknown> {
-    return firstValueFrom(this.http.delete(`/api/acquisitions/${acquisitionId}/delivery`));
+    return this.send(this.http.delete(`/api/acquisitions/${acquisitionId}/delivery`));
   }
 
   arrived(acquisitionId: string, arrivedOn: string): Promise<unknown> {
-    return firstValueFrom(
+    return this.send(
       this.http.put(`/api/acquisitions/${acquisitionId}/delivery/arrival`, { arrivedOn }),
     );
   }
 
   notArrived(acquisitionId: string): Promise<unknown> {
-    return firstValueFrom(this.http.delete(`/api/acquisitions/${acquisitionId}/delivery/arrival`));
+    return this.send(this.http.delete(`/api/acquisitions/${acquisitionId}/delivery/arrival`));
+  }
+
+  private async send(request: Observable<unknown>): Promise<unknown> {
+    const answer = await firstValueFrom(request);
+    this.changed.update((count) => count + 1);
+    return answer;
   }
 }
