@@ -38,8 +38,11 @@ const groups = (photos) => ({
   })),
 });
 
-/** Only the first cymbal of a scan is read at once, so that a test can see the others follow. */
-let read = 0;
+/**
+ * Of several cymbals, only the first one, with its two photos, is read at once, so that a test can
+ * see the others follow. They are asked for side by side, so the order of the requests says nothing.
+ */
+let several = false;
 const pause = (milliseconds) =>
   new Promise((resolve) => setTimeout(resolve, milliseconds));
 
@@ -60,12 +63,12 @@ createServer((request, response) => {
     const asked = JSON.stringify(input);
     const found = answer(photos);
     if (sorting) {
-      read = 0;
+      several = true;
     } else if (asked.includes("note from the owner")) {
       found.findings.push(
         finding("DIAMETER_INCHES", "20", "HIGH", 0, "The owner's note"),
       );
-    } else if (read++) {
+    } else if (several && photos === 1) {
       await pause(6000);
     }
     const text = JSON.stringify(sorting ? groups(photos) : found);
