@@ -5,17 +5,16 @@ import { Router, RouterLink } from '@angular/router';
 import { describeError } from '../../core/api/problem';
 import { AuthService } from '../../core/auth/auth.service';
 import { LanguageSwitch } from '../../shared/i18n/language-switch';
-import { Disc } from '../../shared/disc';
+import { BrandLogo } from '../../shared/brand-logo';
 import { TranslatePipe, t } from '../../shared/i18n/i18n';
 
 @Component({
   selector: 'cv-login-page',
-  imports: [TranslatePipe, ReactiveFormsModule, RouterLink, Disc, LanguageSwitch],
+  imports: [TranslatePipe, ReactiveFormsModule, RouterLink, BrandLogo, LanguageSwitch],
   template: `
     <main>
-      <cv-disc [inches]="24" />
       <cv-language-switch />
-      <h1>Cymbal Vault</h1>
+      <h1><cv-brand-logo /></h1>
       <form [formGroup]="form" (ngSubmit)="submit()">
         @if (error(); as message) {
           <p class="notice error" role="alert">{{ message }}</p>
@@ -51,16 +50,15 @@ import { TranslatePipe, t } from '../../shared/i18n/i18n';
     main {
       width: min(100%, 22rem);
     }
-    cv-disc {
-      width: 6rem;
-      margin-bottom: 1.25rem;
-    }
     cv-language-switch {
-      float: right;
+      display: block;
+      width: fit-content;
+      margin: 0 0 1.25rem auto;
     }
     h1 {
       margin-bottom: 1.5rem;
-      color: var(--on-vault);
+      font-size: 1.75rem;
+      text-align: center;
     }
     form {
       display: grid;
