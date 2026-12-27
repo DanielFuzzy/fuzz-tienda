@@ -283,6 +283,7 @@ describe('Opening the cases', () => {
       expect(TestBed.inject(Router).url).toMatch(/^\/explore\/catalog\?look=1-\d$/),
     );
     http.expectOne('/api/showroom/cymbals').flush(COLLECTION);
+    http.expectOne(GIFTS).flush([]);
     await harness.fixture.whenStable();
     page = harness.routeNativeElement!;
     expect(page.querySelectorAll('cv-cymbal-row .cymbal')).not.toHaveLength(0);
@@ -394,6 +395,10 @@ describe('CatalogPage', () => {
 
     it('shows it in its place, and says nothing before it is picked up', async () => {
       await open(COLLECTION, '', [gift()]);
+      // Under the lid it can't be reached.
+      expect(page.querySelector('.hit')).toBeNull();
+      page.querySelector<HTMLButtonElement>('.opener')!.click();
+      await harness.fixture.whenStable();
       const drawn = page.querySelector('[data-gift]')!;
       expect(drawn.querySelector('image')!.getAttribute('href')).toBe('/gifts/pick.svg');
       expect(page.querySelector('.hit')!.getAttribute('aria-label')).toBe(

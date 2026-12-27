@@ -660,6 +660,8 @@ test('a visitor finds a gift in a case, and the owner hands it over', async ({ p
 
   await visitor.reload();
   await expect(visitor.locator('[data-gift]')).toHaveCount(1);
+  // It lies in the second case, which is still closed.
+  await visitor.getByRole('button', { name: 'Abrir el estuche' }).last().tap();
   await visitor.locator('.hit[data-section="7"]').last().tap();
   await expect(visitor.locator('cv-gift-find .message')).toHaveCount(0);
   const object = visitor.getByRole('button', {

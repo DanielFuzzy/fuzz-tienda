@@ -24,8 +24,9 @@ import { countOf, nameOf, pictureOf } from './showroom.api';
 let created = 0;
 
 /**
- * A flight case like the owner's, set up for visitors, who open it themselves. It looks the same as the private one
- * and uses the same picture, but it doesn't know any drawer: only sizes and public cymbals.
+ * A flight case like the owner's, set up for visitors, who open it themselves. It looks the same as
+ * the private one and uses the same picture, but it doesn't know any drawer: only sizes and public
+ * cymbals.
  */
 @Component({
   selector: 'cv-display-case',
@@ -43,6 +44,8 @@ export class DisplayCase {
   /** Only those of this case. */
   readonly gifts = input<readonly LyingGift[]>([]);
   readonly name = input('');
+  /** Without this it is only a picture. */
+  readonly choosable = input(true);
   /** With its lid on. It opens with a movement as soon as this ends. */
   readonly closed = input(false);
   /** While somebody looks into a column, only the picture is left, which is what is zoomed. */
