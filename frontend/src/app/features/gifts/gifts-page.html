@@ -1,0 +1,178 @@
+<div class="page-head">
+  <div>
+    <h1>{{ 'Gifts' | t }}</h1>
+    <p class="muted">
+      {{ 'Small things that visitors can find in the display cases of the public collection.' | t }}
+    </p>
+  </div>
+  @if (editing() === null) {
+    <button type="button" class="button primary" (click)="editing.set('new')">
+      {{ 'New gift' | t }}
+    </button>
+  }
+</div>
+
+@if (error(); as message) {
+  <p class="notice error" role="alert">{{ message }}</p>
+}
+@if (editing() === 'new') {
+  <cv-gift-form (saved)="saved()" (left)="editing.set(null)" />
+}
+
+@if (gifts.error(); as problem) {
+  <p class="notice error" role="alert">
+    {{ describeError(problem) }}
+    <button type="button" class="text-button" (click)="gifts.reload()">
+      {{ 'Try again' | t }}
+    </button>
+  </p>
+} @else if (!gifts.hasValue()) {
+  <p class="muted" role="status">{{ 'Loading…' | t }}</p>
+} @else {
+  @for (gift of gifts.value(); track gift.id) {
+    @if (editing() === gift.id) {
+      <cv-gift-form [gift]="gift" (saved)="saved()" (left)="editing.set(null)" />
+    } @else {
+      <section class="panel gift" [attr.aria-label]="gift.details.name">
+        <span class="picture">
+          @if (picture(gift); as source) {
+            <img [src]="source" alt="" />
+          }
+        </span>
+        <div class="what">
+          <h2>{{ gift.details.name }}</h2>
+          <p>
+            <strong class="stage" [class.active]="gift.stage === 'ACTIVE'">{{
+              stages[gift.stage]
+            }}</strong>
+            <span class="muted">
+              {{ gift.details.startsAt | date: 'd MMM y, HH:mm' }} –
+              {{ gift.details.endsAt | date: 'd MMM y, HH:mm' }}
+            </span>
+          </p>
+          <p>
+            {{
+              '{0} left of {1} · {2} reserved · {3} handed over'
+                | t: gift.available : gift.details.totalQuantity : gift.reserved : gift.delivered
+            }}
+          </p>
+          @if (gift.details.note; as note) {
+            <p class="muted">{{ note }}</p>
+          }
+        </div>
+        <div class="actions">
+          @switch (gift.stage) {
+            @case ('DRAFT') {
+              <button
+                type="button"
+                class="button primary"
+                [disabled]="busy()"
+                (click)="step(gift, 'resume')"
+              >
+                {{ 'Place it in the case' | t }}
+              </button>
+            }
+            @case ('PAUSED') {
+              <button
+                type="button"
+                class="button primary"
+                [disabled]="busy()"
+                (click)="step(gift, 'resume')"
+              >
+                {{ 'Continue' | t }}
+              </button>
+            }
+            @case ('EXPIRED') {}
+            @default {
+              <button
+                type="button"
+                class="button"
+                [disabled]="busy()"
+                (click)="step(gift, 'pause')"
+              >
+                {{ 'Pause' | t }}
+              </button>
+            }
+          }
+          <button type="button" class="button" (click)="editing.set(gift.id)">
+            {{ 'Edit' | t }}
+          </button>
+        </div>
+      </section>
+    }
+  } @empty {
+    <p class="notice">{{ 'There are no gifts yet.' | t }}</p>
+  }
+
+  <section class="claims" aria-labelledby="claims-heading">
+    <h2 id="claims-heading">{{ 'What visitors have found' | t }}</h2>
+    <div class="field">
+      <label for="claim-code">{{ 'Code from the message' | t }}</label>
+      <input
+        id="claim-code"
+        #wanted
+        type="search"
+        placeholder="FUZZ-7K3MQ"
+        [value]="code()"
+        (input)="code.set(wanted.value.trim())"
+      />
+    </div>
+    @if (claims.error(); as problem) {
+      <p class="notice error" role="alert">{{ describeError(problem) }}</p>
+    } @else if (claims.hasValue()) {
+      <ul>
+        @for (claim of claims.value(); track claim.id) {
+          <li>
+            <strong class="code">{{ claim.code }}</strong>
+            <span>{{ claim.giftName }}</span>
+            <span>
+              {{ claimStages[claim.stage] }}
+              @if (claim.stage === 'HELD') {
+                <span class="muted">
+                  {{ 'until {0}' | t: (claim.heldUntil | date: 'd MMM, HH:mm') }}
+                </span>
+              }
+            </span>
+            <span class="actions">
+              @if (claim.stage === 'HELD' || claim.stage === 'EXPIRED') {
+                <button
+                  type="button"
+                  class="button"
+                  [disabled]="busy()"
+                  (click)="handle(claim, 'confirmation')"
+                >
+                  {{ 'They buy: confirm' | t }}
+                </button>
+              }
+              @if (claim.stage === 'CONFIRMED') {
+                <button
+                  type="button"
+                  class="button"
+                  [disabled]="busy()"
+                  (click)="handle(claim, 'delivery')"
+                >
+                  {{ 'Handed over' | t }}
+                </button>
+              }
+              @if (claim.stage === 'HELD' || claim.stage === 'CONFIRMED') {
+                <button
+                  type="button"
+                  class="text-button"
+                  [disabled]="busy()"
+                  (click)="handle(claim, 'release')"
+                >
+                  {{ 'Give it back' | t }}
+                </button>
+              }
+            </span>
+          </li>
+        } @empty {
+          <li class="muted">
+            {{ (code() ? 'No gift has this code.' : 'Nobody has found one yet.') | t }}
+          </li>
+        }
+      </ul>
+      <p class="muted">{{ 'One gift for each purchase of a cymbal.' | t }}</p>
+    }
+  </section>
+}

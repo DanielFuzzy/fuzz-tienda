@@ -131,3 +131,15 @@ export function drawing(id: string, shape: StandingShape) {
       `scale(${(shape.mirrored ? -scale : scale).toFixed(4)} ${scale.toFixed(4)})`,
   };
 }
+
+/** Something small that lies in front of the cymbals of a column. Its pictures are 100 wide. */
+export function lying(column: number, x: number, size: number, angle: number): string {
+  const [, , left, right] = COLUMNS[column - 1];
+  const wide = SMALL * size;
+  const aside = Math.min(wide / 2, (right - left) / 2);
+  return (
+    `translate(${between(left + aside, right - aside, x).toFixed(1)} ${(PAD - wide * 0.38).toFixed(1)}) ` +
+    `scale(${(wide / 100).toFixed(3)} ${((wide / 100) * 0.75).toFixed(3)}) rotate(${angle})`
+  );
+}
+const SMALL = 42;

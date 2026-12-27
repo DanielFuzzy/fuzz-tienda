@@ -35,7 +35,8 @@ svg {
   }
 }
 
-.open:has(.hit:hover) .cymbal:not(.shadow) image {
+.open:has(.hit:hover) .cymbal:not(.shadow) image,
+.open:has(.hit:hover) .gift image {
   filter: brightness(1.3);
 }
 

@@ -605,6 +605,91 @@ test('the shop greets visitors in Spanish, also on a phone', async ({ page }) =>
   );
 });
 
+test('a visitor finds a gift in a case, and the owner hands it over', async ({ page, browser }) => {
+  await signIn(page, '/collection');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  // The cases need something to show. Whatever an earlier test has left will do.
+  const drawer = (await (await page.request.get('/api/storage/drawers')).json())[0];
+  const shown = await (await page.request.get('/api/showroom/cymbals')).json();
+  if (!shown.length) {
+    const [cymbal] = (await (await page.request.get('/api/cymbals')).json()).items;
+    const { value } = (await page.context().cookies()).find((each) => each.name === 'XSRF-TOKEN')!;
+    const placed = await page.request.post(`/api/cymbals/${cymbal.id}/drawer/placement`, {
+      headers: { 'X-XSRF-TOKEN': value },
+      data: {
+        drawerId: drawer.id,
+        drawerVersion: drawer.version,
+        compartment: 1,
+        frontToBack: 0,
+      },
+    });
+    expect(placed.ok()).toBe(true);
+  }
+
+  const name = `Plumilla ${Date.now()}`;
+  await page.goto('/gifts');
+  await page.getByRole('button', { name: 'New gift' }).click();
+  await page.getByLabel('Name').fill(name);
+  await page.getByLabel('How many there are').fill('1');
+  await page.getByLabel('Display case').selectOption('2');
+  await page.getByLabel('Section').selectOption('8');
+  await expect(page.locator('cv-gift-form [data-gift]')).toBeVisible();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  const gift = page.getByRole('region', { name });
+  await expect(gift).toContainText('Not started yet');
+
+  // A phone, in Spanish.
+  const phone = await browser.newContext({
+    viewport: { width: 360, height: 740 },
+    hasTouch: true,
+    isMobile: true,
+  });
+  const visitor = await phone.newPage();
+  await visitor.goto('/explore/catalog');
+  await expect(visitor.locator('cv-display-case').first()).toBeVisible();
+  await expect(visitor.locator('[data-gift]')).toHaveCount(0);
+  await gift.getByRole('button', { name: 'Place it in the case' }).click();
+  await expect(gift).toContainText('Can be found now');
+
+  await visitor.reload();
+  await expect(visitor.locator('[data-gift]')).toHaveCount(1);
+  await visitor.locator('.hit[data-section="7"]').last().tap();
+  await expect(visitor.locator('cv-gift-find .message')).toHaveCount(0);
+  const object = visitor.getByRole('button', {
+    name: /^Aquí hay algo pequeño\. Tómalo/,
+  });
+  const { width, height } = (await object.boundingBox())!;
+  expect(Math.min(width, height)).toBeGreaterThanOrEqual(44);
+  const row = (await visitor.locator('cv-cymbal-row').boundingBox())!;
+  const { y } = (await object.boundingBox())!;
+  expect(y + height).toBeLessThanOrEqual(row.y + row.height);
+  await object.tap();
+  const message = visitor.locator('cv-gift-find .message');
+  await expect(message).toContainText(`¡Encontraste un regalo: ${name}!`);
+  const code = await message.locator('.code').innerText();
+  expect(code).toMatch(/^FUZZ-[A-Z2-9]{5}$/);
+  expect(await visitor.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+
+  // It is remembered, and nobody else sees the last one.
+  await visitor.reload();
+  await visitor.getByRole('button', { name: `Tu regalo: ${name}` }).tap();
+  await expect(message).toContainText(code);
+  const other = await browser.newContext();
+  expect(await (await other.request.get('/api/showroom/gifts')).json()).toEqual([]);
+  expect((await other.request.get('/api/gifts')).status()).toBe(401);
+  await other.close();
+
+  await page.reload();
+  await page.getByLabel('Code from the message').fill(code.slice(5).toLowerCase());
+  const find = page.locator('.claims li');
+  await expect(find).toHaveCount(1);
+  await find.getByRole('button', { name: 'They buy: confirm' }).click();
+  await find.getByRole('button', { name: 'Handed over' }).click();
+  await expect(gift).toContainText('0 left of 1 · 0 reserved · 1 handed over');
+  await phone.close();
+  expect(complaints).toEqual([]);
+});
+
 test('guessing is slowed down', async ({ page }) => {
   // An address of its own, or the next run would still be locked out.
   await page.setExtraHTTPHeaders({ 'X-Real-IP': `test-${Date.now()}` });

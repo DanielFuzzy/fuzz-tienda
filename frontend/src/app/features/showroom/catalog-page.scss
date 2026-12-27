@@ -103,6 +103,9 @@
 
 .scene {
   position: relative;
+  /* Not taller than the row, so that a gift lies in it. */
+  align-self: start;
+  container-type: inline-size;
 }
 
 cv-cymbal-row {

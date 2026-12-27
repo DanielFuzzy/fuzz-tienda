@@ -1341,6 +1341,74 @@ export const INTERFACE = {
   'not found': 'no encontrado',
   'not found, please fill in': 'no encontrado, complétalo',
   'It is not damaged there': 'Ahí no está dañado',
+
+  // Gifts
+  'Guitar pick': 'Plumilla de guitarra',
+  Drumsticks: 'Baquetas',
+  'Cleaning cloth': 'Paño de limpieza',
+  'My own picture': 'Mi propia imagen',
+  'Not started yet': 'Sin empezar',
+  Planned: 'Programado',
+  'Can be found now': 'Se puede encontrar ahora',
+  'None left': 'Agotado',
+  Over: 'Terminado',
+  'Kept for the visitor': 'Apartado para el visitante',
+  'Time is over': 'Se acabó el tiempo',
+  Confirmed: 'Confirmado',
+  'Handed over': 'Entregado',
+  'Given back': 'Devuelto',
+  Gifts: 'Regalos',
+  'Your gift: {0}': 'Tu regalo: {0}',
+  'You found a gift: {0}!': '¡Encontraste un regalo: {0}!',
+  'Something small lies here': 'Aquí hay algo pequeño',
+  'Something small lies here. Pick it up': 'Aquí hay algo pequeño. Tómalo',
+  'This gift is no longer available': 'Este regalo ya no está disponible',
+  'Somebody was faster, or its time is over.': 'Alguien se adelantó o ya terminó su tiempo.',
+  'We keep it for you until {0}, and add it when you buy a cymbal.':
+    'Te lo apartamos hasta el {0} y lo incluiremos en tu compra de un platillo.',
+  'It is confirmed and comes with your purchase.': 'Está confirmado y va incluido en tu compra.',
+  'Tell us this code when you write to us. One gift for each purchase.':
+    'Dinos este código cuando nos escribas. Un regalo por compra.',
+  'My gift code: {0}': 'Mi código de regalo: {0}',
+  'An empty column': 'Una columna vacía',
+  'Choose a picture of the gift first.': 'Primero elige una imagen del regalo.',
+  'Change the gift': 'Cambiar el regalo',
+  'New gift': 'Nuevo regalo',
+  'Visitors read it, so write it in the language of the shop.':
+    'Los visitantes lo leen, así que escríbelo en el idioma de la tienda.',
+  'How many there are': 'Cuántos hay',
+  'Text for visitors': 'Texto para los visitantes',
+  'Visible from': 'Visible desde',
+  'Visible until': 'Visible hasta',
+  'Hours a found gift is kept': 'Horas que se aparta un regalo encontrado',
+  'After that it goes back, unless you have confirmed it.':
+    'Después vuelve a estar disponible, salvo que lo hayas confirmado.',
+  'Note only for you': 'Nota solo para ti',
+  'How it looks and where it lies': 'Cómo se ve y dónde está',
+  'Where visitors will see the gift': 'Dónde verán el regalo los visitantes',
+  Appearance: 'Aspecto',
+  'A PNG with a transparent background looks like a real object.':
+    'Un PNG con fondo transparente parece un objeto real.',
+  'Display case': 'Vitrina',
+  Section: 'Sección',
+  'Turned by': 'Giro',
+  'These are the cases that visitors see. Your own storage stays private.':
+    'Estas son las vitrinas que ven los visitantes. Tu almacenamiento sigue siendo privado.',
+  'Small things that visitors can find in the display cases of the public collection.':
+    'Cosas pequeñas que los visitantes pueden encontrar en las vitrinas de la colección pública.',
+  '{0} left of {1} · {2} reserved · {3} handed over':
+    'Quedan {0} de {1} · {2} apartados · {3} entregados',
+  'Place it in the case': 'Ponerlo en la vitrina',
+  Pause: 'Pausar',
+  'There are no gifts yet.': 'Todavía no hay regalos.',
+  'What visitors have found': 'Lo que han encontrado los visitantes',
+  'Code from the message': 'Código del mensaje',
+  'until {0}': 'hasta el {0}',
+  'They buy: confirm': 'Compra: confirmar',
+  'Give it back': 'Devolver',
+  'No gift has this code.': 'Ningún regalo tiene este código.',
+  'Nobody has found one yet.': 'Todavía nadie ha encontrado uno.',
+  'One gift for each purchase of a cymbal.': 'Un regalo por cada compra de un platillo.',
 } as const;
 
 /**
@@ -1765,4 +1833,21 @@ export const SERVER: Readonly<Record<string, string>> = {
   'The suggestions have changed. Look at them again':
     'Las sugerencias cambiaron. Revísalas de nuevo',
   'No cymbal was found in these photos': 'No se encontró ningún platillo en estas fotos',
+
+  // Gifts
+  'This place is not in the cases': 'Este lugar no está en las vitrinas',
+  'The quantity goes from 1 to 100,000': 'La cantidad va de 1 a 100.000',
+  'The end must be after the start': 'El final debe ser posterior al inicio',
+  'A gift can be kept for 1 to 720 hours': 'Un regalo se puede apartar de 1 a 720 horas',
+  '{0} pieces are already reserved or delivered': 'Ya hay {0} piezas apartadas o entregadas',
+  'Only an active gift can be paused': 'Solo se puede pausar un regalo activo',
+  'Upload a picture of the gift first': 'Primero sube una imagen del regalo',
+  'The time for this gift is over and none is left':
+    'Se acabó el tiempo de este regalo y no queda ninguno',
+  'This is not possible any more. Reload the page':
+    'Esto ya no es posible. Vuelve a cargar la página',
+  "This gift code doesn't exist": 'Este código de regalo no existe',
+  "This gift doesn't exist": 'Este regalo no existe',
+  'Many visitors are here right now. Try again in a minute':
+    'Hay muchos visitantes ahora mismo. Inténtalo de nuevo en un minuto',
 };

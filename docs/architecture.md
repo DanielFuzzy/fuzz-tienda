@@ -20,6 +20,7 @@ Browser ── Angular ── /api ── Spring Boot ── PostgreSQL
                                ├─ studio       studio pictures from photos, review ── cutout (own service)
                                ├─ sales        listings, files for ZapLister
                                ├─ showroom     the public collection, read-only
+                               ├─ gifts        gifts that visitors can find, claims
                                └─ shared       kernel: events, outbox, errors, clock, API problems
 ```
 
@@ -38,6 +39,7 @@ Browser ── Angular ── /api ── Spring Boot ── PostgreSQL
 | Studio | `studio` | StudioPhoto with its measurements and reviews, the look | Built, without recognising the view by AI |
 | Sales | `sales` | MarketplaceListing with its history, the setup for ZapLister | Built, publishing stays in ZapLister |
 | Showroom | `showroom` | Nothing. Puts together what visitors may see | Built |
+| Gifts | `gifts` | Campaign with its placement in the public cases, Claim | Built |
 
 Packages for planned contexts do not exist yet. Each arrives with its first working feature.
 `access` and `webapp` are technical, not business contexts. In production one image holds everything,
@@ -62,7 +64,7 @@ see [ADR 0012](adr/0012-deployment.md).
 - A module uses another one only through its `api` package, without cycles.
 
 In the database each context owns a schema (`collection`, `identity`, `storage`, `media`,
-`acquisition`, `currency`, `aiingestion`, `valuation`, `studio`), the outbox lives in `messaging` and sessions in
+`acquisition`, `currency`, `aiingestion`, `valuation`, `studio`, `sales`, `gifts`), the outbox lives in `messaging` and sessions in
 `access`. Foreign keys never cross schemas; other contexts keep the plain UUID.
 
 ## The collection model
@@ -140,7 +142,9 @@ See [ADR 0016](adr/0016-studio-pictures.md), [ADR 0017](adr/0017-cut-out-service
 
 ## The public collection
 
-- `showroom` answers `GET /api/showroom/**`, the only data that needs no sign-in. It reads through `StoredCymbalPresence`,
+- `gifts` answers below `/api/showroom/gifts` as well. Finding one is the only thing visitors can change. Whoever gives a
+  piece away locks the campaign first and counts the claims, see [ADR 0027](adr/0027-gifts-to-find-in-the-cases.md).
+- `showroom` answers `GET /api/showroom/**`. With the gifts, that is the only data that needs no sign-in. It reads through `StoredCymbalPresence`,
   `CymbalShowcase`, `SaleOffers`, `CymbalFaces` and `ShowroomPhotos`, which leave out everything private.
 - Pictures are passed on by the application, so no signed link or key of the bucket gets out.
 - A **face** is the cymbal alone, cut out of the owner's photo with the accepted mask. The storage page shows the

@@ -36,6 +36,8 @@
 10. **A shop window for the two cases**, see [ADR 0026](adr/0026-a-shop-window-for-the-two-cases.md). Built. Still
     missing: the real WhatsApp number and Facebook page
     ([issue 66](https://github.com/DanielFuzzy/fuzz-tienda/issues/66)), and logos of the brands.
+11. **Gifts to find in the cases**, see [ADR 0027](adr/0027-gifts-to-find-in-the-cases.md) and
+    [issue 65](https://github.com/DanielFuzzy/fuzz-tienda/issues/65). Built. Still missing: a test on a real phone.
 
 Left out of media so far: duration, codec, sample rate and channels of recordings, resumable uploads,
 and a library page across all cymbals.
