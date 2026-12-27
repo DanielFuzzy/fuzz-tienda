@@ -10,10 +10,13 @@ const names = {
   es: new Intl.DisplayNames('es', { type: 'currency' }),
 };
 
-export function formatMoney(money: Money): string {
-  return new Intl.NumberFormat(language(), { style: 'currency', currency: money.currency }).format(
-    money.amount,
-  );
+/** @param round leaves out cents that are zero, for limits and ranges */
+export function formatMoney(money: Money, round = false): string {
+  return new Intl.NumberFormat(language(), {
+    style: 'currency',
+    currency: money.currency,
+    ...(round ? { trailingZeroDisplay: 'stripIfInteger' } : {}),
+  }).format(money.amount);
 }
 
 /** With a plus or minus sign, except for zero. */

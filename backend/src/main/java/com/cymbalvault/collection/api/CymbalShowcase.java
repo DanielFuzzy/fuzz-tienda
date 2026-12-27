@@ -15,6 +15,7 @@ public interface CymbalShowcase {
    *
    * @param weightGrams only when the owner weighed it
    * @param grade of the latest assessment
+   * @param recency smaller for those that were registered later
    */
   record Exhibit(
       UUID id,
@@ -27,7 +28,8 @@ public interface CymbalShowcase {
       Integer weightGrams,
       Integer productionYear,
       String finish,
-      String grade) {}
+      String grade,
+      int recency) {}
 
   /** Every cymbal that is not archived, by name. */
   List<Exhibit> inCollection();

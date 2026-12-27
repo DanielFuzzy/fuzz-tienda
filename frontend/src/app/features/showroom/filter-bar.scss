@@ -1,0 +1,123 @@
+form {
+  display: grid;
+  gap: 0.9rem 2rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.field,
+details {
+  grid-column: 1 / -1;
+}
+
+fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+legend,
+summary {
+  padding: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+legend {
+  margin-bottom: 0.35rem;
+}
+
+summary {
+  width: fit-content;
+  min-height: 2.75rem;
+  align-content: center;
+  color: var(--bronze);
+  cursor: pointer;
+}
+
+details fieldset + fieldset {
+  margin-top: 0.9rem;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+
+  button {
+    flex: none;
+    min-height: 2.75rem;
+    padding: 0 1rem;
+    border: 1px solid var(--field-line);
+    border-radius: 99px;
+    background: var(--surface);
+    font-weight: 650;
+
+    &:hover:not(:disabled) {
+      border-color: var(--ink);
+    }
+
+    /* The mark, so that the colour is not the only sign. */
+    &[aria-pressed='true'] {
+      border-color: var(--violet-bright);
+      background: var(--violet);
+
+      &::before {
+        content: '✓ ' / '';
+      }
+
+      span {
+        color: inherit;
+      }
+    }
+  }
+
+  span {
+    margin-left: 0.2rem;
+    color: var(--ink-muted);
+    font-weight: 500;
+  }
+}
+
+.limits {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: 24rem;
+  margin-bottom: 0.5rem;
+
+  input,
+  select {
+    min-width: 0;
+    min-height: 2.75rem;
+    padding: 0.4rem 0.7rem;
+    border: 1px solid var(--field-line);
+    border-radius: var(--radius);
+    background: var(--surface);
+  }
+
+  input {
+    flex: 1;
+    width: 0;
+  }
+}
+
+.muted {
+  margin: 0.4rem 0 0;
+  font-size: 0.875rem;
+}
+
+@media (max-width: 52rem) {
+  form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* One line each, to be pushed sideways. */
+  .chips {
+    flex-wrap: nowrap;
+    margin: 0 -1rem;
+    padding: 3px 1rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+}

@@ -1,27 +1,28 @@
 import { httpResource } from '@angular/common/http';
-import { Component, computed, input, linkedSignal } from '@angular/core';
+import { Component, computed, inject, input, linkedSignal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { describeError } from '../../core/api/problem';
 import { Disc } from '../../shared/disc';
-import { LocalDatePipe, LocalNumberPipe, TranslatePipe, t } from '../../shared/i18n/i18n';
-import { formatMoney } from '../../shared/money';
+import { LocalNumberPipe, TranslatePipe, t } from '../../shared/i18n/i18n';
 import { CYMBAL_TYPES, GRADES } from '../collection/collection.api';
 import { AvailabilityBadge } from './availability-badge';
-import { ExhibitDetail, captionOf, describeArrival, nameOf, photoOf, sideOf } from './showroom.api';
+import { ContactButtons } from './contact-buttons';
+import { ExhibitDetail, captionOf, nameOf, photoOf, priceOf, sideOf } from './showroom.api';
+import { ShowroomVisit } from './wishes';
 
 /** One cymbal for visitors. A side that was never photographed is simply not there. */
 @Component({
   selector: 'cv-exhibit-page',
-  imports: [AvailabilityBadge, Disc, LocalDatePipe, LocalNumberPipe, RouterLink, TranslatePipe],
+  imports: [AvailabilityBadge, ContactButtons, Disc, LocalNumberPipe, RouterLink, TranslatePipe],
   templateUrl: './exhibit-page.html',
   styleUrl: './exhibit-page.scss',
 })
 export class ExhibitPage {
   readonly id = input.required<string>();
+  protected readonly visit = inject(ShowroomVisit);
 
   protected readonly describeError = describeError;
-  protected readonly describeArrival = describeArrival;
-  protected readonly formatMoney = formatMoney;
+  protected readonly priceOf = priceOf;
   protected readonly nameOf = nameOf;
   protected readonly captionOf = captionOf;
   protected readonly types = CYMBAL_TYPES;

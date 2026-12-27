@@ -50,6 +50,9 @@ services:
       CYMBAL_MAIL_ADDRESS: purchases@vault.test
       CYMBAL_MAIL_APPROVED_SENDERS: ana@example.com
       CYMBAL_VAULT_MAIL_URL: http://mail:9913
+      # Made up. Nothing is ever sent to them.
+      CYMBAL_CONTACT_WHATSAPP: +1 555 000 1111
+      CYMBAL_CONTACT_MESSENGER: https://m.me/fuzz.example
       CYMBAL_CUTOUT_URL: http://cut-out:9912
       CYMBAL_CUTOUT_TOKEN: stand-in-token
       CYMBAL_AI_PROVIDER: openai

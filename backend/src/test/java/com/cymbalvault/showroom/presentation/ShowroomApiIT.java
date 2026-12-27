@@ -24,6 +24,7 @@ import java.net.http.HttpResponse.BodyHandlers;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -40,7 +41,9 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 @WithMockUser
 class ShowroomApiIT {
 
-  private static final String DRAWER = "d0000000-0000-4000-8000-000000000001";
+  private static final String[] DRAWERS = {
+    "d0000000-0000-4000-8000-000000000001", "d0000000-0000-4000-8000-000000000002"
+  };
 
   @Autowired MockMvc mvc;
   @Autowired JdbcTemplate jdbc;
@@ -69,25 +72,34 @@ class ShowroomApiIT {
                 "{'manufacturerId':'%s','productLine':'HCS','name':'Ride','type':'RIDE','diameterInches':20}"
                     .formatted(brand)));
     cymbal = cymbal();
+    place(cymbal, 1, 7);
   }
 
   @Test
-  void showsEverythingInTheCollectionForSaleOrNot() throws Exception {
-    String forSale = cymbal();
-    String reserved = cymbal();
-    String drafted = cymbal();
-    String sold = cymbal();
-    String archived = cymbal();
+  void showsEverythingInTheCasesForSaleOrNot() throws Exception {
+    String forSale = stored(1);
+    String reserved = stored(2);
+    String drafted = stored(1);
+    String sold = stored(2);
+    String archived = stored(1);
+    String elsewhere = cymbal();
     listing(forSale, "PUBLISHED");
     listing(reserved, "RESERVED");
     listing(drafted, "DRAFT");
     listing(sold, "SOLD");
+    listing(elsewhere, "PUBLISHED");
     send(post("/api/cymbals/" + archived + "/archive"), "{'reason':'GIVEN_AWAY','version':0}")
         .andExpect(status().is2xxSuccessful());
 
     String shown = body(visit("/cymbals").andExpect(status().isOk()));
     assertThat(JsonPath.<List<String>>read(shown, "$[*].id"))
-        .containsExactlyInAnyOrder(cymbal, forSale, reserved, drafted);
+        .containsExactlyInAnyOrder(cymbal, forSale, reserved, drafted, sold);
+    assertThat(availability(shown, sold)).isEqualTo("SOLD");
+    // The latest is 1, and what is not shown leaves no gap.
+    assertThat(JsonPath.<List<Integer>>read(shown, "$[*].recency"))
+        .containsExactlyInAnyOrder(1, 2, 3, 4, 5);
+    assertThat(JsonPath.<List<Integer>>read(shown, "$[?(@.id == '" + sold + "')].recency"))
+        .containsExactly(1);
     assertThat(availability(shown, cymbal)).isEqualTo("IN_COLLECTION_NOT_FOR_SALE");
     assertThat(availability(shown, drafted)).isEqualTo("IN_COLLECTION_NOT_FOR_SALE");
     assertThat(availability(shown, reserved)).isEqualTo("RESERVED");
@@ -103,7 +115,10 @@ class ShowroomApiIT {
         .andExpect(jsonPath("$.exhibit.price").doesNotExist())
         .andExpect(jsonPath("$.description").doesNotExist());
     visit("/cymbals/" + archived).andExpect(status().isNotFound());
-    visit("/cymbals/" + sold).andExpect(status().isNotFound());
+    visit("/cymbals/" + elsewhere).andExpect(status().isNotFound());
+    visit("/cymbals/" + sold)
+        .andExpect(jsonPath("$.exhibit.price").doesNotExist())
+        .andExpect(jsonPath("$.offerUrl").doesNotExist());
   }
 
   @Test
@@ -111,14 +126,6 @@ class ShowroomApiIT {
     send(
         post("/api/cymbals/" + cymbal + "/acquisitions"),
         "{'source':'EBAY','currency':'USD','price':77123,'seller':'secret-seller','notes':'secret-deal'}");
-    send(
-            post("/api/cymbals/" + cymbal + "/drawer/placement"),
-            "{'drawerId':'%s','drawerVersion':%d,'compartment':7,'frontToBack':0}"
-                .formatted(
-                    DRAWER,
-                    jdbc.queryForObject(
-                        "select version from storage.drawer where number = 1", Long.class)))
-        .andExpect(status().is2xxSuccessful());
     send(
         post("/api/cymbals/" + cymbal + "/condition-assessments"),
         "{'assessedOn':'2026-01-02','grade':'GOOD','defects':[{'type':'CRACK','description':'secret-crack'}],'notes':'secret-assessment'}");
@@ -128,7 +135,8 @@ class ShowroomApiIT {
     String one = body(visit("/cymbals/" + cymbal));
     assertThat(all + one)
         .contains("GOOD")
-        .doesNotContain("secret", "77123", DRAWER, "For buyers", "amz", "\"cymbals/");
+        .doesNotContain("secret", "77123", DRAWERS[0], "For buyers", "amz", "\"cymbals/")
+        .doesNotContainPattern("(?i)drawer|compartment|column|front_?to|placed|registeredAt");
     // A new field has to be added here, and so be looked at.
     assertThat(JsonPath.<Map<String, Object>>read(all, "$[0]"))
         .containsOnlyKeys(
@@ -141,8 +149,7 @@ class ShowroomApiIT {
             "grade",
             "availability",
             "price",
-            "onItsWay",
-            "expectedBy",
+            "recency",
             "cutOut",
             "photo");
     assertThat(JsonPath.<Map<String, Object>>read(one, "$"))
@@ -182,29 +189,74 @@ class ShowroomApiIT {
   }
 
   @Test
-  void aCymbalOnItsWayJoinsOnceItIsOffered() throws Exception {
+  void onlyWhatStandsInTheCasesIsShown() throws Exception {
+    String photo = upload(cymbal, "PHOTO");
+    visit("/cymbals").andExpect(jsonPath("$[0].id").value(cymbal));
+    assertPicture(visit("/cymbals/" + cymbal + "/photos/" + photo));
+
+    // Taken out, everything about it disappears at once, even for those who know the addresses.
+    send(
+            post("/api/cymbals/" + cymbal + "/drawer/removal"),
+            "{'drawerVersion':%d,'reason':'a gig'}".formatted(version(1)))
+        .andExpect(status().is2xxSuccessful());
+    visit("/cymbals").andExpect(jsonPath("$").isEmpty());
+    String unknown = body(visit("/cymbals/" + UUID.randomUUID()).andExpect(status().isNotFound()));
+    String hidden = body(visit("/cymbals/" + cymbal).andExpect(status().isNotFound()));
+    assertThat(JsonPath.<String>read(hidden, "$.detail"))
+        .isEqualTo(JsonPath.read(unknown, "$.detail"));
+    visit("/cymbals/" + cymbal + "/photos/" + photo).andExpect(status().isNotFound());
+    visit("/cymbals/" + cymbal + "/photos/" + photo + "/small").andExpect(status().isNotFound());
+
+    send(
+            post("/api/cymbals/" + cymbal + "/drawer/return"),
+            "{'drawerVersion':%d}".formatted(version(1)))
+        .andExpect(status().is2xxSuccessful());
+    visit("/cymbals").andExpect(jsonPath("$[0].id").value(cymbal));
+  }
+
+  @Test
+  void otherStorageAndParcelsAreNotTheCases() throws Exception {
+    String shelved = cymbal();
+    String shelf =
+        id(
+            send(
+                post("/api/storage/units"),
+                "{'unit':{'name':'Shelf','kind':'CASE'},'stacks':[{'name':'Main','maxCymbals':3}]}"));
+    String units = body(mvc.perform(get("/api/storage/units")));
+    send(
+            post("/api/cymbals/" + shelved + "/storage/moves"),
+            "{'stackId':'%s','position':0,'unitVersion':%d}"
+                .formatted(
+                    JsonPath.<List<String>>read(units, "$[?(@.id=='" + shelf + "')].stacks[0].id")
+                        .getFirst(),
+                    JsonPath.<List<Integer>>read(units, "$[?(@.id=='" + shelf + "')].version")
+                        .getFirst()))
+        .andExpect(status().isNoContent());
+    String parcel = cymbal();
     String purchase =
-        id(send(post("/api/cymbals/" + cymbal + "/acquisitions"), "{'source':'EBAY'}"));
+        id(send(post("/api/cymbals/" + parcel + "/acquisitions"), "{'source':'EBAY'}"));
     send(
             put("/api/acquisitions/" + purchase + "/delivery"),
-            "{'shipped':true,'expectedBy':'2099-01-07','trackingNumber':'JD-SECRET'}")
+            "{'shipped':true,'expectedBy':'2099-01-07'}")
         .andExpect(status().isNoContent());
-    visit("/cymbals").andExpect(jsonPath("$").isEmpty());
+    listing(parcel, "READY");
+    assertThat(JsonPath.<List<String>>read(body(visit("/cymbals")), "$[*].id"))
+        .containsExactly(cymbal);
+  }
 
-    listing(cymbal, "READY");
-    assertThat(
-            body(
-                visit("/cymbals")
-                    .andExpect(jsonPath("$[0].onItsWay").value(true))
-                    .andExpect(jsonPath("$[0].expectedBy").value("2099-01-07"))))
-        .doesNotContain("JD-SECRET");
+  @Test
+  void tellsHowToReachTheShopOnlyOnceThatIsKnown() throws Exception {
+    visit("/contact")
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.whatsapp").doesNotExist())
+        .andExpect(jsonPath("$.messenger").doesNotExist());
   }
 
   @Test
   void everyCymbalShowsItsOwnPicturesAndNoOthers() throws Exception {
     String photo = upload(cymbal, "PHOTO");
     String damage = upload(cymbal, "INSPECTION");
-    String twin = cymbal();
+    String twin = stored(2);
     String twinPhoto = upload(twin, "PHOTO");
 
     visit("/cymbals/" + cymbal)
@@ -283,6 +335,25 @@ class ShowroomApiIT {
         """,
         owner,
         status);
+  }
+
+  private String stored(int drawer) throws Exception {
+    String id = cymbal();
+    place(id, drawer, 3);
+    return id;
+  }
+
+  private void place(String id, int drawer, int column) throws Exception {
+    send(
+            post("/api/cymbals/" + id + "/drawer/placement"),
+            "{'drawerId':'%s','drawerVersion':%d,'compartment':%d,'frontToBack':0}"
+                .formatted(DRAWERS[drawer - 1], version(drawer), column))
+        .andExpect(status().is2xxSuccessful());
+  }
+
+  private Long version(int drawer) {
+    return jdbc.queryForObject(
+        "select version from storage.drawer where number = ?", Long.class, drawer);
   }
 
   private String cymbal() throws Exception {

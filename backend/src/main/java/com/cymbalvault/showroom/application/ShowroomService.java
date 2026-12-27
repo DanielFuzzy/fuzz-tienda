@@ -1,84 +1,90 @@
 package com.cymbalvault.showroom.application;
 
-import com.cymbalvault.acquisition.api.CymbalDeliveries;
-import com.cymbalvault.acquisition.api.CymbalDeliveries.Expected;
 import com.cymbalvault.collection.api.CymbalShowcase;
 import com.cymbalvault.media.api.ShowroomPhotos;
 import com.cymbalvault.media.api.ShowroomPhotos.Size;
 import com.cymbalvault.sales.api.SaleOffers;
 import com.cymbalvault.sales.api.SaleOffers.Offer;
-import com.cymbalvault.sales.api.SaleOffers.State;
 import com.cymbalvault.shared.domain.NotFoundException;
 import com.cymbalvault.showroom.application.ShowroomViews.Availability;
 import com.cymbalvault.showroom.application.ShowroomViews.Exhibit;
 import com.cymbalvault.showroom.application.ShowroomViews.ExhibitDetail;
 import com.cymbalvault.showroom.application.ShowroomViews.Price;
+import com.cymbalvault.storage.api.StoredCymbalPresence;
 import com.cymbalvault.studio.api.CymbalFaces;
 import com.cymbalvault.studio.api.CymbalFaces.Side;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Supplier;
 import org.springframework.stereotype.Service;
 
 /**
- * The collection as visitors see it. Every cymbal the owner has is part of it, for sale or not. One
- * that is still on its way joins once the owner offers it. It only reads, and it knows nothing
- * about storage.
+ * The collection as visitors see it: every cymbal that stands in the two flight cases right now,
+ * for sale or not. Being there decides whether one is shown, and the sales only how. It only reads,
+ * and it never learns where in the cases a cymbal stands.
  */
 @Service
 public class ShowroomService {
 
+  private final StoredCymbalPresence presence;
   private final CymbalShowcase cymbals;
   private final SaleOffers offers;
-  private final CymbalDeliveries deliveries;
   private final ShowroomPhotos photos;
   private final CymbalFaces faces;
+  private final ShopContact contact;
 
   ShowroomService(
+      StoredCymbalPresence presence,
       CymbalShowcase cymbals,
       SaleOffers offers,
-      CymbalDeliveries deliveries,
       ShowroomPhotos photos,
-      CymbalFaces faces) {
+      CymbalFaces faces,
+      ShopContact contact) {
+    this.presence = presence;
     this.cymbals = cymbals;
     this.offers = offers;
-    this.deliveries = deliveries;
     this.photos = photos;
     this.faces = faces;
+    this.contact = contact;
+  }
+
+  public ShopContact contact() {
+    return contact;
   }
 
   public List<Exhibit> exhibits() {
-    Map<UUID, Offer> offered = offers.current();
-    List<CymbalShowcase.Exhibit> shown = shown(offered);
+    List<CymbalShowcase.Exhibit> shown = shown();
     List<UUID> ids = shown.stream().map(CymbalShowcase.Exhibit::id).toList();
-    Map<UUID, Expected> expected = deliveries.onTheirWay();
+    // Counted among what is shown, so that gaps don't tell how much is not.
+    List<UUID> newestFirst =
+        shown.stream()
+            .sorted(Comparator.comparingInt(CymbalShowcase.Exhibit::recency))
+            .map(CymbalShowcase.Exhibit::id)
+            .toList();
+    Map<UUID, Offer> offered = offers.current();
     Map<UUID, List<UUID>> pictures = photos.of(ids);
     Map<UUID, Map<Side, UUID>> sides = faces.of(ids);
     return shown.stream()
         .map(cymbal ->
             exhibit(
                 cymbal,
+                newestFirst.indexOf(cymbal.id()) + 1,
                 offered.get(cymbal.id()),
-                expected.get(cymbal.id()),
                 sides.getOrDefault(cymbal.id(), Map.of()).containsKey(Side.FRONT),
                 pictures.getOrDefault(cymbal.id(), List.of())))
         .toList();
   }
 
   public ExhibitDetail exhibit(UUID id) {
-    Map<UUID, Offer> offered = offers.current();
-    CymbalShowcase.Exhibit cymbal = require(id, offered);
-    Offer offer = offered.get(id);
+    CymbalShowcase.Exhibit cymbal = require(id);
+    Offer offer = offers.current().get(id);
     List<UUID> pictures = photos.of(List.of(id)).getOrDefault(id, List.of());
     Map<Side, UUID> sides = faces.of(List.of(id)).getOrDefault(id, Map.of());
     return new ExhibitDetail(
-        exhibit(
-            cymbal,
-            offer,
-            deliveries.onTheirWay().get(id),
-            sides.containsKey(Side.FRONT),
-            pictures),
+        exhibit(cymbal, null, offer, sides.containsKey(Side.FRONT), pictures),
         cymbal.alloy(),
         cymbal.weightGrams(),
         cymbal.productionYear(),
@@ -90,40 +96,35 @@ public class ShowroomService {
   }
 
   public byte[] face(UUID id, Side side) {
-    require(id, offers.current());
+    require(id);
     return faces.picture(id, side).orElseThrow(missing());
   }
 
   /** Only pictures that the exhibit itself shows, so guessing other ids leads nowhere. */
   public byte[] photo(UUID id, UUID mediaId, Size size) {
-    require(id, offers.current());
+    require(id);
     if (!photos.of(List.of(id)).getOrDefault(id, List.of()).contains(mediaId)) {
       throw missing().get();
     }
     return photos.picture(mediaId, size);
   }
 
-  private CymbalShowcase.Exhibit require(UUID id, Map<UUID, Offer> offered) {
-    return shown(offered).stream()
-        .filter(each -> each.id().equals(id))
-        .findFirst()
-        .orElseThrow(missing());
+  private CymbalShowcase.Exhibit require(UUID id) {
+    return shown().stream().filter(each -> each.id().equals(id)).findFirst().orElseThrow(missing());
   }
 
-  private List<CymbalShowcase.Exhibit> shown(Map<UUID, Offer> offered) {
-    Map<UUID, Expected> expected = deliveries.onTheirWay();
+  /** Archived ones are never among them, even if a place was not freed. */
+  private List<CymbalShowcase.Exhibit> shown() {
+    Set<UUID> inTheCases = presence.inTheCases();
     return cymbals.inCollection().stream()
-        .filter(cymbal -> {
-          Offer offer = offered.get(cymbal.id());
-          return offer == null ? !expected.containsKey(cymbal.id()) : offer.state() != State.SOLD;
-        })
+        .filter(cymbal -> inTheCases.contains(cymbal.id()))
         .toList();
   }
 
   private static Exhibit exhibit(
       CymbalShowcase.Exhibit cymbal,
+      Integer recency,
       Offer offer,
-      Expected expected,
       boolean cutOut,
       List<UUID> pictures) {
     return new Exhibit(
@@ -138,8 +139,7 @@ public class ShowroomService {
         offer == null || offer.price() == null
             ? null
             : new Price(offer.price().amount(), offer.price().currency()),
-        expected != null,
-        expected == null ? null : expected.by(),
+        recency,
         cutOut,
         pictures.isEmpty() ? null : pictures.getFirst());
   }
@@ -148,9 +148,11 @@ public class ShowroomService {
     if (offer == null) {
       return Availability.IN_COLLECTION_NOT_FOR_SALE;
     }
-    return offer.state() == State.RESERVED
-        ? Availability.RESERVED
-        : Availability.AVAILABLE_FOR_PURCHASE;
+    return switch (offer.state()) {
+      case AVAILABLE -> Availability.AVAILABLE_FOR_PURCHASE;
+      case RESERVED -> Availability.RESERVED;
+      case SOLD -> Availability.SOLD;
+    };
   }
 
   /** The same answer for everything that is not public, so that it doesn't say what exists. */

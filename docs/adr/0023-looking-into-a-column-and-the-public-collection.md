@@ -1,6 +1,7 @@
 # 23. Looking into a column, and the public collection
 
-Status: accepted, 2026-12-26. Continues [ADR 0021](0021-drawers.md) and
+Status: accepted, 2026-12-26. Partly replaced by [ADR 0026](0026-a-shop-window-for-the-two-cases.md): who is public,
+how visitors browse, and how they get in touch. Continues [ADR 0021](0021-drawers.md) and
 [ADR 0018](0018-finished-studio-pictures.md)
 
 ## Context

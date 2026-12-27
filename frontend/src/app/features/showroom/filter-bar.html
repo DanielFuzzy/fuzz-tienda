@@ -1,0 +1,100 @@
+<form role="search" (submit)="$event.preventDefault()">
+  <div class="field">
+    <label for="wish-text">{{ 'Search' | t }}</label>
+    <input
+      id="wish-text"
+      type="search"
+      autocomplete="off"
+      [placeholder]="'Brand, model, type or size' | t"
+      [value]="wishes().text"
+      (input)="type($event)"
+    />
+  </div>
+
+  @for (group of groups().first; track group.facet) {
+    <ng-container [ngTemplateOutlet]="chips" [ngTemplateOutletContext]="{ $implicit: group }" />
+  }
+  @if (!narrow()) {
+    <ng-container [ngTemplateOutlet]="price" />
+  }
+
+  <details [open]="moreInUse()">
+    <summary>{{ (narrow() ? 'More filters' : 'Condition and availability') | t }}</summary>
+    @if (narrow()) {
+      <ng-container [ngTemplateOutlet]="price" />
+    }
+    @for (group of groups().more; track group.facet) {
+      <ng-container [ngTemplateOutlet]="chips" [ngTemplateOutletContext]="{ $implicit: group }" />
+    }
+  </details>
+</form>
+
+<ng-template #chips let-group>
+  <fieldset>
+    <legend>{{ group.title }}</legend>
+    <div class="chips">
+      @for (choice of group.choices; track choice.value) {
+        <button
+          type="button"
+          [attr.aria-pressed]="choice.chosen"
+          (click)="toggle(group.facet, choice.value)"
+        >
+          {{ choice.name }} <span>{{ choice.count | number }}</span>
+        </button>
+      }
+    </div>
+  </fieldset>
+</ng-template>
+
+<ng-template #price>
+  @if (currencies().length) {
+    <fieldset class="price">
+      <legend>{{ 'Price' | t }}</legend>
+      <div class="limits">
+        @if (currencies().length > 1) {
+          <select [attr.aria-label]="'Currency' | t" (change)="chooseCurrency($event)">
+            @for (code of currencies(); track code) {
+              <option [value]="code" [selected]="code === currency()">{{ code }}</option>
+            }
+          </select>
+        } @else {
+          <span>{{ currency() }}</span>
+        }
+        <input
+          type="number"
+          inputmode="decimal"
+          min="0"
+          [placeholder]="'Minimum' | t"
+          [attr.aria-label]="'Lowest price' | t"
+          [value]="wishes().price?.min ?? ''"
+          (change)="limit('min', $event)"
+        />
+        <span aria-hidden="true">–</span>
+        <input
+          type="number"
+          inputmode="decimal"
+          min="0"
+          [placeholder]="'Maximum' | t"
+          [attr.aria-label]="'Highest price' | t"
+          [value]="wishes().price?.max ?? ''"
+          (change)="limit('max', $event)"
+        />
+      </div>
+      <div class="chips">
+        @for (range of ranges(); track range.name) {
+          <button
+            type="button"
+            [attr.aria-pressed]="range.chosen"
+            [disabled]="!range.count && !range.chosen"
+            (click)="between(range, range.chosen)"
+          >
+            {{ range.name }} <span>{{ range.count | number }}</span>
+          </button>
+        }
+      </div>
+      @if (wishes().price) {
+        <p class="muted">{{ 'Cymbals without a price are left out meanwhile.' | t }}</p>
+      }
+    </fieldset>
+  }
+</ng-template>

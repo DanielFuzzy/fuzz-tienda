@@ -82,6 +82,10 @@ cymbal-vault:
   cut-out:
     url: ${CYMBAL_CUTOUT_URL:}
     token: ${CYMBAL_CUTOUT_TOKEN:}
+  # Optional and public. How visitors reach the shop. Without them, the buttons stay away.
+  contact:
+    whatsapp: ${CYMBAL_CONTACT_WHATSAPP:}
+    messenger: ${CYMBAL_CONTACT_MESSENGER:}
   # Optional. Emails about purchases, received by Resend. Off until all four are set.
   mail:
     api-key: ${CYMBAL_MAIL_API_KEY:}

@@ -3,7 +3,7 @@ import { CYMBAL_TYPES, options } from '../../features/collection/collection.api'
 import { LABEL_STATUSES } from '../../features/qr/qr.api';
 import { formatMoney } from '../money';
 import { INTERFACE, SERVER } from './es';
-import { fromServer, preferredLanguage, t, useLanguage } from './i18n';
+import { fromServer, preferredLanguage, rememberLanguage, t, useLanguage } from './i18n';
 import { LanguageSwitch } from './language-switch';
 
 describe('languages', () => {
@@ -23,6 +23,20 @@ describe('languages', () => {
     expect(spanish.getAttribute('aria-pressed')).toBe('true');
     expect(fixture.nativeElement.querySelector('[role=group]').ariaLabel).toBe('Idioma');
     expect(preferredLanguage()).toBe('es');
+  });
+
+  it('greets visitors of the shop in Spanish until they choose', () => {
+    const before = location.pathname;
+    try {
+      history.replaceState(null, '', '/explorer');
+      expect(preferredLanguage()).toBe('en');
+      history.replaceState(null, '', '/explore/catalog');
+      expect(preferredLanguage()).toBe('es');
+      rememberLanguage('en');
+      expect(preferredLanguage()).toBe('en');
+    } finally {
+      history.replaceState(null, '', before);
+    }
   });
 
   it('translates texts, names of codes and amounts', async () => {

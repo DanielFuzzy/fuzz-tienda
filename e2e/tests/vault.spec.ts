@@ -328,23 +328,56 @@ test('a cymbal goes from photo and receipt to label, value and archive', async (
   // Now a visitor without an account finds it, with its own picture and the approved price only.
   const id = address.split('/').at(-1)!;
   const visitor = await browser.newPage();
+  // For sale, but nobody has put it into a case yet.
+  expect((await visitor.request.get(`/api/showroom/cymbals/${id}`)).status()).toBe(404);
+  await page.goto(`/storage/place/${id}`);
+  await page.getByRole('button', { name: "It's there now" }).click();
+  await expect(page.getByRole('heading', { name: /^Stored in drawer/ })).toBeVisible();
+  await page.goto(address);
+
   await visitor.goto('/login');
+  // The shop speaks Spanish to those who haven't chosen.
+  await visitor.getByRole('button', { name: 'English' }).click();
   await visitor.getByRole('link', { name: 'See the collection without signing in' }).click();
-  await visitor.getByLabel('Search').fill(line);
-  await expect(visitor.getByRole('main').getByRole('status').first()).toContainText('1 cymbal');
+  await expect(visitor.getByText(/cymbals? in our collection/)).toBeVisible();
+  await visitor.getByLabel('Search for a cymbal').fill(`${line} 18"`);
+  await visitor.getByLabel('Search for a cymbal').press('Enter');
+  await expect(visitor).toHaveURL(/\/explore\/catalog\?view=grid&q=/);
+  await expect(visitor.locator('.cards li')).toHaveCount(1);
+  await expect(visitor.locator('.cards li')).toContainText('€198.00');
+
+  // The same search in the cases, where only its own column can be opened.
+  await visitor.getByRole('button', { name: 'In the cases' }).click();
+  const column = visitor.locator('cv-display-case .hit');
+  await expect(column).toHaveCount(1);
+  await column.press('Enter');
   const shown = visitor.locator(`cv-cymbal-row [data-cymbal="${id}"] img`);
   await expect(shown).toHaveAttribute('src', `/api/showroom/cymbals/${id}/front`);
   await expect
     .poll(() => shown.evaluate((img: HTMLImageElement) => img.naturalWidth))
     .toBeGreaterThan(0);
+  await visitor.goBack();
+  await expect(column).toBeVisible();
+  await visitor.goForward();
+  await visitor.reload();
   await visitor.getByRole('link', { name: 'See details' }).click();
   await expect(visitor.getByRole('heading', { level: 1 })).toContainText(line);
   await expect(visitor.getByText('Available to buy')).toBeVisible();
   await expect(visitor.getByText('€198.00').first()).toBeVisible();
+  const whatsapp = await visitor.getByRole('link', { name: 'WhatsApp' }).getAttribute('href');
+  expect(whatsapp).toMatch(/^https:\/\/wa\.me\/15550001111\?text=/);
+  expect(new URL(whatsapp!).searchParams.get('text')).toContain(`/explore/${id}`);
+  await expect(visitor.getByRole('link', { name: 'Messenger' })).toHaveAttribute(
+    'href',
+    /^https:\/\/m\.me\/fuzz\.example\?text=/,
+  );
+  await visitor.getByRole('link', { name: 'Back to the collection' }).click();
+  await expect(visitor.locator('#wish-text')).toHaveValue(`${line} 18"`);
   const told = await (await visitor.request.get(`/api/showroom/cymbals/${id}`)).text();
   expect(told).not.toMatch(/:(150|180)\b|receipt|drawer|compartment|X-Amz|payload/i);
   expect((await visitor.request.get(`/api/cymbals/${id}`)).status()).toBe(401);
   expect((await visitor.request.get(`/api/studio/faces?cymbalIds=${id}`)).status()).toBe(401);
+  expect((await visitor.request.get('/api/storage/drawers')).status()).toBe(401);
 
   // The server answers this address with the application, not with an error.
   await page.reload();
@@ -560,6 +593,22 @@ test('visitors see nothing, and come back to their page after signing in', async
   await expect(page).toHaveURL('/collection');
   await page.getByRole('button', { name: 'Sign out' }).click();
   await expect(page).toHaveURL(/\/login/);
+});
+
+test('the shop greets visitors in Spanish, also on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  for (const address of ['/explore', '/explore/catalog', '/explore/catalog?view=grid']) {
+    await page.goto(address);
+    await expect(page.locator('html')).toHaveAttribute('lang', 'es');
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    // Nothing of the private application, and nothing that has to be pushed sideways.
+    await expect(page.getByRole('navigation')).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+  }
+  await page.goto('/explore');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+    'Encuentra tu próximo platillo.',
+  );
 });
 
 test('guessing is slowed down', async ({ page }) => {

@@ -1,0 +1,50 @@
+<section class="find" aria-labelledby="find">
+  <h1 id="find">{{ 'Find your next cymbal.' | t }}</h1>
+  <p>
+    {{ 'Explore our collection and discover real cymbals by brand, model, size and sound.' | t }}
+  </p>
+  <form role="search" (submit)="search($event, text.value)">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5L20 20" />
+    </svg>
+    <input
+      #text
+      type="search"
+      name="q"
+      enterkeyhint="search"
+      autocomplete="off"
+      [attr.aria-label]="'Search for a cymbal' | t"
+      [placeholder]="'Search for a cymbal, brand or model…' | t"
+    />
+    <button class="button primary">{{ 'Search' | t }}</button>
+  </form>
+</section>
+
+<a class="cases" routerLink="/explore/catalog">
+  <div>
+    <h2>{{ 'Explore our collection' | t }}</h2>
+    <p>
+      {{
+        'Open the cases and look around between brands, sizes and models until you find the right one.'
+          | t
+      }}
+    </p>
+    @if (count(); as cymbals) {
+      <p class="count" role="status">
+        <strong>{{ cymbals }}</strong>
+        {{ (cymbals === 1 ? 'cymbal in our collection' : 'cymbals in our collection') | t }}
+      </p>
+    } @else if (count() === 0) {
+      <p role="status">{{ 'There is nothing on show yet.' | t }}</p>
+    }
+    <span class="button primary">{{ 'Open the cases' | t }}</span>
+  </div>
+  <cv-display-case
+    [contents]="preview()"
+    [choosable]="false"
+    [name]="'An open flight case with cymbals' | t"
+  />
+</a>
+@if (exhibits.error(); as problem) {
+  <p class="notice error" role="alert">{{ describeError(problem) }}</p>
+}

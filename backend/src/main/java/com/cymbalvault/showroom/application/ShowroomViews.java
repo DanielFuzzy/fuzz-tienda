@@ -1,7 +1,6 @@
 package com.cymbalvault.showroom.application;
 
 import java.math.BigDecimal;
-import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
@@ -14,7 +13,9 @@ public final class ShowroomViews {
   public enum Availability {
     AVAILABLE_FOR_PURCHASE,
     RESERVED,
-    IN_COLLECTION_NOT_FOR_SALE
+    IN_COLLECTION_NOT_FOR_SALE,
+    /** It still stands in a case, but can no longer be bought. */
+    SOLD
   }
 
   public record Price(BigDecimal amount, String currency) {}
@@ -22,8 +23,7 @@ public final class ShowroomViews {
   /**
    * @param grade null when it was never assessed
    * @param price only for what can be bought
-   * @param onItsWay bought and offered, but not here yet
-   * @param expectedBy null unless a day was announced
+   * @param recency 1 for the one that joined the collection last. Null where only one is asked for
    * @param cutOut whether there is a picture of the cymbal alone
    * @param photo the id of its best picture, or null
    */
@@ -37,8 +37,7 @@ public final class ShowroomViews {
       String grade,
       Availability availability,
       Price price,
-      boolean onItsWay,
-      LocalDate expectedBy,
+      Integer recency,
       boolean cutOut,
       UUID photo) {}
 
