@@ -302,23 +302,19 @@ test('a cymbal goes from photo and receipt to label, value and archive', async (
   await value.getByRole('button', { name: 'Save estimate' }).click();
   // In pesos as soon as a rate is found. The original stays next to it.
   await expect(value.getByText('€180.00').first()).toBeVisible();
-  const currency = page.getByRole('group', { name: 'Currency' });
-  await expect(currency.getByRole('button', { name: /MXN/ })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
-  await currency.getByRole('button', { name: /USD/ }).click();
-  await expect(currency.getByRole('button', { name: /USD/ })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
+  // One flag for both. This browser reads English, but the amounts start in pesos.
+  const pesos = page.getByRole('button', { name: 'MXN · Español' });
+  const inDollars = page.getByRole('button', { name: 'USD · English' });
+  await expect(page.getByRole('button', { name: 'English', exact: true })).toHaveCount(0);
+  await pesos.click();
+  await expect(pesos).toHaveAttribute('aria-pressed', 'true');
+  await expect(value.getByRole('heading', { name: 'Valor estimado' })).toBeVisible();
+  await inDollars.click();
+  await expect(inDollars).toHaveAttribute('aria-pressed', 'true');
+  await expect(value.getByRole('heading', { name: 'Estimated value' })).toBeVisible();
   await page.reload();
-  await expect(currency.getByRole('button', { name: /USD/ })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
+  await expect(inDollars).toHaveAttribute('aria-pressed', 'true');
   await expect(value.getByText('€180.00').first()).toBeVisible();
-  await currency.getByRole('button', { name: /MXN/ }).click();
 
   // The names of the columns are made up. The real ones come from ZapLister's own template.
   await page.goto('/sales/setup');
@@ -393,15 +389,14 @@ test('a cymbal goes from photo and receipt to label, value and archive', async (
   await visitor.getByLabel('Search for a cymbal').press('Enter');
   await expect(visitor).toHaveURL(/\/explore\/catalog\?q=.*&view=grid$/);
   await expect(visitor.locator('.cards li')).toHaveCount(1);
-  // In pesos, or as it was set if the exchange rates can't be reached.
-  await expect(visitor.locator('.cards li')).toContainText(/≈ MX\$[\d,]+|€198\.00/);
-  const dollars = visitor.getByRole('button', { name: /^USD/ });
-  await expect(visitor.getByRole('button', { name: /^MXN/ })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
-  await dollars.click();
+  // Dollars came with English, or the price as it was set if the exchange rates can't be reached.
+  const dollars = visitor.getByRole('button', { name: 'USD · English' });
+  await expect(dollars).toHaveAttribute('aria-pressed', 'true');
   await expect(visitor.locator('.cards li')).toContainText(/≈ \$[\d,]+|€198\.00/);
+  await visitor.getByRole('button', { name: 'MXN · Español' }).click();
+  await expect(visitor.locator('html')).toHaveAttribute('lang', 'es');
+  await expect(visitor.locator('.cards li')).toContainText(/≈ \$[\d,]+ MXN|198\.00/);
+  await dollars.click();
   await visitor.reload();
   await expect(dollars).toHaveAttribute('aria-pressed', 'true');
 
@@ -784,7 +779,7 @@ test.describe('for somebody new', () => {
     await page.getByLabel('Search').fill('nothing like this');
     await expect(page.getByText('No cymbals match these filters.')).toBeVisible();
 
-    await page.getByRole('button', { name: 'Español' }).click();
+    await page.getByRole('button', { name: 'MXN · Español' }).click();
     await expect(page.getByText('Ningún platillo coincide con estos filtros.')).toBeVisible();
     await expect(page.getByLabel('Buscar')).toHaveValue('nothing like this');
     await expect(page).toHaveTitle('Colección · Fuzz Tienda');

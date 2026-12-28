@@ -65,6 +65,7 @@ export const INTERFACE = {
   Date: 'Fecha',
   Price: 'Precio',
   Currency: 'Moneda',
+  'Currency and language': 'Moneda e idioma',
   Total: 'Total',
   Kind: 'Clase',
   Type: 'Tipo',

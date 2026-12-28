@@ -18,6 +18,7 @@ import { ExhibitPage } from './exhibit-page';
 import { Gift } from './gifts.api';
 import { LandingPage } from './landing-page';
 import { ShowroomFrame } from './showroom-frame';
+import { language, useLanguage } from '../../shared/i18n/i18n';
 import { ShopCurrency, pricedIn } from './shop-currency';
 import { Exhibit, ShopContact, priceOf } from './showroom.api';
 import {
@@ -90,7 +91,8 @@ const scrolled = vi.fn();
 
 beforeEach(() => {
   sessionStorage.clear();
-  localStorage.removeItem('fuzz-showroom.currency');
+  localStorage.removeItem('cymbal-vault.language');
+  void useLanguage('en');
   // The test browser has neither.
   scrolled.mockClear();
   Element.prototype.scrollIntoView = scrolled;
@@ -290,22 +292,28 @@ describe('the currency of the shop', () => {
     expect(below('EUR', 9999)).toEqual([]);
   });
 
-  it('is pesos until somebody chooses, and remembers that', async () => {
+  it('comes with the language, in one choice that is remembered', async () => {
+    await useLanguage('es');
     const fixture = TestBed.createComponent(ShowroomFrame);
     await fixture.whenStable();
-    const buttons: HTMLButtonElement[] = [
-      ...fixture.nativeElement.querySelectorAll('cv-currency-switch button'),
-    ];
+    const frame: HTMLElement = fixture.nativeElement;
+    const buttons = [...frame.querySelectorAll<HTMLButtonElement>('cv-currency-switch button')];
     const pressed = () =>
       buttons
         .filter((each) => each.getAttribute('aria-pressed') === 'true')
-        .map((each) => each.textContent.trim());
-    expect(pressed()).toEqual(['MXN']);
+        .map((each) => each.getAttribute('aria-label'));
+    expect(frame.querySelector('cv-language-switch')).toBeNull();
+    expect(pressed()).toEqual(['MXN · Español']);
     buttons[1].click();
     await fixture.whenStable();
-    expect(pressed()).toEqual(['USD']);
+    expect(pressed()).toEqual(['USD · English']);
     expect(TestBed.inject(ShopCurrency).code()).toBe('USD');
-    expect(localStorage.getItem('fuzz-showroom.currency')).toBe('USD');
+    expect(language()).toBe('en');
+    expect(localStorage.getItem('cymbal-vault.language')).toBe('en');
+    buttons[0].click();
+    await vi.waitFor(() => expect(language()).toBe('es'));
+    expect(TestBed.inject(ShopCurrency).code()).toBe('MXN');
+    await useLanguage('en');
   });
 });
 
@@ -494,8 +502,8 @@ describe('CatalogPage', () => {
   });
 
   it('drops the price limits with the currency, and nothing else', async () => {
-    await open(COLLECTION, '?view=grid&brand=Sabian&currency=MXN&max=3000');
-    TestBed.inject(ShopCurrency).choose('USD');
+    await open(COLLECTION, '?view=grid&brand=Sabian&currency=USD&max=3000');
+    await useLanguage('es');
     await harness.fixture.whenStable();
     expect(url()).toBe('/explore/catalog?brand=Sabian&view=grid');
   });

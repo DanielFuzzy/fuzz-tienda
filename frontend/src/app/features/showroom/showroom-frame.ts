@@ -2,7 +2,6 @@ import { Component, DestroyRef, effect, inject, signal } from '@angular/core';
 import { RouterLink, RouterOutlet } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import { BrandLogo } from '../../shared/brand-logo';
-import { LanguageSwitch } from '../../shared/i18n/language-switch';
 import { TranslatePipe } from '../../shared/i18n/i18n';
 import { CurrencySwitch } from '../../shared/currency-switch';
 import { ShopCurrency } from './shop-currency';
@@ -12,7 +11,7 @@ import { ShowroomVisit } from './wishes';
 /** What surrounds the public pages. Everybody can open them without an account. */
 @Component({
   selector: 'cv-showroom-frame',
-  imports: [BrandLogo, CurrencySwitch, LanguageSwitch, RouterLink, RouterOutlet, TranslatePipe],
+  imports: [BrandLogo, CurrencySwitch, RouterLink, RouterOutlet, TranslatePipe],
   template: `
     <a class="skip" href="#main">{{ 'Skip to content' | t }}</a>
     <header>
@@ -37,8 +36,7 @@ import { ShowroomVisit } from './wishes';
             }
           </svg>
         </button>
-        <cv-currency-switch [code]="currency.code()" (chosen)="currency.choose($event)" />
-        <cv-language-switch />
+        <cv-currency-switch [code]="currency.code()" />
       </div>
       @if (owner()) {
         <a routerLink="/">{{ 'My application' | t }}</a>

@@ -1,6 +1,7 @@
 # 32. The owner switches between pesos and dollars
 
-Status: accepted, 2026-12-27. Changes parts of [ADR 0009](0009-acquisitions-and-currencies.md) and
+Status: accepted, 2026-12-27. The switch is joined with the language in
+[ADR 0033](0033-one-switch-for-language-and-currency.md). Changes parts of [ADR 0009](0009-acquisitions-and-currencies.md) and
 [ADR 0030](0030-pesos-and-spanish-first.md)
 
 ## Context
