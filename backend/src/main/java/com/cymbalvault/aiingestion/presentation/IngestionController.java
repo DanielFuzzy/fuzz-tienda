@@ -2,10 +2,14 @@ package com.cymbalvault.aiingestion.presentation;
 
 import com.cymbalvault.acquisition.api.AcquisitionRecording.NewAcquisition;
 import com.cymbalvault.acquisition.api.AcquisitionRecording.NewDelivery;
+import com.cymbalvault.aiingestion.application.DraftLabels;
+import com.cymbalvault.aiingestion.application.DraftLabels.Candidate;
+import com.cymbalvault.aiingestion.application.DraftLabels.Labels;
 import com.cymbalvault.aiingestion.application.IngestionService;
 import com.cymbalvault.aiingestion.application.IngestionViews.Confirmed;
 import com.cymbalvault.aiingestion.application.IngestionViews.Overview;
 import com.cymbalvault.aiingestion.application.IngestionViews.SessionView;
+import com.cymbalvault.aiingestion.application.LabelChoice;
 import com.cymbalvault.aiingestion.application.Sheet;
 import com.cymbalvault.aiingestion.domain.OwnerLanguage;
 import com.cymbalvault.collection.api.CymbalRegistration.Damage;
@@ -133,12 +137,23 @@ class IngestionController {
   /** The value the owner ended up with, or null when the suggestion was not used. */
   record DecisionRequest(@NotNull UUID proposalId, @Size(max = 4000) String finalValue) {}
 
+  /** Without content the cymbal is registered without a label. */
+  record LabelRequest(
+      @Size(min = 1, max = 7_100) String payload, Boolean scanned, Boolean checked) {
+    LabelChoice toChoice() {
+      return new LabelChoice(payload, Boolean.TRUE.equals(scanned), Boolean.TRUE.equals(checked));
+    }
+  }
+
+  record CodeRequest(@NotBlank @Size(max = 7_100) String payload) {}
+
   record ConfirmationRequest(
       @NotNull @Valid CymbalRequest details,
       @Valid AssessmentRequest initialAssessment,
       @Valid AcquisitionRequest acquisition,
       @NotNull @Size(max = 100) List<@NotNull @Valid DecisionRequest> decisions,
-      Boolean prepareListing) {
+      Boolean prepareListing,
+      @Valid LabelRequest label) {
 
     Sheet toSheet() {
       // Not a collector, because those reject null values.
@@ -158,7 +173,8 @@ class IngestionController {
               initialAssessment == null ? null : initialAssessment.toAssessment()),
           acquisition == null ? null : acquisition.toAcquisition(),
           finalValues,
-          Boolean.TRUE.equals(prepareListing));
+          Boolean.TRUE.equals(prepareListing),
+          label == null ? null : label.toChoice());
     }
   }
 
@@ -168,9 +184,11 @@ class IngestionController {
   record NewsRequest(@NotNull UUID cymbalId) {}
 
   private final IngestionService ingestions;
+  private final DraftLabels labels;
 
-  IngestionController(IngestionService ingestions) {
+  IngestionController(IngestionService ingestions, DraftLabels labels) {
     this.ingestions = ingestions;
+    this.labels = labels;
   }
 
   @GetMapping
@@ -187,6 +205,18 @@ class IngestionController {
   @GetMapping("/{id}")
   SessionView session(@PathVariable UUID id) {
     return ingestions.view(id);
+  }
+
+  /** The QR codes in the photos of the cymbal, and whether each can become its label. */
+  @GetMapping("/{id}/labels")
+  Labels labels(@PathVariable UUID id) {
+    return labels.of(id);
+  }
+
+  /** The same for a code that the owner has scanned. Changes nothing. */
+  @PostMapping("/{id}/labels/look")
+  Candidate look(@PathVariable UUID id, @Valid @RequestBody CodeRequest request) {
+    return labels.look(id, request.payload());
   }
 
   @PostMapping("/{id}/files")

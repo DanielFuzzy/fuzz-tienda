@@ -10,6 +10,7 @@ import com.cymbalvault.shared.domain.RuleViolationException;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.Function;
@@ -40,10 +41,11 @@ class MediaAssetTest {
     assertThat(photo.status()).isEqualTo(MediaStatus.PROCESSING);
     assertThat(photo.originalKey()).endsWith("/images/" + photo.id() + "/original.heic");
     assertThatThrownBy(() ->
-            photo.completeProcessing(Map.of(Variant.DETAIL, new VariantFacts(1, 1, 1)), SHOT, NOW))
+            photo.completeProcessing(
+                Map.of(Variant.DETAIL, new VariantFacts(1, 1, 1)), SHOT, List.of(), NOW))
         .isInstanceOf(IllegalArgumentException.class);
 
-    photo.completeProcessing(allVariants(), SHOT, NOW);
+    photo.completeProcessing(allVariants(), SHOT, List.of(), NOW);
     assertThat(photo.status()).isEqualTo(MediaStatus.READY);
     assertThat(photo.details().takenOn()).isEqualTo(SHOT);
     assertThat(photo.pullEvents())
@@ -56,7 +58,7 @@ class MediaAssetTest {
     photo.confirmUpload(FileFormat.JPEG, NOW);
     LocalDate entered = LocalDate.of(2020, 1, 1);
     photo.describe(new MediaDetails("Bell", entered, null, null, null, null));
-    photo.completeProcessing(allVariants(), SHOT, NOW);
+    photo.completeProcessing(allVariants(), SHOT, List.of(), NOW);
     assertThat(photo.details().takenOn()).isEqualTo(entered);
   }
 
@@ -89,7 +91,7 @@ class MediaAssetTest {
         .as("nothing has arrived yet")
         .isInstanceOf(RuleViolationException.class);
     photo.confirmUpload(FileFormat.JPEG, NOW);
-    photo.completeProcessing(allVariants(), SHOT, NOW);
+    photo.completeProcessing(allVariants(), SHOT, List.of(), NOW);
 
     MediaAsset made = photo.deriveStudioPicture(newId, "front.png", 20, NOW);
     assertThat(made.derivedFromId()).isEqualTo(photo.id());

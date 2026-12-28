@@ -93,6 +93,9 @@ In the database each context owns a schema (`collection`, `identity`, `storage`,
 - Preprinted codes are recognised only by scanning inside the app. Their content is shown as text
   and never opened, so there is no redirect to abuse.
 - `identity` checks and names cymbals through `CymbalDirectory` in the `collection` API.
+- A label that is visible in the photos of a new cymbal is read from the original pictures and assigned in the same
+  transaction as the registration. `media` keeps which codes a photo shows, and `aiingestion` asks the owner whenever
+  it is not clear which cymbal they belong to. See [ADR 0036](adr/0036-labels-in-registration-photos.md).
 - An archived cymbal keeps its label, so a scan still finds its record. It cannot get a new one.
 
 See [ADR 0006](adr/0006-qr-labels.md).

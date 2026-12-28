@@ -14,6 +14,7 @@ when two of them are the same model. The repository is called `fuzz-tienda` for 
 - Dated, append-only condition assessments with recorded damage.
 - QR labels: generate and print them, or link preprinted ones by scanning with the camera, a photo or
   typing. Labels can be replaced, unassigned, lost, found and retired.
+  A label that is visible in the photos of a new cymbal is found and assigned when the cymbal is registered.
 - The two flight cases as they are: eight columns each, drawn from what is stored, with loads, a suggested
   column for every cymbal, and a log of what was put in, moved, taken out and returned.
 - Other storage units with ordered stacks and limits, suggested places with reasons, confirmed moves and the

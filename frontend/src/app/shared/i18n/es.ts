@@ -607,6 +607,44 @@ export const INTERFACE = {
   'Your cases': 'Tus cajas',
   'Scan QR': 'Escanear QR',
   'Scan another label': 'Escanear otra etiqueta',
+  'New label, not in the vault yet': 'Etiqueta nueva, aún no está en el inventario',
+  'Free label of the vault': 'Etiqueta libre del inventario',
+  'Already identifies another cymbal': 'Ya identifica a otro platillo',
+  'You marked this label as lost': 'Marcaste esta etiqueta como perdida',
+  'This label is retired and cannot be used again':
+    'Esta etiqueta está retirada y no se puede volver a usar',
+  'It has the address of this vault, but the vault never made it':
+    'Tiene la dirección de este inventario, pero el inventario nunca la creó',
+  'It will be registered without a label.': 'Se registrará sin etiqueta.',
+  'Use a label after all': 'Usar una etiqueta de todos modos',
+  'Looking for a QR code in the photos…': 'Buscando un código QR en las fotos…',
+  'No QR code was found in the photos. You can register the cymbal without one, or scan its label here.':
+    'No se encontró ningún código QR en las fotos. Puedes registrar el platillo sin él, o escanear su etiqueta aquí.',
+  'There are several QR codes. Which one belongs to this cymbal?':
+    'Hay varios códigos QR. ¿Cuál es el de este platillo?',
+  'Found in {0}': 'Encontrado en {0}',
+  'Scanned by you': 'Escaneado por ti',
+  'A label identifies one cymbal. If it is not on the other one any more, remove it there first, then check again.':
+    'Una etiqueta identifica a un solo platillo. Si ya no está en el otro, quítala allí primero y vuelve a comprobar.',
+  'Yes, this QR belongs to this cymbal': 'Sí, este QR es de este platillo',
+  'Will be assigned on registration': 'Se asignará al registrar',
+  'Scan its label': 'Escanear su etiqueta',
+  'Check again': 'Volver a comprobar',
+  'Register without a label': 'Registrar sin etiqueta',
+  "Don't use this label": 'No usar esta etiqueta',
+  'another draft': 'otro borrador',
+  'The same QR code is also in the photos of {0}.':
+    'El mismo código QR también está en las fotos de {0}.',
+  'It is not certain that all of these photos show the same cymbal. Look at the photo.':
+    'No es seguro que todas estas fotos muestren el mismo platillo. Mira la foto.',
+  'Finish scanning the label first.': 'Primero termina de escanear la etiqueta.',
+  'Wait until the photos have been searched for a QR code.':
+    'Espera a que se busque un código QR en las fotos.',
+  'Choose the QR code of this cymbal.': 'Elige el código QR de este platillo.',
+  'This QR label can’t be used. Decide how to go on.':
+    'Esta etiqueta QR no se puede usar. Decide cómo continuar.',
+  'Confirm that the QR code belongs to this cymbal.':
+    'Confirma que el código QR es de este platillo.',
   'Scans and emails you have not finished: {0}.': 'Escaneos y correos sin terminar: {0}.',
   'See the stack': 'Ver la pila',
   'Not stored.': 'Sin guardar.',
@@ -1953,6 +1991,12 @@ export const SERVER: Readonly<Record<string, string>> = {
   'One of the values you typed is not possible': 'Uno de los valores que escribiste no es posible',
   'The suggestions have changed. Look at them again':
     'Las sugerencias cambiaron. Revísalas de nuevo',
+  'There is a QR code in the photos. Reload the page and decide what to do with it':
+    'Hay un código QR en las fotos. Vuelve a cargar la página y decide qué hacer con él',
+  'This QR code is not in the photos of this cymbal any more':
+    'Este código QR ya no está en las fotos de este platillo',
+  'Confirm first that this QR code belongs to this cymbal':
+    'Primero confirma que este código QR es de este platillo',
   'No cymbal was found in these photos': 'No se encontró ningún platillo en estas fotos',
 
   // Gifts

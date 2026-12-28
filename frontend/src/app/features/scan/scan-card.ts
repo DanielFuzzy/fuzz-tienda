@@ -1,5 +1,14 @@
 import { httpResource } from '@angular/common/http';
-import { Component, computed, inject, input, linkedSignal, output, signal } from '@angular/core';
+import {
+  Component,
+  computed,
+  inject,
+  input,
+  linkedSignal,
+  output,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { describeError } from '../../core/api/problem';
 import { FromServerPipe, TranslatePipe } from '../../shared/i18n/i18n';
@@ -18,6 +27,7 @@ import {
   ProposedField,
   describeValue,
 } from '../ingestion/ingestion.api';
+import { DraftLabel } from '../ingestion/draft-label';
 import { MediaItem } from '../media/media.api';
 import { PhotoMover, Target } from './photo-mover';
 
@@ -54,7 +64,7 @@ interface Row {
 /** What was read about one cymbal. The owner approves it, or says what is wrong. */
 @Component({
   selector: 'cv-scan-card',
-  imports: [FromServerPipe, PhotoMover, RouterLink, TranslatePipe],
+  imports: [DraftLabel, FromServerPipe, PhotoMover, RouterLink, TranslatePipe],
   templateUrl: './scan-card.html',
   styleUrl: './scan-card.scss',
 })
@@ -158,6 +168,10 @@ export class ScanCard {
   protected readonly hasWeight = computed(() =>
     this.rows().some((row) => row.field === 'WEIGHT_GRAMS' && (row.picked || row.typed.trim())),
   );
+  protected readonly label = viewChild(DraftLabel);
+  protected readonly otherNames = computed(
+    () => new Map(this.targets().map((each) => [each.id, each.label])),
+  );
   protected readonly noting = signal(false);
   protected readonly moving = signal(false);
   protected readonly removing = signal(false);
@@ -208,6 +222,7 @@ export class ScanCard {
         ],
         entered: Object.fromEntries(entered.map((row) => [row.field, row.typed.trim()])),
         weighed: this.weighed() && this.hasWeight(),
+        label: this.label()?.choice() ?? null,
       });
       this.settled.emit();
     });
@@ -269,6 +284,8 @@ export class ScanCard {
       await action();
     } catch (error) {
       this.error.set(describeError(error));
+      // Another cymbal may have got the label in the meantime.
+      this.label()?.reload();
       this.changed.emit();
     } finally {
       this.busy.set(false);

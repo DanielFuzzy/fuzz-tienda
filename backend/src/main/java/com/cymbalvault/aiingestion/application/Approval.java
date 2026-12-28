@@ -30,8 +30,10 @@ import java.util.stream.Stream;
  *
  * @param entered replaces what was suggested for the same field
  * @param weighed whether the owner says that the weight was measured
+ * @param label see {@link Sheet}
  */
-public record Approval(Set<UUID> proposals, Map<ProposedField, String> entered, boolean weighed) {
+public record Approval(
+    Set<UUID> proposals, Map<ProposedField, String> entered, boolean weighed, LabelChoice label) {
 
   private static final List<ProposedField> NAMES_THE_MODEL =
       List.of(
@@ -106,7 +108,8 @@ public record Approval(Set<UUID> proposals, Map<ProposedField, String> entered, 
         purchase,
         finalValues(session.proposals(), values),
         // Something that is not here yet was usually bought to be sold.
-        purchase != null && purchase.delivery() != null);
+        purchase != null && purchase.delivery() != null,
+        label);
   }
 
   /** One value for each field, except for damage, of which there can be more. */

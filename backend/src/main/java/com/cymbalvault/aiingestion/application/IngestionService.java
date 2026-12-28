@@ -52,6 +52,7 @@ public class IngestionService {
   private final CymbalRegistration registration;
   private final AcquisitionRecording acquisitions;
   private final CymbalDeliveries deliveries;
+  private final DraftLabels labels;
   private final ListingPreparation listings;
   private final Outbox outbox;
   private final DomainEventPublisher events;
@@ -66,6 +67,7 @@ public class IngestionService {
       CymbalRegistration registration,
       AcquisitionRecording acquisitions,
       CymbalDeliveries deliveries,
+      DraftLabels labels,
       ListingPreparation listings,
       Outbox outbox,
       DomainEventPublisher events,
@@ -78,6 +80,7 @@ public class IngestionService {
     this.registration = registration;
     this.acquisitions = acquisitions;
     this.deliveries = deliveries;
+    this.labels = labels;
     this.listings = listings;
     this.outbox = outbox;
     this.events = events;
@@ -190,15 +193,16 @@ public class IngestionService {
   }
 
   /**
-   * Registers what the owner confirmed: the cymbal, its purchase if there is one, and the files.
-   * Either all of it happens or nothing.
+   * Registers what the owner confirmed: the cymbal, its purchase and its QR label if there are any,
+   * and the files. Either all of it happens or nothing.
    *
    * @param language for a listing that is written at once
    */
   public Confirmed confirm(UUID id, Sheet sheet, Locale language) {
     IngestionSession session = load(id);
     session.requireUnfinished();
-    if (intake.files(id).stream()
+    List<IntakeFile> files = intake.files(id);
+    if (files.stream()
         .noneMatch(file -> file.purpose() == Purpose.PHOTO && file.state() != State.UNUSABLE)) {
       throw new RuleViolationException("photo_required", "Add a photo of the cymbal first");
     }
@@ -206,6 +210,7 @@ public class IngestionService {
     UUID acquisitionId =
         sheet.acquisition() == null ? null : acquisitions.record(cymbalId, sheet.acquisition());
     intake.attach(id, cymbalId, acquisitionId);
+    labels.apply(id, files, sheet.label(), cymbalId);
     session.confirm(cymbalId, sheet.finalValues(), clock.instant());
     sessions.save(session);
     events.publishEventsOf(session);

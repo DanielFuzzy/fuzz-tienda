@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { Batch, BatchDraft } from '../ingestion/batch.api';
-import { Proposal } from '../ingestion/ingestion.api';
+import { FoundCode, Proposal } from '../ingestion/ingestion.api';
 import { PendingScan } from '../ingestion/pending-scan';
 import { ScanNote } from '../ingestion/scan-note';
 import { MediaItem } from '../media/media.api';
@@ -289,9 +289,10 @@ describe('ScanQueue', () => {
     await answer(fixture, '/api/ingestions/b1/files', []);
   }
 
-  async function read(id: string, proposals: Proposal[]): Promise<void> {
+  async function read(id: string, proposals: Proposal[], codes: FoundCode[] = []): Promise<void> {
     await answer(fixture, `/api/ingestions/${id}`, { id, note: null, failure: null, proposals });
     await answer(fixture, `/api/ingestions/${id}/files`, []);
+    await answer(fixture, `/api/ingestions/${id}/labels`, { searching: false, found: codes });
   }
 
   const heading = () => pageOf(fixture).querySelector('h2')!.textContent.trim();
@@ -332,6 +333,7 @@ describe('ScanQueue', () => {
       proposals: [...NAMED, found('DIAMETER_INCHES', '18')].map((each) => each.id),
       entered: {},
       weighed: false,
+      label: null,
     });
     request.flush({ cymbalId: 'c1' });
     await vi.waitFor(() => {
@@ -381,6 +383,51 @@ describe('ScanQueue', () => {
       proposals: ['MANUFACTURER Paiste', 'PRODUCT_LINE 2002', 'MODEL_NAME Medium', 'TYPE CRASH'],
       entered: { DIAMETER_INCHES: '20', WEIGHT_GRAMS: '2300' },
       weighed: true,
+      label: null,
+    });
+  });
+
+  it('registers the label in the photos with the cymbal, once a doubt is settled', async () => {
+    const code: FoundCode = {
+      payload: 'FT-0123456789ABCDEF',
+      status: 'NEW',
+      labelId: null,
+      cymbalId: null,
+      cymbalName: null,
+      photos: [],
+      alsoIn: ['y'],
+      unsure: false,
+    };
+    await show(batch({ drafts: [draft('x'), draft('y')] }));
+    await read('x', [...NAMED, found('DIAMETER_INCHES', '18')], [code]);
+    expect(pageOf(fixture).textContent).toContain(
+      'The same QR code is also in the photos of cymbal 2.',
+    );
+    expect(approve().disabled).toBe(true);
+    press(fixture, 'Yes, this QR belongs to this cymbal');
+    expect(pageOf(fixture).textContent).toContain('Will be assigned on registration');
+    press(fixture, 'Approve');
+    const request = http.expectOne('/api/batches/b1/drafts/x/approval');
+    expect(request.request.body.label).toEqual({
+      payload: 'FT-0123456789ABCDEF',
+      scanned: false,
+      checked: true,
+    });
+
+    // Somebody else was quicker. What is shown has to follow.
+    request.flush({ detail: 'Taken' }, { status: 409, statusText: 'Conflict' });
+    await answer(fixture, '/api/ingestions/x/labels', {
+      searching: false,
+      found: [{ ...code, status: 'ASSIGNED', cymbalId: 'c7', cymbalName: 'Paiste 2002' }],
+    });
+    expect(pageOf(fixture).querySelector('a[href="/cymbals/c7"]')).not.toBeNull();
+    expect(approve().disabled).toBe(true);
+    press(fixture, 'Register without a label');
+    press(fixture, 'Approve');
+    expect(http.expectOne('/api/batches/b1/drafts/x/approval').request.body.label).toEqual({
+      payload: null,
+      scanned: false,
+      checked: false,
     });
   });
 

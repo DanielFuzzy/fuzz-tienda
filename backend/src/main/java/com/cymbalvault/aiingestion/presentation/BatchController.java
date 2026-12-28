@@ -9,6 +9,7 @@ import com.cymbalvault.aiingestion.application.BatchViews.RegisteredView;
 import com.cymbalvault.aiingestion.domain.OwnerLanguage;
 import com.cymbalvault.aiingestion.domain.ProposedField;
 import com.cymbalvault.aiingestion.presentation.IngestionController.ConfirmationRequest;
+import com.cymbalvault.aiingestion.presentation.IngestionController.LabelRequest;
 import com.cymbalvault.aiingestion.presentation.IngestionController.StartedResponse;
 import com.cymbalvault.aiingestion.presentation.IngestionController.UploadResponse;
 import com.cymbalvault.media.api.MediaIntake.Permission;
@@ -72,11 +73,15 @@ class BatchController {
   record ApprovalRequest(
       @NotNull @Size(max = 100) Set<@NotNull UUID> proposals,
       @Size(max = 30) Map<@NotNull ProposedField, @NotBlank @Size(max = 4_000) String> entered,
-      Boolean weighed) {
+      Boolean weighed,
+      @Valid LabelRequest label) {
 
     Approval toApproval() {
       return new Approval(
-          proposals, entered == null ? Map.of() : entered, Boolean.TRUE.equals(weighed));
+          proposals,
+          entered == null ? Map.of() : entered,
+          Boolean.TRUE.equals(weighed),
+          label == null ? null : label.toChoice());
     }
   }
 

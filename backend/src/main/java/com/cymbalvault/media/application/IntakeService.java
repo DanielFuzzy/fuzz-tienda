@@ -100,8 +100,14 @@ class IntakeService implements MediaIntake {
                 Purpose.valueOf(asset.kind().name()),
                 state(asset.status()),
                 !asset.format().isImage(),
-                asset.sizeBytes()))
+                asset.sizeBytes(),
+                asset.codes() == null ? List.of() : asset.codes()))
         .toList();
+  }
+
+  @Override
+  public List<UUID> waitingWith(String code) {
+    return assets.findIntakesWith(code);
   }
 
   @Override

@@ -10,6 +10,7 @@ import {
   GRADES,
 } from '../collection/collection.api';
 import { DeliveryInput } from '../deliveries/deliveries.api';
+import type { LabelStatus } from '../qr/qr.api';
 import { labels } from '../../shared/i18n/i18n';
 
 export const FIELDS = labels({
@@ -156,6 +157,36 @@ export interface DraftOverview {
   mailbox: Mailbox;
 }
 
+export type CodeStatus = LabelStatus | 'NEW' | 'NOT_ISSUED';
+
+/** A QR code that could be the label of the cymbal. */
+export interface FoundCode {
+  payload: string;
+  status: CodeStatus;
+  /** Null for a code that is not registered. */
+  labelId: string | null;
+  /** The cymbal it identifies already. */
+  cymbalId: string | null;
+  cymbalName: string | null;
+  photos: string[];
+  /** Other drafts with a photo of the same code. */
+  alsoIn: string[];
+  /** Nobody is sure that its photo shows this cymbal. */
+  unsure: boolean;
+}
+
+export interface DraftCodes {
+  searching: boolean;
+  found: FoundCode[];
+}
+
+/** What the owner decided about the label. Without a payload the cymbal gets none. */
+export interface LabelChoice {
+  payload: string | null;
+  scanned: boolean;
+  checked: boolean;
+}
+
 /** The value the owner ended up with, or null when the suggestion was not used. */
 export interface Decision {
   proposalId: string;
@@ -170,6 +201,8 @@ export interface Confirmation {
   decisions: Decision[];
   /** Has a listing written at once. It stays a draft. */
   prepareListing: boolean;
+  /** Null when there was nothing to decide. */
+  label: LabelChoice | null;
 }
 
 export interface Confirmed {
@@ -206,6 +239,13 @@ export class IngestionApi {
 
   analyze(id: string, text: string | null): Promise<unknown> {
     return firstValueFrom(this.http.post(`/api/ingestions/${id}/analysis`, { text }));
+  }
+
+  /** What a code is that the owner has scanned for this draft. Changes nothing. */
+  look(id: string, payload: string): Promise<FoundCode> {
+    return firstValueFrom(
+      this.http.post<FoundCode>(`/api/ingestions/${id}/labels/look`, { payload }),
+    );
   }
 
   keepForm(id: string, form: string): Promise<unknown> {

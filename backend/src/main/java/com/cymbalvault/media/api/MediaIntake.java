@@ -32,8 +32,17 @@ public interface MediaIntake {
     UNUSABLE
   }
 
+  /**
+   * @param codes the exact texts of the QR codes in a picture, as far as they could be read
+   */
   record IntakeFile(
-      UUID mediaId, String fileName, Purpose purpose, State state, boolean document, long bytes) {}
+      UUID mediaId,
+      String fileName,
+      Purpose purpose,
+      State state,
+      boolean document,
+      long bytes,
+      List<String> codes) {}
 
   record Content(byte[] bytes, String contentType) {}
 
@@ -50,6 +59,9 @@ public interface MediaIntake {
 
   /** Everything that has arrived, oldest first. */
   List<IntakeFile> files(UUID intakeId);
+
+  /** Where photos wait that show a QR code with exactly this content. */
+  List<UUID> waitingWith(String code);
 
   /** A PDF as it is, or the mid-sized version of a picture, which carries no location. */
   Content read(UUID mediaId);

@@ -11,12 +11,14 @@ import java.util.UUID;
  * @param acquisition its purchase, or null when none is recorded
  * @param finalValues what became of each reviewed proposal; null means it was not used
  * @param prepareListing whether a listing is written at once
+ * @param label the decision about its QR label, or null when there was nothing to decide
  */
 public record Sheet(
     NewCymbal cymbal,
     NewAcquisition acquisition,
     Map<UUID, String> finalValues,
-    boolean prepareListing) {
+    boolean prepareListing,
+    LabelChoice label) {
 
   /** Something that has not arrived cannot be put away yet. */
   boolean isOnItsWay() {

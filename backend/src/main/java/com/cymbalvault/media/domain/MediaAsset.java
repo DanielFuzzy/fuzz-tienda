@@ -10,6 +10,7 @@ import com.cymbalvault.shared.domain.RuleViolationException;
 import com.cymbalvault.shared.domain.Text;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
@@ -38,6 +39,7 @@ public final class MediaAsset extends AggregateRoot {
   private String failure;
   private MediaDetails details;
   private Map<Variant, VariantFacts> variants;
+  private List<String> codes;
   private Instant coverChosenAt;
   private Instant removedAt;
 
@@ -59,6 +61,7 @@ public final class MediaAsset extends AggregateRoot {
       String failure,
       MediaDetails details,
       Map<Variant, VariantFacts> variants,
+      List<String> codes,
       Instant coverChosenAt,
       Instant removedAt,
       long version) {
@@ -78,6 +81,7 @@ public final class MediaAsset extends AggregateRoot {
     this.failure = failure;
     this.details = details;
     this.variants = Map.copyOf(variants);
+    this.codes = codes;
     this.coverChosenAt = coverChosenAt;
     this.removedAt = removedAt;
     this.version = version;
@@ -174,6 +178,7 @@ public final class MediaAsset extends AggregateRoot {
         Map.of(),
         null,
         null,
+        null,
         0);
   }
 
@@ -214,6 +219,7 @@ public final class MediaAsset extends AggregateRoot {
             Map.of(),
             null,
             null,
+            null,
             0);
     made.raise(new MediaUploaded(UUID.randomUUID(), now, newId, cymbalId));
     return made;
@@ -242,14 +248,23 @@ public final class MediaAsset extends AggregateRoot {
     raise(new MediaUploaded(UUID.randomUUID(), now, id, cymbalId));
   }
 
-  /** A date the owner entered wins over the one found in the file. */
+  /**
+   * A date the owner entered wins over the one found in the file.
+   *
+   * @param codesInPicture the exact texts of its QR codes, or null when they could not be looked
+   *     for
+   */
   public void completeProcessing(
-      Map<Variant, VariantFacts> made, LocalDate dateInFile, Instant now) {
+      Map<Variant, VariantFacts> made,
+      LocalDate dateInFile,
+      List<String> codesInPicture,
+      Instant now) {
     requireStatus(MediaStatus.PROCESSING);
     if (made.size() != Variant.values().length) {
       throw new IllegalArgumentException("Every variant must exist before a picture is ready");
     }
     variants = Map.copyOf(made);
+    codes = codesInPicture == null ? null : List.copyOf(codesInPicture);
     if (details.takenOn() == null) {
       details = details.withTakenOn(dateInFile);
     }
@@ -277,6 +292,11 @@ public final class MediaAsset extends AggregateRoot {
           "not_a_recording", "Only recordings have a microphone, distance, room and technique");
     }
     details = newDetails;
+  }
+
+  /** A photo as it came from a camera. The label of the cymbal can be in it. */
+  public boolean showsCymbal() {
+    return kind == MediaKind.PHOTO || kind == MediaKind.INSPECTION;
   }
 
   public boolean canBeCover() {
@@ -442,6 +462,11 @@ public final class MediaAsset extends AggregateRoot {
 
   public Map<Variant, VariantFacts> variants() {
     return variants;
+  }
+
+  /** The exact texts of the QR codes in the picture. Null when nobody has looked. */
+  public List<String> codes() {
+    return codes;
   }
 
   public Instant coverChosenAt() {
