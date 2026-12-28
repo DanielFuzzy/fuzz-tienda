@@ -12,6 +12,7 @@ import { CymbalStudio } from '../studio/cymbal-studio';
 import { MediaItem } from '../media/media.api';
 import { CymbalLabel } from '../qr/cymbal-label';
 import { SellButton } from '../sales/sell-button';
+import { CymbalPlace } from '../storage/cymbal-place';
 import { CymbalStorage } from '../storage/cymbal-storage';
 import { CymbalDrawer } from '../storage/drawers/cymbal-drawer';
 import { StorageUnit } from '../storage/storage.api';
@@ -44,6 +45,7 @@ import { LocalDatePipe, LocalNumberPipe, TranslatePipe, t } from '../../shared/i
     CymbalDrawer,
     CymbalLabel,
     CymbalMedia,
+    CymbalPlace,
     CymbalStudio,
     CymbalStorage,
     CymbalValuation,

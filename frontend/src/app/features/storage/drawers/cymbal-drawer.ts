@@ -1,5 +1,5 @@
 import { httpResource } from '@angular/common/http';
-import { Component, inject, input, signal } from '@angular/core';
+import { Component, inject, input, output, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { describeError } from '../../../core/api/problem';
 import { TranslatePipe } from '../../../shared/i18n/i18n';
@@ -128,6 +128,7 @@ export class CymbalDrawer {
 
   readonly cymbalId = input.required<string>();
   readonly readOnly = input(false);
+  readonly changed = output<void>();
 
   protected readonly describeError = describeError;
   protected readonly describeIndex = describeIndex;
@@ -159,6 +160,7 @@ export class CymbalDrawer {
       // Also after a failure: the picture may be outdated.
       this.takingOut.set(false);
       this.state.reload();
+      this.changed.emit();
       this.busy.set(false);
     }
   }

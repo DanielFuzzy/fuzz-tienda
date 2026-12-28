@@ -154,7 +154,7 @@
           </div>
         }
         @if (assigning() === label.id) {
-          <cv-cymbal-picker (picked)="assign(label, $event)" (cancelled)="assigning.set(null)" />
+          <cv-cymbal-picker (picked)="assign(label, $event.id)" (cancelled)="assigning.set(null)" />
         }
       </li>
     } @empty {

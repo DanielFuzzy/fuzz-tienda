@@ -87,6 +87,9 @@ In the database each context owns a schema (`collection`, `identity`, `storage`,
   when requests race. Replacing a label records what happened to the old one, in one transaction.
 - Generated labels contain `<public address>/q/<code>`, with 80 random bits. A phone camera opens
   that address, and the profile appears after sign-in.
+- Scanning an assigned label opens the page of its cymbal, which begins with where it is now. The place is asked
+  from `storage` each time and never kept with the label. A free or unknown code can be linked right after the scan,
+  always with a confirmation.
 - Preprinted codes are recognised only by scanning inside the app. Their content is shown as text
   and never opened, so there is no redirect to abuse.
 - `identity` checks and names cymbals through `CymbalDirectory` in the `collection` API.

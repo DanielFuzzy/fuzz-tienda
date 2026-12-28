@@ -4,12 +4,18 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { debounceTime } from 'rxjs';
 import { CymbalSummary, Page } from '../collection/collection.api';
-import { LocalNumberPipe, TranslatePipe } from '../../shared/i18n/i18n';
+import { TranslatePipe, localNumber } from '../../shared/i18n/i18n';
+
+export function nameOf(cymbal: CymbalSummary): string {
+  const name = `${cymbal.manufacturerName} ${cymbal.productLine} ${cymbal.modelName}`;
+  const nickname = cymbal.nickname ? ` (${cymbal.nickname})` : '';
+  return `${name} ${localNumber(cymbal.diameterInches)}″${nickname}`;
+}
 
 /** Finds one cymbal of the collection by text. */
 @Component({
   selector: 'cv-cymbal-picker',
-  imports: [TranslatePipe, LocalNumberPipe, ReactiveFormsModule],
+  imports: [TranslatePipe, ReactiveFormsModule],
   template: `
     <div class="field">
       <label for="picker-search">{{ 'Which cymbal gets this label?' | t }}</label>
@@ -19,11 +25,8 @@ import { LocalNumberPipe, TranslatePipe } from '../../shared/i18n/i18n';
       <ul>
         @for (cymbal of cymbals.value().items; track cymbal.id) {
           <li>
-            <button type="button" class="text-button" (click)="picked.emit(cymbal.id)">
-              {{ cymbal.manufacturerName }} {{ cymbal.productLine }} {{ cymbal.modelName }}
-              {{ cymbal.diameterInches | number }}″{{
-                cymbal.nickname ? ' (' + cymbal.nickname + ')' : ''
-              }}
+            <button type="button" class="text-button" (click)="picked.emit(cymbal)">
+              {{ nameOf(cymbal) }}
             </button>
           </li>
         } @empty {
@@ -50,9 +53,10 @@ import { LocalNumberPipe, TranslatePipe } from '../../shared/i18n/i18n';
   `,
 })
 export class CymbalPicker {
-  readonly picked = output<string>();
+  readonly picked = output<CymbalSummary>();
   readonly cancelled = output<void>();
 
+  protected readonly nameOf = nameOf;
   protected readonly text = new FormControl('', { nonNullable: true });
   private readonly query = toSignal(this.text.valueChanges.pipe(debounceTime(250)), {
     initialValue: '',
