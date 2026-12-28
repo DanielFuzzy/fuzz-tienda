@@ -1,5 +1,5 @@
 import { httpResource } from '@angular/common/http';
-import { Component, computed, inject, input, signal } from '@angular/core';
+import { Component, computed, inject, input, output, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { describeError } from '../../core/api/problem';
 import {
@@ -34,6 +34,7 @@ export class CymbalStorage {
 
   /** Whether there are stacks at all. Without any, only a history is worth showing. */
   readonly offered = input(true);
+  readonly changed = output<void>();
 
   protected readonly describeError = describeError;
   protected readonly describePosition = describePosition;
@@ -124,6 +125,7 @@ export class CymbalStorage {
       await action();
       this.close();
       this.storage.reload();
+      this.changed.emit();
     } catch (error) {
       this.error.set(describeError(error));
       // The stack may have changed, so the old suggestions must not be confirmed.

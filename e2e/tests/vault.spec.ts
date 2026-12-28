@@ -567,6 +567,96 @@ test('a cymbal is stored, found, taken out and returned in the drawers', async (
   expect(complaints).toEqual([]);
 });
 
+/** Gives the page a camera that sees a sheet of paper. Whatever is held in front of it is drawn there. */
+async function giveCamera(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const paper = document.createElement('canvas');
+    paper.width = 1440;
+    paper.height = 1080;
+    const pen = paper.getContext('2d')!;
+    let held: HTMLImageElement | null = null;
+    const draw = () => {
+      pen.fillStyle = '#8a7a55';
+      pen.fillRect(0, 0, paper.width, paper.height);
+      // As large as a label of 30 mm that is 18 cm away.
+      if (held) pen.drawImage(held, 620, 440, 200, 200);
+    };
+    setInterval(draw, 50);
+    Object.assign(window, {
+      hold: async (address: string) => {
+        const picture = new Image(1000, 1000);
+        picture.src = address;
+        await picture.decode();
+        held = picture;
+      },
+    });
+    navigator.mediaDevices.getUserMedia = async () => {
+      draw();
+      return paper.captureStream(20);
+    };
+  });
+}
+
+test('a scanned label opens its cymbal and tells where it is now', async ({ page }) => {
+  const line = `Scan ${Date.now()}`;
+  await giveCamera(page);
+  await signIn(page);
+  await expect(page.getByRole('heading', { name: 'Your cases' })).toBeVisible();
+  await scan(page, 'cymbal.png');
+  await correct(page, 'PRODUCT_LINE', 'Product line', line);
+  await page.locator('#fact-DIAMETER_INCHES').fill('18');
+  await page.getByRole('button', { name: 'Approve', exact: true }).click();
+  const profile = (await page.getByRole('link', { name: line }).getAttribute('href'))!;
+
+  /** A label from a sheet that was printed in advance. */
+  const label = await page.evaluate(async () => {
+    const token = /XSRF-TOKEN=([^;]+)/.exec(document.cookie)![1];
+    const made = await fetch('/api/qr-labels/generated', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-XSRF-TOKEN': token },
+      body: JSON.stringify({ count: 1 }),
+    });
+    return (await made.json())[0];
+  });
+  const scanLabel = async () => {
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Scan QR' }).click();
+    await page.evaluate(
+      (address) => (window as unknown as { hold(a: string): Promise<void> }).hold(address),
+      `/api/qr-labels/${label.id}/image.svg`,
+    );
+  };
+
+  await scanLabel();
+  await expect(page.getByText('This label is free.')).toBeVisible();
+  await expect(page.locator('cv-qr-lookup .payload')).toHaveText(label.payload);
+  await page.getByRole('button', { name: 'Choose the cymbal' }).click();
+  await page.getByLabel('Which cymbal gets this label?').fill(line);
+  await page.getByRole('button', { name: new RegExp(line) }).click();
+  await page.getByRole('button', { name: 'Link and open it' }).click();
+  await expect(page).toHaveURL(new RegExp(`${profile}$`));
+  const place = page.locator('cv-cymbal-place');
+  await expect(place).toContainText('No storage place');
+
+  // Put away, the same label tells the new place.
+  await page.goto(profile.replace('/cymbals/', '/storage/place/'));
+  const [, drawer, column] = /Drawer (\d), C(\d)/.exec(
+    await page.locator('#advice-heading').innerText(),
+  )!;
+  await page.getByRole('button', { name: "It's there now" }).click();
+  await expect(page.getByRole('heading', { name: /^Stored in drawer/ })).toBeVisible();
+  await scanLabel();
+  await expect(page).toHaveURL(new RegExp(`${profile}$`));
+  await expect(place).toContainText(`Flight case ${drawer} · Column C${column}`);
+
+  // Taking it out on the page itself is seen at the top right away.
+  await page.getByRole('button', { name: 'Take it out' }).click();
+  await page.getByRole('button', { name: 'I took it out' }).click();
+  await expect(place).toContainText('Taken out for now');
+  await expect(place).toContainText(`flight case ${drawer}, column C${column}`);
+  expect(complaints).toEqual([]);
+});
+
 test('seven cymbals are scanned together, planned together and put away', async ({ page }) => {
   test.setTimeout(120_000);
   const measured = async () => {

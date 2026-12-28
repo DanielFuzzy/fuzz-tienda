@@ -535,8 +535,20 @@ export const INTERFACE = {
   'Label: {0}': 'Etiqueta: {0}',
   'New code': 'Código nuevo',
   "It doesn't identify a cymbal at the moment.": 'Ahora mismo no identifica ningún platillo.',
-  "The vault doesn't know this code. Register it now to link it later, or scan it from the page of a cymbal.":
-    'La aplicación no conoce este código. Regístralo ahora para vincularlo más tarde, o escanéalo desde la ficha de un platillo.',
+  'The vault doesn’t know this code yet. Choose the cymbal that carries it.':
+    'La aplicación aún no conoce este código. Elige el platillo que lo lleva.',
+  'This label is free. Choose the cymbal that carries it.':
+    'Esta etiqueta está libre. Elige el platillo que la lleva.',
+  'You marked this label as lost. Say that you found it, then choose its cymbal.':
+    'Marcaste esta etiqueta como perdida. Indica que la encontraste y luego elige su platillo.',
+  'This label is retired and cannot be used again. Use another one.':
+    'Esta etiqueta está retirada y no se puede volver a usar. Usa otra.',
+  'Link it to this cymbal?': '¿Vincularla a este platillo?',
+  'It already has a label. What happened to that one?':
+    'Ya tiene una etiqueta. ¿Qué pasó con ella?',
+  'Link and open it': 'Vincular y abrirlo',
+  'Another cymbal': 'Otro platillo',
+  'Choose the cymbal': 'Elegir el platillo',
   'Register as available': 'Registrar como disponible',
   'All labels': 'Todas las etiquetas',
   'Print {0} selected': 'Imprimir selección ({0})',
@@ -566,6 +578,17 @@ export const INTERFACE = {
   'I took it off to use it again': 'La quité para volver a usarla',
   'Camera picture': 'Imagen de la cámara',
   'Hold the QR code inside the frame.': 'Coloca el código QR dentro del marco.',
+  'Nothing read yet. Hold the phone 15 to 20 cm away until the code is sharp, in good light, or use a photo.':
+    'Aún no se lee nada. Pon el teléfono a unos 15 o 20 cm hasta que el código se vea nítido, con buena luz, o usa una foto.',
+  'There is a QR code, but its text can’t be read. Its maker may have stored special characters in an old way.':
+    'Hay un código QR, pero su texto no se puede leer. Quizá se creó con caracteres especiales en un formato antiguo.',
+  'That photo has a QR code, but its text can’t be read.':
+    'Esa foto tiene un código QR, pero su texto no se puede leer.',
+  'The camera has stopped.': 'La cámara se detuvo.',
+  'Start the camera again': 'Volver a iniciar la cámara',
+  'About the camera': 'Sobre la cámara',
+  'Picture: {0}. Looked at: {1}. Codes without readable text: {2}. Last look: {3} ms.':
+    'Imagen: {0}. Revisadas: {1}. Códigos sin texto legible: {2}. Última revisión: {3} ms.',
   'Starting the camera…': 'Iniciando la cámara…',
   'Use a photo': 'Usar una foto',
   'Type the content instead': 'Escribir el contenido',
@@ -1032,6 +1055,13 @@ export const INTERFACE = {
   'Back to the drawers': 'Volver a los cajones',
   'The two drawers have their own page. Here you can add other bags, racks and shelves, whose cymbals lie in stacks.':
     'Los dos cajones tienen su propia página. Aquí puedes añadir otras fundas, racks y estantes, donde los platillos se guardan en pilas.',
+  'Where it is now': 'Dónde está ahora',
+  'Flight case {0} · Column C{1}': 'Flight case {0} · Columna C{1}',
+  'Show me': 'Mostrar',
+  'Taken out for now': 'Fuera por ahora',
+  'It belongs in flight case {0}, column C{1}.': 'Su sitio es el flight case {0}, columna C{1}.',
+  'No storage place': 'Sin lugar de guardado',
+  'It has not been put away.': 'No se ha guardado.',
   'Place in the drawers': 'Sitio en los cajones',
   'See it in the drawer': 'Verlo en el cajón',
   'Out for now. Its place is drawer {0}, C{1}.': 'Fuera por ahora. Su sitio es el cajón {0}, C{1}.',

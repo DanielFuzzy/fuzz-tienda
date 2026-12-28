@@ -79,6 +79,8 @@
     </section>
   }
 
+  <cv-cymbal-place #place [cymbalId]="item.id" [archived]="archived" />
+
   @if (!archived) {
     @for (item of onItsWay(); track item.acquisitionId) {
       <cv-delivery-card class="delivery" [open]="item" (changed)="deliveryChanged()" />
@@ -123,8 +125,13 @@
     </div>
 
     <div class="side">
-      <cv-cymbal-drawer [cymbalId]="item.id" [readOnly]="archived" />
-      <cv-cymbal-storage [cymbalId]="item.id" [readOnly]="archived" [offered]="hasStacks()" />
+      <cv-cymbal-drawer [cymbalId]="item.id" [readOnly]="archived" (changed)="place.reload()" />
+      <cv-cymbal-storage
+        [cymbalId]="item.id"
+        [readOnly]="archived"
+        [offered]="hasStacks()"
+        (changed)="place.reload()"
+      />
       <section class="panel" aria-labelledby="history-heading">
         <div class="history-head">
           <h2 id="history-heading">{{ 'Condition history' | t }}</h2>
