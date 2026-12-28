@@ -80,12 +80,12 @@ class ClaudeAnalyst implements CymbalAnalyst, DisposableBean {
   }
 
   @Override
-  public List<SuggestedGroup> group(List<SourceFile> photos, OwnerLanguage language) {
+  public List<SuggestedGroup> group(List<SourceFile> photos, String note, OwnerLanguage language) {
     return answer(
             Grouping.class,
             Briefing.GROUPING_INSTRUCTIONS,
             photos,
-            List.of(),
+            Briefing.groupingTexts(note),
             Briefing.groupingRequest(language))
         .map(Grouping::toGroups)
         .orElseGet(List::of);

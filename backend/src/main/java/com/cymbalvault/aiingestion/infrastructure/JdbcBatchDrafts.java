@@ -3,6 +3,7 @@ package com.cymbalvault.aiingestion.infrastructure;
 import com.cymbalvault.aiingestion.application.BatchDrafts;
 import com.cymbalvault.aiingestion.application.Sheet;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -49,6 +50,19 @@ class JdbcBatchDrafts implements BatchDrafts {
               rs.getBoolean("changed"));
         })
         .list();
+  }
+
+  @Override
+  public Optional<String> noteAbout(UUID draftId) {
+    return jdbc.sql(
+            """
+            select b.note from aiingestion.batch b
+            join aiingestion.batch_draft d on d.batch_id = b.id
+            where d.draft_id = :draft and b.note is not null
+            """)
+        .param("draft", draftId)
+        .query(String.class)
+        .optional();
   }
 
   @Override

@@ -11,6 +11,10 @@ export default defineConfig({
   workers: 1,
   use: {
     baseURL,
+    // A microphone that beeps, for spoken notes.
+    launchOptions: {
+      args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'],
+    },
     // The tests read the English texts.
     storageState: {
       cookies: [],

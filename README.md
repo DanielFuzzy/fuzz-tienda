@@ -27,6 +27,8 @@ when two of them are the same model. The repository is called `fuzz-tienda` for 
 - **Scan cymbals**: one button for one cymbal or many. Choose the photos, and OpenAI (or Claude) finds out which
   cymbals they show and reads their details. You approve them one by one, or send one back with a note, while the
   others are still being read. Nothing enters the collection before that. Needs an API key.
+- **A note for the whole scan**, optional, before it starts: what the photos don't show. Type it, or press the
+  microphone and say it in Spanish or English. Speaking needs OpenAI.
 - **Places for all of them**, planned together, with a checklist that leads you through putting them away.
 - **Forward the email of a purchase**, and it becomes a draft to review. Needs a free account with a mail
   service, see [Deployment](docs/deployment.md#purchases-by-email).
@@ -115,7 +117,8 @@ docker compose --profile app up --build --detach --wait
 ```
 
 With `spring-boot:run`, set the variable in your shell instead. `CYMBAL_AI_PROVIDER=claude` switches to
-Anthropic, with a key from there, and `CYMBAL_AI_MODEL` chooses another model.
+Anthropic, with a key from there, and `CYMBAL_AI_MODEL` chooses another model. The same OpenAI key turns speech
+into text. With Claude, notes are typed.
 
 ## Documentation
 

@@ -193,12 +193,15 @@ See [ADR 0009](adr/0009-acquisitions-and-currencies.md) and [ADR 0022](adr/0022-
 - A **PhotoBatch** is one scan. The AI groups its photos, each group becomes a draft with the same id, and each
   draft is read, approved and registered on its own. `Approval` turns the suggestions the owner has seen into a
   record.
+- The owner's note about a scan belongs to the batch and goes with every request about it.
+- `SpeechTranscriber` is the port that turns speech into text. Only OpenAI has an implementation. Recordings are
+  passed on and not kept.
 - A forwarded email starts a draft with the same id. A signed request announces it, a worker fetches it, and
   only approved senders that passed DMARC get a draft. Everything else is listed as ignored.
 
 See [ADR 0010](adr/0010-ai-ingestion.md), [ADR 0013](adr/0013-scan-a-cymbal.md),
-[ADR 0020](adr/0020-purchases-by-email.md), [ADR 0024](adr/0024-several-cymbals-at-once.md) and
-[ADR 0025](adr/0025-one-button-and-a-queue.md).
+[ADR 0020](adr/0020-purchases-by-email.md), [ADR 0024](adr/0024-several-cymbals-at-once.md),
+[ADR 0025](adr/0025-one-button-and-a-queue.md) and [ADR 0034](adr/0034-a-note-before-the-scan.md).
 
 ## Valuation
 

@@ -82,7 +82,7 @@ originals.
 | `CYMBAL_MEDIA_ENDPOINT`, `CYMBAL_MEDIA_PATH_STYLE` | Only for services other than AWS. Path style is `false` unless set |
 | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | From the bucket, whoever provides it |
 | `CYMBAL_CLIENT_ADDRESS_HEADER` | The header in which the host passes on the client's address, `X-Real-IP` on Railway. Leave it out where no proxy sets it |
-| `CYMBAL_AI_API_KEY` | Optional, turns on "Scan cymbals" |
+| `CYMBAL_AI_API_KEY` | Optional, turns on "Scan cymbals" and, with OpenAI, speaking a note |
 | `CYMBAL_MAIL_API_KEY`, `_WEBHOOK_SECRET`, `_ADDRESS`, `_APPROVED_SENDERS` | Optional: purchases by email, see below |
 | `CYMBAL_CONTACT_WHATSAPP`, `CYMBAL_CONTACT_MESSENGER` | Optional and **public**: how visitors reach the shop. An international number such as `+52` and ten digits, and the name of the Facebook page or its m.me link. Without one, its button is hidden |
 | `CYMBAL_CUTOUT_URL`, `CYMBAL_CUTOUT_TOKEN` | Optional: the cut-out service, see below |

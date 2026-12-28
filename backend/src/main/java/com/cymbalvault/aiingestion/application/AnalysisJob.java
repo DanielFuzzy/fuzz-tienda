@@ -38,6 +38,7 @@ class AnalysisJob implements OutboxHandler {
   private static final int MAX_PROPOSALS = 60;
 
   private final IngestionSessionRepository sessions;
+  private final BatchDrafts drafts;
   private final MediaIntake intake;
   private final CymbalAnalyst analyst;
   private final DomainEventPublisher events;
@@ -46,12 +47,14 @@ class AnalysisJob implements OutboxHandler {
 
   AnalysisJob(
       IngestionSessionRepository sessions,
+      BatchDrafts drafts,
       MediaIntake intake,
       CymbalAnalyst analyst,
       DomainEventPublisher events,
       PlatformTransactionManager transactions,
       Clock clock) {
     this.sessions = sessions;
+    this.drafts = drafts;
     this.intake = intake;
     this.analyst = analyst;
     this.events = events;
@@ -82,6 +85,7 @@ class AnalysisJob implements OutboxHandler {
       throw new IllegalStateException("Some pictures are not prepared yet");
     }
     List<IntakeFile> files = all.stream().filter(file -> file.state() == State.USABLE).toList();
+    String uploadNote = drafts.noteAbout(sessionId).orElse(null);
     try {
       List<SourceFile> sources =
           files.stream()
@@ -97,12 +101,16 @@ class AnalysisJob implements OutboxHandler {
       Analysis analysis =
           analyst.analyze(
               new Material(
-                  session.sourceText(), sources, correctionOf(session), session.language()));
+                  session.sourceText(),
+                  uploadNote,
+                  sources,
+                  correctionOf(session),
+                  session.language()));
       List<Proposal> found =
           check(
               analysis.suggestions(),
               files,
-              session.sourceText() != null || session.note() != null);
+              session.sourceText() != null || uploadNote != null || session.note() != null);
       finish(
           sessionId,
           current -> {

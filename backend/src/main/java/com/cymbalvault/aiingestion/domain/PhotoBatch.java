@@ -2,6 +2,7 @@ package com.cymbalvault.aiingestion.domain;
 
 import com.cymbalvault.shared.domain.ConflictException;
 import com.cymbalvault.shared.domain.RuleViolationException;
+import com.cymbalvault.shared.domain.Text;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.HashSet;
@@ -26,6 +27,7 @@ public final class PhotoBatch {
   private BatchStatus status;
   private boolean automatic;
   private OwnerLanguage language;
+  private String note;
   private String failure;
   private String groupedBy;
   private List<PhotoGroup> groups;
@@ -36,6 +38,7 @@ public final class PhotoBatch {
       BatchStatus status,
       boolean automatic,
       OwnerLanguage language,
+      String note,
       String failure,
       String groupedBy,
       List<PhotoGroup> groups,
@@ -45,6 +48,7 @@ public final class PhotoBatch {
     this.status = status;
     this.automatic = automatic;
     this.language = language;
+    this.note = note;
     this.failure = failure;
     this.groupedBy = groupedBy;
     this.groups = List.copyOf(groups);
@@ -60,6 +64,7 @@ public final class PhotoBatch {
         OwnerLanguage.ENGLISH,
         null,
         null,
+        null,
         List.of(),
         now,
         0);
@@ -72,6 +77,12 @@ public final class PhotoBatch {
     if (status != BatchStatus.COLLECTING) {
       throw new ConflictException("batch_sorted", "The photos of this batch are already sorted");
     }
+  }
+
+  /** What the owner says about all of these photos. Null or blank for nothing. */
+  public void describe(String remark) {
+    requireCollecting();
+    note = Text.optional(remark, "Note", 4_000);
   }
 
   public void startGrouping(OwnerLanguage answerIn) {
@@ -206,6 +217,11 @@ public final class PhotoBatch {
 
   public OwnerLanguage language() {
     return language;
+  }
+
+  /** What the owner said about all of the photos, or null. */
+  public String note() {
+    return note;
   }
 
   public String failure() {

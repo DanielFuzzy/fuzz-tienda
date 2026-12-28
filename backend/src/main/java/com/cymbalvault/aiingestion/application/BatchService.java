@@ -61,6 +61,7 @@ public class BatchService {
   private final IngestionService ingestions;
   private final MediaIntake intake;
   private final CymbalAnalyst analyst;
+  private final SpeechService speech;
   private final CymbalModels models;
   private final CatalogEntries catalog;
   private final StoragePlanning planning;
@@ -74,6 +75,7 @@ public class BatchService {
       IngestionService ingestions,
       MediaIntake intake,
       CymbalAnalyst analyst,
+      SpeechService speech,
       CymbalModels models,
       CatalogEntries catalog,
       StoragePlanning planning,
@@ -85,6 +87,7 @@ public class BatchService {
     this.ingestions = ingestions;
     this.intake = intake;
     this.analyst = analyst;
+    this.speech = speech;
     this.models = models;
     this.catalog = catalog;
     this.planning = planning;
@@ -118,9 +121,10 @@ public class BatchService {
         id,
         batch.status(),
         batch.createdAt(),
+        batch.note(),
         batch.failure(),
         batch.groupedBy(),
-        new Analyst(analyst.available(), analyst.name()),
+        new Analyst(analyst.available(), analyst.name(), speech.available()),
         batch.groups().stream()
             .map(each ->
                 new GroupView(
@@ -189,6 +193,13 @@ public class BatchService {
           "too_many_files", "Add at most " + PhotoBatch.MAX_PHOTOS + " photos at once");
     }
     return intake.allowUpload(id, Purpose.PHOTO, fileName, contentType, sizeBytes);
+  }
+
+  /** What the analyst should know about all of these photos. Replaces what was there. */
+  public void describe(UUID id, String note) {
+    PhotoBatch batch = load(id);
+    batch.describe(note);
+    batches.save(batch);
   }
 
   /** Sends the photos to the provider, because the owner asked for it. */

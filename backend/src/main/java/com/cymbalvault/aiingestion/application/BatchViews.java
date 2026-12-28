@@ -45,6 +45,7 @@ public interface BatchViews {
       UUID id,
       BatchStatus status,
       Instant createdAt,
+      String note,
       String failure,
       String groupedBy,
       Analyst analyst,
