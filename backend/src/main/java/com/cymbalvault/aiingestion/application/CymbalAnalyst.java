@@ -28,16 +28,23 @@ public interface CymbalAnalyst {
 
   /**
    * @param text null when the owner pasted none
+   * @param uploadNote what the owner said about all photos of the upload, which can show several
+   *     cymbals, or null
    * @param correction null the first time
    * @param language the one to answer in
    */
   record Material(
-      String text, List<SourceFile> files, Correction correction, OwnerLanguage language) {}
+      String text,
+      String uploadNote,
+      List<SourceFile> files,
+      Correction correction,
+      OwnerLanguage language) {}
 
   /**
    * An unchecked suggestion.
    *
-   * @param file position in the list of files, starting at 1, or 0 for the pasted text and the note
+   * @param file position in the list of files, starting at 1, or 0 for the pasted text and the
+   *     notes
    */
   record Suggestion(
       ProposedField field, String value, Confidence confidence, int file, String evidence) {}
@@ -64,6 +71,10 @@ public interface CymbalAnalyst {
   /** Any other exception means "try again later". */
   Analysis analyze(Material material);
 
-  /** Sorts photos of several cymbals. Fails in the same ways as {@link #analyze}. */
-  List<SuggestedGroup> group(List<SourceFile> photos, OwnerLanguage language);
+  /**
+   * Sorts photos of several cymbals. Fails in the same ways as {@link #analyze}.
+   *
+   * @param note what the owner said about them, or null
+   */
+  List<SuggestedGroup> group(List<SourceFile> photos, String note, OwnerLanguage language);
 }

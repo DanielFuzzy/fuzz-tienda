@@ -47,6 +47,7 @@ public class IngestionService {
   private final IngestionSessionRepository sessions;
   private final MediaIntake intake;
   private final CymbalAnalyst analyst;
+  private final SpeechService speech;
   private final PurchaseEmails emails;
   private final CymbalRegistration registration;
   private final AcquisitionRecording acquisitions;
@@ -60,6 +61,7 @@ public class IngestionService {
       IngestionSessionRepository sessions,
       MediaIntake intake,
       CymbalAnalyst analyst,
+      SpeechService speech,
       PurchaseEmails emails,
       CymbalRegistration registration,
       AcquisitionRecording acquisitions,
@@ -71,6 +73,7 @@ public class IngestionService {
     this.sessions = sessions;
     this.intake = intake;
     this.analyst = analyst;
+    this.speech = speech;
     this.emails = emails;
     this.registration = registration;
     this.acquisitions = acquisitions;
@@ -256,7 +259,7 @@ public class IngestionService {
   }
 
   private Analyst analystView() {
-    return new Analyst(analyst.available(), analyst.name());
+    return new Analyst(analyst.available(), analyst.name(), speech.available());
   }
 
   private IngestionSession load(UUID id) {

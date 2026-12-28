@@ -5,6 +5,7 @@ import { Router, provideRouter } from '@angular/router';
 import { Batch, BatchDraft } from '../ingestion/batch.api';
 import { Proposal } from '../ingestion/ingestion.api';
 import { PendingScan } from '../ingestion/pending-scan';
+import { ScanNote } from '../ingestion/scan-note';
 import { MediaItem } from '../media/media.api';
 import { Drawer, Load, StandingCymbal } from '../storage/drawers/drawers.api';
 import { FlightCase } from '../storage/drawers/flight-case';
@@ -129,9 +130,10 @@ const batch = (more: Partial<Batch> = {}): Batch => ({
   id: 'b1',
   status: 'SORTED',
   createdAt: '2026-12-26T10:00:00Z',
+  note: null,
   failure: null,
   groupedBy: null,
-  analyst: { available: true, name: 'OpenAI' },
+  analyst: { available: true, name: 'OpenAI', listens: true },
   groups: [],
   drafts: [],
   ...more,
@@ -487,7 +489,125 @@ describe('ScanIntake', () => {
     ]);
     http.expectNone('/api/batches/b1/scan');
     press(fixture, 'Start the scan');
-    http.expectOne('/api/batches/b1/scan');
+    await vi.waitFor(() => http.expectOne('/api/batches/b1/scan'));
+  });
+});
+
+describe('a note before the scan', () => {
+  const READY = [{ id: 'f', status: 'READY', fileName: 'bell.jpg', links: {} }];
+
+  function type(fixture: ComponentFixture<unknown>, text: string): void {
+    const field = pageOf(fixture).querySelector('textarea')!;
+    field.dispatchEvent(new Event('focus'));
+    field.value = text;
+    field.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+  }
+
+  it('holds the automatic start, and is saved before the scan begins', async () => {
+    const photo = new File(['x'], 'bell.jpg', { type: 'image/jpeg' });
+    TestBed.inject(PendingScan).put('b1', [photo]);
+    const fixture = TestBed.createComponent(ScanIntake);
+    fixture.componentRef.setInput('batch', batch({ status: 'COLLECTING' }));
+    await answer(fixture, '/api/ingestions/b1/files', []);
+    type(fixture, 'All from the seventies');
+    (
+      await vi.waitFor(() => http.expectOne({ method: 'POST', url: '/api/batches/b1/files' }))
+    ).flush({ id: 'f', uploadUrl: 'http://files/x', headers: {} });
+    (await vi.waitFor(() => http.expectOne('http://files/x'))).flush('');
+    (await vi.waitFor(() => http.expectOne('/api/media/f/completion'))).flush(null);
+    await answer(fixture, '/api/ingestions/b1/files', READY);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    http.expectNone('/api/batches/b1/note');
+    http.expectNone('/api/batches/b1/scan');
+
+    press(fixture, 'Start the scan');
+    const saved = http.expectOne({ method: 'PUT', url: '/api/batches/b1/note' });
+    expect(saved.request.body).toEqual({ note: 'All from the seventies' });
+    http.expectNone('/api/batches/b1/scan');
+    saved.flush(null);
+    await vi.waitFor(() => http.expectOne('/api/batches/b1/scan'));
+  });
+
+  describe('spoken', () => {
+    const stopTrack = vi.fn();
+    let microphone: () => Promise<unknown>;
+
+    class FakeRecorder {
+      state = 'inactive';
+      mimeType = 'audio/webm;codecs=opus';
+      ondataavailable: ((event: { data: Blob }) => void) | null = null;
+      onstop: (() => void) | null = null;
+      start(): void {
+        this.state = 'recording';
+      }
+      stop(): void {
+        this.state = 'inactive';
+        this.ondataavailable?.({ data: new Blob(['sound']) });
+        this.onstop?.();
+      }
+    }
+
+    beforeEach(() => {
+      stopTrack.mockClear();
+      microphone = async () => ({ getTracks: () => [{ stop: stopTrack }] });
+      vi.stubGlobal('MediaRecorder', FakeRecorder);
+      vi.stubGlobal('navigator', { mediaDevices: { getUserMedia: () => microphone() } });
+    });
+    afterEach(() => vi.unstubAllGlobals());
+
+    function show(listens = true): ComponentFixture<ScanNote> {
+      const fixture = TestBed.createComponent(ScanNote);
+      fixture.componentRef.setInput('note', 'Bought together');
+      fixture.componentRef.setInput('listens', listens);
+      fixture.detectChanges();
+      return fixture;
+    }
+
+    it('is added to what was typed, and the microphone is off again', async () => {
+      const fixture = show();
+      press(fixture, 'Speak the note');
+      await vi.waitFor(() => {
+        fixture.detectChanges();
+        expect(pageOf(fixture).textContent).toContain('Listening');
+      });
+      expect(fixture.componentInstance.busy()).toBe(true);
+      press(fixture, 'Stop recording');
+      const request = await vi.waitFor(() => http.expectOne('/api/speech'));
+      expect(request.request.body.type).toBe('audio/webm');
+      expect(stopTrack).toHaveBeenCalled();
+      request.flush({ text: 'All from the seventies' });
+      await vi.waitFor(() => expect(fixture.componentInstance.busy()).toBe(false));
+      expect(fixture.componentInstance.note()).toBe('Bought together\nAll from the seventies');
+    });
+
+    it('says when the microphone is blocked, and keeps the text', async () => {
+      microphone = () => Promise.reject(new DOMException('No', 'NotAllowedError'));
+      const fixture = show();
+      press(fixture, 'Speak the note');
+      await vi.waitFor(() => {
+        fixture.detectChanges();
+        expect(pageOf(fixture).textContent).toContain('The microphone is blocked');
+      });
+      expect(fixture.componentInstance.note()).toBe('Bought together');
+      expect(fixture.componentInstance.busy()).toBe(false);
+    });
+
+    it('turns the microphone off when the page is left', async () => {
+      const fixture = show();
+      press(fixture, 'Speak the note');
+      await vi.waitFor(() => {
+        fixture.detectChanges();
+        expect(pageOf(fixture).textContent).toContain('Listening');
+      });
+      fixture.destroy();
+      expect(stopTrack).toHaveBeenCalled();
+      http.expectNone('/api/speech');
+    });
+
+    it('is not offered where nobody can write it down', () => {
+      expect(pageOf(show(false)).querySelector('button')).toBeNull();
+    });
   });
 });
 

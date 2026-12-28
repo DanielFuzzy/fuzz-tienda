@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, input, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { describeError } from '../../core/api/problem';
 import { PICTURE_FILES } from '../media/media.api';
@@ -11,7 +11,7 @@ import { TranslatePipe } from '../../shared/i18n/i18n';
   selector: 'cv-scan-button',
   imports: [TranslatePipe],
   template: `
-    <label class="button primary" [class.busy]="busy()">
+    <label class="button primary" [class.busy]="busy() || disabled()">
       {{ busy() ? ('Opening…' | t) : ('Scan cymbals' | t) }}
       <input
         #photos
@@ -19,7 +19,7 @@ import { TranslatePipe } from '../../shared/i18n/i18n';
         multiple
         class="visually-hidden"
         [accept]="pictureFiles"
-        [disabled]="busy()"
+        [disabled]="busy() || disabled()"
         (change)="scan(photos)"
       />
     </label>
@@ -49,6 +49,10 @@ export class ScanButton {
   private readonly pending = inject(PendingScan);
   private readonly router = inject(Router);
 
+  /** What the owner says about all of the photos. */
+  readonly note = input('');
+  readonly disabled = input(false);
+
   protected readonly pictureFiles = PICTURE_FILES;
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
@@ -63,6 +67,9 @@ export class ScanButton {
     this.error.set(null);
     try {
       const scan = await this.api.start();
+      if (this.note().trim()) {
+        await this.api.describe(scan, this.note());
+      }
       this.pending.put(scan, photos);
       await this.router.navigate(['/scan', scan]);
     } catch (error) {

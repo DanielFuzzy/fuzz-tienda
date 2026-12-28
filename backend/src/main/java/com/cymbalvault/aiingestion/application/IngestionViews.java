@@ -12,7 +12,10 @@ import java.util.UUID;
 public interface IngestionViews {
 
   /** Whether suggestions can be asked for, and who would receive the files. */
-  record Analyst(boolean available, String name) {}
+  /**
+   * @param listens whether it can write down what the owner says
+   */
+  record Analyst(boolean available, String name, boolean listens) {}
 
   /** The subject is null unless an email started the draft. */
   record DraftView(UUID id, Instant createdAt, SessionStatus status, int files, String subject) {}

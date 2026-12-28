@@ -5,14 +5,7 @@ import com.cymbalvault.aiingestion.domain.OwnerLanguage;
 import com.cymbalvault.aiingestion.infrastructure.Briefing.Answer;
 import com.cymbalvault.aiingestion.infrastructure.Briefing.Grouping;
 import com.openai.client.OpenAIClient;
-import com.openai.client.okhttp.OpenAIOkHttpClient;
-import com.openai.errors.BadRequestException;
-import com.openai.errors.NotFoundException;
 import com.openai.errors.OpenAIInvalidDataException;
-import com.openai.errors.PermissionDeniedException;
-import com.openai.errors.RateLimitException;
-import com.openai.errors.UnauthorizedException;
-import com.openai.errors.UnprocessableEntityException;
 import com.openai.models.Reasoning;
 import com.openai.models.ReasoningEffort;
 import com.openai.models.responses.Response.IncompleteDetails;
@@ -28,45 +21,22 @@ import com.openai.models.responses.StructuredResponseOutputMessage;
 import java.time.Duration;
 import java.util.Base64;
 import java.util.List;
-import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.DisposableBean;
 
-/** OpenAI, through its official SDK. The only class that knows this provider. */
+/** OpenAI, through its official SDK. See also {@link OpenAiTranscriber}. */
 class OpenAiAnalyst implements CymbalAnalyst, DisposableBean {
 
   private static final Logger log = LoggerFactory.getLogger(OpenAiAnalyst.class);
-
-  /** They share status 429 with "too many requests", but waiting does not help. */
-  private static final Set<String> NO_CREDIT =
-      Set.of(
-          "insufficient_quota",
-          "credit_balance_exhausted",
-          "organization_spend_limit_exceeded",
-          "project_spend_limit_exceeded",
-          "api_key_spend_limit_exceeded",
-          "organization_usage_limit_exceeded");
 
   private final AiProperties properties;
   private final OpenAIClient client;
 
   OpenAiAnalyst(AiProperties properties) {
-    this.properties = properties;
-    this.client = properties.hasKey() ? connect(properties) : null;
-  }
-
-  private static OpenAIClient connect(AiProperties properties) {
     // Together well below the lease of the outbox, which does the patient retrying.
-    var builder =
-        OpenAIOkHttpClient.builder()
-            .apiKey(properties.apiKey().strip())
-            .timeout(Duration.ofMinutes(4))
-            .maxRetries(1);
-    if (properties.url() != null) {
-      builder.baseUrl(properties.url().toString());
-    }
-    return builder.build();
+    this.properties = properties;
+    this.client = properties.hasKey() ? OpenAi.connect(properties, Duration.ofMinutes(4)) : null;
   }
 
   @Override
@@ -91,12 +61,12 @@ class OpenAiAnalyst implements CymbalAnalyst, DisposableBean {
   }
 
   @Override
-  public List<SuggestedGroup> group(List<SourceFile> photos, OwnerLanguage language) {
+  public List<SuggestedGroup> group(List<SourceFile> photos, String note, OwnerLanguage language) {
     return answer(
             Grouping.class,
             Briefing.GROUPING_INSTRUCTIONS,
             photos,
-            List.of(),
+            Briefing.groupingTexts(note),
             Briefing.groupingRequest(language))
         .toGroups();
   }
@@ -110,7 +80,9 @@ class OpenAiAnalyst implements CymbalAnalyst, DisposableBean {
     if (client == null) {
       throw new AnalysisImpossibleException("Scanning is not set up");
     }
-    StructuredResponse<T> response = ask(request(shape, instructions, files, texts, request));
+    StructuredResponse<T> response =
+        OpenAi.call(
+            () -> client.responses().create(request(shape, instructions, files, texts, request)));
     try {
       List<StructuredResponseOutputMessage.Content<T>> content =
           response.output().orElse(List.of()).stream()
@@ -145,29 +117,6 @@ class OpenAiAnalyst implements CymbalAnalyst, DisposableBean {
 
   private static AnalysisImpossibleException unusable() {
     return new AnalysisImpossibleException("The analysis gave no usable answer. Try it again");
-  }
-
-  /** Only failures that waiting can fix leave this method as they are. */
-  private <T> StructuredResponse<T> ask(StructuredResponseCreateParams<T> request) {
-    try {
-      return client.responses().create(request);
-    } catch (UnauthorizedException | PermissionDeniedException exception) {
-      log.warn("OpenAI refused the API key: {}", exception.getMessage());
-      throw new AnalysisImpossibleException(
-          "OpenAI did not accept the API key. Check the setup of the vault");
-    } catch (RateLimitException exception) {
-      if (NO_CREDIT.contains(exception.code().orElse(""))
-          || NO_CREDIT.contains(exception.type().orElse(""))) {
-        log.warn("OpenAI reports a billing problem: {}", exception.getMessage());
-        throw new AnalysisImpossibleException(
-            "The account with OpenAI has no credit left or reached its limit. Check it at OpenAI");
-      }
-      throw exception;
-    } catch (BadRequestException | NotFoundException | UnprocessableEntityException exception) {
-      log.warn("OpenAI rejected the request: {}", exception.getMessage());
-      throw new AnalysisImpossibleException(
-          "OpenAI could not work with this request. The log of the vault says why");
-    }
   }
 
   private <T> StructuredResponseCreateParams<T> request(

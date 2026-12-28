@@ -1386,6 +1386,22 @@ export const INTERFACE = {
   'Use what was read': 'Usar lo que se leyó',
   'What is wrong or missing?': '¿Qué está mal o falta?',
   'With your note:': 'Con tu nota:',
+  'Your note for this scan:': 'Tu nota para este escaneo:',
+  'Note for this scan (optional)': 'Nota para este escaneo (opcional)',
+  'For example: all from the seventies, and the big one weighs 2300 g':
+    'Por ejemplo: todos son de los setenta, y el grande pesa 2300 g',
+  "What the photos don't show. It counts for all of these cymbals, unless you say which one you mean.":
+    'Lo que las fotos no muestran. Vale para todos estos platillos, salvo que digas a cuál te refieres.',
+  'Speak the note': 'Dictar la nota',
+  'Stop recording': 'Detener la grabación',
+  'Allow the microphone in your browser': 'Permite el micrófono en tu navegador',
+  'Listening… press again when you are done': 'Escuchando… pulsa otra vez cuando termines',
+  'Writing down what you said…': 'Escribiendo lo que dijiste…',
+  'The microphone is blocked. Allow it in the settings of your browser, or type':
+    'El micrófono está bloqueado. Permítelo en los ajustes de tu navegador, o escribe',
+  'No microphone could be used. Type the note instead':
+    'No se pudo usar ningún micrófono. Escribe la nota',
+  'The note is full. Its end was left out': 'La nota está llena. Se omitió el final',
   'Yes, remove it with its photos': 'Sí, quitarlo con sus fotos',
   approved: 'aprobado',
   'being read': 'leyéndose',
@@ -1737,6 +1753,12 @@ export const SERVER: Readonly<Record<string, string>> = {
   'Wait until the analysis has finished': 'Espera a que termine el análisis',
   'No analysis is running': 'No hay ningún análisis en marcha',
   '{0} could not be reached. Try again later': 'No se pudo acceder a {0}. Inténtalo más tarde',
+  'Speech is not set up. Type the note': 'El dictado no está configurado. Escribe la nota',
+  'This kind of recording is not supported': 'Este tipo de grabación no es compatible',
+  'The recording is too long': 'La grabación es demasiado larga',
+  'Nothing was heard. Try it again': 'No se oyó nada. Inténtalo de nuevo',
+  'The recording could not be understood. Try it again':
+    'No se entendió la grabación. Inténtalo de nuevo',
   '{0} declined to analyze these files': '{0} se ha negado a analizar estos archivos',
   'The analysis gave no usable answer. Try it again':
     'El análisis no dio una respuesta útil. Inténtalo de nuevo',

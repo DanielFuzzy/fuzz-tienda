@@ -32,6 +32,7 @@ class OpenAiAnalystTest {
   private static final Material MATERIAL =
       new Material(
           "Lovely crash, no cracks",
+          null,
           List.of(
               new SourceFile("bell.jpg", false, "image/webp", new byte[] {1, 2, 3}),
               new SourceFile("receipt.pdf", true, "application/pdf", new byte[] {4, 5, 6})),
@@ -169,7 +170,7 @@ class OpenAiAnalystTest {
   void asksForTheLanguageOfTheOwner() {
     service.answer = "{\"findings\":[],\"mainPhoto\":0}";
     analyst.analyze(MATERIAL);
-    analyst.analyze(new Material("Buen estado", List.of(), null, OwnerLanguage.SPANISH));
+    analyst.analyze(new Material("Buen estado", null, List.of(), null, OwnerLanguage.SPANISH));
     assertThat(service.requests.getFirst()).doesNotContain("in Spanish");
     assertThat(service.requests.getLast()).contains("in Spanish");
   }
@@ -182,12 +183,21 @@ class OpenAiAnalystTest {
           {"files":[2],"confidence":"LOW","evidence":"Another logo"}]}
         """;
     SourceFile photo = new SourceFile("a.jpg", false, "image/webp", new byte[] {1});
-    assertThat(analyst.group(List.of(photo, photo, photo), OwnerLanguage.SPANISH))
+    assertThat(analyst.group(List.of(photo, photo, photo), "Son dos", OwnerLanguage.SPANISH))
         .containsExactly(
             new SuggestedGroup(List.of(1, 3), Confidence.HIGH, "Same stain"),
             new SuggestedGroup(List.of(2), Confidence.LOW, "Another logo"));
     assertThat(service.requests.getFirst())
-        .contains("one physical cymbal", "File 3, photo of the cymbal", "in Spanish")
+        .contains("Son dos", "one physical cymbal", "File 3, photo of the cymbal", "in Spanish")
         .doesNotContain("CONDITION_GRADE");
+  }
+
+  @Test
+  void passesOnWhatTheOwnerSaidAboutTheWholeUpload() {
+    service.answer = "{\"findings\":[],\"mainPhoto\":0}";
+    analyst.analyze(
+        new Material(null, "All from the seventies", List.of(), null, OwnerLanguage.ENGLISH));
+    assertThat(service.requests.getFirst())
+        .contains("about the whole upload:\\nAll from the seventies");
   }
 }

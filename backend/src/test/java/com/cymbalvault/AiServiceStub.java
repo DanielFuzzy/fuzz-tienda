@@ -52,6 +52,9 @@ public class AiServiceStub {
   /** For sorting photos, where it differs from the other answer. */
   public volatile String grouping;
 
+  /** What was said, for speech. */
+  public volatile String speech;
+
   private final HttpServer server;
 
   public AiServiceStub() throws IOException {
@@ -70,6 +73,7 @@ public class AiServiceStub {
     errorCode = "some_error";
     answer = "{\"findings\":[]}";
     grouping = null;
+    speech = "Todos son de los setenta";
   }
 
   public String address() {
@@ -90,14 +94,16 @@ public class AiServiceStub {
         status != 200
             ? "{\"type\":\"error\",\"error\":{\"type\":\"some_error\",\"code\":\"%s\",\"message\":\"Stub\"}}"
                 .formatted(errorCode)
-            : openAi
-                ? openAiAnswer(text)
-                : """
-                {"id":"msg_1","type":"message","role":"assistant","model":"claude-opus-5-6",
-                 "content":[{"type":"text","text":%s}],"stop_reason":"%s","stop_sequence":null,
-                 "usage":{"input_tokens":1,"output_tokens":1}}
-                """
-                    .formatted(JsonMapper.shared().writeValueAsString(text), stopReason);
+            : exchange.getRequestURI().getPath().endsWith("/audio/transcriptions")
+                ? "{\"text\":%s}".formatted(JsonMapper.shared().writeValueAsString(speech))
+                : openAi
+                    ? openAiAnswer(text)
+                    : """
+                    {"id":"msg_1","type":"message","role":"assistant","model":"claude-opus-5-6",
+                     "content":[{"type":"text","text":%s}],"stop_reason":"%s","stop_sequence":null,
+                     "usage":{"input_tokens":1,"output_tokens":1}}
+                    """
+                        .formatted(JsonMapper.shared().writeValueAsString(text), stopReason);
     byte[] content = body.getBytes(StandardCharsets.UTF_8);
     exchange.getResponseHeaders().add("Content-Type", "application/json");
     // Keeps the SDK from repeating the request, so that tests don't wait.

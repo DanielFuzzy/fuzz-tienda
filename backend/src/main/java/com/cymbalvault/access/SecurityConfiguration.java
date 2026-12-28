@@ -76,7 +76,8 @@ class SecurityConfiguration {
                 .contentSecurityPolicy(policy -> policy.policyDirectives(policy(fileOrigins)))
                 .referrerPolicy(referrer -> referrer.policy(ReferrerPolicy.SAME_ORIGIN))
                 .permissionsPolicyHeader(permissions ->
-                    permissions.policy("camera=(self), microphone=(), geolocation=(), payment=()")))
+                    permissions.policy(
+                        "camera=(self), microphone=(self), geolocation=(), payment=()")))
         .formLogin(login ->
             login
                 .loginProcessingUrl(LOGIN)

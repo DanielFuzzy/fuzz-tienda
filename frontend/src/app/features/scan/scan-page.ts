@@ -1,5 +1,5 @@
 import { httpResource } from '@angular/common/http';
-import { Component } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { describeError } from '../../core/api/problem';
 import { LocalDatePipe, TranslatePipe } from '../../shared/i18n/i18n';
@@ -7,12 +7,13 @@ import { OpenBatch } from '../ingestion/batch.api';
 import { DraftOverview } from '../ingestion/ingestion.api';
 import { MailboxHint } from '../ingestion/mailbox-hint';
 import { ScanButton } from '../ingestion/scan-button';
+import { ScanNote } from '../ingestion/scan-note';
 import { OpenPlan } from '../storage/plans/plans.api';
 
 /** Where cymbals get into the collection, and the way back to what is unfinished. */
 @Component({
   selector: 'cv-scan-page',
-  imports: [LocalDatePipe, MailboxHint, RouterLink, ScanButton, TranslatePipe],
+  imports: [LocalDatePipe, MailboxHint, RouterLink, ScanButton, ScanNote, TranslatePipe],
   template: `
     <div class="page-head">
       <h1>{{ 'Scan cymbals' | t }}</h1>
@@ -32,7 +33,14 @@ import { OpenPlan } from '../storage/plans/plans.api';
           }}
         </p>
       }
-      <cv-scan-button />
+      @if (overview.hasValue() && overview.value().analyst.available) {
+        <cv-scan-note
+          [(note)]="note"
+          [(busy)]="speaking"
+          [listens]="overview.value().analyst.listens"
+        />
+      }
+      <cv-scan-button [note]="note()" [disabled]="speaking()" />
       <p class="muted">
         {{
           'The whole cymbal, its logo and the bell are enough. A photo on a scale gives the weight too.'
@@ -131,6 +139,8 @@ import { OpenPlan } from '../storage/plans/plans.api';
 })
 export class ScanPage {
   protected readonly describeError = describeError;
+  protected readonly note = signal('');
+  protected readonly speaking = signal(false);
   protected readonly overview = httpResource<DraftOverview>(() => '/api/ingestions');
   protected readonly scans = httpResource<OpenBatch[]>(() => '/api/batches');
   protected readonly plans = httpResource<OpenPlan[]>(() => '/api/storage/plans');

@@ -14,6 +14,7 @@ import { describeError } from '../../core/api/problem';
 import { TranslatePipe } from '../../shared/i18n/i18n';
 import { Batch, BatchApi } from '../ingestion/batch.api';
 import { PendingScan } from '../ingestion/pending-scan';
+import { ScanNote } from '../ingestion/scan-note';
 import { MediaApi, MediaItem, PICTURE_FILES } from '../media/media.api';
 import { UploadList } from '../media/upload-list';
 import { Upload, UploadQueue } from '../media/upload-queue';
@@ -24,7 +25,7 @@ const AGAIN_MILLISECONDS = 1500;
 /** Sends the photos up and starts the scan as soon as all of them are there. */
 @Component({
   selector: 'cv-scan-intake',
-  imports: [TranslatePipe, UploadList],
+  imports: [ScanNote, TranslatePipe, UploadList],
   template: `
     @if (error() ?? (files.error() && describeError(files.error())); as message) {
       <p class="notice error" role="alert">{{ message }}</p>
@@ -64,10 +65,19 @@ const AGAIN_MILLISECONDS = 1500;
           (dismissed)="queue.dismiss($event)"
         />
       }
+      @if (!grouping() && !starting()) {
+        <cv-scan-note
+          class="note"
+          [(note)]="note"
+          [(busy)]="speaking"
+          [listens]="batch().analyst.listens"
+          (touched)="automatic.set(false)"
+        />
+      }
       @if (!working()) {
         <div class="actions">
           @if (usable()) {
-            <button type="button" class="button primary" (click)="scan()">
+            <button type="button" class="button primary" [disabled]="speaking()" (click)="scan()">
               {{ (batch().failure ? 'Try again' : 'Start the scan') | t }}
             </button>
           }
@@ -83,7 +93,12 @@ const AGAIN_MILLISECONDS = 1500;
             />
           </label>
           @if (usable() && (batch().failure || error())) {
-            <button type="button" class="text-button" (click)="byHand.emit()">
+            <button
+              type="button"
+              class="text-button"
+              [disabled]="speaking()"
+              (click)="sortByHand()"
+            >
               {{ 'Sort the photos by hand' | t }}
             </button>
           }
@@ -131,6 +146,9 @@ const AGAIN_MILLISECONDS = 1500;
       border-radius: var(--radius);
       background: var(--ground);
       object-fit: cover;
+    }
+    .note {
+      margin: 1rem 0;
     }
     .problem {
       color: var(--danger);
@@ -184,11 +202,16 @@ export class ScanIntake {
     () => this.grouping() || !!this.uploading() || this.preparing() || this.starting(),
   );
   protected readonly error = signal<string | null>(null);
+  protected readonly note = linkedSignal({
+    source: this.id,
+    computation: () => untracked(() => this.batch().note ?? ''),
+  });
+  protected readonly speaking = signal(false);
   /**
    * Photos chosen here start the scan by themselves. After a reload nobody but the owner knows
-   * whether some are missing.
+   * whether some are missing. Nor do they start while the owner has something to say about them.
    */
-  private readonly automatic = signal(false);
+  protected readonly automatic = signal(false);
 
   constructor() {
     watchProcessing(this.shown, () => this.files.reload());
@@ -217,7 +240,8 @@ export class ScanIntake {
   }
 
   private begin(photos: File[]): void {
-    this.automatic.set(true);
+    // Whoever has begun a note finishes it first.
+    this.automatic.set(this.note() === (this.batch().note ?? '') && !this.speaking());
     this.queue.addFiles('PHOTO', photos, this.send);
   }
 
@@ -226,11 +250,27 @@ export class ScanIntake {
     this.starting.set(true);
     this.error.set(null);
     try {
+      await this.saveNote();
       await this.startWhenPrepared();
       this.changed.emit();
     } catch (error) {
       this.error.set(describeError(error));
       this.starting.set(false);
+    }
+  }
+
+  protected async sortByHand(): Promise<void> {
+    try {
+      await this.saveNote();
+      this.byHand.emit();
+    } catch (error) {
+      this.error.set(describeError(error));
+    }
+  }
+
+  private async saveNote(): Promise<void> {
+    if (this.note().trim() !== (this.batch().note ?? '')) {
+      await this.api.describe(this.batch().id, this.note());
     }
   }
 

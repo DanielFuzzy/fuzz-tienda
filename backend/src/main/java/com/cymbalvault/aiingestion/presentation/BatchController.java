@@ -67,6 +67,8 @@ class BatchController {
 
   record NoteRequest(@NotBlank @Size(max = 4_000) String note) {}
 
+  record UploadNoteRequest(@Size(max = 4_000) String note) {}
+
   record ApprovalRequest(
       @NotNull @Size(max = 100) Set<@NotNull UUID> proposals,
       @Size(max = 30) Map<@NotNull ProposedField, @NotBlank @Size(max = 4_000) String> entered,
@@ -111,6 +113,13 @@ class BatchController {
         batches.allowUpload(id, request.fileName(), request.contentType(), request.sizeBytes());
     return new UploadResponse(
         permission.mediaId(), permission.uploadUrl(), permission.headers(), permission.expiresAt());
+  }
+
+  /** What the AI provider should know about all of the photos. Has to be there before the scan. */
+  @PutMapping("/{id}/note")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  void describe(@PathVariable UUID id, @Valid @RequestBody UploadNoteRequest request) {
+    batches.describe(id, request.note());
   }
 
   /**

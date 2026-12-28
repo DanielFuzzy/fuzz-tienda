@@ -98,6 +98,8 @@ export interface Proposal {
 export interface Analyst {
   available: boolean;
   name: string;
+  /** It can write down what the owner says. */
+  listens: boolean;
 }
 
 export interface PurchaseEmail {

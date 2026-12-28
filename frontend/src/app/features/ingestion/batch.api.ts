@@ -42,6 +42,8 @@ export interface Batch {
   id: string;
   status: BatchStatus;
   createdAt: string;
+  /** What the owner said about all of the photos. */
+  note: string | null;
   failure: string | null;
   groupedBy: string | null;
   analyst: Analyst;
@@ -96,6 +98,11 @@ export class BatchApi {
 
   view(id: string): Promise<Batch> {
     return firstValueFrom(this.http.get<Batch>(`/api/batches/${id}`));
+  }
+
+  /** What the analyst should know about all photos. Has to be there before the scan. */
+  describe(id: string, note: string): Promise<unknown> {
+    return firstValueFrom(this.http.put(`/api/batches/${id}/note`, { note }));
   }
 
   /** Everything from sorting the photos to reading the details. The photos have to be there. */

@@ -1,4 +1,4 @@
-// Answers like OpenAI's Responses API, always with the same findings. For tests only.
+// Answers like OpenAI's Responses API, always with the same findings, and hears always the same. For tests only.
 import { createServer } from "node:http";
 
 const finding = (field, value, confidence, file, evidence) => ({
@@ -51,6 +51,13 @@ createServer((request, response) => {
   request.on("data", (chunk) => chunks.push(chunk));
   request.on("end", async () => {
     response.setHeader("content-type", "application/json");
+    if (request.url.endsWith("/audio/transcriptions")) {
+      const sent = Buffer.concat(chunks).toString("latin1");
+      // Whether a real recording arrived: WebM files begin with this name of their kind.
+      const text = sent.includes("webm") ? "All from the seventies" : "";
+      response.end(JSON.stringify({ text }));
+      return;
+    }
     if (request.method !== "POST" || !request.url.endsWith("/responses")) {
       response.end("{}");
       return;
@@ -62,9 +69,14 @@ createServer((request, response) => {
     const sorting = JSON.stringify(input).includes("Sort these photos");
     const asked = JSON.stringify(input);
     const found = answer(photos);
+    if (asked.includes("about the whole upload:")) {
+      found.findings.push(
+        finding("NOTES", "From the seventies", "HIGH", 0, "The owner's note"),
+      );
+    }
     if (sorting) {
       several = true;
-    } else if (asked.includes("note from the owner")) {
+    } else if (asked.includes("note from the owner about them")) {
       found.findings.push(
         finding("DIAMETER_INCHES", "20", "HIGH", 0, "The owner's note"),
       );

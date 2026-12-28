@@ -112,6 +112,7 @@ class AccessIT {
                 .string(
                     "Content-Security-Policy",
                     containsString("connect-src 'self' " + bucketEndpoint)))
+        .andExpect(header().string("Permissions-Policy", containsString("microphone=(self)")))
         .andExpect(header().string("X-Content-Type-Options", "nosniff"))
         .andExpect(header().string("X-Frame-Options", "DENY"));
   }

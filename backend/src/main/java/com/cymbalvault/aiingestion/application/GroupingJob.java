@@ -75,7 +75,8 @@ class GroupingJob implements OutboxHandler {
                     file.fileName(), false, content.contentType(), content.bytes());
               })
               .toList();
-      List<PhotoGroup> found = check(analyst.group(photos, waiting.get().language()), files);
+      List<PhotoGroup> found =
+          check(analyst.group(photos, waiting.get().note(), waiting.get().language()), files);
       finish(batchId, batch -> take(batch, found));
     } catch (AnalysisImpossibleException exception) {
       finish(batchId, batch -> batch.failGrouping(exception.getMessage()));

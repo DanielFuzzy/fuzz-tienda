@@ -28,6 +28,9 @@ const POLL_MILLISECONDS = 1500;
       @switch (current.status) {
         @case ('SORTED') {
           <h1 class="visually-hidden">{{ 'Scan cymbals' | t }}</h1>
+          @if (current.note) {
+            <p class="muted note">{{ 'Your note for this scan:' | t }} “{{ current.note }}”</p>
+          }
           <cv-scan-queue [batch]="current" (changed)="refresh()" />
         }
         @case ('FINISHED') {
@@ -105,6 +108,9 @@ const POLL_MILLISECONDS = 1500;
   styles: `
     .panel h1 {
       margin: 0 0 1rem;
+    }
+    .note {
+      overflow-wrap: anywhere;
     }
     .discard {
       margin-top: 2rem;

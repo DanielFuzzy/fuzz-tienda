@@ -572,6 +572,40 @@ test('a cymbal is stored, found, taken out and returned in the drawers', async (
   expect(complaints).toEqual([]);
 });
 
+test('a note is spoken before the scan and reaches the cymbals', async ({ page, context }) => {
+  await context.grantPermissions(['microphone']);
+  await signIn(page);
+  await expect(page.getByRole('heading', { name: 'Your cases' })).toBeVisible();
+  await page.goto('/scan');
+  const note = page.getByLabel('Note for this scan (optional)');
+  await note.fill('Bought together.');
+  await page.getByRole('button', { name: 'Speak the note' }).click();
+  await expect(page.getByText('0:01')).toBeVisible();
+  await expect(page.locator('cv-scan-button input')).toBeDisabled();
+  await page.getByRole('button', { name: 'Stop recording' }).click();
+  await expect(note).toHaveValue('Bought together.\nAll from the seventies');
+
+  // With the note given beforehand, the scan starts by itself as ever.
+  await scan(page, 'cymbal.png');
+  await expect(page.getByText('Your note for this scan:')).toBeVisible({ timeout: 40_000 });
+  await expect(page.getByText('From the seventies', { exact: true })).toBeVisible();
+
+  // Begun while the photos are on their way, it holds the start.
+  await page.goto('/');
+  await page.route('**/api/batches/*/files', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    await route.continue();
+  });
+  await scan(page, 'whole.png');
+  await note.fill('The writing is worn off.');
+  const start = page.getByRole('button', { name: 'Start the scan' });
+  await expect(start).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Approve', exact: true })).toHaveCount(0);
+  await start.click();
+  await expect(page.getByText('“The writing is worn off.”')).toBeVisible({ timeout: 40_000 });
+  expect(complaints).toEqual([]);
+});
+
 test('seven cymbals are scanned together, planned together and put away', async ({ page }) => {
   test.setTimeout(120_000);
   const measured = async () => {

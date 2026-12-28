@@ -92,7 +92,7 @@ describe('CymbalFormPage', () => {
       status: 'OPEN',
       form: null,
       proposals: [],
-      analyst: { available: false, name: 'OpenAI' },
+      analyst: { available: false, name: 'OpenAI', listens: true },
     });
     await vi.waitFor(() => {
       fixture.detectChanges();
@@ -174,7 +174,7 @@ describe('CymbalFormPage', () => {
         text: null,
         failure: null,
         cymbalId: null,
-        analyst: { available, name: 'OpenAI' },
+        analyst: { available, name: 'OpenAI', listens: true },
         form,
         email: null,
         proposals,

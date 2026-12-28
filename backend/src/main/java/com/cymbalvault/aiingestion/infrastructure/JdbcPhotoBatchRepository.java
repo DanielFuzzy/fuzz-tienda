@@ -46,13 +46,14 @@ class JdbcPhotoBatchRepository implements PhotoBatchRepository {
     int changed =
         jdbc.sql(
                 """
-                update aiingestion.batch set status = :status, automatic = :automatic, language = :language,
+                update aiingestion.batch set status = :status, automatic = :automatic, language = :language, note = :note,
                   failure = :failure, grouped_by = :groupedBy, version = version + 1
                 where id = :id and version = :version
                 """)
             .param("status", batch.status().name())
             .param("automatic", batch.isAutomatic())
             .param("language", batch.language().name())
+            .param("note", batch.note())
             .param("failure", batch.failure())
             .param("groupedBy", batch.groupedBy())
             .param("id", batch.id())
@@ -111,6 +112,7 @@ class JdbcPhotoBatchRepository implements PhotoBatchRepository {
         BatchStatus.valueOf(rs.getString("status")),
         rs.getBoolean("automatic"),
         OwnerLanguage.valueOf(rs.getString("language")),
+        rs.getString("note"),
         rs.getString("failure"),
         rs.getString("grouped_by"),
         groups(id),

@@ -375,6 +375,39 @@ class BatchApiIT {
   }
 
   @Test
+  void whatTheOwnerSaysBeforehandReachesEveryStep() throws Exception {
+    batch().andExpect(jsonPath("$.note").doesNotExist());
+    photo("a.png");
+    photo("b.png");
+    worker.drain();
+    send(put(path("/note")), "{'note':' All from the seventies '}")
+        .andExpect(status().isNoContent());
+    batch().andExpect(jsonPath("$.note").value("All from the seventies"));
+    ai.grouping =
+        """
+        {"groups":[{"files":[1],"confidence":"HIGH","evidence":"Logo"},
+          {"files":[2],"confidence":"HIGH","evidence":"Logo"}]}
+        """;
+    ai.answer =
+        """
+        {"findings":[{"field":"NOTES","value":"From the seventies","confidence":"HIGH","file":0,
+          "evidence":"All from the seventies"}],"mainPhoto":1}
+        """;
+    send(post(path("/scan")), "").andExpect(status().isAccepted());
+    assertCode(send(put(path("/note")), "{'note':'Late'}"), 409, "grouping_running");
+    worker.drain();
+    assertThat(ai.requests)
+        .hasSize(3)
+        .allSatisfy(each -> assertThat(each).contains("All from the seventies"));
+    // It is a source like any other, and the owner still approves what came of it.
+    String first = read(batch(), "$.drafts[0].id");
+    mvc.perform(get("/api/ingestions/" + first))
+        .andExpect(jsonPath("$.proposals[0].value").value("From the seventies"));
+    mvc.perform(get("/api/cymbals")).andExpect(jsonPath("$.total").value(0));
+    assertCode(send(put(path("/note")), "{'note':'Late'}"), 409, "batch_sorted");
+  }
+
+  @Test
   void aSinglePhotoIsReadAtOnce() throws Exception {
     photo("only.png");
     assertCode(send(post(path("/scan")), ""), 409, "files_not_ready");
