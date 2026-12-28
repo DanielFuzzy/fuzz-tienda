@@ -54,7 +54,8 @@ describe('the currency in the header', () => {
 
     const pesos = { state: 'CONVERTED', amount: { amount: 1834.5, currency: 'MXN' } };
     await answer('MXN', pesos, 1834.5);
-    expect(pressed()).toBe('MXN');
+    // Pesos with English texts, from another device or an earlier version: neither fits.
+    expect(pressed()).toBeUndefined();
     expect(page.querySelector('dd')?.textContent).toContain('≈ MX$1,834.50');
     expect(page.querySelector('.amount')?.textContent).toContain('≈ MX$1,834.50');
     expect(page.querySelector('.amount .muted')?.textContent).toBe('$100.00');
@@ -65,6 +66,8 @@ describe('the currency in the header', () => {
     sent.flush(null);
     await answer('USD', { state: 'ORIGINAL', amount: { amount: 100, currency: 'USD' } }, 100);
     expect(pressed()).toBe('USD');
+    expect(localStorage.getItem('cymbal-vault.language')).toBe('en');
+    localStorage.removeItem('cymbal-vault.language');
     expect(page.querySelector('dd')?.textContent).toContain('$100.00');
     expect(page.textContent).not.toContain('≈');
   });

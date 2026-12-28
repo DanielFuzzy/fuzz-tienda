@@ -1,35 +1,11 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable, computed } from '@angular/core';
+import { language } from '../../shared/i18n/i18n';
 import { Exhibit } from './showroom.api';
 
-/** What visitors can choose. The first one is there until they do. */
-export const SHOP_CURRENCIES = ['MXN', 'USD'] as const;
-export type ShopCurrencyCode = (typeof SHOP_CURRENCIES)[number];
-
-const STORED_AS = 'fuzz-showroom.currency';
-
-function chosenBefore(): ShopCurrencyCode {
-  try {
-    const stored = localStorage.getItem(STORED_AS);
-    return SHOP_CURRENCIES.find((each) => each === stored) ?? SHOP_CURRENCIES[0];
-  } catch {
-    return SHOP_CURRENCIES[0];
-  }
-}
-
-/** The currency in which visitors want to see prices. */
+/** The currency in which visitors see prices. It comes with their language. */
 @Injectable({ providedIn: 'root' })
 export class ShopCurrency {
-  private readonly current = signal(chosenBefore());
-  readonly code = this.current.asReadonly();
-
-  choose(code: ShopCurrencyCode): void {
-    this.current.set(code);
-    try {
-      localStorage.setItem(STORED_AS, code);
-    } catch {
-      // It then lasts until the page is closed.
-    }
-  }
+  readonly code = computed(() => (language() === 'en' ? 'USD' : 'MXN'));
 }
 
 /**

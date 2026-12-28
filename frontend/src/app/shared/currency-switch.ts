@@ -1,21 +1,24 @@
 import { Component, input, output } from '@angular/core';
 import { Flag } from './flag';
-import { TranslatePipe } from './i18n/i18n';
-import { currencyLabel } from './money';
+import { Language, TranslatePipe, language, rememberLanguage, useLanguage } from './i18n/i18n';
 
-/** Like the switch for the language. The code tells the two apart. */
+/**
+ * One choice for both: pesos in Spanish or dollars in English. The names stay in their own language,
+ * so that everybody finds theirs.
+ */
 @Component({
   selector: 'cv-currency-switch',
   imports: [Flag, TranslatePipe],
   template: `
-    <div role="group" [attr.aria-label]="'Currency' | t">
+    <div role="group" [attr.aria-label]="'Currency and language' | t">
       @for (each of choices; track each.code) {
         <button
           type="button"
-          [title]="label(each.code)"
-          [attr.aria-label]="label(each.code)"
-          [attr.aria-pressed]="code() === each.code"
-          (click)="chosen.emit(each.code)"
+          [lang]="each.language"
+          [title]="each.name"
+          [attr.aria-label]="each.name"
+          [attr.aria-pressed]="code() === each.code && language() === each.language"
+          (click)="choose(each)"
         >
           <cv-flag [of]="each.flag" />
           {{ each.code }}
@@ -58,13 +61,19 @@ import { currencyLabel } from './money';
   `,
 })
 export class CurrencySwitch {
-  /** Neither is chosen when it is another currency. */
+  /** Neither is chosen while the currency and the language don't belong together. */
   readonly code = input.required<string | null>();
   readonly chosen = output<'MXN' | 'USD'>();
 
-  protected readonly label = currencyLabel;
+  protected readonly language = language;
   protected readonly choices = [
-    { code: 'MXN', flag: 'mx' },
-    { code: 'USD', flag: 'us' },
+    { code: 'MXN', flag: 'mx', language: 'es', name: 'MXN · Español' },
+    { code: 'USD', flag: 'us', language: 'en', name: 'USD · English' },
   ] as const;
+
+  protected choose(each: { code: 'MXN' | 'USD'; language: Language }): void {
+    rememberLanguage(each.language);
+    void useLanguage(each.language);
+    this.chosen.emit(each.code);
+  }
 }

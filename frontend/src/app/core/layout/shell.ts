@@ -24,20 +24,11 @@ import { DeliveriesApi, OpenDelivery } from '../../features/deliveries/deliverie
 import { BrandLogo } from '../../shared/brand-logo';
 import { CurrencySwitch } from '../../shared/currency-switch';
 import { ReportingCurrency, reloadWithCurrency } from '../../shared/reporting-currency';
-import { LanguageSwitch } from '../../shared/i18n/language-switch';
 import { TranslatePipe, text } from '../../shared/i18n/i18n';
 
 @Component({
   selector: 'cv-shell',
-  imports: [
-    BrandLogo,
-    CurrencySwitch,
-    TranslatePipe,
-    LanguageSwitch,
-    RouterLink,
-    RouterLinkActive,
-    RouterOutlet,
-  ],
+  imports: [BrandLogo, CurrencySwitch, TranslatePipe, RouterLink, RouterLinkActive, RouterOutlet],
   templateUrl: './shell.html',
   styleUrl: './shell.scss',
   host: {
