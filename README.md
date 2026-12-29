@@ -37,6 +37,8 @@ when two of them are the same model. The repository is called `fuzz-tienda` for 
 - Dated estimates of what each cymbal is worth, with comparable listings, their history, and a
   comparison with what you paid.
 - What each cymbal was really sold for, with the costs of selling, beside every price that was asked.
+- Profit, margin and markup of each cymbal, for Mexico and the United States apart, and the lowest price that reaches your
+  target.
 - Listings for Facebook Marketplace, written from what is recorded, as a file that ZapLister imports.
 - English and Spanish, switched at once with the flags at the top.
 - Search and filters, a cymbal profile, and a dashboard with counts and cost.

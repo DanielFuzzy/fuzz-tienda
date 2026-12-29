@@ -448,8 +448,31 @@ test('a cymbal goes from photo and receipt to label, value and archive', async (
   await expect(page.getByRole('heading', { name: 'Sold for €170.00' })).toBeVisible();
   await expect(page.getByText('€157.50 left after the costs you entered.')).toBeVisible();
   await expect(page.getByText('You asked €198.00 at the end.')).toBeVisible();
+
+  // Usual costs and a target belong to one market.
+  await page.goto('/sales/markets');
+  await page.getByRole('region', { name: 'Mexico' }).getByLabel('Fees, % of the price').fill('10');
+  await page
+    .getByRole('region', { name: 'Mexico' })
+    .getByLabel('Smallest net margin, %')
+    .fill('20');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByText('Saved.')).toBeVisible();
+  await page.goto(address);
+  const profit = page.getByRole('region', { name: 'Profit' });
+  await expect(profit.getByRole('heading', { name: 'Your sale for €170.00' })).toBeVisible();
+  // Bought for 150 €, and 12.50 € of fees.
+  await expect(profit.getByText('€7.50 (4.4%)')).toBeVisible();
+  await profit.getByRole('button', { name: 'Add an expense' }).click();
+  await profit.getByLabel('What for').fill('Polishing');
+  await profit.getByLabel('Amount').fill('43.21');
+  await profit.getByRole('button', { name: 'Save expense' }).click();
+  // The list of expenses is last. The cost in detail, above it, is closed.
+  await expect(profit.getByText('Polishing: MX$43.21').last()).toBeVisible();
+  expect((await visitor.request.get(`/api/cymbals/${id}/pricing`)).status()).toBe(401);
+
   const afterwards = await visitor.request.get(`/api/showroom/cymbals/${id}`);
-  expect(await afterwards.text()).not.toMatch(/:(170|157\.5|12\.5)\b/);
+  expect(await afterwards.text()).not.toMatch(/:(170|157\.5|12\.5|43\.21)\b/);
   expect((await visitor.request.get(`/api/cymbals/${id}/sales`)).status()).toBe(401);
 
   await page.getByRole('button', { name: 'Archive', exact: true }).click();

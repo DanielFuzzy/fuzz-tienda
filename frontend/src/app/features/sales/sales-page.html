@@ -1,6 +1,9 @@
 <div class="page-head">
   <h1>{{ 'Sales' | t }}</h1>
-  <a class="button" routerLink="/sales/setup">{{ 'Setup for ZapLister' | t }}</a>
+  <div class="actions">
+    <a class="button" routerLink="/sales/markets">{{ 'Costs and targets' | t }}</a>
+    <a class="button" routerLink="/sales/setup">{{ 'Setup for ZapLister' | t }}</a>
+  </div>
 </div>
 
 @if (error(); as message) {
