@@ -1,4 +1,4 @@
-# 41. Prices are suggested by rules, and decided by the owner
+# 42. Prices are suggested by rules, and decided by the owner
 
 Status: accepted, 2026-12-29. Builds on [ADR 0040](0040-profit-in-each-market.md).
 Third step of [issue 84](https://github.com/DanielFuzzy/fuzz-tienda/issues/84)
