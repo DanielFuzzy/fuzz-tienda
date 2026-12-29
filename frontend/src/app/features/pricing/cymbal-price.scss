@@ -1,0 +1,67 @@
+section {
+  scroll-margin-top: 1rem;
+}
+
+h3,
+h4,
+p {
+  margin: 0;
+}
+
+.part {
+  display: grid;
+  gap: 0.6rem;
+  padding: 1rem 0;
+
+  & + & {
+    border-top: 1px solid var(--line);
+  }
+}
+
+.price {
+  font-size: 1.5rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.row,
+.entry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.entry {
+  justify-content: space-between;
+}
+
+.row input {
+  min-width: 0;
+  max-width: 10rem;
+}
+
+ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.reasons {
+  padding-left: 1.1rem;
+  list-style: disc;
+}
+
+li {
+  padding: 0.3rem 0;
+  overflow-wrap: anywhere;
+}
+
+summary {
+  padding: 0.5rem 0;
+  cursor: pointer;
+}
+
+form p {
+  margin: 0.75rem 0;
+}

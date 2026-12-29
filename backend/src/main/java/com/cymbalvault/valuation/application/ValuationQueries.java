@@ -5,6 +5,7 @@ import com.cymbalvault.collection.api.CymbalDirectory;
 import com.cymbalvault.collection.api.CymbalDirectory.CymbalReference;
 import com.cymbalvault.currency.api.ReportingCurrency;
 import com.cymbalvault.shared.domain.Money;
+import com.cymbalvault.valuation.api.ListingEvidence;
 import com.cymbalvault.valuation.application.ValuationViews.Comparison;
 import com.cymbalvault.valuation.application.ValuationViews.CymbalValue;
 import com.cymbalvault.valuation.application.ValuationViews.ReportingAmount;
@@ -12,9 +13,11 @@ import com.cymbalvault.valuation.application.ValuationViews.ReportingState;
 import com.cymbalvault.valuation.application.ValuationViews.ValuationSummary;
 import com.cymbalvault.valuation.application.ValuationViews.ValuationView;
 import com.cymbalvault.valuation.domain.Conversion;
+import com.cymbalvault.valuation.domain.MarketListing;
 import com.cymbalvault.valuation.domain.Valuation;
 import com.cymbalvault.valuation.domain.ValuationRepository;
 import java.math.BigDecimal;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -26,7 +29,7 @@ import org.springframework.transaction.annotation.Transactional;
 /** Reads everything and adds it up here. A personal collection has hundreds of records at most. */
 @Service
 @Transactional(readOnly = true)
-public class ValuationQueries {
+public class ValuationQueries implements ListingEvidence {
 
   private final ValuationRepository valuations;
   private final CymbalDirectory cymbals;
@@ -50,6 +53,21 @@ public class ValuationQueries {
     return valuations.findAll().stream()
         .filter(each -> each.cymbalId().equals(cymbalId))
         .map(view)
+        .toList();
+  }
+
+  @Override
+  public List<Listing> listingsFor(Collection<UUID> cymbalIds) {
+    return valuations.findAll().stream()
+        .filter(each -> cymbalIds.contains(each.cymbalId()))
+        .flatMap(each -> each.details().listings().stream())
+        .map(each ->
+            new Listing(
+                each.title(),
+                each.url(),
+                each.kind() == MarketListing.Kind.SOLD,
+                each.price(),
+                each.seenOn()))
         .toList();
   }
 

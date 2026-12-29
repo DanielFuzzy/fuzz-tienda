@@ -1,7 +1,9 @@
 package com.cymbalvault.collection.infrastructure;
 
 import com.cymbalvault.collection.api.CymbalDescriptions;
+import com.cymbalvault.collection.domain.ConditionGrade;
 import java.time.LocalDate;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -61,6 +63,11 @@ class JdbcCymbalDescriptions implements CymbalDescriptions {
                 rs.getObject("assessed_on", LocalDate.class)))
         .optional()
         .map(latest -> new Condition(latest.grade(), latest.assessedOn(), damage(latest.id())));
+  }
+
+  @Override
+  public List<String> grades() {
+    return Arrays.stream(ConditionGrade.values()).map(Enum::name).toList();
   }
 
   private List<Damage> damage(UUID assessmentId) {

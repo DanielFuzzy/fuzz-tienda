@@ -70,6 +70,19 @@ class JdbcCymbalDirectory implements CymbalDirectory {
   }
 
   @Override
+  public List<CymbalReference> sameModel(UUID id) {
+    return jdbc.sql(
+            SELECT
+                + """
+                 where c.model_id = (select model_id from collection.cymbal_asset where id = :id)
+                order by name, c.id
+                """)
+        .param("id", id)
+        .query((rs, _) -> reference(rs))
+        .list();
+  }
+
+  @Override
   public Set<String> types() {
     return Arrays.stream(CymbalType.values()).map(Enum::name).collect(Collectors.toSet());
   }

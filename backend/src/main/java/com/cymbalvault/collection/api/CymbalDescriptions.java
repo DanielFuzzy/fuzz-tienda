@@ -34,4 +34,7 @@ public interface CymbalDescriptions {
 
   /** The latest assessment. Empty when the cymbal was never assessed. */
   Optional<Condition> condition(UUID cymbalId);
+
+  /** The grades that {@link Condition} can contain, from best to worst. */
+  List<String> grades();
 }

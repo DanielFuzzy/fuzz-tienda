@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { labels } from '../../shared/i18n/i18n';
 import { Money } from '../../shared/money';
+import { Grade } from '../collection/collection.api';
 
 export const MARKETS = labels({ MEXICO: 'Mexico', UNITED_STATES: 'United States' });
 export type Market = keyof typeof MARKETS;
@@ -77,6 +78,117 @@ export interface ExpenseInput {
   currency: string;
 }
 
+export const PRICE_KINDS = labels({
+  SOLD: 'Sold for this price',
+  ASKED: 'Asking price',
+  NEW: 'Price of a new one',
+});
+export type PriceKind = keyof typeof PRICE_KINDS;
+
+export interface MarketPriceInput {
+  market: Market;
+  kind: PriceKind;
+  title: string;
+  url: string | null;
+  price: number;
+  /** The condition of that cymbal. Null when it is unknown. */
+  grade: Grade | null;
+  seenOn: string;
+}
+
+/** A price for the same model that the owner found in a market. */
+export interface MarketPrice extends MarketPriceInput {
+  id: string;
+  cymbalId: string;
+}
+
+export const CONFIDENCES = labels({
+  LOW: 'Little certainty',
+  MEDIUM: 'Fair certainty',
+  HIGH: 'Good certainty',
+});
+
+export const REASONS = labels({
+  TOO_LITTLE_EVIDENCE:
+    'Not enough evidence for a price. It takes two sales, or three prices in total.',
+  FROM_SALES: 'Based only on what buyers paid.',
+  ASKING_PRICES_COUNTED: 'Asking prices are in it. Buyers often pay less than that.',
+  NOT_ASSESSED: 'The condition of this cymbal is not assessed, so prices of every condition count.',
+  DAMAGE_NOT_PRICED:
+    'It has damage. Nothing shows how much that takes off, so nothing was taken off.',
+  OTHERS_FOR_SALE: 'You offer another one of this model, so the price is a little lower.',
+  NOT_SOLD_SO_FAR: 'It has not sold for its present price in two months, so it is not raised.',
+  BELOW_TARGET: 'This price does not reach your target.',
+  BELOW_COST: 'This price is less than the cymbal cost you.',
+  COST_UNKNOWN: 'What it cost is not known, so compare it yourself.',
+  NEW_ONE_IS_CHEAPER: 'A new one costs the same or less.',
+});
+
+export const USES = labels({
+  COUNTED: 'Counted',
+  DUPLICATE: 'Not counted: entered twice',
+  TOO_OLD: 'Not counted: older than two years',
+  OTHER_CONDITION: 'Not counted: very different condition',
+  ONLY_ASKED: 'Not counted: there are enough sales',
+  NEW_PRICE: 'Only for comparison',
+});
+
+export const EVIDENCE_SOURCES = labels({
+  OWN_SALE: 'Your sale',
+  ENTERED: 'Entered by you',
+  VALUATION: 'From a valuation',
+});
+
+export interface PriceSuggestion {
+  id: string;
+  market: Market;
+  suggestedAt: string;
+  /** Null when there was too little evidence, like the range and the confidence. */
+  price: number | null;
+  lowest: number | null;
+  highest: number | null;
+  confidence: keyof typeof CONFIDENCES | null;
+  evidence: {
+    source: keyof typeof EVIDENCE_SOURCES;
+    kind: PriceKind;
+    title: string;
+    url: string | null;
+    price: number;
+    grade: Grade | null;
+    day: string;
+    use: keyof typeof USES;
+  }[];
+  reasons: (keyof typeof REASONS)[];
+}
+
+export const DECISIONS = labels({
+  ACCEPTED: 'Accepted',
+  CHANGED: 'Changed',
+  REJECTED: 'Rejected',
+});
+export type DecisionKind = keyof typeof DECISIONS;
+
+export interface SuggestionView {
+  suggestion: PriceSuggestion;
+  /** Null while the owner hasn't decided. */
+  decision: { kind: DecisionKind; approved: number | null; decidedAt: string } | null;
+}
+
+export interface MarketSuggestions {
+  market: Market;
+  currency: string;
+  prices: MarketPrice[];
+  /** The latest first. */
+  suggestions: SuggestionView[];
+}
+
+/** The price to ask from the latest suggestion: the approved one, or the one still to decide. */
+export function advisedPrice({ currency, suggestions }: MarketSuggestions): Money | null {
+  const [latest] = suggestions;
+  const amount = latest?.decision ? latest.decision.approved : latest?.suggestion.price;
+  return amount ? { amount, currency } : null;
+}
+
 @Injectable({ providedIn: 'root' })
 export class PricingApi {
   private readonly http = inject(HttpClient);
@@ -99,5 +211,24 @@ export class PricingApi {
 
   saveRules({ market, ...rules }: MarketRules): Promise<unknown> {
     return firstValueFrom(this.http.put(`/api/pricing/markets/${market}`, rules));
+  }
+
+  suggest(cymbalId: string, market: Market): Promise<unknown> {
+    return firstValueFrom(
+      this.http.post(`/api/cymbals/${cymbalId}/price-suggestions/${market}`, null),
+    );
+  }
+
+  /** The price is only for a changed one. */
+  decide(id: string, kind: DecisionKind, price: number | null = null): Promise<unknown> {
+    return firstValueFrom(this.http.post(`/api/price-suggestions/${id}/decision`, { kind, price }));
+  }
+
+  enterPrice(cymbalId: string, price: MarketPriceInput): Promise<unknown> {
+    return firstValueFrom(this.http.post(`/api/cymbals/${cymbalId}/market-prices`, price));
+  }
+
+  removePrice(id: string): Promise<unknown> {
+    return firstValueFrom(this.http.delete(`/api/market-prices/${id}`));
   }
 }

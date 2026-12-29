@@ -1,0 +1,79 @@
+package com.cymbalvault.pricing.domain;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * What the rules made of the evidence on a day. Never edited: asking again gives a new one.
+ *
+ * @param price in the currency of the market, or null when there was too little evidence, like the
+ *     range and the confidence
+ */
+public record PriceSuggestion(
+    UUID id,
+    UUID cymbalId,
+    Market market,
+    Instant suggestedAt,
+    int methodVersion,
+    BigDecimal lowest,
+    BigDecimal price,
+    BigDecimal highest,
+    Confidence confidence,
+    Inputs inputs,
+    List<Evidence> evidence,
+    List<Reason> reasons) {
+
+  public enum Confidence {
+    LOW,
+    MEDIUM,
+    HIGH
+  }
+
+  /** What the owner should know about the price. */
+  public enum Reason {
+    /** Nothing or too little is known, so there is no price. */
+    TOO_LITTLE_EVIDENCE,
+    FROM_SALES,
+    /** Asking prices are in it, and buyers often pay less. */
+    ASKING_PRICES_COUNTED,
+    NOT_ASSESSED,
+    /** Nothing says what the damage takes off, so nothing was taken off. */
+    DAMAGE_NOT_PRICED,
+    /** Others of the model are for sale too, so the price is in the lower half of the range. */
+    OTHERS_FOR_SALE,
+    /** It didn't sell for the price it has had for a while. */
+    NOT_SOLD_SO_FAR,
+    BELOW_TARGET,
+    BELOW_COST,
+    COST_UNKNOWN,
+    /** A new one costs the same or less. */
+    NEW_ONE_IS_CHEAPER
+  }
+
+  /**
+   * What was known about the cymbal. Null is unknown.
+   *
+   * @param defects how many are in its last assessment
+   * @param sameModel how many others of the model are in the collection
+   * @param sameModelForSale how many of those are for sale
+   * @param offeredFor its price on the marketplace now, if it is published in this market
+   * @param cost its total cost, in the currency of the market
+   * @param target the lowest price that reaches the owner's target
+   */
+  public record Inputs(
+      String grade,
+      int defects,
+      int sameModel,
+      int sameModelForSale,
+      BigDecimal offeredFor,
+      LocalDate offeredSince,
+      BigDecimal cost,
+      BigDecimal target) {}
+
+  public boolean hasPrice() {
+    return price != null;
+  }
+}

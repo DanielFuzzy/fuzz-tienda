@@ -17,6 +17,14 @@ public interface SalePrices {
   /** The price in the open listing, which may still be a draft. */
   Optional<Money> asking(UUID cymbalId);
 
+  /**
+   * @param since the day from which it has had this price on the marketplace
+   */
+  record Offer(Money price, LocalDate since) {}
+
+  /** The price of a cymbal that is on the marketplace now, as far as the owner reported it. */
+  Optional<Offer> offer(UUID cymbalId);
+
   /** The latest first. */
   List<Sold> sold(UUID cymbalId);
 }

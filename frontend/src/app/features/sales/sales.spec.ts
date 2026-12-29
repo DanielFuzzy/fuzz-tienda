@@ -83,7 +83,7 @@ describe('selling', () => {
     [...page.querySelectorAll('button')].find((each) => each.textContent?.includes(label))!.click();
   }
 
-  async function openListing(detail = DETAIL): Promise<void> {
+  async function openListing(detail = DETAIL, suggestions: object = []): Promise<void> {
     fixture = TestBed.createComponent(ListingPage);
     fixture.componentRef.setInput('id', 'l1');
     page = fixture.nativeElement;
@@ -91,6 +91,7 @@ describe('selling', () => {
     await answer('/api/listings/l1', detail);
     await answer('/api/currencies', { reporting: 'USD', known: ['MXN', 'USD'] });
     await answer('/api/cymbals/c1/media', []);
+    await answer('/api/cymbals/c1/price-suggestions', suggestions);
     await fixture.whenStable();
   }
 
@@ -250,6 +251,38 @@ describe('selling', () => {
     await fixture.whenStable();
     press('Remove sale');
     http.expectOne({ method: 'DELETE', url: '/api/sales/s1?version=3' });
+  });
+
+  it('fills an empty price from the suggestion, and leaves one that is there', async () => {
+    const suggestion = { price: 1200 };
+    const suggested = [
+      {
+        market: 'MEXICO',
+        currency: 'MXN',
+        prices: [],
+        suggestions: [{ suggestion, decision: null }],
+      },
+      { market: 'UNITED_STATES', currency: 'USD', prices: [], suggestions: [] },
+    ];
+    await openListing(DETAIL, suggested);
+    const price = () => page.querySelector<HTMLInputElement>('#listing-price')!.value;
+    expect(price()).toBe('1200');
+    expect(page.textContent).toContain('The price suggested for this cymbal is MX$1,200.00.');
+    fixture.destroy();
+
+    const rejected = { kind: 'REJECTED', approved: null };
+    await openListing(DETAIL, [
+      { ...suggested[0], suggestions: [{ suggestion, decision: rejected }] },
+    ]);
+    expect(price()).toBe('');
+    fixture.destroy();
+
+    const content = { ...LISTING.content, price: { amount: 999, currency: 'MXN' } };
+    await openListing({ ...DETAIL, listing: { ...LISTING, content } }, suggested);
+    expect(price()).toBe('999');
+    press('Use MX$1,200.00');
+    await fixture.whenStable();
+    expect(price()).toBe('1200');
   });
 
   it('keeps what was typed when the approval is refused', async () => {
