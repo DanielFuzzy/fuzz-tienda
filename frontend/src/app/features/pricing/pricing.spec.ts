@@ -2,9 +2,10 @@ import { provideHttpClient, withXhr } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { CymbalPrice } from './cymbal-price';
 import { CymbalProfit } from './cymbal-profit';
 import { MarketsPage } from './markets-page';
-import { MarketRules, Pricing, Profit } from './pricing.api';
+import { MarketRules, MarketSuggestions, Pricing, Profit } from './pricing.api';
 
 const NONE = {
   feePercent: null,
@@ -193,6 +194,90 @@ describe('Profit', () => {
     await vi.waitFor(() => {
       TestBed.tick();
       expect(page.textContent).toContain('Saved.');
+    });
+  });
+
+  const SUGGESTED: MarketSuggestions[] = [
+    {
+      market: 'MEXICO',
+      currency: 'MXN',
+      prices: [],
+      suggestions: [
+        {
+          suggestion: {
+            id: 's1',
+            market: 'MEXICO',
+            suggestedAt: '2026-02-03T10:00:00Z',
+            price: 1200,
+            lowest: 1000,
+            highest: 1400,
+            confidence: 'LOW',
+            evidence: [
+              {
+                source: 'OWN_SALE',
+                kind: 'SOLD',
+                title: 'Meinl HCS Ride 20″',
+                url: null,
+                price: 1000,
+                grade: 'GOOD',
+                day: '2026-01-02',
+                use: 'COUNTED',
+              },
+            ],
+            reasons: ['FROM_SALES', 'DAMAGE_NOT_PRICED'],
+          },
+          decision: null,
+        },
+      ],
+    },
+    { market: 'UNITED_STATES', currency: 'USD', prices: [], suggestions: [] },
+  ];
+
+  async function openPrice(): Promise<Element> {
+    fixture = TestBed.createComponent(CymbalPrice);
+    fixture.componentRef.setInput('cymbalId', 'c1');
+    page = fixture.nativeElement;
+    fixture.detectChanges();
+    await answer('/api/cymbals/c1/price-suggestions', SUGGESTED);
+    await fixture.whenStable();
+    return page.querySelector('[role=group]')!;
+  }
+
+  it('shows a suggestion with its range, reasons and evidence, and takes another price', async () => {
+    const mexico = await openPrice();
+    expect(mexico.textContent).toContain('MX$1,200.00');
+    expect(mexico.textContent).toContain('Between MX$1,000.00 and MX$1,400.00.');
+    expect(mexico.textContent).toContain('Little certainty');
+    expect(mexico.textContent).toContain('nothing was taken off');
+    expect(mexico.querySelector('details')!.textContent).toContain('Your sale');
+    press('Change price');
+    await fixture.whenStable();
+    type('#other-MEXICO', '1300');
+    submit('#other-MEXICO');
+    const decided = http.expectOne('/api/price-suggestions/s1/decision');
+    expect(decided.request.body).toEqual({ kind: 'CHANGED', price: 1300 });
+    decided.flush(null);
+    await answer('/api/cymbals/c1/price-suggestions', SUGGESTED);
+  });
+
+  it('enters a market price for the market it belongs to', async () => {
+    await openPrice();
+    [...page.querySelectorAll('button')]
+      .filter((button) => button.textContent.includes('Enter a market price'))[1]
+      .click();
+    await fixture.whenStable();
+    type('#market-price', '90');
+    type('#market-title', 'Reverb');
+    type('#market-day', '2026-02-01');
+    submit('#market-price');
+    expect(http.expectOne('/api/cymbals/c1/market-prices').request.body).toEqual({
+      market: 'UNITED_STATES',
+      kind: 'SOLD',
+      title: 'Reverb',
+      url: null,
+      price: 90,
+      grade: null,
+      seenOn: '2026-02-01',
     });
   });
 });

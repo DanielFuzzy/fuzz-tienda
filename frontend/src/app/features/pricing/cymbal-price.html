@@ -1,0 +1,268 @@
+<section class="panel" id="price" aria-labelledby="price-heading">
+  <h2 id="price-heading">{{ 'Suggested price' | t }}</h2>
+  <p class="muted">
+    {{
+      'Calculated by fixed rules from your sales and the prices you enter. Nothing changes in a listing until you do it.'
+        | t
+    }}
+  </p>
+  @if (error(); as message) {
+    <p class="notice error" role="alert">{{ message }}</p>
+  }
+  @if (found.error(); as problem) {
+    <p class="notice error" role="alert">{{ describeError(problem) }}</p>
+  } @else if (found.hasValue()) {
+    @for (each of found.value(); track each.market) {
+      <div class="part" role="group" [attr.aria-label]="markets[each.market]">
+        <h3>{{ markets[each.market] }} ({{ each.currency }})</h3>
+        @let latest = each.suggestions.at(0);
+        @if (latest) {
+          @let made = latest.suggestion;
+          @if (made.price !== null) {
+            <p class="price">{{ money(made.price, each.currency) }}</p>
+            <p>
+              {{
+                'Between {0} and {1}.'
+                  | t: money(made.lowest!, each.currency) : money(made.highest!, each.currency)
+              }}
+              {{ confidences[made.confidence!] }}.
+            </p>
+          }
+          <ul class="reasons">
+            @for (reason of made.reasons; track reason) {
+              <li>{{ reasons[reason] }}</li>
+            }
+          </ul>
+          @if (latest.decision; as decision) {
+            <p role="status">
+              <strong>{{ decisions[decision.kind] }}</strong>
+              @if (decision.approved !== null) {
+                · {{ 'You want to ask {0}.' | t: money(decision.approved, each.currency) }}
+              }
+            </p>
+          } @else if (made.price !== null && !readOnly()) {
+            @if (changing() === made.id) {
+              <form
+                class="row"
+                (submit)="$event.preventDefault(); decide(made.id, 'CHANGED', other.value)"
+              >
+                <label [for]="'other-' + each.market">
+                  {{ 'Your price in {0}' | t: each.currency }}
+                </label>
+                <input
+                  #other
+                  [id]="'other-' + each.market"
+                  type="number"
+                  inputmode="decimal"
+                  min="0.01"
+                  step="any"
+                  required
+                  [value]="made.price"
+                />
+                <button class="button primary" [disabled]="busy()">
+                  {{ 'Save my price' | t }}
+                </button>
+                <button type="button" class="button" (click)="changing.set(null)">
+                  {{ 'Cancel' | t }}
+                </button>
+              </form>
+            } @else {
+              <div class="actions">
+                <button
+                  type="button"
+                  class="button primary"
+                  [disabled]="busy()"
+                  (click)="decide(made.id, 'ACCEPTED')"
+                >
+                  {{ 'Accept price' | t }}
+                </button>
+                <button type="button" class="button" (click)="changing.set(made.id)">
+                  {{ 'Change price' | t }}
+                </button>
+                <button
+                  type="button"
+                  class="button"
+                  [disabled]="busy()"
+                  (click)="decide(made.id, 'REJECTED')"
+                >
+                  {{ 'Reject price' | t }}
+                </button>
+              </div>
+            }
+          }
+          <p class="muted">
+            {{ 'Suggested on {0}.' | t: (made.suggestedAt | date: 'mediumDate') }}
+          </p>
+          @if (made.evidence.length) {
+            <details>
+              <summary>{{ 'What it is based on' | t }}</summary>
+              <ul>
+                @for (item of made.evidence; track $index) {
+                  <li [class.muted]="item.use !== 'COUNTED'">
+                    {{ money(item.price, each.currency) }} · {{ kindNames[item.kind] }} ·
+                    @if (item.url) {
+                      <a [href]="item.url" target="_blank" rel="noopener noreferrer">{{
+                        item.title
+                      }}</a>
+                    } @else {
+                      {{ item.title }}
+                    }
+                    <div class="muted">
+                      {{ sources[item.source] }}, {{ item.day | date: 'mediumDate' }},
+                      {{ item.grade ? gradeNames[item.grade] : ('condition unknown' | t) }}.
+                      {{ uses[item.use] }}
+                    </div>
+                  </li>
+                }
+              </ul>
+            </details>
+          }
+          @if (each.suggestions.length > 1) {
+            <details>
+              <summary>{{ 'Earlier suggestions' | t }}</summary>
+              <ul>
+                @for (old of each.suggestions.slice(1); track old.suggestion.id) {
+                  <li>
+                    {{ old.suggestion.suggestedAt | date: 'mediumDate' }}:
+                    {{
+                      old.suggestion.price === null
+                        ? ('no price' | t)
+                        : money(old.suggestion.price, each.currency)
+                    }}
+                    @if (old.decision; as decision) {
+                      · {{ decisions[decision.kind] }}
+                      @if (decision.kind === 'CHANGED') {
+                        ({{ money(decision.approved!, each.currency) }})
+                      }
+                    }
+                  </li>
+                }
+              </ul>
+            </details>
+          }
+        }
+
+        @if (each.prices.length) {
+          <h4>{{ 'Prices you entered for this model' | t }}</h4>
+          <ul>
+            @for (price of each.prices; track price.id) {
+              <li class="entry">
+                <span>
+                  {{ money(price.price, each.currency) }} · {{ kindNames[price.kind] }} ·
+                  {{ price.title }}
+                </span>
+                @if (removing() === price.id) {
+                  <span class="actions">
+                    <button
+                      type="button"
+                      class="button danger"
+                      [disabled]="busy()"
+                      (click)="remove(price.id)"
+                    >
+                      {{ 'Remove entered price' | t }}
+                    </button>
+                    <button type="button" class="button" (click)="removing.set(null)">
+                      {{ 'Keep it' | t }}
+                    </button>
+                  </span>
+                } @else {
+                  <button
+                    type="button"
+                    class="text-button"
+                    [attr.aria-label]="'Remove {0}' | t: price.title"
+                    (click)="removing.set(price.id)"
+                  >
+                    {{ 'Remove' | t }}
+                  </button>
+                }
+              </li>
+            }
+          </ul>
+        }
+
+        @if (entering() === each.market) {
+          <form
+            (submit)="
+              $event.preventDefault();
+              enter(
+                each.market,
+                kind.value,
+                title.value,
+                amount.value,
+                grade.value,
+                day.value,
+                link.value
+              )
+            "
+          >
+            <div class="fields">
+              <div class="field">
+                <label for="market-kind">{{ 'What kind of price' | t }}</label>
+                <select id="market-kind" #kind>
+                  @for (option of kinds; track option.value) {
+                    <option [value]="option.value">{{ option.label }}</option>
+                  }
+                </select>
+              </div>
+              <div class="field">
+                <label for="market-price">{{ 'Price in {0}' | t: each.currency }}</label>
+                <input
+                  id="market-price"
+                  #amount
+                  type="number"
+                  inputmode="decimal"
+                  min="0.01"
+                  step="any"
+                  required
+                />
+              </div>
+              <div class="field">
+                <label for="market-title">{{ 'Title or shop' | t }}</label>
+                <input id="market-title" #title maxlength="300" pattern=".*\S.*" required />
+              </div>
+              <div class="field">
+                <label for="market-grade">{{ 'Its condition' | t }}</label>
+                <select id="market-grade" #grade>
+                  <option value="">{{ 'Unknown' | t }}</option>
+                  @for (option of grades; track option.value) {
+                    <option [value]="option.value">{{ option.label }}</option>
+                  }
+                </select>
+              </div>
+              <div class="field">
+                <label for="market-day">{{ 'Sold or seen on' | t }}</label>
+                <input id="market-day" #day type="date" required [max]="today" [value]="today" />
+              </div>
+              <div class="field">
+                <label for="market-link">{{ 'Link (optional)' | t }}</label>
+                <input id="market-link" #link type="url" maxlength="2000" />
+              </div>
+            </div>
+            <p class="muted">
+              {{ 'Only the same model and size. It counts for every one you own.' | t }}
+            </p>
+            <div class="actions">
+              <button class="button primary" [disabled]="busy()">
+                {{ 'Save market price' | t }}
+              </button>
+              <button type="button" class="button" (click)="entering.set(null)">
+                {{ 'Cancel' | t }}
+              </button>
+            </div>
+          </form>
+        } @else if (!readOnly()) {
+          <div class="actions">
+            <button type="button" class="button" [disabled]="busy()" (click)="suggest(each.market)">
+              {{ (latest ? 'Suggest again' : 'Suggest a price') | t }}
+            </button>
+            <button type="button" class="button" (click)="entering.set(each.market)">
+              {{ 'Enter a market price' | t }}
+            </button>
+          </div>
+        }
+      </div>
+    }
+  } @else {
+    <p class="muted" role="status">{{ 'Loading…' | t }}</p>
+  }
+</section>

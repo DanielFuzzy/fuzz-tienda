@@ -470,8 +470,31 @@ test('a cymbal goes from photo and receipt to label, value and archive', async (
   await expect(profit.getByText('Polishing: MX$43.21').first()).toBeVisible();
   expect((await visitor.request.get(`/api/cymbals/${id}/pricing`)).status()).toBe(401);
 
+  // One price is not enough evidence. With two sales there is a price, which the owner accepts.
+  const mexico = page
+    .getByRole('region', { name: 'Suggested price' })
+    .getByRole('group', { name: 'Mexico' });
+  for (const [title, amount] of [
+    ['Shop one', '4310'],
+    ['Shop two', '4330'],
+  ]) {
+    await mexico.getByRole('button', { name: 'Enter a market price' }).click();
+    await mexico.getByLabel('Price in MXN').fill(amount);
+    await mexico.getByLabel('Title or shop').fill(title);
+    await mexico.getByRole('button', { name: 'Save market price' }).click();
+    await expect(mexico.getByText(title)).toBeVisible();
+    await mexico.getByRole('button', { name: /^Suggest/ }).click();
+    if (title === 'Shop one') {
+      await expect(mexico.getByText('Not enough evidence for a price.')).toBeVisible();
+    }
+  }
+  await expect(mexico.getByText('MX$4,320.00', { exact: true })).toBeVisible();
+  await mexico.getByRole('button', { name: 'Accept price' }).click();
+  await expect(mexico.getByText('You want to ask MX$4,320.00.')).toBeVisible();
+  expect((await visitor.request.get(`/api/cymbals/${id}/price-suggestions`)).status()).toBe(401);
+
   const afterwards = await visitor.request.get(`/api/showroom/cymbals/${id}`);
-  expect(await afterwards.text()).not.toMatch(/:(170|157\.5|12\.5|43\.21)\b/);
+  expect(await afterwards.text()).not.toMatch(/:(170|157\.5|12\.5|43\.21|43[123]0)\b/);
   expect((await visitor.request.get(`/api/cymbals/${id}/sales`)).status()).toBe(401);
 
   await page.getByRole('button', { name: 'Archive', exact: true }).click();

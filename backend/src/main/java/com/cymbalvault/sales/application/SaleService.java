@@ -14,6 +14,8 @@ import com.cymbalvault.shared.domain.Money;
 import com.cymbalvault.shared.domain.NotFoundException;
 import java.math.BigDecimal;
 import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
@@ -129,6 +131,28 @@ public class SaleService implements SalePrices {
         .map(each -> each.content().price())
         .filter(Objects::nonNull)
         .findFirst();
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public Optional<Offer> offer(UUID cymbalId) {
+    return listings.findAll().stream()
+        .filter(each ->
+            each.cymbalId().equals(cymbalId)
+                && each.status().active()
+                && each.progress().publishedAt() != null
+                && each.content().price() != null)
+        .findFirst()
+        .map(each -> {
+          Instant published = each.progress().publishedAt();
+          Instant since =
+              listings.prices(each.id()).stream()
+                  .map(AskedPrice::at)
+                  .filter(published::isBefore)
+                  .max(Comparator.naturalOrder())
+                  .orElse(published);
+          return new Offer(each.content().price(), since.atOffset(ZoneOffset.UTC).toLocalDate());
+        });
   }
 
   @Override

@@ -37,6 +37,9 @@ public interface CymbalDirectory {
   /** Every cymbal that is not archived, by name. */
   List<CymbalReference> inCollection();
 
+  /** All cymbals of the model of this one, with itself and with archived ones. */
+  List<CymbalReference> sameModel(UUID id);
+
   /** The type names that {@link PhysicalFacts} can contain. */
   Set<String> types();
 }

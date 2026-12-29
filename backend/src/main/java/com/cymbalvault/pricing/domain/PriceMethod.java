@@ -1,0 +1,186 @@
+package com.cymbalvault.pricing.domain;
+
+import com.cymbalvault.pricing.domain.Evidence.Use;
+import com.cymbalvault.pricing.domain.PriceSuggestion.Confidence;
+import com.cymbalvault.pricing.domain.PriceSuggestion.Inputs;
+import com.cymbalvault.pricing.domain.PriceSuggestion.Reason;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * Turns evidence into a price by rules, so the same evidence always gives the same price. Change
+ * {@link #VERSION} together with any rule, because suggestions are kept with it.
+ */
+public final class PriceMethod {
+
+  public static final int VERSION = 1;
+
+  static final int ENOUGH_SALES = 2;
+  static final int ENOUGH_PRICES = 3;
+  private static final int MANY_SALES = 4;
+  private static final int OLDEST_YEARS = 2;
+  private static final int UNSOLD_DAYS = 60;
+
+  private final List<String> grades;
+
+  /**
+   * @param grades the grades of condition from best to worst
+   */
+  public PriceMethod(List<String> grades) {
+    this.grades = List.copyOf(grades);
+  }
+
+  /**
+   * @param found all of one market. Whether it counts is decided here
+   */
+  public PriceSuggestion suggest(
+      UUID cymbalId, Market market, List<Evidence> found, Inputs inputs, Instant now) {
+    LocalDate today = now.atOffset(ZoneOffset.UTC).toLocalDate();
+    List<Evidence> evidence = judge(found, inputs.grade(), today);
+    List<BigDecimal> prices =
+        evidence.stream().filter(Evidence::counted).map(Evidence::price).sorted().toList();
+    int sales = countSales(evidence);
+    if (sales < ENOUGH_SALES && prices.size() < ENOUGH_PRICES) {
+      return new PriceSuggestion(
+          UUID.randomUUID(),
+          cymbalId,
+          market,
+          now,
+          VERSION,
+          null,
+          null,
+          null,
+          null,
+          inputs,
+          evidence,
+          List.of(Reason.TOO_LITTLE_EVIDENCE));
+    }
+    List<Reason> reasons = new ArrayList<>();
+    reasons.add(sales == prices.size() ? Reason.FROM_SALES : Reason.ASKING_PRICES_COUNTED);
+
+    // The outer quarters on both sides are left out, which needs at least four prices.
+    int outer = prices.size() / 4;
+    BigDecimal lowest = whole(prices.get(outer));
+    BigDecimal highest = whole(prices.get(prices.size() - 1 - outer));
+    BigDecimal price =
+        whole(middle(prices.get((prices.size() - 1) / 2), prices.get(prices.size() / 2)));
+    if (inputs.sameModelForSale() > 0) {
+      price = whole(middle(lowest, price));
+      reasons.add(Reason.OTHERS_FOR_SALE);
+    }
+    if (inputs.offeredFor() != null
+        && inputs.offeredSince() != null
+        && !inputs.offeredSince().isAfter(today.minusDays(UNSOLD_DAYS))
+        && inputs.offeredFor().compareTo(price) <= 0) {
+      price = whole(inputs.offeredFor().max(lowest));
+      reasons.add(Reason.NOT_SOLD_SO_FAR);
+    }
+
+    boolean unsure = false;
+    if (inputs.grade() == null) {
+      reasons.add(Reason.NOT_ASSESSED);
+      unsure = true;
+    } else if (inputs.defects() > 0) {
+      reasons.add(Reason.DAMAGE_NOT_PRICED);
+      unsure = true;
+    }
+    // The price says what buyers pay. What the owner needs is shown, but doesn't raise it.
+    if (inputs.cost() == null) {
+      reasons.add(Reason.COST_UNKNOWN);
+    } else if (price.compareTo(inputs.cost()) < 0) {
+      reasons.add(Reason.BELOW_COST);
+    } else if (inputs.target() != null && price.compareTo(inputs.target()) < 0) {
+      reasons.add(Reason.BELOW_TARGET);
+    }
+    BigDecimal suggested = price;
+    if (evidence.stream()
+        .anyMatch(each -> each.use() == Use.NEW_PRICE && each.price().compareTo(suggested) <= 0)) {
+      reasons.add(Reason.NEW_ONE_IS_CHEAPER);
+    }
+    return new PriceSuggestion(
+        UUID.randomUUID(),
+        cymbalId,
+        market,
+        now,
+        VERSION,
+        lowest,
+        price,
+        highest,
+        confidence(evidence, sales, unsure),
+        inputs,
+        evidence,
+        reasons);
+  }
+
+  private List<Evidence> judge(List<Evidence> found, String grade, LocalDate today) {
+    Set<String> seen = new HashSet<>();
+    List<Evidence> judged =
+        found.stream()
+            .sorted(Comparator.comparing(Evidence::day).reversed())
+            .map(
+                each -> each.as(seen.add(identity(each)) ? use(each, grade, today) : Use.DUPLICATE))
+            .toList();
+    // A few sales say more than any number of asking prices.
+    return countSales(judged) < ENOUGH_SALES
+        ? judged
+        : judged.stream()
+            .map(each ->
+                each.counted() && each.kind() == PriceKind.ASKED ? each.as(Use.ONLY_ASKED) : each)
+            .toList();
+  }
+
+  private Use use(Evidence each, String grade, LocalDate today) {
+    if (each.day().isBefore(today.minusYears(OLDEST_YEARS))) {
+      return Use.TOO_OLD;
+    }
+    if (each.kind() == PriceKind.NEW) {
+      return Use.NEW_PRICE;
+    }
+    boolean known = grade != null && each.grade() != null;
+    return known && Math.abs(grades.indexOf(grade) - grades.indexOf(each.grade())) > 1
+        ? Use.OTHER_CONDITION
+        : Use.COUNTED;
+  }
+
+  /** Own sales are all different, whatever they look like. */
+  private static String identity(Evidence each) {
+    if (each.source() == Evidence.Source.OWN_SALE) {
+      return UUID.randomUUID().toString();
+    }
+    return each.url() != null
+        ? each.url()
+        : each.title().toLowerCase() + '|' + each.price().stripTrailingZeros() + '|' + each.day();
+  }
+
+  private static int countSales(List<Evidence> evidence) {
+    return (int)
+        evidence.stream().filter(each -> each.counted() && each.kind() == PriceKind.SOLD).count();
+  }
+
+  private static Confidence confidence(List<Evidence> evidence, int sales, boolean unsure) {
+    boolean gradesKnown =
+        evidence.stream().filter(Evidence::counted).allMatch(each -> each.grade() != null);
+    if (sales < ENOUGH_SALES || (unsure && sales < MANY_SALES)) {
+      return Confidence.LOW;
+    }
+    return sales >= MANY_SALES && gradesKnown && !unsure ? Confidence.HIGH : Confidence.MEDIUM;
+  }
+
+  private static BigDecimal middle(BigDecimal one, BigDecimal other) {
+    return one.add(other).divide(BigDecimal.TWO, RoundingMode.HALF_UP);
+  }
+
+  private static BigDecimal whole(BigDecimal price) {
+    BigDecimal rounded = price.setScale(0, RoundingMode.HALF_UP);
+    return rounded.signum() == 0 ? BigDecimal.ONE : rounded;
+  }
+}

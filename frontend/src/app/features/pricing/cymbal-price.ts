@@ -1,0 +1,114 @@
+import { httpResource } from '@angular/common/http';
+import { Component, inject, input, signal } from '@angular/core';
+import { describeError } from '../../core/api/problem';
+import { LocalDatePipe, TranslatePipe } from '../../shared/i18n/i18n';
+import { formatMoney } from '../../shared/money';
+import { GRADES, Grade, options } from '../collection/collection.api';
+import {
+  CONFIDENCES,
+  DECISIONS,
+  DecisionKind,
+  EVIDENCE_SOURCES,
+  MARKETS,
+  Market,
+  MarketSuggestions,
+  PRICE_KINDS,
+  PriceKind,
+  PricingApi,
+  REASONS,
+  USES,
+} from './pricing.api';
+
+/** Suggests what to ask, with the evidence. The owner accepts, changes or rejects it. */
+@Component({
+  selector: 'cv-cymbal-price',
+  imports: [LocalDatePipe, TranslatePipe],
+  templateUrl: './cymbal-price.html',
+  styleUrl: './cymbal-price.scss',
+})
+export class CymbalPrice {
+  private readonly api = inject(PricingApi);
+
+  readonly cymbalId = input.required<string>();
+  readonly readOnly = input(false);
+
+  protected readonly describeError = describeError;
+  protected readonly markets = MARKETS;
+  protected readonly confidences = CONFIDENCES;
+  protected readonly reasons = REASONS;
+  protected readonly uses = USES;
+  protected readonly sources = EVIDENCE_SOURCES;
+  protected readonly decisions = DECISIONS;
+  protected readonly kindNames = PRICE_KINDS;
+  protected readonly kinds = options(PRICE_KINDS);
+  protected readonly gradeNames = GRADES;
+  protected readonly grades = options(GRADES);
+  protected readonly today = new Date().toLocaleDateString('sv');
+  protected readonly found = httpResource<MarketSuggestions[]>(
+    () => `/api/cymbals/${this.cymbalId()}/price-suggestions`,
+  );
+  /** The market a price is being entered for. */
+  protected readonly entering = signal<Market | null>(null);
+  /** The suggestion whose price is being changed. */
+  protected readonly changing = signal<string | null>(null);
+  protected readonly removing = signal<string | null>(null);
+  protected readonly busy = signal(false);
+  protected readonly error = signal<string | null>(null);
+
+  protected money(amount: number, currency: string): string {
+    return formatMoney({ amount, currency });
+  }
+
+  protected suggest(market: Market): Promise<void> {
+    return this.run(() => this.api.suggest(this.cymbalId(), market));
+  }
+
+  protected decide(id: string, kind: DecisionKind, price?: string): Promise<void> {
+    return this.run(() => this.api.decide(id, kind, price ? Number(price) : null));
+  }
+
+  protected enter(
+    market: Market,
+    kind: string,
+    title: string,
+    price: string,
+    grade: string,
+    seenOn: string,
+    url: string,
+  ): Promise<void> {
+    return this.run(() =>
+      this.api.enterPrice(this.cymbalId(), {
+        market,
+        kind: kind as PriceKind,
+        title: title.trim(),
+        url: url.trim() || null,
+        price: Number(price),
+        grade: (grade || null) as Grade | null,
+        seenOn,
+      }),
+    );
+  }
+
+  protected remove(id: string): Promise<void> {
+    return this.run(() => this.api.removePrice(id));
+  }
+
+  private async run(action: () => Promise<unknown>): Promise<void> {
+    if (this.busy()) {
+      return;
+    }
+    this.busy.set(true);
+    this.error.set(null);
+    try {
+      await action();
+      this.entering.set(null);
+      this.changing.set(null);
+      this.removing.set(null);
+      this.found.reload();
+    } catch (error) {
+      this.error.set(describeError(error));
+    } finally {
+      this.busy.set(false);
+    }
+  }
+}

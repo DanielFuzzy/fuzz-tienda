@@ -9,6 +9,7 @@ import { CurrencySelect } from '../acquisitions/currency-select';
 import { DEFECTS, options } from '../collection/collection.api';
 import { describeWait } from '../deliveries/deliveries.api';
 import { MediaItem } from '../media/media.api';
+import { MarketSuggestions, advisedPrice } from '../pricing/pricing.api';
 import { SaleForm } from './sale-form';
 import {
   LISTING_STATUSES,
@@ -63,6 +64,20 @@ export class ListingPage {
     return cymbal && `/api/cymbals/${cymbal}/media`;
   });
 
+  private readonly suggestions = httpResource<MarketSuggestions[]>(() => {
+    const cymbal = this.detail.value()?.listing.cymbal.id;
+    return cymbal && `/api/cymbals/${cymbal}/price-suggestions`;
+  });
+  /** What the owner approved, or the suggestion that is still to be decided, for each market. */
+  protected readonly advised = computed<Money[]>(() =>
+    this.suggestions.hasValue()
+      ? this.suggestions
+          .value()
+          .map(advisedPrice)
+          .filter((price) => price !== null)
+      : [],
+  );
+
   private readonly saved = computed<Draft | null>(() => {
     const detail = this.detail.value();
     if (!detail) {
@@ -80,7 +95,17 @@ export class ListingPage {
         'MXN',
     };
   });
-  protected readonly draft = linkedSignal<Draft | null>(() => this.saved());
+  /** An empty price is filled in. It counts as a change, so nothing is saved without the owner. */
+  protected readonly draft = linkedSignal<{ saved: Draft | null; advised: Money[] }, Draft | null>({
+    source: () => ({ saved: this.saved(), advised: this.advised() }),
+    computation: ({ saved, advised }, previous) => {
+      const draft = previous && previous.source.saved === saved ? previous.value : saved;
+      const price = advised.find((each) => each.currency === draft?.currency) ?? advised[0];
+      return draft && !saved?.amount && !draft.amount && price
+        ? { ...draft, amount: String(price.amount), currency: price.currency }
+        : draft;
+    },
+  });
   protected readonly changed = computed(
     () => JSON.stringify(this.draft()) !== JSON.stringify(this.saved()),
   );

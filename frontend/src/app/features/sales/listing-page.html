@@ -149,6 +149,19 @@
             (valueChange)="write({ currency: $event })"
           />
         </div>
+        @for (price of advised(); track price.currency) {
+          <div class="estimate wide">
+            <span>{{ 'The price suggested for this cymbal is {0}.' | t: money(price) }}</span>
+            @if (text.amount !== '' + price.amount || text.currency !== price.currency) {
+              <button type="button" class="button" (click)="usePrice(price)">
+                {{ 'Use {0}' | t: money(price) }}
+              </button>
+            }
+            <a [routerLink]="['/cymbals', listing.cymbal.id]" fragment="price">
+              {{ 'See why' | t }}
+            </a>
+          </div>
+        }
         @if (data.cost; as cost) {
           <div class="estimate wide">
             <span>{{ 'You paid {0} in total.' | t: money(cost) }}</span>

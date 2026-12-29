@@ -16,6 +16,7 @@ import { CymbalPlace } from '../storage/cymbal-place';
 import { CymbalStorage } from '../storage/cymbal-storage';
 import { CymbalDrawer } from '../storage/drawers/cymbal-drawer';
 import { StorageUnit } from '../storage/storage.api';
+import { CymbalPrice } from '../pricing/cymbal-price';
 import { CymbalProfit } from '../pricing/cymbal-profit';
 import { CymbalSales } from '../sales/cymbal-sales';
 import { CymbalValuation } from '../valuation/cymbal-valuation';
@@ -50,6 +51,7 @@ import { LocalDatePipe, LocalNumberPipe, TranslatePipe, t } from '../../shared/i
     CymbalPlace,
     CymbalStudio,
     CymbalStorage,
+    CymbalPrice,
     CymbalProfit,
     CymbalSales,
     CymbalValuation,

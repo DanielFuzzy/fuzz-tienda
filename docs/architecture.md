@@ -39,7 +39,7 @@ Browser ── Angular ── /api ── Spring Boot ── PostgreSQL
 | Valuation | `valuation` | Dated estimates with their evidence, conversions | Built, without realized sales |
 | Studio | `studio` | StudioPhoto with its measurements and reviews, Background, Composition, the logo | Built, without recognising the view by AI |
 | Sales | `sales` | MarketplaceListing with its history, the setup for ZapLister | Built, publishing stays in ZapLister |
-| Pricing | `pricing` | Expense, MarketRules for Mexico and the United States | Built, without suggested prices |
+| Pricing | `pricing` | Expense, MarketRules, MarketPrice, PriceSuggestion and PriceDecision | Built, without automatic research |
 | Showroom | `showroom` | Nothing. Puts together what visitors may see | Built |
 | Gifts | `gifts` | Campaign with its placement in the public cases, Claim | Built |
 
@@ -244,7 +244,10 @@ See [ADR 0019](adr/0019-selling-with-zaplister.md), [ADR 0022](adr/0022-for-sale
   owner's targets, empty until they are entered.
 - **Profit** is calculated, never stored. What is unknown is named, not taken for zero.
 
-See [ADR 0040](adr/0040-profit-in-each-market.md).
+- `PriceMethod` turns the evidence of one market into a **PriceSuggestion** by fixed rules, or says that there is too
+  little. The owner's **PriceDecision** is kept apart from it. Neither changes a listing.
+
+See [ADR 0040](adr/0040-profit-in-each-market.md) and [ADR 0041](adr/0041-suggested-prices.md).
 
 ## Reads, writes and errors
 
