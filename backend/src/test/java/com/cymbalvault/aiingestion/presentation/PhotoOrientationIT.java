@@ -68,6 +68,8 @@ class PhotoOrientationIT {
     jdbc.execute("truncate identity.qr_label");
     jdbc.execute("truncate aiingestion.batch, aiingestion.session cascade");
     jdbc.execute("truncate storage.placement_plan cascade");
+    jdbc.execute("truncate storage.placement, storage.movement");
+    jdbc.execute("truncate acquisition.record, currency.setting, currency.rate cascade");
     jdbc.execute("truncate media.asset cascade");
     jdbc.execute("truncate messaging.outbox");
     jdbc.execute("truncate collection.manufacturer cascade");
