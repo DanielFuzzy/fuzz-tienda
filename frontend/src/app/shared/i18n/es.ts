@@ -1165,6 +1165,26 @@ export const INTERFACE = {
   'weight unknown': 'peso desconocido',
   '{0}, not measured': '{0}, sin medir',
   '{0} g, measured': '{0} g, medido',
+  'Estimated weight': 'Peso estimado',
+  'about {0} g': 'unos {0} g',
+  'probably {0} to {1} g': 'probablemente de {0} a {1} g',
+  'From cymbals of the same model that you have weighed.':
+    'A partir de platillos del mismo modelo que has pesado.',
+  'From the same line in another size that you have weighed, adjusted to the size.':
+    'A partir de la misma línea en otro tamaño que has pesado, ajustado al tamaño.',
+  'From cymbals of the same type and nearly the same size that you have weighed.':
+    'A partir de platillos del mismo tipo y casi el mismo tamaño que has pesado.',
+  'These weights lie far apart, so weigh this one if you can.':
+    'Estos pesos son muy distintos entre sí, así que pesa este si puedes.',
+  'Use it until you weigh it (grams)': 'Usarlo hasta que lo peses (gramos)',
+  'Save as an estimate': 'Guardar como estimación',
+  'Enter whole grams, from 1 to 100000.': 'Escribe gramos enteros, de 1 a 100000.',
+  'It never counts against a limit, and clients never see it.':
+    'Nunca cuenta para un límite y los clientes nunca lo ven.',
+  'Too few similar cymbals have been weighed to estimate this one.':
+    'Has pesado muy pocos platillos parecidos para estimar este.',
+  'Your other cymbals would have suggested about {0} g. The scale says {1} g, a difference of {2} %.':
+    'Tus otros platillos habrían sugerido unos {0} g. La báscula dice {1} g, una diferencia de {2} %.',
   '{0} g, not measured': '{0} g, sin medir',
   cymbal: 'platillo',
   cymbals: 'platillos',
@@ -1766,6 +1786,8 @@ export const SERVER: Readonly<Record<string, string>> = {
   'Cymbal type is required': 'Falta el tipo de platillo',
   'Diameter is required': 'Falta el diámetro',
   'Weight must be between 1 and 100000 grams': 'El peso debe estar entre 1 y 100000 gramos',
+  "This cymbal has been weighed. An estimate can't replace that":
+    'Este platillo ya se ha pesado. Una estimación no puede sustituir ese peso',
   'Production year must be 1600 or later': 'El año de fabricación debe ser 1600 o posterior',
   'Defect type is required': 'Falta la clase de daño',
   'Diameter must be between 4 and 80 inches': 'El diámetro debe estar entre 4 y 80 pulgadas',

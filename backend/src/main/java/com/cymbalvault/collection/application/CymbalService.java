@@ -104,6 +104,11 @@ public class CymbalService implements CymbalRegistration {
     change(id, cymbal -> cymbal.recordWeight(grams, source, clock.instant()));
   }
 
+  /** What the owner accepts of an estimate, changed or not. */
+  public void adoptEstimatedWeight(UUID id, int grams) {
+    change(id, cymbal -> cymbal.adoptEstimatedWeight(grams, clock.instant()));
+  }
+
   public void archive(UUID id, ArchiveReason reason) {
     change(id, cymbal -> cymbal.archive(reason, clock.instant()));
   }

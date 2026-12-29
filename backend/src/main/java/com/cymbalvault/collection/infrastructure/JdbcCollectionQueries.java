@@ -6,6 +6,7 @@ import com.cymbalvault.collection.domain.ConditionGrade;
 import com.cymbalvault.collection.domain.CymbalStatus;
 import com.cymbalvault.collection.domain.CymbalType;
 import com.cymbalvault.collection.domain.DefectType;
+import com.cymbalvault.collection.domain.WeighedCymbal;
 import com.cymbalvault.collection.domain.WeightSource;
 import com.cymbalvault.shared.application.PageResult;
 import java.sql.ResultSet;
@@ -184,6 +185,33 @@ class JdbcCollectionQueries implements CollectionQueries {
                 instant(rs, "archived_at"),
                 rs.getLong("version")))
         .optional();
+  }
+
+  @Override
+  public List<WeighedCymbal> weighed(CymbalType type) {
+    return jdbc.sql(
+            """
+            select c.id, c.weight_grams, c.model_id, m.manufacturer_id, m.product_line, m.type,
+              m.diameter_inches,
+              concat(f.name, ' ', m.product_line, ' ', m.name,
+                case when c.nickname is not null then concat(' (', c.nickname, ')') end) as name
+            from collection.cymbal_asset c
+            join collection.cymbal_model m on m.id = c.model_id
+            join collection.manufacturer f on f.id = m.manufacturer_id
+            where c.weight_source = 'MEASURED' and m.type = :type
+            """)
+        .param("type", type.name())
+        .query((rs, _) ->
+            new WeighedCymbal(
+                uuid(rs, "id"),
+                rs.getString("name"),
+                uuid(rs, "model_id"),
+                uuid(rs, "manufacturer_id"),
+                rs.getString("product_line"),
+                CymbalType.valueOf(rs.getString("type")),
+                rs.getBigDecimal("diameter_inches"),
+                rs.getInt("weight_grams")))
+        .list();
   }
 
   @Override

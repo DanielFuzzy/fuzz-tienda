@@ -9,6 +9,8 @@ import com.cymbalvault.collection.application.CollectionQueries.CymbalSummary;
 import com.cymbalvault.collection.application.CollectionQueries.CymbalView;
 import com.cymbalvault.collection.application.CymbalService;
 import com.cymbalvault.collection.application.CymbalService.AssessmentData;
+import com.cymbalvault.collection.application.WeightEstimates;
+import com.cymbalvault.collection.application.WeightEstimates.WeightEstimateView;
 import com.cymbalvault.collection.domain.ArchiveReason;
 import com.cymbalvault.collection.domain.ConditionGrade;
 import com.cymbalvault.collection.domain.CymbalDetails;
@@ -90,14 +92,18 @@ class CymbalController {
   /** Without a weight it becomes unknown again. */
   record WeightRequest(@Min(1) @Max(100_000) Integer weightGrams, WeightSource weightSource) {}
 
+  record EstimateRequest(@NotNull @Min(1) @Max(100_000) Integer weightGrams) {}
+
   record ArchiveRequest(@NotNull ArchiveReason reason) {}
 
   private final CymbalService cymbals;
   private final CollectionQueries queries;
+  private final WeightEstimates estimates;
 
-  CymbalController(CymbalService cymbals, CollectionQueries queries) {
+  CymbalController(CymbalService cymbals, CollectionQueries queries, WeightEstimates estimates) {
     this.cymbals = cymbals;
     this.queries = queries;
+    this.estimates = estimates;
   }
 
   @GetMapping("/collection/summary")
@@ -148,6 +154,18 @@ class CymbalController {
   @ResponseStatus(HttpStatus.NO_CONTENT)
   void recordWeight(@PathVariable UUID id, @Valid @RequestBody WeightRequest request) {
     cymbals.recordWeight(id, request.weightGrams(), request.weightSource());
+  }
+
+  @GetMapping("/cymbals/{id}/weight-estimate")
+  WeightEstimateView weightEstimate(@PathVariable UUID id) {
+    return estimates.of(id);
+  }
+
+  /** Refused for a cymbal that was weighed. */
+  @PostMapping("/cymbals/{id}/weight-estimate/adoption")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  void adoptEstimate(@PathVariable UUID id, @Valid @RequestBody EstimateRequest request) {
+    cymbals.adoptEstimatedWeight(id, request.weightGrams());
   }
 
   @PostMapping("/cymbals/{id}/archive")

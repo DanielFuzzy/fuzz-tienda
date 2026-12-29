@@ -12,7 +12,7 @@ import java.util.UUID;
  */
 public interface CymbalDescriptions {
 
-  /** Null values are unknown. */
+  /** Null values are unknown. A weight that nobody measured is not told as a fact. */
   record Description(
       String manufacturer,
       String productLine,

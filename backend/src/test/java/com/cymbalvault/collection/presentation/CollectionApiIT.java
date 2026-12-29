@@ -158,6 +158,44 @@ class CollectionApiIT {
   }
 
   @Test
+  void aWeightIsEstimatedFromWeighedCymbalsAndNeverReplacesAMeasurement() throws Exception {
+    String unknown = register(crash18, "'nickname':'Unknown'");
+    String guessed = register(crash18, "'weightGrams':900,'weightSource':'ESTIMATED'");
+    String estimate = "/api/cymbals/" + unknown + "/weight-estimate";
+    // An estimate is no evidence for the next one.
+    mvc.perform(get(estimate))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.estimate").doesNotExist());
+
+    String weighed =
+        register(crash18, "'nickname':'Left','weightGrams':1500,'weightSource':'MEASURED'");
+    mvc.perform(get(estimate))
+        .andExpect(jsonPath("$.measuredGrams").doesNotExist())
+        .andExpect(jsonPath("$.estimate.basis").value("SAME_MODEL"))
+        .andExpect(jsonPath("$.estimate.likely").value(1500))
+        .andExpect(jsonPath("$.estimate.evidence", hasSize(1)))
+        .andExpect(jsonPath("$.estimate.evidence[0].name").value("Paiste 2002 Crash (Left)"));
+    // Looking stores nothing.
+    mvc.perform(get("/api/cymbals/" + unknown)).andExpect(jsonPath("$.weightGrams").doesNotExist());
+
+    send(post(estimate + "/adoption"), "{'weightGrams':1480}").andExpect(status().isNoContent());
+    mvc.perform(get("/api/cymbals/" + unknown))
+        .andExpect(jsonPath("$.weightGrams").value(1480))
+        .andExpect(jsonPath("$.weightSource").value("ESTIMATED"));
+    assertCode(send(post(estimate + "/adoption"), "{}"), 400, "validation_failed");
+
+    // A weighed cymbal is not its own evidence, and keeps its weight.
+    String own = "/api/cymbals/" + weighed + "/weight-estimate";
+    mvc.perform(get(own))
+        .andExpect(jsonPath("$.measuredGrams").value(1500))
+        .andExpect(jsonPath("$.estimate").doesNotExist());
+    assertCode(
+        send(post(own + "/adoption"), "{'weightGrams':1000}"), 422, "weight_already_measured");
+    mvc.perform(get("/api/cymbals/" + weighed)).andExpect(jsonPath("$.weightGrams").value(1500));
+    assertThat(guessed).isNotNull();
+  }
+
+  @Test
   void summaryCountsActiveCymbals() throws Exception {
     String id = register(crash18, "'nickname':'a'");
     register(crash18, "'nickname':'b'");

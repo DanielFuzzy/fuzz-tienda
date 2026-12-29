@@ -102,6 +102,16 @@ public final class CymbalAsset extends AggregateRoot {
         now);
   }
 
+  /** Accepts what the cymbal probably weighs. A measurement is never replaced by that. */
+  public void adoptEstimatedWeight(int grams, Instant now) {
+    if (details.specification().weightSource() == WeightSource.MEASURED) {
+      throw new RuleViolationException(
+          "weight_already_measured",
+          "This cymbal has been weighed. An estimate can't replace that");
+    }
+    recordWeight(grams, WeightSource.ESTIMATED, now);
+  }
+
   public ConditionAssessment assessCondition(
       LocalDate assessedOn, ConditionGrade grade, List<Defect> defects, String notes, Instant now) {
     requireInCollection();

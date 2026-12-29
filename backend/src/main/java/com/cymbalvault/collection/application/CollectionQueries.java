@@ -5,6 +5,7 @@ import com.cymbalvault.collection.domain.ConditionGrade;
 import com.cymbalvault.collection.domain.CymbalStatus;
 import com.cymbalvault.collection.domain.CymbalType;
 import com.cymbalvault.collection.domain.DefectType;
+import com.cymbalvault.collection.domain.WeighedCymbal;
 import com.cymbalvault.collection.domain.WeightSource;
 import com.cymbalvault.shared.application.PageResult;
 import java.math.BigDecimal;
@@ -111,4 +112,7 @@ public interface CollectionQueries {
 
   /** Figures for cymbals currently in the collection; archived ones are left out. */
   CollectionSummary summary();
+
+  /** All that were weighed, also those that have left the collection. */
+  List<WeighedCymbal> weighed(CymbalType type);
 }
