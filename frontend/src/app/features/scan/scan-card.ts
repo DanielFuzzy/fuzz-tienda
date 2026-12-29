@@ -14,6 +14,8 @@ import { describeError } from '../../core/api/problem';
 import { FromServerPipe, TranslatePipe } from '../../shared/i18n/i18n';
 import { SOURCES } from '../acquisitions/acquisitions.api';
 import { CYMBAL_TYPES, GRADES, options } from '../collection/collection.api';
+import { WeightReasons } from '../collection/weight-reasons';
+import { suggestedWeight } from '../collection/weight-suggestion';
 import { Batch, BatchApi, BatchDraft, isBeingRead, isRegistered } from '../ingestion/batch.api';
 import {
   CONFIDENCES,
@@ -73,6 +75,7 @@ interface Row {
     PhotoOrientationControl,
     RouterLink,
     TranslatePipe,
+    WeightReasons,
   ],
   templateUrl: './scan-card.html',
   styleUrl: './scan-card.scss',
@@ -130,18 +133,46 @@ export class ScanCard {
       .map((proposal) => ({ proposal, used: !this.leftOut().has(proposal.id) })),
   );
 
+  protected readonly weight = suggestedWeight(
+    () => {
+      if (this.isRegistered(this.draft()) || this.weightWasFound()) {
+        return null;
+      }
+      const value = (field: ProposedField) => this.typed().get(field)?.trim() ?? this.best(field);
+      return {
+        manufacturer: value('MANUFACTURER'),
+        productLine: value('PRODUCT_LINE'),
+        name: value('MODEL_NAME'),
+        type: value('TYPE'),
+        diameterInches: value('DIAMETER_INCHES'),
+        alloy: value('ALLOY') || null,
+      };
+    },
+    () => MODEL_FIELDS.some((field) => this.typed().has(field)),
+  );
+  private readonly weightWasFound = computed(() =>
+    this.proposals().some((each) => each.field === 'WEIGHT_GRAMS'),
+  );
+  /** Whether the weight that is shown was estimated, and the owner didn't change it. */
+  protected readonly weightIsSuggested = computed(
+    () => !!this.weight.estimate() && !this.weightWasFound() && !this.typed().has('WEIGHT_GRAMS'),
+  );
+
   protected readonly rows = computed<Row[]>(() => {
     const rows = (Object.keys(FIELDS) as ProposedField[])
       .filter((field) => field !== 'DEFECT')
       .map((field) => {
-        const found = this.proposals()
-          .filter((each) => each.field === field)
-          .sort((a, b) => RANK[a.confidence] - RANK[b.confidence]);
-        const picked = found.find((each) => each.id === this.picks().get(field)) ?? found[0];
+        const found = this.found(field);
+        const picked = this.pickedOf(field, found);
         const typed = this.typed().get(field);
         const unused = typed !== undefined || !picked || this.leftOut().has(field);
         return { field, found, picked: unused ? null : picked, typed: typed ?? '' };
       });
+    const estimate = this.weight.estimate();
+    const weight = rows.find((row) => row.field === 'WEIGHT_GRAMS')!;
+    if (estimate && !weight.found.length && !this.typed().has('WEIGHT_GRAMS')) {
+      weight.typed = String(estimate.likely);
+    }
     const has = (fields: readonly ProposedField[]) =>
       rows.some((row) => fields.includes(row.field) && (row.picked || row.typed.trim()));
     const needed = new Set<ProposedField>(NEEDED);
@@ -192,6 +223,22 @@ export class ScanCard {
     watchProcessing(this.photos, () => this.files.reload());
   }
 
+  private found(field: ProposedField): Proposal[] {
+    return this.proposals()
+      .filter((each) => each.field === field)
+      .sort((a, b) => RANK[a.confidence] - RANK[b.confidence]);
+  }
+
+  private pickedOf(field: ProposedField, found: Proposal[]): Proposal | undefined {
+    return found.find((each) => each.id === this.picks().get(field)) ?? found[0];
+  }
+
+  /** What was read and is used, or nothing. */
+  private best(field: ProposedField): string {
+    const picked = this.leftOut().has(field) ? null : this.pickedOf(field, this.found(field));
+    return picked?.value ?? '';
+  }
+
   protected reloadPhotos(): void {
     this.files.reload();
   }
@@ -239,7 +286,7 @@ export class ScanCard {
           ...this.damage().flatMap((each) => (each.used ? each.proposal.id : [])),
         ],
         entered: Object.fromEntries(entered.map((row) => [row.field, row.typed.trim()])),
-        weighed: this.weighed() && this.hasWeight(),
+        weighed: this.weighed() && this.hasWeight() && !this.weightIsSuggested(),
         label: this.label()?.choice() ?? null,
       });
       this.settled.emit();
@@ -251,6 +298,9 @@ export class ScanCard {
     return this.run(async () => {
       const short = (value: string) => value.trim().slice(0, 80);
       const corrections = this.rows().flatMap((row) => {
+        if (row.field === 'WEIGHT_GRAMS' && this.weightIsSuggested()) {
+          return [];
+        }
         if (!row.picked && row.typed.trim()) {
           return [`${FIELDS[row.field]}: ${short(row.typed)}`];
         }

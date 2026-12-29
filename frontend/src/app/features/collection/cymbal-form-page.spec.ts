@@ -1,7 +1,8 @@
-import { provideHttpClient } from '@angular/common/http';
+import { HttpResponse, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
+import { of } from 'rxjs';
 import { PendingScan } from '../ingestion/pending-scan';
 import { today } from './assessment-form';
 import { CymbalFormPage } from './cymbal-form-page';
@@ -22,10 +23,24 @@ describe('CymbalFormPage', () => {
   let http: HttpTestingController;
   let fixture: ComponentFixture<CymbalFormPage>;
   let page: HTMLElement;
+  /** Whether a test answers the search for a weight itself. */
+  let weighing: boolean;
 
   beforeEach(() => {
+    weighing = false;
     TestBed.configureTestingModule({
-      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(
+          withInterceptors([
+            (request, next) =>
+              request.url === '/api/weight-suggestions' && !weighing
+                ? of(new HttpResponse({ body: { searched: true, estimate: null } }))
+                : next(request),
+          ]),
+        ),
+        provideHttpClientTesting(),
+      ],
     });
     http = TestBed.inject(HttpTestingController);
     vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
@@ -50,6 +65,60 @@ describe('CymbalFormPage', () => {
     [...page.querySelectorAll('button')].find((b) => b.textContent.trim() === label)!.click();
     await fixture.whenStable();
   }
+
+  const ESTIMATE = {
+    basis: 'CALCULATED',
+    lowest: 990,
+    likely: 1430,
+    highest: 1860,
+    marginPercent: 30,
+    confidence: 'LOW',
+    contradictory: false,
+    thickness: null,
+    own: [],
+    sources: [],
+  };
+
+  async function suggest(estimate: unknown, searched = true): Promise<void> {
+    const asked = await vi.waitFor(() => {
+      TestBed.tick();
+      return http.expectOne('/api/weight-suggestions');
+    });
+    asked.flush({ searched, estimate });
+    await fixture.whenStable();
+  }
+
+  it('fills in the weight by itself and says how accurate it is', async () => {
+    weighing = true;
+    await load([MODEL, { ...MODEL, id: 'm2', type: 'GONG' }]);
+    fill('#model', 'm1');
+    await suggest(ESTIMATE, false);
+    expect(page.querySelector<HTMLInputElement>('#weight')!.value).toBe('1430');
+    expect(page.querySelector<HTMLSelectElement>('#weight-source')!.value).toBe('ESTIMATED');
+    expect(page.querySelector('cv-weight-reasons')!.textContent).toContain('± 30 %');
+    expect(page.textContent).toContain('The web could not be searched just now.');
+
+    // Another model takes the suggestion with it.
+    fill('#model', 'm2');
+    await suggest(null);
+    expect(page.querySelector<HTMLInputElement>('#weight')!.value).toBe('');
+    fill('#model', 'm1');
+    await suggest(ESTIMATE);
+    await click('Register cymbal');
+    expect(http.expectOne('/api/cymbals').request.body).toMatchObject({
+      details: { weightGrams: 1430, weightSource: 'ESTIMATED' },
+    });
+  });
+
+  it('never replaces a weight that the owner typed', async () => {
+    weighing = true;
+    await load();
+    fill('#weight', '1500');
+    fill('#model', 'm1');
+    await suggest(ESTIMATE);
+    expect(page.querySelector<HTMLInputElement>('#weight')!.value).toBe('1500');
+    expect(page.querySelector('cv-weight-reasons')).toBeNull();
+  });
 
   it('registers with the first assessment and goes on to finding a place', async () => {
     await load();

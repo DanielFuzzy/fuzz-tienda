@@ -31,6 +31,8 @@ when two of them are the same model. The repository is called `fuzz-tienda` for 
   others are still being read. Nothing enters the collection before that. Needs an API key.
 - **A note for the whole scan**, optional, before it starts: what the photos don't show. Type it, or press the
   microphone and say it in Spanish or English. Speaking needs OpenAI.
+- **The weight by itself**: stated on the web for that model, or else calculated from material, thickness and size. It
+  is filled in with its accuracy and only needs your approval. It always counts as an estimate until you weigh it.
 - **Places for all of them**, planned together, with a checklist that leads you through putting them away.
 - **Forward the email of a purchase**, and it becomes a draft to review. Needs a free account with a mail
   service, see [Deployment](docs/deployment.md#purchases-by-email).

@@ -11,9 +11,12 @@ const ESTIMATE: WeightEstimate = {
   lowest: 1350,
   likely: 1500,
   highest: 1650,
+  marginPercent: 10,
   confidence: 'FAIR',
   contradictory: false,
-  evidence: [{ id: 'c2', name: 'Paiste 2002 Crash', diameterInches: 18, grams: 1500 }],
+  thickness: null,
+  sources: [{ grams: 1490, url: 'https://www.maker.test/crash' }],
+  own: [{ id: 'c2', name: 'Paiste 2002 Crash', diameterInches: 18, grams: 1500 }],
 };
 
 describe('The estimated weight', () => {
@@ -53,8 +56,11 @@ describe('The estimated weight', () => {
     fixture.componentInstance.adopted.subscribe(adopted);
     expect(page.textContent).toContain('about 1,500 g');
     expect(page.textContent).toContain('probably 1,350 to 1,650 g');
+    expect(page.textContent).toContain('± 10 %');
     expect(page.textContent).toContain('Fair certainty');
-    expect(page.querySelector('li a')!.getAttribute('href')).toBe('/cymbals/c2');
+    const [published, own] = page.querySelectorAll('li a');
+    expect(published.textContent).toBe('maker.test');
+    expect(own.getAttribute('href')).toBe('/cymbals/c2');
     const field = page.querySelector('input')!;
     expect(field.value).toBe('1500');
 
@@ -87,8 +93,16 @@ describe('The estimated weight', () => {
   it('offers nothing that was already accepted, and says when it does not know', async () => {
     await show({ weightGrams: 1500, weightSource: 'ESTIMATED' }, ESTIMATE);
     expect(page.querySelector('form')).toBeNull();
+    // A calculation doesn't replace what a search found at the registration.
+    await show(
+      { weightGrams: 1400, weightSource: 'ESTIMATED' },
+      { ...ESTIMATE, basis: 'CALCULATED' },
+    );
+    expect(page.querySelector('form')).toBeNull();
+    await show({ weightGrams: 1400, weightSource: 'ESTIMATED' }, ESTIMATE);
+    expect(page.querySelector('form')).not.toBeNull();
     await show({}, null);
-    expect(page.textContent).toContain('Too few similar cymbals');
+    expect(page.textContent).toContain('too little to go by');
     await show({ weightGrams: 1600, weightSource: 'MEASURED' }, null);
     expect(page.textContent!.trim()).toBe('');
   });

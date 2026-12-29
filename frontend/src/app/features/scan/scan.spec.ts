@@ -387,6 +387,62 @@ describe('ScanQueue', () => {
     });
   });
 
+  it('fills in the best weight, which only has to be approved', async () => {
+    await show(batch({ drafts: [draft('x')] }));
+    await read('x', [...NAMED, found('DIAMETER_INCHES', '18')]);
+    const asked = await vi.waitFor(() => {
+      fixture.detectChanges();
+      return http.expectOne('/api/weight-suggestions');
+    });
+    expect(asked.request.body).toEqual({
+      manufacturer: 'Paiste',
+      productLine: '2002',
+      name: 'Crash',
+      type: 'CRASH',
+      diameterInches: '18',
+      alloy: null,
+    });
+    expect(row('Weight').textContent).toContain('Looking for the weight');
+    asked.flush({
+      searched: true,
+      estimate: {
+        basis: 'PUBLISHED',
+        lowest: 1330,
+        likely: 1480,
+        highest: 1630,
+        marginPercent: 10,
+        confidence: 'GOOD',
+        contradictory: false,
+        thickness: null,
+        own: [],
+        sources: [{ grams: 1480, url: 'https://maker.test/crash' }],
+      },
+    });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(row('Weight').querySelector('input')!.value).toBe('1480');
+    expect(row('Weight').textContent).toContain('± 10 %');
+    // Nobody can say by mistake that an estimate was weighed.
+    expect(row('Weight').querySelector('[type=checkbox]')).toBeNull();
+    press(fixture, 'Approve');
+    expect(http.expectOne('/api/batches/b1/drafts/x/approval').request.body).toMatchObject({
+      entered: { WEIGHT_GRAMS: '1480' },
+      weighed: false,
+    });
+  });
+
+  it('asks for no weight when one was read', async () => {
+    await show(batch({ drafts: [draft('x')] }));
+    await read('x', [
+      ...NAMED,
+      found('DIAMETER_INCHES', '18'),
+      found('WEIGHT_GRAMS', '1510', { confidence: 'LOW' }),
+    ]);
+    await fixture.whenStable();
+    http.expectNone('/api/weight-suggestions');
+    expect(row('Weight').textContent).toContain('1510 g');
+  });
+
   it('registers the label in the photos with the cymbal, once a doubt is settled', async () => {
     const code: FoundCode = {
       payload: 'FT-0123456789ABCDEF',

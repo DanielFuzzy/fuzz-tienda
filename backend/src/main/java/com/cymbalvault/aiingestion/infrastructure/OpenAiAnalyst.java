@@ -11,6 +11,7 @@ import com.openai.models.Reasoning;
 import com.openai.models.ReasoningEffort;
 import com.openai.models.responses.Response.IncompleteDetails;
 import com.openai.models.responses.ResponseCreateParams;
+import com.openai.models.responses.ResponseIncludable;
 import com.openai.models.responses.ResponseInputFile;
 import com.openai.models.responses.ResponseInputImage;
 import com.openai.models.responses.ResponseInputItem;
@@ -19,9 +20,11 @@ import com.openai.models.responses.ResponseStatus;
 import com.openai.models.responses.StructuredResponse;
 import com.openai.models.responses.StructuredResponseCreateParams;
 import com.openai.models.responses.StructuredResponseOutputMessage;
+import com.openai.models.responses.WebSearchTool;
 import java.time.Duration;
 import java.util.Base64;
 import java.util.List;
+import java.util.stream.Stream;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.DisposableBean;
@@ -33,6 +36,11 @@ class OpenAiAnalyst implements CymbalAnalyst, DisposableBean {
 
   /** Photos wait for this before anything else can begin. */
   private static final Duration SOON = Duration.ofMinutes(1);
+
+  /** The owner may be waiting for it. */
+  private static final Duration SEARCH = Duration.ofSeconds(90);
+
+  private static final long MOST_SEARCHES = 6;
 
   private final AiProperties properties;
   private final OpenAIClient client;
@@ -88,6 +96,42 @@ class OpenAiAnalyst implements CymbalAnalyst, DisposableBean {
         RequestOptions.builder().timeout(SOON).build());
   }
 
+  @Override
+  public WeightFindings searchWeight(String model) {
+    if (client == null) {
+      throw new AnalysisImpossibleException("Scanning is not set up");
+    }
+    StructuredResponse<WeightFindings> response =
+        send(
+            request(
+                    WeightFindings.class,
+                    Briefing.WEIGHT_INSTRUCTIONS,
+                    List.of(),
+                    List.of(),
+                    Briefing.weightRequest(model))
+                .addTool(WebSearchTool.builder().type(WebSearchTool.Type.WEB_SEARCH).build())
+                .maxToolCalls(MOST_SEARCHES)
+                .addInclude(ResponseIncludable.WEB_SEARCH_CALL_ACTION_SOURCES)
+                .build(),
+            RequestOptions.builder().timeout(SEARCH).build());
+    return Briefing.onlyFrom(results(response), read(response));
+  }
+
+  /** The pages that the search returned or opened. */
+  private static List<String> results(StructuredResponse<?> response) {
+    return response.output().orElse(List.of()).stream()
+        .flatMap(item -> item.webSearchCall().stream())
+        .flatMap(call -> call.action().stream())
+        .flatMap(action ->
+            Stream.concat(
+                action.search().stream()
+                    .flatMap(search -> search.sources().stream())
+                    .flatMap(List::stream)
+                    .flatMap(source -> source.url().stream()),
+                action.openPage().stream().flatMap(opened -> opened.url().stream())))
+        .toList();
+  }
+
   private <T> T answer(
       Class<T> shape,
       String instructions,
@@ -98,11 +142,15 @@ class OpenAiAnalyst implements CymbalAnalyst, DisposableBean {
     if (client == null) {
       throw new AnalysisImpossibleException("Scanning is not set up");
     }
-    StructuredResponse<T> response =
-        OpenAi.call(() ->
-            client
-                .responses()
-                .create(request(shape, instructions, files, texts, request), options));
+    return read(send(request(shape, instructions, files, texts, request).build(), options));
+  }
+
+  private <T> StructuredResponse<T> send(
+      StructuredResponseCreateParams<T> request, RequestOptions options) {
+    return OpenAi.call(() -> client.responses().create(request, options));
+  }
+
+  private static <T> T read(StructuredResponse<T> response) {
     try {
       List<StructuredResponseOutputMessage.Content<T>> content =
           response.output().orElse(List.of()).stream()
@@ -139,7 +187,7 @@ class OpenAiAnalyst implements CymbalAnalyst, DisposableBean {
     return new AnalysisImpossibleException("The analysis gave no usable answer. Try it again");
   }
 
-  private <T> StructuredResponseCreateParams<T> request(
+  private <T> StructuredResponseCreateParams.Builder<T> request(
       Class<T> shape,
       String instructions,
       List<SourceFile> files,
@@ -179,8 +227,7 @@ class OpenAiAnalyst implements CymbalAnalyst, DisposableBean {
         .maxOutputTokens(16_000L)
         // Nothing has to be looked up later, so OpenAI need not keep the answer.
         .store(false)
-        .text(shape)
-        .build();
+        .text(shape);
   }
 
   private static ResponseInputText text(String text) {

@@ -16,6 +16,8 @@ import com.anthropic.models.beta.messages.BetaContentBlockParam;
 import com.anthropic.models.beta.messages.BetaOutputConfig;
 import com.anthropic.models.beta.messages.BetaRequestDocumentBlock;
 import com.anthropic.models.beta.messages.BetaStopReason;
+import com.anthropic.models.beta.messages.BetaWebSearchResultBlock;
+import com.anthropic.models.beta.messages.BetaWebSearchTool20260318;
 import com.anthropic.models.beta.messages.MessageCreateParams;
 import com.anthropic.models.beta.messages.StructuredMessage;
 import com.anthropic.models.beta.messages.StructuredMessageCreateParams;
@@ -40,6 +42,11 @@ class ClaudeAnalyst implements CymbalAnalyst, DisposableBean {
 
   /** Photos wait for this before anything else can begin. */
   private static final Duration SOON = Duration.ofMinutes(1);
+
+  /** The owner may be waiting for it. */
+  private static final Duration SEARCH = Duration.ofSeconds(90);
+
+  private static final long MOST_SEARCHES = 6;
 
   private final AiProperties properties;
   private final AnthropicClient client;
@@ -110,6 +117,47 @@ class ClaudeAnalyst implements CymbalAnalyst, DisposableBean {
         .orElseGet(() -> new Upright("", Side.NEITHER, Confidence.LOW));
   }
 
+  @Override
+  public WeightFindings searchWeight(String model) {
+    if (client == null) {
+      throw new AnalysisImpossibleException("Scanning is not set up");
+    }
+    StructuredMessageCreateParams<WeightFindings> request =
+        request(
+                WeightFindings.class,
+                Briefing.WEIGHT_INSTRUCTIONS,
+                List.of(),
+                List.of(),
+                Briefing.weightRequest(model))
+            .addTool(
+                BetaWebSearchTool20260318.builder()
+                    .maxUses(MOST_SEARCHES)
+                    // Otherwise the results stay inside a program that Claude writes.
+                    .addAllowedCaller(BetaWebSearchTool20260318.AllowedCaller.DIRECT)
+                    .build())
+            .build();
+    RequestOptions options = RequestOptions.builder().timeout(SEARCH).build();
+    StructuredMessage<WeightFindings> response = ask(request, options);
+    List<String> results = new ArrayList<>(results(response));
+    // Anthropic pauses long searches. Sending the unfinished answer back lets it go on.
+    if (BetaStopReason.PAUSE_TURN.equals(response.stopReason().orElse(null))) {
+      response = ask(request.toBuilder().addMessage(response.rawMessage()).build(), options);
+      results.addAll(results(response));
+    }
+    return read(response)
+        .map(found -> Briefing.onlyFrom(results, found))
+        .orElseGet(() -> new WeightFindings(List.of(), StatedThickness.UNKNOWN, ""));
+  }
+
+  private static List<String> results(StructuredMessage<?> response) {
+    return response.content().stream()
+        .flatMap(block -> block.webSearchToolResult().stream())
+        .flatMap(result -> result.content().resultBlocks().stream())
+        .flatMap(List::stream)
+        .map(BetaWebSearchResultBlock::url)
+        .toList();
+  }
+
   private <T> Optional<T> answer(
       Class<T> shape,
       String instructions,
@@ -120,8 +168,10 @@ class ClaudeAnalyst implements CymbalAnalyst, DisposableBean {
     if (client == null) {
       throw new AnalysisImpossibleException("Scanning is not set up");
     }
-    StructuredMessage<T> response =
-        ask(request(shape, instructions, files, texts, request), options);
+    return read(ask(request(shape, instructions, files, texts, request).build(), options));
+  }
+
+  private static <T> Optional<T> read(StructuredMessage<T> response) {
     BetaStopReason stop = response.stopReason().orElse(null);
     if (BetaStopReason.REFUSAL.equals(stop)) {
       throw new AnalysisImpossibleException("Claude declined to analyze these files");
@@ -161,7 +211,7 @@ class ClaudeAnalyst implements CymbalAnalyst, DisposableBean {
     }
   }
 
-  private <T> StructuredMessageCreateParams<T> request(
+  private <T> StructuredMessageCreateParams.Builder<T> request(
       Class<T> shape,
       String instructions,
       List<SourceFile> files,
@@ -185,8 +235,7 @@ class ClaudeAnalyst implements CymbalAnalyst, DisposableBean {
         // If a safety filter stops the model by mistake, Anthropic lets another one answer.
         .addBeta(AnthropicBeta.SERVER_SIDE_FALLBACK_2026_07_01)
         .fallbacksDefault()
-        .outputConfig(shape, BetaOutputConfig.Effort.MEDIUM)
-        .build();
+        .outputConfig(shape, BetaOutputConfig.Effort.MEDIUM);
   }
 
   private static BetaContentBlockParam block(SourceFile file) {

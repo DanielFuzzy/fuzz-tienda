@@ -92,6 +92,14 @@
           @if (form.controls.weightGrams.touched && form.controls.weightGrams.invalid) {
             <small class="invalid">{{ 'Enter whole grams, up to 100000.' | t }}</small>
           }
+          @if (weight.searching()) {
+            <small role="status">{{ 'Looking for the weight of this model…' | t }}</small>
+          } @else if (weightIsSuggested() && weight.estimate(); as estimate) {
+            <cv-weight-reasons [estimate]="estimate" />
+            @if (weight.offline()) {
+              <small>{{ 'The web could not be searched just now.' | t }}</small>
+            }
+          }
         </div>
         <div class="field">
           <label for="weight-source">{{ 'Where the weight comes from' | t }}</label>

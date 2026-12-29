@@ -87,9 +87,23 @@ createServer((request, response) => {
       await pause(6000);
     }
     // It can't see, so it never knows which way up a photo belongs.
+    // Only the smallest cymbal has a weight on the web.
+    const weighing = asked.includes("How much does one cymbal of this model weigh");
+    const page = "https://maker.test/ten-inches";
+    const weights = {
+      weights: asked.includes(" 10 inches") ? [{ grams: 300, url: page }] : [],
+      thickness: "UNKNOWN",
+      alloy: "",
+    };
     const upright = { marking: "", picture: "NEITHER", confidence: "LOW" };
     const text = JSON.stringify(
-      orienting ? upright : sorting ? groups(photos) : found,
+      weighing
+        ? weights
+        : orienting
+          ? upright
+          : sorting
+            ? groups(photos)
+            : found,
     );
     const content = [
       { type: "output_text", text, annotations: [], logprobs: [] },
@@ -111,6 +125,20 @@ createServer((request, response) => {
         temperature: null,
         top_p: null,
         output: [
+          ...(weighing
+            ? [
+                {
+                  type: "web_search_call",
+                  id: "ws_1",
+                  status: "completed",
+                  action: {
+                    type: "search",
+                    query: "weight",
+                    sources: [{ type: "url", url: page }],
+                  },
+                },
+              ]
+            : []),
           {
             type: "message",
             id: "msg_1",
