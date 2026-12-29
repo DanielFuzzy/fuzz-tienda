@@ -40,6 +40,8 @@ export class CymbalAcquisition {
   readonly readOnly = input(false);
   /** Whether something is on its way has changed. */
   readonly deliveryChanged = output<void>();
+  /** What was paid may be different now. */
+  readonly changed = output<void>();
 
   protected readonly describeError = describeError;
   protected readonly approximately = approximately;
@@ -159,6 +161,7 @@ export class CymbalAcquisition {
       await action();
       this.edit(null);
       this.acquisitions.reload();
+      this.changed.emit();
     } catch (error) {
       this.error.set(describeError(error));
     } finally {

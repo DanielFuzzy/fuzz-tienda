@@ -19,6 +19,7 @@ Browser ── Angular ── /api ── Spring Boot ── PostgreSQL
                                ├─ valuation    dated estimates, comparison with cost
                                ├─ studio       studio pictures from photos, review ── cutout (own service)
                                ├─ sales        listings, files for ZapLister
+                               ├─ pricing      costs, profit and targets for each market
                                ├─ showroom     the public collection, read-only
                                ├─ gifts        gifts that visitors can find, claims
                                └─ shared       kernel: events, outbox, errors, clock, API problems
@@ -38,6 +39,7 @@ Browser ── Angular ── /api ── Spring Boot ── PostgreSQL
 | Valuation | `valuation` | Dated estimates with their evidence, conversions | Built, without realized sales |
 | Studio | `studio` | StudioPhoto with its measurements and reviews, Background, Composition, the logo | Built, without recognising the view by AI |
 | Sales | `sales` | MarketplaceListing with its history, the setup for ZapLister | Built, publishing stays in ZapLister |
+| Pricing | `pricing` | Expense, MarketRules for Mexico and the United States | Built, without suggested prices |
 | Showroom | `showroom` | Nothing. Puts together what visitors may see | Built |
 | Gifts | `gifts` | Campaign with its placement in the public cases, Claim | Built |
 
@@ -232,7 +234,17 @@ See [ADR 0011](adr/0011-valuation.md).
 - `MarketplaceListingProvider` is the port to a publishing program. `ZapListerFiles` is the only adapter.
 
 See [ADR 0019](adr/0019-selling-with-zaplister.md), [ADR 0022](adr/0022-for-sale-before-it-arrives.md) and
-[ADR 0038](adr/0038-sales-and-asked-prices.md).
+[ADR 0039](adr/0039-sales-and-asked-prices.md).
+
+## Pricing
+
+- A **Market** has one currency. Prices of one market are never compared with those of another. Only costs are
+  converted, with the rate and its date shown.
+- An **Expense** is what was spent on a cymbal after buying it. **MarketRules** are the usual costs of selling and the
+  owner's targets, empty until they are entered.
+- **Profit** is calculated, never stored. What is unknown is named, not taken for zero.
+
+See [ADR 0040](adr/0040-profit-in-each-market.md).
 
 ## Reads, writes and errors
 

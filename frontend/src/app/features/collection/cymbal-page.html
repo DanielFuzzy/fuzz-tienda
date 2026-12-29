@@ -186,9 +186,11 @@
         [cymbalId]="item.id"
         [readOnly]="archived"
         (deliveryChanged)="deliveries.reload()"
+        (changed)="profit.reload()"
       />
       <cv-cymbal-valuation [cymbalId]="item.id" [readOnly]="archived" />
-      <cv-cymbal-sales [cymbalId]="item.id" />
+      <cv-cymbal-profit #profit [cymbalId]="item.id" />
+      <cv-cymbal-sales [cymbalId]="item.id" (changed)="profit.reload()" />
     </div>
   </div>
 } @else {

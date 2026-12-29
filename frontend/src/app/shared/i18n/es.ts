@@ -905,6 +905,48 @@ export const INTERFACE = {
   'It is reserved': 'Está apartado',
   'It is paused': 'Está en pausa',
   'It is sold': 'Ya se vendió',
+  Mexico: 'México',
+  'United States': 'Estados Unidos',
+  'Gross profit': 'Ganancia bruta',
+  'Margin (part of the price)': 'Margen (parte del precio)',
+  'Markup (added to the cost)': 'Recargo (sobre el costo)',
+  'Costs of selling': 'Costos de venta',
+  'Net profit': 'Ganancia neta',
+  'The costs of selling are unknown, so less will be left.':
+    'No se conocen los costos de venta, así que quedará menos.',
+  'Some costs of selling are unknown, so less may be left.':
+    'Faltan algunos costos de venta, así que puede quedar menos.',
+  'Shipping or taxes of the purchase are unknown, so the profit may be lower.':
+    'No se conoce el envío o los impuestos de la compra, así que la ganancia puede ser menor.',
+  Profit: 'Ganancia',
+  'Costs and targets': 'Costos y metas',
+  'It cost you {0}.': 'Te costó {0}.',
+  'What it cost is not known, so there is no profit to show.':
+    'No se sabe cuánto costó, así que no hay ganancia que mostrar.',
+  'Ask at least {0} to reach your target.': 'Pide al menos {0} para llegar a tu meta.',
+  'Unknown costs of selling are not in it.': 'No incluye los costos de venta que faltan.',
+  'If you sell it for {0}:': 'Si lo vendes por {0}:',
+  'At your asking price of {0}:': 'Con tu precio de {0}:',
+  'Try a price in {0}': 'Prueba un precio en {0}',
+  Calculate: 'Calcular',
+  'What it cost, in detail': 'Lo que costó, en detalle',
+  'Repairs and other expenses': 'Reparaciones y otros gastos',
+  'Remove expense': 'Quitar gasto',
+  'None recorded.': 'No hay ninguno.',
+  'What for': 'Para qué',
+  Amount: 'Importe',
+  Day: 'Día',
+  'Save expense': 'Guardar gasto',
+  'Add an expense': 'Añadir un gasto',
+  'Fees, % of the price': 'Comisiones, % del precio',
+  'Shipping that you pay': 'Envío que pagas tú',
+  'Other costs of a sale': 'Otros costos de una venta',
+  'Smallest net profit': 'Ganancia neta mínima',
+  'Smallest net margin, %': 'Margen neto mínimo, %',
+  'Used to calculate the profit of every cymbal. Leave empty what you don’t know. Enter 0 if there is no such cost.':
+    'Sirven para calcular la ganancia de cada platillo. Deja vacío lo que no sepas. Escribe 0 si no hay ese costo.',
+  'The two targets are what is left after the costs of selling. With both, a price has to reach both.':
+    'Las dos metas son lo que queda después de los costos de venta. Si pones ambas, el precio tiene que cumplir las dos.',
   Sale: 'Venta',
   'Record a sale': 'Registrar una venta',
   'This also ends its listing in the vault.': 'Esto también cierra su anuncio en la bóveda.',
@@ -1357,7 +1399,7 @@ export const INTERFACE = {
   'It stays a draft in the vault until you set the price and approve it.':
     'Queda como borrador aquí hasta que pongas el precio y lo apruebes.',
   'You paid {0} in total.': 'Pagaste {0} en total.',
-  'Your margin, %': 'Tu margen, %',
+  'Added to the cost, %': 'Se suma al costo, %',
   'Calculated from what you paid. It says nothing about what buyers pay.':
     'Calculado a partir de lo que pagaste. No indica lo que pagan los compradores.',
   'You do not have this cymbal yet.': 'Aún no tienes este platillo.',
@@ -1371,7 +1413,7 @@ export const INTERFACE = {
     'Cámbialo primero en Facebook. La aplicación no puede hacerlo.',
   'I changed it on Facebook': 'Ya lo cambié en Facebook',
   'Update the text': 'Actualizar el texto',
-  'Your margin over what you paid, %': 'Tu margen sobre lo que pagaste, %',
+  'What you add to the cost, %': 'Lo que sumas al costo, %',
   'Used to suggest a price. You can change it for every listing.':
     'Sirve para sugerir un precio. Puedes cambiarlo en cada anuncio.',
 
@@ -1902,6 +1944,11 @@ export const SERVER: Readonly<Record<string, string>> = {
   'A sale of this cymbal on that day is already recorded':
     'Ya hay registrada una venta de este platillo ese día',
   'Sale not found': 'No se encontró la venta',
+  'Expense not found': 'No se encontró el gasto',
+  'Enter a percentage from 0 to 99 with at most 2 decimals':
+    'Escribe un porcentaje de 0 a 99 con 2 decimales como máximo',
+  'What this cymbal cost is not known, so there is no profit to calculate':
+    'No se sabe cuánto costó este platillo, así que no se puede calcular la ganancia',
   'This listing is no longer in the expected state. Reload it':
     'Este anuncio ya no está en el estado esperado. Vuelve a cargarlo',
   'This file has no column names in its first line':
@@ -1976,7 +2023,7 @@ export const SERVER: Readonly<Record<string, string>> = {
     'Este correo no trata de un pedido de ese platillo',
   'Nothing about a delivery was found in this email':
     'En este correo no se encontró nada sobre una entrega',
-  'The margin goes from 0 to 1000 percent': 'El margen va de 0 a 1000 por ciento',
+  'The margin goes from 0 to 1000 percent': 'Lo que sumas va de 0 a 1000 por ciento',
 
   // Several cymbals at once, and their places
   'A column in the middle, because it measures {0}″.': 'Una columna del centro, porque mide {0}″.',

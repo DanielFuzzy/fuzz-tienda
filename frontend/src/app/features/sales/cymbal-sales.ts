@@ -1,5 +1,5 @@
 import { httpResource } from '@angular/common/http';
-import { Component, inject, input, signal } from '@angular/core';
+import { Component, inject, input, output, signal } from '@angular/core';
 import { describeError } from '../../core/api/problem';
 import { LocalDatePipe, TranslatePipe } from '../../shared/i18n/i18n';
 import { formatMoney } from '../../shared/money';
@@ -17,6 +17,7 @@ export class CymbalSales {
   private readonly api = inject(SalesApi);
 
   readonly cymbalId = input.required<string>();
+  readonly changed = output<void>();
 
   protected readonly describeError = describeError;
   protected readonly money = formatMoney;
@@ -57,6 +58,7 @@ export class CymbalSales {
       this.writing.set(null);
       this.removing.set(null);
       this.history.reload();
+      this.changed.emit();
     } catch (error) {
       this.error.set(describeError(error));
     } finally {

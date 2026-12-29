@@ -103,6 +103,33 @@ public class AcquisitionQueries implements AcquisitionCosts {
                         entry.getValue().getFirst().reporting().amount().currency())));
   }
 
+  @Override
+  public List<Purchase> purchasesOf(UUID cymbalId, String currency) {
+    Map<UUID, Conversion> conversions = acquisitions.conversionsInto(currency);
+    return acquisitions.findAll().stream()
+        .filter(each -> each.cymbalId().equals(cymbalId))
+        .map(each -> purchase(each, conversions.get(each.id())))
+        .toList();
+  }
+
+  private static Purchase purchase(Acquisition acquisition, Conversion conversion) {
+    AcquisitionDetails details = acquisition.details();
+    Conversion known =
+        conversion != null && conversion.succeeded() && acquisition.matches(conversion)
+            ? conversion
+            : null;
+    return new Purchase(
+        details.acquiredOn(),
+        details.cost().total().orElse(null),
+        details.cost().price() != null
+            && details.cost().shipping() != null
+            && details.cost().feesAndTaxes() != null,
+        known == null ? null : known.result(),
+        known == null ? null : known.rate(),
+        known == null ? null : known.rateDate(),
+        known == null ? null : known.rateSource());
+  }
+
   private static List<YearTotal> byYear(List<AcquisitionView> counted) {
     // Newest first, purchases without a date last.
     Map<Integer, List<AcquisitionView>> years =
