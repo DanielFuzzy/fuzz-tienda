@@ -31,6 +31,7 @@ public record Evidence(
     COUNTED,
     /** The same one is there with a later day. */
     DUPLICATE,
+    /** Older than two years, and not needed or not enough. */
     TOO_OLD,
     /** Its condition is too far from that of the cymbal. */
     OTHER_CONDITION,

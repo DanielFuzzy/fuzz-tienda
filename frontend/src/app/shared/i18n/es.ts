@@ -932,6 +932,8 @@ export const INTERFACE = {
   Counted: 'Cuenta',
   'Not counted: entered twice': 'No cuenta: está repetido',
   'Not counted: older than two years': 'No cuenta: tiene más de dos años',
+  'There are too few recent sales, so sales from more than two years ago count too. Prices may have changed since then.':
+    'Hay muy pocas ventas recientes, así que también cuentan las de hace más de dos años. Los precios pueden haber cambiado desde entonces.',
   'Not counted: very different condition': 'No cuenta: su estado es muy distinto',
   'Not counted: there are enough sales': 'No cuenta: ya hay suficientes ventas',
   'Only for comparison': 'Solo para comparar',

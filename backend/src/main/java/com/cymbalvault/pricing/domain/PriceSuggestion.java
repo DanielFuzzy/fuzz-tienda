@@ -37,6 +37,8 @@ public record PriceSuggestion(
     /** Nothing or too little is known, so there is no price. */
     TOO_LITTLE_EVIDENCE,
     FROM_SALES,
+    /** There were too few recent sales, so sales of more than two years ago are in it. */
+    OLDER_SALES_COUNTED,
     /** Asking prices are in it, and buyers often pay less. */
     ASKING_PRICES_COUNTED,
     NOT_ASSESSED,
