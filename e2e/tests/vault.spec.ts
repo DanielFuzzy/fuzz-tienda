@@ -783,6 +783,73 @@ test('a visitor finds a gift in a case, and the owner hands it over', async ({ p
   expect(complaints).toEqual([]);
 });
 
+test('labels in the photos are assigned with the registration', async ({ page }) => {
+  await signIn(page);
+  await expect(page.getByRole('heading', { name: 'Your cases' })).toBeVisible();
+  /** Two labels from a sheet, and a photo of the back of a cymbal with each of them. */
+  const labels: { payload: string; photo: string }[] = await page.evaluate(async () => {
+    const token = /XSRF-TOKEN=([^;]+)/.exec(document.cookie)![1];
+    const made = await fetch('/api/qr-labels/generated', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-XSRF-TOKEN': token },
+      body: JSON.stringify({ count: 2 }),
+    });
+    const all: { id: string; payload: string }[] = await made.json();
+    return Promise.all(
+      all.map(async ({ id, payload }) => {
+        const sticker = new Image(1000, 1000);
+        sticker.src = `/api/qr-labels/${id}/image.svg`;
+        await sticker.decode();
+        const paper = document.createElement('canvas');
+        paper.width = 1800;
+        paper.height = 2400;
+        const pen = paper.getContext('2d')!;
+        pen.fillStyle = '#8a7a55';
+        pen.fillRect(0, 0, paper.width, paper.height);
+        pen.translate(1200, 1500);
+        pen.rotate(0.3);
+        pen.drawImage(sticker, 0, 0, 230, 230);
+        return { payload, photo: paper.toDataURL('image/png').split(',')[1] };
+      }),
+    );
+  });
+  const back = (index: number) => ({
+    name: `back-${index + 1}.png`,
+    mimeType: 'image/png',
+    buffer: Buffer.from(labels[index].photo, 'base64'),
+  });
+  // The first two show one cymbal, and the last one another.
+  await page
+    .locator('cv-scan-button input')
+    .first()
+    .setInputFiles([picture('front.png'), back(0), back(1)]);
+
+  const title = page.getByRole('heading', { level: 2 }).first();
+  const label = page.locator('cv-draft-label');
+  for (const index of [0, 1]) {
+    await expect(title).toHaveText(`Cymbal ${index + 1}`, { timeout: 40_000 });
+    await expect(label).toContainText(labels[index].payload, { timeout: 40_000 });
+    await expect(label).toContainText(`Found in back-${index + 1}.png`);
+    await expect(label).toContainText('Will be assigned on registration');
+    await expect(label).not.toContainText(labels[1 - index].payload);
+    await page.locator('#fact-DIAMETER_INCHES').fill(String(14 + 2 * index));
+    await page.getByRole('button', { name: 'Approve', exact: true }).click();
+  }
+  await expect(page.getByRole('heading', { name: 'All 2 cymbals are registered' })).toBeVisible();
+
+  // Nobody has scanned anything, and each label already leads to its cymbal.
+  for (const index of [0, 1]) {
+    await page.goto(new URL(labels[index].payload).pathname);
+    await expect(page).toHaveURL(/\/cymbals\/[0-9a-f-]+$/);
+    const inches = await page.evaluate(async () => {
+      const id = location.pathname.split('/').at(-1);
+      return (await (await fetch(`/api/cymbals/${id}`)).json()).model.diameterInches;
+    });
+    expect(inches).toBe(14 + 2 * index);
+  }
+  expect(complaints).toEqual([]);
+});
+
 /** Gives the page a camera that sees a sheet of paper. Whatever is held in front of it is drawn there. */
 async function giveCamera(page: Page): Promise<void> {
   await page.addInitScript(() => {

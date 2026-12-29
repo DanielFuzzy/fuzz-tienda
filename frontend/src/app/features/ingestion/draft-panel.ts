@@ -8,10 +8,12 @@ import {
   output,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { describeError } from '../../core/api/problem';
 import { MediaApi, MediaItem, PICTURE_FILES } from '../media/media.api';
+import { DraftLabel } from './draft-label';
 import { EmailCard } from './email-card';
 import { UploadList } from '../media/upload-list';
 import { Upload, UploadQueue } from '../media/upload-queue';
@@ -45,7 +47,7 @@ interface Suggestion {
 /** The files of a cymbal that is not registered yet, and what they suggest about it. */
 @Component({
   selector: 'cv-draft-panel',
-  imports: [EmailCard, FromServerPipe, TranslatePipe, UploadList],
+  imports: [DraftLabel, EmailCard, FromServerPipe, TranslatePipe, UploadList],
   templateUrl: './draft-panel.html',
   styleUrl: './draft-panel.scss',
 })
@@ -89,6 +91,9 @@ export class DraftPanel {
   /** Photos came from the scan button, so the analysis starts as soon as they have arrived. */
   private readonly scanning = signal(false);
   private lastRefresh = 0;
+
+  /** What the owner decided about the QR label. */
+  readonly label = viewChild(DraftLabel);
 
   readonly hasEvidence = computed(() => this.items().some((item) => item.kind === 'EVIDENCE'));
   readonly uploading = computed(() => this.queue.uploads().some((upload) => !upload.error));

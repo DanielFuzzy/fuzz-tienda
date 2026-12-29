@@ -17,6 +17,9 @@ public interface BatchDrafts {
 
   List<BatchDraft> of(UUID batchId);
 
+  /** The batch this draft belongs to, if it belongs to one. */
+  Optional<UUID> batchOf(UUID draftId);
+
   /** What the owner said about the whole batch this draft belongs to, if it belongs to one. */
   Optional<String> noteAbout(UUID draftId);
 

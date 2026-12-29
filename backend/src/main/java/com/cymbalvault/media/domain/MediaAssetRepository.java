@@ -32,6 +32,9 @@ public interface MediaAssetRepository {
 
   List<MediaAsset> findIntakes(Collection<UUID> intakeIds);
 
+  /** The intakes with a waiting photo that shows a QR code with exactly this content. */
+  List<UUID> findIntakesWith(String code);
+
   /** Forgets uploads that were allowed before the given time and never confirmed. */
   int deletePendingBefore(Instant time);
 }

@@ -16,10 +16,13 @@ import java.nio.file.Path;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Consumer;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -30,9 +33,17 @@ class PictureJob implements OutboxHandler {
 
   static final String TOPIC = "media.optimize-picture";
 
+  /**
+   * All of a photo of 15 megapixels. Larger ones are shrunk, or they would take too much memory.
+   */
+  private static final int CODE_PIXELS = 4500;
+
+  private static final Logger log = LoggerFactory.getLogger(PictureJob.class);
+
   private final MediaAssetRepository assets;
   private final MediaStore store;
   private final PictureOptimizer optimizer;
+  private final CodeReader codeReader;
   private final DomainEventPublisher events;
   private final TransactionTemplate transaction;
   private final Clock clock;
@@ -41,12 +52,14 @@ class PictureJob implements OutboxHandler {
       MediaAssetRepository assets,
       MediaStore store,
       PictureOptimizer optimizer,
+      CodeReader codeReader,
       DomainEventPublisher events,
       PlatformTransactionManager transactions,
       Clock clock) {
     this.assets = assets;
     this.store = store;
     this.optimizer = optimizer;
+    this.codeReader = codeReader;
     this.events = events;
     this.transaction = new TransactionTemplate(transactions);
     this.clock = clock;
@@ -76,13 +89,24 @@ class PictureJob implements OutboxHandler {
             variant,
             new VariantFacts(rendition.width(), rendition.height(), rendition.webp().length));
       }
-      finish(mediaId, asset -> asset.completeProcessing(made, takenOn, clock.instant()));
+      List<String> codes = waiting.get().showsCymbal() ? codesIn(original, mediaId) : null;
+      finish(mediaId, asset -> asset.completeProcessing(made, takenOn, codes, clock.instant()));
     } catch (UnusablePictureException exception) {
       finish(mediaId, asset -> asset.failProcessing(exception.getMessage(), clock.instant()));
     } catch (IOException exception) {
       throw new UncheckedIOException(exception);
     } finally {
       deleteQuietly(original);
+    }
+  }
+
+  /** Null when it failed. A picture is good without it, and the owner can still scan the label. */
+  private List<String> codesIn(Path original, UUID mediaId) {
+    try {
+      return codeReader.read(optimizer.losslessCopy(original, CODE_PIXELS));
+    } catch (RuntimeException exception) {
+      log.warn("Could not look for QR codes in picture {}", mediaId, exception);
+      return null;
     }
   }
 

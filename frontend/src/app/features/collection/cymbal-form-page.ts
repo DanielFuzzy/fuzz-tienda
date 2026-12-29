@@ -510,6 +510,7 @@ export class CymbalFormPage {
       initialAssessment: this.assessing() ? assessmentInput(this.assessment) : null,
       acquisition: acquisition && { ...acquisition, delivery },
       prepareListing: this.listing(),
+      label: this.panel()!.label()?.choice() ?? null,
       decisions: this.panel()!.decisions((field, suggested) =>
         this.finalValue(field, suggested, details, acquisition, delivery),
       ),
@@ -529,6 +530,7 @@ export class CymbalFormPage {
     const [result] = await this.batches.register(batch, [draft]);
     if (result.problem) {
       this.error.set(fromServer(result.problem));
+      this.panel()?.label()?.reload();
     } else {
       await this.router.navigate(['/scan', batch]);
     }
@@ -547,6 +549,11 @@ export class CymbalFormPage {
     }
     if (this.panel()?.uploading()) {
       this.error.set(t('Wait until your files have been uploaded.'));
+      return;
+    }
+    const question = this.panel()?.label()?.undecided();
+    if (question) {
+      this.error.set(t(question));
       return;
     }
     const purchase = this.purchasing() ? this.purchase()!.read() : null;
@@ -591,6 +598,7 @@ export class CymbalFormPage {
       }
     } catch (error) {
       this.error.set(describeError(error));
+      this.panel()?.label()?.reload();
     } finally {
       this.busy.set(false);
     }

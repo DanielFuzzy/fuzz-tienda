@@ -193,6 +193,7 @@
           </dl>
         }
       }
+      <cv-draft-label [draft]="draft().id" [photos]="photos()" [others]="otherNames()" />
       <div class="more">
         @if (photos().length) {
           <button type="button" class="text-button" (click)="moving.set(!moving())">
@@ -264,11 +265,14 @@
         @if (missing()) {
           <p class="muted" role="status">{{ 'Still missing: {0}.' | t: missing() }}</p>
         }
+        @if (label()?.undecided(); as question) {
+          <p class="muted" role="status">{{ question | t }}</p>
+        }
         <div class="actions">
           <button
             type="button"
             class="button primary approve"
-            [disabled]="busy() || !!missing()"
+            [disabled]="busy() || !!missing() || !!label()?.undecided()"
             (click)="approve()"
           >
             {{ 'Approve' | t }}

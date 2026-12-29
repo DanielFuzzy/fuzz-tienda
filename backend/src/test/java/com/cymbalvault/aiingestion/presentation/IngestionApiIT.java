@@ -169,6 +169,7 @@ class IngestionApiIT {
         "whole.png",
         "image/png",
         new ClassPathResource("media/plain.png").getContentAsByteArray());
+    worker.drain();
     confirm("'notes':null", "null", "").andExpect(status().isCreated());
     session().andExpect(jsonPath("$.form").isEmpty());
     assertCode(keepForm("too late"), 409, "ingestion_finished");
@@ -246,6 +247,7 @@ class IngestionApiIT {
         "whole.png",
         "image/png",
         new ClassPathResource("media/plain.png").getContentAsByteArray());
+    worker.drain();
     confirm("'notes':null", "null", "").andExpect(status().isCreated());
   }
 

@@ -53,6 +53,14 @@ class JdbcBatchDrafts implements BatchDrafts {
   }
 
   @Override
+  public Optional<UUID> batchOf(UUID draftId) {
+    return jdbc.sql("select batch_id from aiingestion.batch_draft where draft_id = :draft")
+        .param("draft", draftId)
+        .query(UUID.class)
+        .optional();
+  }
+
+  @Override
   public Optional<String> noteAbout(UUID draftId) {
     return jdbc.sql(
             """

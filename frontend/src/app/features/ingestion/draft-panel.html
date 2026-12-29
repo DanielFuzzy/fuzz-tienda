@@ -142,6 +142,10 @@
     </p>
   }
 
+  @if (photos().length) {
+    <cv-draft-label [draft]="draft().id" [photos]="photos()" />
+  }
+
   <div class="discard">
     @if (discarding()) {
       <span>{{ 'Discard this draft and its files?' | t }}</span>

@@ -2,7 +2,14 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { CymbalType } from '../collection/collection.api';
-import { Analyst, Confirmation, Draft, Proposal, ProposedField } from './ingestion.api';
+import {
+  Analyst,
+  Confirmation,
+  Draft,
+  LabelChoice,
+  Proposal,
+  ProposedField,
+} from './ingestion.api';
 
 /** Photos of one physical cymbal. Only suggested groups have a confidence and evidence. */
 export interface PhotoGroup {
@@ -84,6 +91,7 @@ export interface Approval {
   /** Typed where something was missing or wrong. */
   entered: Partial<Record<ProposedField, string>>;
   weighed: boolean;
+  label: LabelChoice | null;
 }
 
 const idsOf = (groups: PhotoGroup[]) => groups.map(({ id, photos }) => ({ id, photos }));

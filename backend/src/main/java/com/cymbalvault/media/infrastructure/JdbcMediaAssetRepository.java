@@ -8,6 +8,7 @@ import com.cymbalvault.media.domain.MediaKind;
 import com.cymbalvault.media.domain.MediaStatus;
 import com.cymbalvault.media.domain.Variant;
 import com.cymbalvault.media.domain.VariantFacts;
+import java.sql.Array;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
@@ -71,7 +72,7 @@ class JdbcMediaAssetRepository implements MediaAssetRepository {
                     acquisition_id = :acquisition,
                     status = :status, format = :format, uploaded_at = :uploadedAt,
                     failure = :failure, caption = :caption, taken_on = :takenOn,
-                    microphone = :microphone, distance = :distance, room = :room,
+                    microphone = :microphone, distance = :distance, room = :room, codes = :codes,
                     technique = :technique, cover_chosen_at = :coverChosenAt,
                     removed_at = :removedAt, version = version + 1
                 where id = :id and version = :version
@@ -89,6 +90,7 @@ class JdbcMediaAssetRepository implements MediaAssetRepository {
             .param("distance", details.distance())
             .param("room", details.room())
             .param("technique", details.technique())
+            .param("codes", asset.codes() == null ? null : asset.codes().toArray(String[]::new))
             .param("coverChosenAt", utc(asset.coverChosenAt()))
             .param("removedAt", utc(asset.removedAt()))
             .param("id", asset.id())
@@ -147,6 +149,19 @@ class JdbcMediaAssetRepository implements MediaAssetRepository {
   }
 
   @Override
+  public List<UUID> findIntakesWith(String code) {
+    return jdbc.sql(
+            """
+            select distinct waits_in from media.asset
+            where codes @> array[cast(:code as text)] and waits_in is not null
+                and removed_at is null and kind <> 'EVIDENCE'
+            """)
+        .param("code", code)
+        .query(UUID.class)
+        .list();
+  }
+
+  @Override
   public int deletePendingBefore(Instant time) {
     return jdbc.sql("delete from media.asset where status = 'PENDING' and requested_at < :time")
         .param("time", utc(time))
@@ -181,6 +196,7 @@ class JdbcMediaAssetRepository implements MediaAssetRepository {
       throws SQLException {
     UUID id = rs.getObject("id", UUID.class);
     String format = rs.getString("format");
+    Array codes = rs.getArray("codes");
     return new MediaAsset(
         id,
         rs.getObject("intake_id", UUID.class),
@@ -204,6 +220,7 @@ class JdbcMediaAssetRepository implements MediaAssetRepository {
             rs.getString("room"),
             rs.getString("technique")),
         variants.getOrDefault(id, Map.of()),
+        codes == null ? null : List.of((String[]) codes.getArray()),
         instant(rs, "cover_chosen_at"),
         instant(rs, "removed_at"),
         rs.getLong("version"));
