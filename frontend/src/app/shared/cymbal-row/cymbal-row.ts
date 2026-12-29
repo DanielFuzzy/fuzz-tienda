@@ -1,5 +1,6 @@
 import {
   Component,
+  DestroyRef,
   ElementRef,
   computed,
   inject,
@@ -10,7 +11,7 @@ import {
   signal,
 } from '@angular/core';
 import { TranslatePipe } from '../i18n/i18n';
-import { standInRow } from './row-geometry';
+import { standBetween } from './row-geometry';
 
 /** Only what can be seen, so that private and public pages can use the same picture. */
 export interface RowItem {
@@ -31,10 +32,20 @@ const WHEEL_STEP = 60;
 const SWIPE = 40;
 /** A trackpad keeps rolling for a while. In milliseconds. */
 const WHEEL_PAUSE = 140;
+/** How far a finger drags for one cymbal, as a share of the height of the picture. */
+const DRAG_STEP = 0.18;
+/** Below this, a finger has not decided yet where it goes. In pixels. */
+const UNDECIDED = 4;
+/** How long a flick goes on, and how much of the last movement counts for it. In milliseconds. */
+const FLICK = 180;
+const RECENT = 100;
+
+/** Who has moved a row once needs no hint any more, until the page is loaded again. */
+let learned = false;
 
 /**
  * A padded column seen from above, with cymbals standing one behind the other. It can be leafed
- * through with pointer, wheel, keys and fingers. Looking changes nothing anywhere else.
+ * through with pointer, wheel, keys and fingers. It follows a finger up and down. Looking changes nothing anywhere else.
  */
 @Component({
   selector: 'cv-cymbal-row',
@@ -48,6 +59,11 @@ const WHEEL_PAUSE = 140;
     '(pointerdown)': 'touch($event)',
     '(pointerup)': 'release($event)',
     '(pointercancel)': 'touched = null',
+    '(touchstart)': 'hold($event)',
+    '(touchmove)': 'drag($event)',
+    '(touchend)': 'letGo()',
+    '(touchcancel)': 'letGo()',
+    '[class.moving]': 'position() !== null',
   },
 })
 export class CymbalRow {
@@ -69,11 +85,22 @@ export class CymbalRow {
     source: this.items,
     computation: () => new Set<string>(),
   });
+  /** Where the row is while a finger moves it or it glides on. Null while it stands still. */
+  protected readonly position = signal<number | null>(null);
+  private readonly place = computed(() =>
+    Math.max(0, Math.min(this.position() ?? this.current(), this.items().length - 1)),
+  );
+  /** The one that is nearest to the front. While the row moves, the page still shows the last. */
+  protected readonly front = computed(() => Math.round(this.place()));
+  protected readonly passing = computed(() =>
+    this.position() === null ? null : (this.items()[this.front()] ?? null),
+  );
+  protected readonly hint = signal(!learned);
   protected readonly standing = computed(() => {
     const items = this.items();
-    const places = standInRow(
+    const places = standBetween(
       items.map((each) => each.diameterInches),
-      this.current(),
+      this.place(),
     );
     return items.map((item, i) => ({ item, at: places[i] }));
   });
@@ -91,9 +118,17 @@ export class CymbalRow {
   private swiped = false;
   private rolled = 0;
   private lastStep = 0;
+  private held: { x: number; y: number; place: number; step: number; drags: boolean } | null = null;
+  private trail: { y: number; at: number }[] = [];
+  private frame = 0;
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => cancelAnimationFrame(this.frame));
+  }
 
   /** Returns whether there was anything to go to. */
   go(index: number, focus = false): boolean {
+    this.stop();
     const there = index >= 0 && index < this.items().length && index !== this.current();
     if (there) {
       this.peeked.set(null);
@@ -133,6 +168,7 @@ export class CymbalRow {
   }
 
   protected press(event: KeyboardEvent): void {
+    this.swiped = false;
     if ((event.target as HTMLElement).tagName === 'INPUT') {
       return;
     }
@@ -186,10 +222,103 @@ export class CymbalRow {
     const across = event.clientX - this.touched.x;
     const down = event.clientY - this.touched.y;
     this.touched = null;
+    if (this.held?.drags) {
+      return;
+    }
     if (Math.abs(across) >= SWIPE && Math.abs(across) > Math.abs(down)) {
       // The click that may follow does not mean the cymbal under the finger.
       this.swiped = true;
       this.go(this.current() - Math.sign(across));
     }
+  }
+
+  /** A finger on a row that still glides stops it. */
+  protected hold(event: TouchEvent): void {
+    if (event.touches.length > 1 || (event.target as HTMLElement).tagName === 'INPUT') {
+      this.letGo();
+      return;
+    }
+    const { clientX: x, clientY: y } = event.touches[0];
+    const step = this.host.nativeElement.clientHeight * DRAG_STEP || 1;
+    const drags = this.position() !== null;
+    cancelAnimationFrame(this.frame);
+    this.held = { x, y, place: this.place(), step, drags };
+    this.trail = [{ y, at: event.timeStamp }];
+  }
+
+  /**
+   * Down brings the next one from the back, up returns to the one before. Where there is no other,
+   * the finger scrolls the page, which the browser allows only from the start of a movement.
+   */
+  protected drag(event: TouchEvent): void {
+    const held = this.held;
+    if (!held) {
+      return;
+    }
+    const { clientX: x, clientY: y } = event.touches[0];
+    const last = this.items().length - 1;
+    if (!held.drags) {
+      const across = Math.abs(x - held.x);
+      const down = y - held.y;
+      if (Math.max(across, Math.abs(down)) < UNDECIDED) {
+        return;
+      }
+      const goal = held.place + Math.sign(down);
+      if (across > Math.abs(down) || goal < 0 || goal > last || !event.cancelable) {
+        this.held = null;
+        return;
+      }
+      held.drags = true;
+      this.peeked.set(null);
+    }
+    event.preventDefault();
+    this.trail = [
+      ...this.trail.filter((each) => event.timeStamp - each.at <= RECENT),
+      { y, at: event.timeStamp },
+    ];
+    this.position.set(Math.max(0, Math.min(held.place + (y - held.y) / held.step, last)));
+  }
+
+  protected letGo(): void {
+    const held = this.held;
+    this.held = null;
+    const from = this.position();
+    if (!held?.drags || from === null) {
+      return;
+    }
+    // The click that may follow does not mean the cymbal under the finger.
+    this.swiped = true;
+    learned = true;
+    this.hint.set(false);
+    const first = this.trail[0];
+    const end = this.trail[this.trail.length - 1];
+    const speed = end.at > first.at ? (end.y - first.y) / (end.at - first.at) : 0;
+    const goal = Math.round(from + (speed * FLICK) / held.step);
+    this.glide(from, Math.max(0, Math.min(goal, this.items().length - 1)));
+  }
+
+  /** The page learns at once where it ends, and only once for each movement. */
+  private glide(from: number, to: number): void {
+    this.current.set(to);
+    if (from === to || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      this.position.set(null);
+      return;
+    }
+    const time = Math.min(700, 220 + 90 * Math.abs(to - from));
+    let start: number | null = null;
+    const move = (now: number) => {
+      start ??= now;
+      const left = 1 - Math.min(1, (now - start) / time);
+      this.position.set(left ? to + (from - to) * left ** 3 : null);
+      if (left) {
+        this.frame = requestAnimationFrame(move);
+      }
+    };
+    this.frame = requestAnimationFrame(move);
+  }
+
+  private stop(): void {
+    cancelAnimationFrame(this.frame);
+    this.position.set(null);
   }
 }
