@@ -931,6 +931,9 @@ export const INTERFACE = {
   'A new one costs the same or less.': 'Uno nuevo cuesta lo mismo o menos.',
   Counted: 'Cuenta',
   'Not counted: entered twice': 'No cuenta: está repetido',
+  'Prices to approve': 'Precios por aprobar',
+  'Accept price: {0}': 'Aceptar precio: {0}',
+  'Change it, or see why': 'Cambiarlo o ver por qué',
   'Not counted: older than two years': 'No cuenta: tiene más de dos años',
   'There are too few recent sales, so sales from more than two years ago count too. Prices may have changed since then.':
     'Hay muy pocas ventas recientes, así que también cuentan las de hace más de dos años. Los precios pueden haber cambiado desde entonces.',

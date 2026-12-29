@@ -1,5 +1,5 @@
 import { httpResource } from '@angular/common/http';
-import { Component, inject, input, signal } from '@angular/core';
+import { Component, effect, inject, input, signal } from '@angular/core';
 import { describeError } from '../../core/api/problem';
 import { LocalDatePipe, TranslatePipe } from '../../shared/i18n/i18n';
 import { formatMoney } from '../../shared/money';
@@ -31,6 +31,7 @@ export class CymbalPrice {
 
   readonly cymbalId = input.required<string>();
   readonly readOnly = input(false);
+  readonly registeredAt = input<string>();
 
   protected readonly describeError = describeError;
   protected readonly markets = MARKETS;
@@ -54,6 +55,23 @@ export class CymbalPrice {
   protected readonly removing = signal<string | null>(null);
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
+
+  private looks = 0;
+
+  constructor() {
+    // The first price of a new cymbal is worked out a moment after it was registered.
+    effect((onCleanup) => {
+      const isNew = Date.now() - Date.parse(this.registeredAt() ?? '') < 60_000;
+      const none = this.found.hasValue() && this.found.value().every((e) => !e.suggestions.length);
+      if (isNew && none && !this.found.isLoading() && this.looks < 6) {
+        const timer = setTimeout(() => {
+          this.looks++;
+          this.found.reload();
+        }, 1500);
+        onCleanup(() => clearTimeout(timer));
+      }
+    });
+  }
 
   protected money(amount: number, currency: string): string {
     return formatMoney({ amount, currency });

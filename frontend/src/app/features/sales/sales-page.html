@@ -20,6 +20,8 @@
   </div>
 }
 
+<cv-waiting-prices />
+
 @if (listings.error(); as problem) {
   <p class="notice error" role="alert">{{ describeError(problem) }}</p>
 } @else if (listings.hasValue()) {

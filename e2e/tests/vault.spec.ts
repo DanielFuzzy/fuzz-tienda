@@ -100,7 +100,11 @@ test('cymbals are approved one by one while others are still being read', async 
   }
 
   await expect(page.getByRole('heading', { name: 'All 4 cymbals are registered' })).toBeVisible();
-  await page.getByRole('link', { name }).click();
+  // A price is worked out for each without being asked. Nothing is known about these models yet.
+  const prices = page.getByRole('region', { name: 'Prices to approve' });
+  await expect(prices.getByRole('listitem')).toHaveCount(4);
+  await expect(prices.getByText('Not enough evidence for a price.')).toHaveCount(4);
+  await page.getByRole('link', { name }).first().click();
   await expect(page.getByRole('heading', { level: 1 })).toContainText(name);
   await expect(page.getByText('831204')).toHaveCount(0);
   const media = await page.evaluate(async () => {
@@ -273,7 +277,7 @@ test('a cymbal goes from photo and receipt to label, value and archive', async (
   await page.locator('#acq-currency').selectOption('EUR');
   await page.getByRole('button', { name: 'Register cymbal' }).click();
   await expect(page.getByRole('heading', { name: 'The cymbal is registered' })).toBeVisible();
-  await page.getByRole('link', { name: line }).click();
+  await page.getByRole('link', { name: line }).first().click();
   await expect(page).toHaveURL(/\/cymbals\/[0-9a-f-]+$/);
   const address = page.url();
   await expect(page.getByRole('heading', { level: 1 })).toContainText(line);

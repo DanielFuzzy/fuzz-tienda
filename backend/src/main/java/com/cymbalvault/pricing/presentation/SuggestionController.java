@@ -2,6 +2,7 @@ package com.cymbalvault.pricing.presentation;
 
 import com.cymbalvault.pricing.application.SuggestionService;
 import com.cymbalvault.pricing.application.SuggestionService.MarketSuggestions;
+import com.cymbalvault.pricing.application.SuggestionService.WaitingView;
 import com.cymbalvault.pricing.domain.Market;
 import com.cymbalvault.pricing.domain.PriceDecision;
 import com.cymbalvault.pricing.domain.PriceKind;
@@ -56,6 +57,11 @@ class SuggestionController {
   @ResponseStatus(HttpStatus.CREATED)
   CreatedResponse suggest(@PathVariable UUID cymbalId, @PathVariable Market market) {
     return new CreatedResponse(suggestions.suggest(cymbalId, market));
+  }
+
+  @GetMapping("/price-suggestions/waiting")
+  List<WaitingView> waiting() {
+    return suggestions.waiting();
   }
 
   @PostMapping("/price-suggestions/{id}/decision")

@@ -24,6 +24,9 @@ public interface SuggestionRepository {
   /** The latest first. */
   List<PriceSuggestion> suggestionsFor(UUID cymbalId);
 
+  /** The latest of each cymbal and market, unless the owner has decided on it. Newest first. */
+  List<PriceSuggestion> undecided();
+
   /** Returns false when it was decided before. */
   boolean add(PriceDecision decision);
 

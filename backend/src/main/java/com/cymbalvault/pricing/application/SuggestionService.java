@@ -52,6 +52,12 @@ public class SuggestionService {
   public record MarketSuggestions(
       Market market, String currency, List<MarketPrice> prices, List<SuggestionView> suggestions) {}
 
+  /**
+   * A suggestion the owner hasn't decided on. It has no price when there was too little evidence.
+   */
+  public record WaitingView(
+      UUID cymbalId, String cymbalName, String currency, PriceSuggestion suggestion) {}
+
   private final SuggestionRepository suggestions;
   private final PricingService pricing;
   private final CymbalDirectory cymbals;
@@ -135,17 +141,59 @@ public class SuggestionService {
     if (require(cymbalId).archived()) {
       throw new ConflictException("cymbal_archived", "This cymbal is archived");
     }
-    List<CymbalReference> sameModel = cymbals.sameModel(cymbalId);
-    PriceSuggestion suggestion =
-        new PriceMethod(descriptions.grades())
-            .suggest(
-                cymbalId,
-                market,
-                evidence(sameModel, market),
-                inputs(cymbalId, market, sameModel),
-                clock.instant());
+    PriceSuggestion suggestion = workOut(cymbalId, market);
     suggestions.add(suggestion);
     return suggestion.id();
+  }
+
+  /** Without being asked: only until the owner has decided, and only when it says something new. */
+  void suggestAutomatically(UUID cymbalId) {
+    if (cymbals.find(cymbalId).filter(each -> !each.archived()).isEmpty()) {
+      return;
+    }
+    List<PriceSuggestion> made = suggestions.suggestionsFor(cymbalId);
+    Map<UUID, PriceDecision> decisions = suggestions.decisionsFor(cymbalId);
+    for (Market market : Market.values()) {
+      PriceSuggestion latest =
+          made.stream().filter(each -> each.market() == market).findFirst().orElse(null);
+      if (latest != null && decisions.containsKey(latest.id())) {
+        continue;
+      }
+      PriceSuggestion suggestion = workOut(cymbalId, market);
+      if (latest == null || !suggestion.repeats(latest)) {
+        suggestions.add(suggestion);
+      }
+    }
+  }
+
+  /** What the owner can decide on, for cymbals that are still there to be sold. */
+  public List<WaitingView> waiting() {
+    List<PriceSuggestion> undecided = suggestions.undecided();
+    Map<UUID, CymbalReference> found =
+        cymbals.findAll(undecided.stream().map(PriceSuggestion::cymbalId).distinct().toList());
+    return undecided.stream()
+        .filter(each -> {
+          CymbalReference cymbal = found.get(each.cymbalId());
+          return cymbal != null && !cymbal.archived() && sales.sold(cymbal.id()).isEmpty();
+        })
+        .map(each ->
+            new WaitingView(
+                each.cymbalId(),
+                found.get(each.cymbalId()).displayName(),
+                each.market().currency(),
+                each))
+        .toList();
+  }
+
+  private PriceSuggestion workOut(UUID cymbalId, Market market) {
+    List<CymbalReference> sameModel = cymbals.sameModel(cymbalId);
+    return new PriceMethod(descriptions.grades())
+        .suggest(
+            cymbalId,
+            market,
+            evidence(sameModel, market),
+            inputs(cymbalId, market, sameModel),
+            clock.instant());
   }
 
   public void decide(UUID suggestionId, PriceDecision.Kind kind, BigDecimal price) {

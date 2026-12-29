@@ -7,6 +7,7 @@ import { formatMoney, inBoth } from '../../shared/money';
 import { reloadWithCurrency } from '../../shared/reporting-currency';
 import { Cover } from '../media/media.api';
 import { describeWait } from '../deliveries/deliveries.api';
+import { WaitingPrices } from '../pricing/waiting-prices';
 import {
   LISTING_STATUSES,
   Listing,
@@ -20,7 +21,7 @@ import {
 /** Every listing, and the way of the approved ones to ZapLister. */
 @Component({
   selector: 'cv-sales-page',
-  imports: [LocalDatePipe, RouterLink, TranslatePipe],
+  imports: [LocalDatePipe, RouterLink, TranslatePipe, WaitingPrices],
   templateUrl: './sales-page.html',
   styleUrl: './sales-page.scss',
 })

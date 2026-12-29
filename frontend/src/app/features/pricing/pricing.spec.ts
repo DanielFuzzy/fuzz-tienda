@@ -5,7 +5,8 @@ import { provideRouter } from '@angular/router';
 import { CymbalPrice } from './cymbal-price';
 import { CymbalProfit } from './cymbal-profit';
 import { MarketsPage } from './markets-page';
-import { MarketRules, MarketSuggestions, Pricing, Profit } from './pricing.api';
+import { MarketRules, MarketSuggestions, Pricing, Profit, WaitingPrice } from './pricing.api';
+import { WaitingPrices } from './waiting-prices';
 
 const NONE = {
   feePercent: null,
@@ -279,5 +280,55 @@ describe('Profit', () => {
       grade: null,
       seenOn: '2026-02-01',
     });
+  });
+
+  const waiting = (cymbalId: string, id: string, price: number | null): WaitingPrice => ({
+    cymbalId,
+    cymbalName: `Cymbal ${cymbalId}`,
+    currency: 'MXN',
+    suggestion: {
+      ...SUGGESTED[0].suggestions[0].suggestion,
+      id,
+      price,
+      ...(price === null && {
+        lowest: null,
+        highest: null,
+        confidence: null,
+        reasons: ['TOO_LITTLE_EVIDENCE' as const],
+      }),
+    },
+  });
+
+  it('offers the prices of new cymbals for approval, and says which have none', async () => {
+    const created = TestBed.createComponent(WaitingPrices);
+    created.componentRef.setInput('cymbals', ['c1', 'c2']);
+    page = created.nativeElement;
+    created.detectChanges();
+    const all = [waiting('c1', 's1', 1200), waiting('c2', 's2', null), waiting('c9', 's9', 700)];
+    await answer('/api/price-suggestions/waiting', all);
+    await created.whenStable();
+    expect(page.textContent).toContain('MX$1,200.00');
+    expect(page.textContent).toContain('Little certainty');
+    expect(page.textContent).toContain('Not enough evidence for a price.');
+    expect(page.textContent).not.toContain('Cymbal c9');
+    press('Accept price');
+    const decided = http.expectOne('/api/price-suggestions/s1/decision');
+    expect(decided.request.body).toEqual({ kind: 'ACCEPTED', price: null });
+    decided.flush(null);
+    await answer('/api/price-suggestions/waiting', all.slice(1));
+    await vi.waitFor(async () => {
+      await created.whenStable();
+      expect(page.textContent).not.toContain('Cymbal c1');
+    });
+    expect(page.textContent).toContain('Cymbal c2');
+  });
+
+  it('shows only prices that can be approved when nothing was just registered', async () => {
+    const created = TestBed.createComponent(WaitingPrices);
+    page = created.nativeElement;
+    created.detectChanges();
+    await answer('/api/price-suggestions/waiting', [waiting('c2', 's2', null)]);
+    await created.whenStable();
+    expect(page.querySelector('section')).toBeNull();
   });
 });
