@@ -82,7 +82,10 @@ export class CymbalPrice {
   }
 
   protected decide(id: string, kind: DecisionKind, price?: string): Promise<void> {
-    return this.run(() => this.api.decide(id, kind, price ? Number(price) : null));
+    return this.run(async () => {
+      await this.api.decide(id, kind, price ? Number(price) : null);
+      this.changing.set(null);
+    });
   }
 
   protected enter(
@@ -94,8 +97,8 @@ export class CymbalPrice {
     seenOn: string,
     url: string,
   ): Promise<void> {
-    return this.run(() =>
-      this.api.enterPrice(this.cymbalId(), {
+    return this.run(async () => {
+      await this.api.enterPrice(this.cymbalId(), {
         market,
         kind: kind as PriceKind,
         title: title.trim(),
@@ -103,14 +106,19 @@ export class CymbalPrice {
         price: Number(price),
         grade: (grade || null) as Grade | null,
         seenOn,
-      }),
-    );
+      });
+      this.entering.set(null);
+    });
   }
 
   protected remove(id: string): Promise<void> {
-    return this.run(() => this.api.removePrice(id));
+    return this.run(async () => {
+      await this.api.removePrice(id);
+      this.removing.set(null);
+    });
   }
 
+  /** An action only closes its own form. Another one may have been opened in the meantime. */
   private async run(action: () => Promise<unknown>): Promise<void> {
     if (this.busy()) {
       return;
@@ -119,9 +127,6 @@ export class CymbalPrice {
     this.error.set(null);
     try {
       await action();
-      this.entering.set(null);
-      this.changing.set(null);
-      this.removing.set(null);
       this.found.reload();
     } catch (error) {
       this.error.set(describeError(error));

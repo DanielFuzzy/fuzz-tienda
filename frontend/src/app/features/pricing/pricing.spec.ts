@@ -282,6 +282,19 @@ describe('Profit', () => {
     });
   });
 
+  it('keeps what is being entered while a price is suggested', async () => {
+    await openPrice();
+    press('Suggest again');
+    await fixture.whenStable();
+    press('Enter a market price');
+    await fixture.whenStable();
+    type('#market-title', 'Reverb');
+    http.expectOne('/api/cymbals/c1/price-suggestions/MEXICO').flush({ id: 's2' });
+    await answer('/api/cymbals/c1/price-suggestions', SUGGESTED);
+    await fixture.whenStable();
+    expect(page.querySelector<HTMLInputElement>('#market-title')!.value).toBe('Reverb');
+  });
+
   const waiting = (cymbalId: string, id: string, price: number | null): WaitingPrice => ({
     cymbalId,
     cymbalName: `Cymbal ${cymbalId}`,
