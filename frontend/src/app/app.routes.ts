@@ -10,7 +10,8 @@ export const routes: Routes = [
   },
   {
     // The only pages for visitors. They read nothing but /api/showroom.
-    path: 'explore',
+    // Links to it are in messages that visitors have sent. Never change this address again.
+    path: 'catalogo',
     loadComponent: () => import('./features/showroom/showroom-frame').then((m) => m.ShowroomFrame),
     children: [
       {
@@ -19,7 +20,7 @@ export const routes: Routes = [
         loadComponent: () => import('./features/showroom/landing-page').then((m) => m.LandingPage),
       },
       {
-        path: 'catalog',
+        path: 'platillos',
         title: text('Our collection'),
         loadComponent: () => import('./features/showroom/catalog-page').then((m) => m.CatalogPage),
       },
@@ -30,6 +31,10 @@ export const routes: Routes = [
       },
     ],
   },
+  // The shop was here first, and links to it have been shared.
+  { path: 'explore', pathMatch: 'full', redirectTo: 'catalogo' },
+  { path: 'explore/catalog', redirectTo: 'catalogo/platillos' },
+  { path: 'explore/:id', redirectTo: 'catalogo/:id' },
   {
     path: '',
     canActivate: [signedInGuard],

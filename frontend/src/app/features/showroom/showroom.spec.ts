@@ -105,9 +105,9 @@ beforeEach(() => {
     providers: [
       provideRouter(
         [
-          { path: 'explore', component: LandingPage },
-          { path: 'explore/catalog', component: CatalogPage },
-          { path: 'explore/:id', component: ExhibitPage },
+          { path: 'catalogo', component: LandingPage },
+          { path: 'catalogo/platillos', component: CatalogPage },
+          { path: 'catalogo/:id', component: ExhibitPage },
         ],
         withComponentInputBinding(),
       ),
@@ -325,7 +325,7 @@ describe('LandingPage', () => {
     [...page.querySelectorAll('button')].find((each) => each.textContent.trim().startsWith(name))!;
 
   async function open(): Promise<void> {
-    harness = await RouterTestingHarness.create('/explore');
+    harness = await RouterTestingHarness.create('/catalogo');
     page = harness.routeNativeElement!;
     http.expectOne('/api/showroom/cymbals').flush(COLLECTION);
     await harness.fixture.whenStable();
@@ -341,7 +341,7 @@ describe('LandingPage', () => {
 
     page.querySelector('input')!.value = ' zildjian 18 ';
     page.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
-    await vi.waitFor(() => expect(url()).toBe('/explore/catalog?q=zildjian%2018&view=grid'));
+    await vi.waitFor(() => expect(url()).toBe('/catalogo/platillos?q=zildjian%2018&view=grid'));
     http.expectOne('/api/showroom/cymbals').flush([]);
   });
 
@@ -364,7 +364,7 @@ describe('LandingPage', () => {
     expect(labels()).toEqual(['20″', '18″', '14″']);
 
     page.querySelector<HTMLButtonElement>('.sections button')!.click();
-    await vi.waitFor(() => expect(url()).toBe('/explore/catalog?sort=LARGEST&look=3'));
+    await vi.waitFor(() => expect(url()).toBe('/catalogo/platillos?sort=LARGEST&look=3'));
     http.expectOne('/api/showroom/cymbals').flush(COLLECTION);
     http.expectOne(GIFTS).flush([]);
     await harness.fixture.whenStable();
@@ -383,7 +383,7 @@ describe('LandingPage', () => {
     expect(page.querySelector('.opener')).toBeNull();
     expect(page.querySelector('.kept')!.textContent).toContain('2 cymbals');
     expect(page.querySelector('.next a')!.getAttribute('href')).toBe(
-      '/explore/catalog?brand=Zildjian',
+      '/catalogo/platillos?brand=Zildjian',
     );
     button('Clear filters').click();
     await harness.fixture.whenStable();
@@ -404,7 +404,7 @@ describe('CatalogPage', () => {
   const url = () => TestBed.inject(Router).url;
 
   async function open(answer: Exhibit[], query = '', gifts: Gift[] = []): Promise<void> {
-    harness = await RouterTestingHarness.create(`/explore/catalog${query}`);
+    harness = await RouterTestingHarness.create(`/catalogo/platillos${query}`);
     page = harness.routeNativeElement!;
     http.expectOne('/api/showroom/cymbals').flush(answer);
     // Gifts only lie in the cases.
@@ -421,7 +421,7 @@ describe('CatalogPage', () => {
   };
   const cards = () =>
     [...page.querySelectorAll('.cards a')].map((each) =>
-      each.getAttribute('href')!.replace('/explore/', ''),
+      each.getAttribute('href')!.replace('/catalogo/', ''),
     );
   const inRow = () =>
     [...page.querySelectorAll('cv-cymbal-row .cymbal')].map((each) =>
@@ -437,12 +437,12 @@ describe('CatalogPage', () => {
     await press('14″');
     expect(cards()).toEqual(['b']);
     expect(url()).toBe(
-      '/explore/catalog?brand=Zildjian&brand=Sabian&size=14&sort=NEWEST&view=grid',
+      '/catalogo/platillos?brand=Zildjian&brand=Sabian&size=14&sort=NEWEST&view=grid',
     );
     expect(page.querySelector('.result')!.textContent).toContain('Zildjian · Sabian · 14″');
     await press('Clear filters');
     expect(cards()).toHaveLength(4);
-    expect(url()).toBe('/explore/catalog?sort=NEWEST&view=grid');
+    expect(url()).toBe('/catalogo/platillos?sort=NEWEST&view=grid');
   });
 
   it('says what a price is, or to ask for it, and nothing for what is sold', async () => {
@@ -467,14 +467,14 @@ describe('CatalogPage', () => {
     await harness.fixture.whenStable();
     expect(scrolled).toHaveBeenCalledOnce();
     expect(inRow()).toEqual(['a']);
-    expect(url()).toBe('/explore/catalog?brand=Zildjian&sort=SMALLEST&look=4');
+    expect(url()).toBe('/catalogo/platillos?brand=Zildjian&sort=SMALLEST&look=4');
     expect(page.querySelector('.quick')!.textContent).toContain('Ask for the price');
     expect(page.querySelector('cv-cymbal-row img')!.getAttribute('src')).toBe(
       '/api/showroom/cymbals/a/front',
     );
     await press('Back to the case');
     expect(inRow()).toEqual([]);
-    expect(url()).toBe('/explore/catalog?brand=Zildjian&sort=SMALLEST');
+    expect(url()).toBe('/catalogo/platillos?brand=Zildjian&sort=SMALLEST');
   });
 
   it('follows a shared link to the cymbal, wherever it stands now', async () => {
@@ -487,17 +487,17 @@ describe('CatalogPage', () => {
 
   it('keeps the filters of this tab, also when the address says nothing', async () => {
     await open(COLLECTION, '?view=grid&brand=Sabian&sort=NAME');
-    await TestBed.inject(Router).navigateByUrl('/explore');
+    await TestBed.inject(Router).navigateByUrl('/catalogo');
     TestBed.inject(HttpTestingController)
       .match(() => true)
       .forEach((each) => each.flush([]));
-    await harness.navigateByUrl('/explore/catalog');
+    await harness.navigateByUrl('/catalogo/platillos');
     page = harness.routeNativeElement!;
     http
       .match(() => true)
       .forEach((each) => each.flush(each.request.url === GIFTS ? [] : COLLECTION));
     await harness.fixture.whenStable();
-    expect(url()).toBe('/explore/catalog?brand=Sabian&sort=NAME');
+    expect(url()).toBe('/catalogo/platillos?brand=Sabian&sort=NAME');
     expect(page.querySelectorAll('.cymbal:not(.shadow)')).toHaveLength(1);
   });
 
@@ -505,7 +505,7 @@ describe('CatalogPage', () => {
     await open(COLLECTION, '?view=grid&brand=Sabian&currency=USD&max=3000');
     await useLanguage('es');
     await harness.fixture.whenStable();
-    expect(url()).toBe('/explore/catalog?brand=Sabian&view=grid');
+    expect(url()).toBe('/catalogo/platillos?brand=Sabian&view=grid');
   });
 
   it('starts all over when the case is closed', async () => {
@@ -514,7 +514,7 @@ describe('CatalogPage', () => {
     // The lid comes down first, and the search is still there.
     expect(page.querySelector('.scene')!.className).toBe('scene closed closing lidded');
     expect(url()).toContain('brand=Zildjian');
-    await vi.waitFor(() => expect(url()).toBe('/explore'), 3000);
+    await vi.waitFor(() => expect(url()).toBe('/catalogo'), 3000);
     expect(JSON.parse(sessionStorage.getItem('fuzz-showroom')!)).toMatchObject({
       catalog: {},
       opened: false,
@@ -689,7 +689,7 @@ describe('ExhibitPage', () => {
     ]);
     for (const link of links) {
       expect(link.searchParams.get('text')).toBe(
-        `Hi, I'm interested in the cymbal Zildjian K Crash a, 18″. Could you tell me more? ${location.origin}/explore/a`,
+        `Hi, I'm interested in the cymbal Zildjian K Crash a, 18″. Could you tell me more? ${location.origin}/catalogo/a`,
       );
     }
   });
@@ -701,7 +701,7 @@ describe('ExhibitPage', () => {
     ]);
     const link = page.querySelector<HTMLAnchorElement>('cv-contact-buttons a')!;
     expect(new URL(link.href).searchParams.get('text')).toMatch(
-      /\/explore\/a My gift code: FUZZ-ABCDE$/,
+      /\/catalogo\/a My gift code: FUZZ-ABCDE$/,
     );
   });
 

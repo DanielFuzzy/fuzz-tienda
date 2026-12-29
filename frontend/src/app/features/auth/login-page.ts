@@ -35,7 +35,7 @@ import { TranslatePipe, t } from '../../shared/i18n/i18n';
         <button class="button primary" [disabled]="busy()">{{ 'Sign in' | t }}</button>
       </form>
       <p>
-        <a routerLink="/explore">{{ 'See the collection without signing in' | t }}</a>
+        <a routerLink="/catalogo">{{ 'See the collection without signing in' | t }}</a>
       </p>
     </main>
   `,

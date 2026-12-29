@@ -94,7 +94,7 @@ export class ContactButtons {
       nameOf(one),
       inches(one.diameterInches),
     );
-    const address = `${text} ${this.document.location.origin}/explore/${one.id}`;
+    const address = `${text} ${this.document.location.origin}/catalogo/${one.id}`;
     const codes = this.codes();
     return codes.length ? `${address} ${t('My gift code: {0}', codes.join(', '))}` : address;
   });

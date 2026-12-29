@@ -15,7 +15,7 @@ import { ShowroomVisit } from './wishes';
   template: `
     <a class="skip" href="#main">{{ 'Skip to content' | t }}</a>
     <header>
-      <a class="brand" routerLink="/explore">
+      <a class="brand" routerLink="/catalogo">
         <cv-brand-logo compact />
       </a>
       <div class="controls">

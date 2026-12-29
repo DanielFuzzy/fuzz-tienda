@@ -38,6 +38,28 @@ describe('access to the application', () => {
     expect(TestBed.inject(Router).url).toBe('/login?returnTo=%2Fcatalog');
   });
 
+  it('shows the shop to a visitor who comes without a page', async () => {
+    await open('/', false);
+    expect(TestBed.inject(Router).url).toBe('/catalogo');
+  });
+
+  it('asks for the sign-in when the address leads to a column', async () => {
+    await open('/?drawer=2&column=3', false);
+    expect(TestBed.inject(Router).url).toBe('/login?returnTo=%2F%3Fdrawer%3D2%26column%3D3');
+  });
+
+  it('still knows the earlier addresses of the shop', async () => {
+    const harness = await RouterTestingHarness.create();
+    for (const [before, now] of [
+      ['/explore', '/catalogo'],
+      ['/explore/catalog?brand=Sabian&look=2', '/catalogo/platillos?brand=Sabian&look=2'],
+      ['/explore/a1', '/catalogo/a1'],
+    ]) {
+      await harness.navigateByUrl(before);
+      expect(TestBed.inject(Router).url).toBe(now);
+    }
+  });
+
   it('shows the shell with its navigation to the owner', async () => {
     const harness = await open('/catalog', true);
     const page = harness.routeNativeElement!;

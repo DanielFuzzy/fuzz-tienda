@@ -60,14 +60,14 @@ export class LandingPage {
   }
 
   protected look(column: number): void {
-    void this.router.navigate(['/explore/catalog'], {
+    void this.router.navigate(['/catalogo/platillos'], {
       queryParams: { ...this.visit.search(), look: column + 1 },
     });
   }
 
   protected search(event: Event, text: string): void {
     event.preventDefault();
-    void this.router.navigate(['/explore/catalog'], {
+    void this.router.navigate(['/catalogo/platillos'], {
       queryParams: {
         ...addressOfSearch({ ...this.visit.wishes(), text: text.trim() }, this.visit.order()),
         view: 'grid',
