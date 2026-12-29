@@ -1,25 +1,14 @@
 import { httpResource } from '@angular/common/http';
 import { Component, computed, inject, input, output, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import { describeError } from '../../core/api/problem';
-import { LocalNumberPipe, TranslatePipe, labels, localNumber, t } from '../../shared/i18n/i18n';
+import { LocalNumberPipe, TranslatePipe, localNumber, t } from '../../shared/i18n/i18n';
 import { CollectionApi, Cymbal, WeightEstimateView } from './collection.api';
-
-const BASIS = labels({
-  SAME_MODEL: 'From cymbals of the same model that you have weighed.',
-  SAME_LINE: 'From the same line in another size that you have weighed, adjusted to the size.',
-  SAME_TYPE: 'From cymbals of the same type and nearly the same size that you have weighed.',
-});
-const CONFIDENCE = labels({
-  GOOD: 'Good certainty',
-  FAIR: 'Fair certainty',
-  LOW: 'Little certainty',
-});
+import { WeightReasons } from './weight-reasons';
 
 /** What a cymbal probably weighs. It only becomes its weight when the owner says so. */
 @Component({
   selector: 'cv-weight-estimate',
-  imports: [LocalNumberPipe, RouterLink, TranslatePipe],
+  imports: [LocalNumberPipe, TranslatePipe, WeightReasons],
   template: `
     @if (view.error(); as problem) {
       <p class="error" role="alert">{{ describeError(problem) }}</p>
@@ -28,52 +17,29 @@ const CONFIDENCE = labels({
       @if (measured(); as grams) {
         <p>
           {{
-            'Your other cymbals would have suggested about {0} g. The scale says {1} g, a difference of {2} %.'
+            'The estimate would have been about {0} g. The scale says {1} g, a difference of {2} %.'
               | t: (estimate.likely | number) : (grams | number) : difference()
           }}
         </p>
       } @else {
-        <p class="range">
-          <strong>{{ 'about {0} g' | t: (estimate.likely | number) }}</strong>
-          <span>{{
-            'probably {0} to {1} g' | t: (estimate.lowest | number) : (estimate.highest | number)
-          }}</span>
-        </p>
-        <p class="muted">{{ certainty[estimate.confidence] }}. {{ basis[estimate.basis] }}</p>
-        @if (estimate.contradictory) {
-          <p class="muted">
-            {{ 'These weights lie far apart, so weigh this one if you can.' | t }}
-          </p>
-        }
-        <details>
-          <summary>{{ 'What it is based on' | t }}</summary>
-          <ul>
-            @for (one of estimate.evidence; track one.id) {
-              <li>
-                <a [routerLink]="['/cymbals', one.id]">{{ one.name }}</a>
-                {{ one.diameterInches | number }}″ · {{ one.grams | number }} g
-              </li>
-            }
-          </ul>
-        </details>
-        @if (!taken()) {
-          <form (submit)="$event.preventDefault(); adopt(+grams.value)">
-            <label for="estimated-weight">{{ 'Use it until you weigh it (grams)' | t }}</label>
-            <input
-              #grams
-              id="estimated-weight"
-              type="number"
-              inputmode="numeric"
-              min="1"
-              max="100000"
-              required
-              [value]="estimate.likely"
-            />
-            <button type="submit" class="button" [disabled]="busy()">
-              {{ 'Save as an estimate' | t }}
-            </button>
-          </form>
-        }
+        <p class="likely">{{ 'about {0} g' | t: (estimate.likely | number) }}</p>
+        <cv-weight-reasons [estimate]="estimate" />
+        <form (submit)="$event.preventDefault(); adopt(+grams.value)">
+          <label for="estimated-weight">{{ 'Use it until you weigh it (grams)' | t }}</label>
+          <input
+            #grams
+            id="estimated-weight"
+            type="number"
+            inputmode="numeric"
+            min="1"
+            max="100000"
+            required
+            [value]="estimate.likely"
+          />
+          <button type="submit" class="button" [disabled]="busy()">
+            {{ 'Save as an estimate' | t }}
+          </button>
+        </form>
         <p class="muted">
           {{ 'It never counts against a limit, and clients never see it.' | t }}
         </p>
@@ -81,7 +47,7 @@ const CONFIDENCE = labels({
     } @else if (view.hasValue() && !measured() && !cymbal().weightGrams) {
       <h3>{{ 'Estimated weight' | t }}</h3>
       <p class="muted">
-        {{ 'Too few similar cymbals have been weighed to estimate this one.' | t }}
+        {{ 'There is too little to go by for an estimate.' | t }}
       </p>
     }
     @if (error(); as message) {
@@ -96,22 +62,12 @@ const CONFIDENCE = labels({
     h3 {
       margin: 1.25rem 0 0;
     }
-    p,
-    ul {
+    p {
       margin: 0;
     }
-    .range {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: baseline;
-      gap: 0.25rem 0.75rem;
-    }
-    strong {
+    .likely {
       font-size: 1.25rem;
-    }
-    ul {
-      padding: 0.5rem 0 0 1.1rem;
-      overflow-wrap: anywhere;
+      font-weight: 700;
     }
     form {
       display: flex;
@@ -135,24 +91,21 @@ export class WeightEstimatePanel {
   readonly adopted = output();
 
   protected readonly describeError = describeError;
-  protected readonly basis = BASIS;
-  protected readonly certainty = CONFIDENCE;
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
 
   protected readonly view = httpResource<WeightEstimateView>(
     () => `/api/cymbals/${this.cymbal().id}/weight-estimate`,
   );
-  protected readonly found = computed(() =>
-    this.view.hasValue() ? this.view.value().estimate : null,
-  );
+  protected readonly found = computed(() => {
+    const estimate = this.view.hasValue() ? this.view.value().estimate : null;
+    const { weightGrams, weightSource } = this.cymbal();
+    // It may come from a search at the registration, which only the owner's scale can improve on.
+    const improves = estimate?.basis === 'SAME_MODEL' && estimate.likely !== weightGrams;
+    return !weightGrams || weightSource === 'MEASURED' || improves ? estimate : null;
+  });
   protected readonly measured = computed(() =>
     this.cymbal().weightSource === 'MEASURED' ? this.cymbal().weightGrams : null,
-  );
-  protected readonly taken = computed(
-    () =>
-      this.cymbal().weightSource === 'ESTIMATED' &&
-      this.cymbal().weightGrams === this.found()?.likely,
   );
   protected readonly difference = computed(() => {
     const grams = this.measured();

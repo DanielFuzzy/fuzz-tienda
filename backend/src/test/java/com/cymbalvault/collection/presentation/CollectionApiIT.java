@@ -165,7 +165,8 @@ class CollectionApiIT {
     // An estimate is no evidence for the next one.
     mvc.perform(get(estimate))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$.estimate").doesNotExist());
+        .andExpect(jsonPath("$.estimate.basis").value("CALCULATED"))
+        .andExpect(jsonPath("$.estimate.confidence").value("LOW"));
 
     String weighed =
         register(crash18, "'nickname':'Left','weightGrams':1500,'weightSource':'MEASURED'");
@@ -173,8 +174,8 @@ class CollectionApiIT {
         .andExpect(jsonPath("$.measuredGrams").doesNotExist())
         .andExpect(jsonPath("$.estimate.basis").value("SAME_MODEL"))
         .andExpect(jsonPath("$.estimate.likely").value(1500))
-        .andExpect(jsonPath("$.estimate.evidence", hasSize(1)))
-        .andExpect(jsonPath("$.estimate.evidence[0].name").value("Paiste 2002 Crash (Left)"));
+        .andExpect(jsonPath("$.estimate.own", hasSize(1)))
+        .andExpect(jsonPath("$.estimate.own[0].name").value("Paiste 2002 Crash (Left)"));
     // Looking stores nothing.
     mvc.perform(get("/api/cymbals/" + unknown)).andExpect(jsonPath("$.weightGrams").doesNotExist());
 
@@ -188,7 +189,7 @@ class CollectionApiIT {
     String own = "/api/cymbals/" + weighed + "/weight-estimate";
     mvc.perform(get(own))
         .andExpect(jsonPath("$.measuredGrams").value(1500))
-        .andExpect(jsonPath("$.estimate").doesNotExist());
+        .andExpect(jsonPath("$.estimate.basis").value("CALCULATED"));
     assertCode(
         send(post(own + "/adoption"), "{'weightGrams':1000}"), 422, "weight_already_measured");
     mvc.perform(get("/api/cymbals/" + weighed)).andExpect(jsonPath("$.weightGrams").value(1500));

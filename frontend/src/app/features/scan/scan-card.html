@@ -159,7 +159,15 @@
                       {{ 'Use it after all' | t }}
                     </button>
                   }
-                  @if (row.field === 'WEIGHT_GRAMS' && hasWeight()) {
+                  @if (row.field === 'WEIGHT_GRAMS' && weight.searching()) {
+                    <small role="status">{{ 'Looking for the weight of this model…' | t }}</small>
+                  }
+                  @if (row.field === 'WEIGHT_GRAMS' && weightIsSuggested()) {
+                    <cv-weight-reasons [estimate]="weight.estimate()!" />
+                    @if (weight.offline()) {
+                      <small>{{ 'The web could not be searched just now.' | t }}</small>
+                    }
+                  } @else if (row.field === 'WEIGHT_GRAMS' && hasWeight()) {
                     <label class="option">
                       <input
                         #scale

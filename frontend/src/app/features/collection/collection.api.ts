@@ -126,21 +126,42 @@ export interface Cymbal extends Omit<CymbalDetails, 'modelId'> {
   version: number;
 }
 
-/** Worked out from cymbals that were weighed. Never stored, and never a measurement. */
+/** Worked out, never a measurement. */
 export interface WeightEstimate {
-  basis: 'SAME_MODEL' | 'SAME_LINE' | 'SAME_TYPE';
+  basis: 'SAME_MODEL' | 'PUBLISHED' | 'SAME_LINE' | 'CALCULATED';
   lowest: number;
   likely: number;
   highest: number;
+  marginPercent: number;
   confidence: 'GOOD' | 'FAIR' | 'LOW';
   contradictory: boolean;
-  evidence: { id: string; name: string; diameterInches: number; grams: number }[];
+  /** What a calculation assumed, or null when the thickness isn't known. */
+  thickness: keyof typeof THICKNESSES | null;
+  own: { id: string; name: string; diameterInches: number; grams: number }[];
+  /** Pages that state the weight of this model. */
+  sources: { grams: number; url: string }[];
 }
+
+/** For a cymbal that is about to be registered. */
+export interface WeightSuggestion {
+  /** False when the web could not be searched. */
+  searched: boolean;
+  estimate: WeightEstimate | null;
+}
+
+export const THICKNESSES = labels({
+  EXTRA_THIN: 'extra thin',
+  THIN: 'thin',
+  MEDIUM_THIN: 'medium thin',
+  MEDIUM: 'medium',
+  MEDIUM_HEAVY: 'medium heavy',
+  HEAVY: 'heavy',
+});
 
 export interface WeightEstimateView {
   /** With this, the estimate only shows how good the rules are. */
   measuredGrams: number | null;
-  /** Null when too little was weighed. */
+  /** Null when nothing says enough. */
   estimate: WeightEstimate | null;
 }
 

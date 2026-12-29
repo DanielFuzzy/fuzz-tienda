@@ -4,6 +4,7 @@ import com.cymbalvault.collection.application.CollectionQueries;
 import com.cymbalvault.collection.domain.ArchiveReason;
 import com.cymbalvault.collection.domain.ConditionGrade;
 import com.cymbalvault.collection.domain.CymbalStatus;
+import com.cymbalvault.collection.domain.CymbalTraits;
 import com.cymbalvault.collection.domain.CymbalType;
 import com.cymbalvault.collection.domain.DefectType;
 import com.cymbalvault.collection.domain.WeighedCymbal;
@@ -191,10 +192,8 @@ class JdbcCollectionQueries implements CollectionQueries {
   public List<WeighedCymbal> weighed(CymbalType type) {
     return jdbc.sql(
             """
-            select c.id, c.weight_grams, c.model_id, m.manufacturer_id, m.product_line, m.type,
-              m.diameter_inches,
-              concat(f.name, ' ', m.product_line, ' ', m.name,
-                case when c.nickname is not null then concat(' (', c.nickname, ')') end) as name
+            select c.id, c.weight_grams, c.nickname, f.name as manufacturer, m.product_line,
+              m.name as model_name, m.type, m.diameter_inches, m.alloy
             from collection.cymbal_asset c
             join collection.cymbal_model m on m.id = c.model_id
             join collection.manufacturer f on f.id = m.manufacturer_id
@@ -204,12 +203,21 @@ class JdbcCollectionQueries implements CollectionQueries {
         .query((rs, _) ->
             new WeighedCymbal(
                 uuid(rs, "id"),
-                rs.getString("name"),
-                uuid(rs, "model_id"),
-                uuid(rs, "manufacturer_id"),
-                rs.getString("product_line"),
-                CymbalType.valueOf(rs.getString("type")),
-                rs.getBigDecimal("diameter_inches"),
+                String.join(
+                        " ",
+                        rs.getString("manufacturer"),
+                        rs.getString("product_line"),
+                        rs.getString("model_name"))
+                    + (rs.getString("nickname") == null
+                        ? ""
+                        : " (" + rs.getString("nickname") + ")"),
+                new CymbalTraits(
+                    rs.getString("manufacturer"),
+                    rs.getString("product_line"),
+                    rs.getString("model_name"),
+                    CymbalType.valueOf(rs.getString("type")),
+                    rs.getBigDecimal("diameter_inches"),
+                    rs.getString("alloy")),
                 rs.getInt("weight_grams")))
         .list();
   }
