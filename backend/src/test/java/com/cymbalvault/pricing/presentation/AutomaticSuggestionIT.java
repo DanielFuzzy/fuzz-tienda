@@ -66,7 +66,7 @@ class AutomaticSuggestionIT {
     worker.drain();
     String mexico = "$[?(@.cymbalId=='" + second + "' && @.currency=='MXN')].suggestion";
     waiting()
-        .andExpect(jsonPath(mexico + ".price").value(2100))
+        .andExpect(jsonPath(mexico + ".price").value(2100.0))
         .andExpect(jsonPath(mexico + ".confidence").value("LOW"));
     // No listing was made and nothing was decided.
     assertThat(jdbc.queryForObject("select count(*) from sales.listing", Long.class)).isZero();
