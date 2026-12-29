@@ -1,7 +1,7 @@
 # 21. Two drawers with eight columns
 
 Status: accepted, 2026-12-26. Continues [ADR 0007](0007-storage.md). Partly replaced by
-[ADR 0043](0043-estimated-weights.md): how a weight is estimated
+[ADR 0044](0044-estimated-weights.md): how a weight is estimated
 
 ## Context
 

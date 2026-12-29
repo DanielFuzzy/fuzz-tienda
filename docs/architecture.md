@@ -76,7 +76,7 @@ In the database each context owns a schema (`collection`, `identity`, `storage`,
 - **CymbalAsset** is one physical cymbal with a permanent UUID. Weight, year, serial number and
   markings belong to it, not to the model. It is archived with a reason, never deleted.
 - **WeightEstimate** is a range worked out from cymbals that were weighed. It isn't stored, and never replaces a
-  measurement. See [ADR 0043](adr/0043-estimated-weights.md).
+  measurement. See [ADR 0044](adr/0044-estimated-weights.md).
 - **ConditionAssessment** is a dated observation. The current condition is the most recent by
   assessment date. Neither the application nor the database allows changing one; a mistake is
   corrected with a new assessment.

@@ -1,4 +1,4 @@
-# 43. A weight is estimated from cymbals that were weighed
+# 44. A weight is estimated from cymbals that were weighed
 
 Status: accepted, 2026-12-29. Changes [ADR 0021](0021-drawers.md), which said that a weight is never derived from a
 diameter. First step of [issue 85](https://github.com/DanielFuzzy/fuzz-tienda/issues/85)
