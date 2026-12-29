@@ -467,7 +467,8 @@ test('a cymbal goes from photo and receipt to label, value and archive', async (
   await profit.getByLabel('What for').fill('Polishing');
   await profit.getByLabel('Amount').fill('43.21');
   await profit.getByRole('button', { name: 'Save expense' }).click();
-  await expect(profit.getByText('Polishing: MX$43.21').first()).toBeVisible();
+  // The list of expenses is last. The cost in detail, above it, is closed.
+  await expect(profit.getByText('Polishing: MX$43.21').last()).toBeVisible();
   expect((await visitor.request.get(`/api/cymbals/${id}/pricing`)).status()).toBe(401);
 
   // One price is not enough evidence. With two sales there is a price, which the owner accepts.
