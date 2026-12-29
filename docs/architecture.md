@@ -251,6 +251,8 @@ See [ADR 0019](adr/0019-selling-with-zaplister.md), [ADR 0022](adr/0022-for-sale
 
 See [ADR 0040](adr/0040-profit-in-each-market.md) and [ADR 0042](adr/0042-suggested-prices.md), changed by [ADR 0043](adr/0043-older-sales-stand-in.md).
 Every new cymbal gets a suggestion through the outbox, see [ADR 0045](adr/0045-a-price-for-every-new-cymbal.md).
+Sales from before the vault belong to a model, not to a cymbal, see
+[ADR 0046](adr/0046-sales-from-before-the-vault.md).
 
 ## Reads, writes and errors
 

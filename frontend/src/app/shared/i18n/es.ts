@@ -934,6 +934,39 @@ export const INTERFACE = {
   'Prices to approve': 'Precios por aprobar',
   'Accept price: {0}': 'Aceptar precio: {0}',
   'Change it, or see why': 'Cambiarlo o ver por qué',
+  'Past sales': 'Ventas anteriores',
+  'Bring in sales from before you had the vault. They support the suggested prices, and don’t appear in your collection or in the shop.':
+    'Trae ventas de antes de tener la bóveda. Respaldan los precios sugeridos y no aparecen en tu colección ni en la tienda.',
+  'Rows copied from your spreadsheet': 'Filas copiadas de tu hoja de cálculo',
+  'In this order: name, bought on, sold on, paid, sold for. Another order works if you copy the headings too. A price of 0 counts as unknown.':
+    'En este orden: nombre, fecha de compra, fecha de venta, pagado, vendido en. Otro orden funciona si también copias los encabezados. Un precio de 0 cuenta como desconocido.',
+  'All amounts are in': 'Todos los importes están en',
+  'Nothing is saved until you approve each sale. You can stop and paste the same list again later: approved rows are not asked again.':
+    'Nada se guarda hasta que apruebes cada venta. Puedes parar y volver a pegar la misma lista después: las filas aprobadas no se preguntan otra vez.',
+  'Read the rows': 'Leer las filas',
+  '{0} left to check': 'Faltan {0} por revisar',
+  'A date can be read as day/month or month/day. Check which one it is.':
+    'Una fecha se puede leer como día/mes o mes/día. Revisa cuál es.',
+  'A date in the list can’t be right, so it is left empty.':
+    'Una fecha de la lista no puede ser correcta, así que queda vacía.',
+  'In the list it was sold before it was bought, so the purchase is left empty.':
+    'En la lista se vendió antes de comprarse, así que la compra queda vacía.',
+  'The brand or the line isn’t clear from the name. Please fill it in.':
+    'La marca o la línea no queda clara por el nombre. Complétala, por favor.',
+  Inches: 'Pulgadas',
+  'Sold on': 'Vendido el',
+  'Sold for, in {0}': 'Vendido en, {0}',
+  'Bought on (optional)': 'Comprado el (opcional)',
+  'You paid, in {0} (optional)': 'Pagaste, en {0} (opcional)',
+  'Approve this sale': 'Aprobar esta venta',
+  'Leave it out': 'Dejarla fuera',
+  'Every sale of this list is checked.': 'Todas las ventas de esta lista están revisadas.',
+  'No sales were found in this.': 'No se encontraron ventas aquí.',
+  'Left out, not sold yet: {0}': 'Fuera, aún sin vender: {0}',
+  'Left out, not recognised as a cymbal: {0}': 'Fuera, no se reconocen como platillo: {0}',
+  'Paste another list': 'Pegar otra lista',
+  'Saved past sales: {0}': 'Ventas anteriores guardadas: {0}',
+  'Remove this sale': 'Quitar esta venta',
   'Not counted: older than two years': 'No cuenta: tiene más de dos años',
   'There are too few recent sales, so sales from more than two years ago count too. Prices may have changed since then.':
     'Hay muy pocas ventas recientes, así que también cuentan las de hace más de dos años. Los precios pueden haber cambiado desde entonces.',
@@ -2053,6 +2086,12 @@ export const SERVER: Readonly<Record<string, string>> = {
   'Price not found': 'No se encontró el precio',
   'Suggestion not found': 'No se encontró la sugerencia',
   'No price was suggested': 'No se sugirió ningún precio',
+  'This type of cymbal does not exist': 'Este tipo de platillo no existe',
+  'It can’t have been sold before it was bought': 'No se pudo vender antes de comprarse',
+  'This sale is already recorded with its cymbal, so it counts already':
+    'Esta venta ya está registrada con su platillo, así que ya cuenta',
+  'This row was saved before': 'Esta fila ya se guardó antes',
+  'Past sale not found': 'No se encontró la venta anterior',
   'You have already decided on this suggestion': 'Ya decidiste sobre esta sugerencia',
   'This condition does not exist': 'Este estado no existe',
   'This cymbal is archived': 'Este platillo está archivado',

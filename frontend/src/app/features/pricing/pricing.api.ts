@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { labels } from '../../shared/i18n/i18n';
 import { Money } from '../../shared/money';
-import { Grade } from '../collection/collection.api';
+import { CymbalType, Grade } from '../collection/collection.api';
 
 export const MARKETS = labels({ MEXICO: 'Mexico', UNITED_STATES: 'United States' });
 export type Market = keyof typeof MARKETS;
@@ -184,6 +184,38 @@ export interface MarketSuggestions {
   suggestions: SuggestionView[];
 }
 
+export interface PastSaleInput {
+  manufacturer: string;
+  productLine: string;
+  modelName: string;
+  type: CymbalType;
+  diameterInches: number;
+  title: string;
+  sourceRow: string;
+  market: Market;
+  soldOn: string;
+  price: number;
+  grade: Grade | null;
+  boughtOn: string | null;
+  paid: number | null;
+}
+
+/** A sale from before the vault. */
+export interface PastSale {
+  sale: {
+    id: string;
+    title: string;
+    sourceRow: string;
+    soldOn: string;
+    price: number;
+    boughtOn: string | null;
+    paid: number | null;
+  };
+  /** Null when the model is no longer in the catalog. */
+  model: string | null;
+  currency: string;
+}
+
 /** A suggestion that waits for the owner. */
 export interface WaitingPrice {
   cymbalId: string;
@@ -236,6 +268,14 @@ export class PricingApi {
 
   enterPrice(cymbalId: string, price: MarketPriceInput): Promise<unknown> {
     return firstValueFrom(this.http.post(`/api/cymbals/${cymbalId}/market-prices`, price));
+  }
+
+  addPastSale(sale: PastSaleInput): Promise<unknown> {
+    return firstValueFrom(this.http.post('/api/past-sales', sale));
+  }
+
+  removePastSale(id: string): Promise<unknown> {
+    return firstValueFrom(this.http.delete(`/api/past-sales/${id}`));
   }
 
   removePrice(id: string): Promise<unknown> {

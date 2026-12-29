@@ -8,6 +8,7 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
@@ -70,14 +71,17 @@ class JdbcCymbalDirectory implements CymbalDirectory {
   }
 
   @Override
-  public List<CymbalReference> sameModel(UUID id) {
-    return jdbc.sql(
-            SELECT
-                + """
-                 where c.model_id = (select model_id from collection.cymbal_asset where id = :id)
-                order by name, c.id
-                """)
+  public Optional<UUID> modelOf(UUID id) {
+    return jdbc.sql("select model_id from collection.cymbal_asset where id = :id")
         .param("id", id)
+        .query(UUID.class)
+        .optional();
+  }
+
+  @Override
+  public List<CymbalReference> ofModel(UUID modelId) {
+    return jdbc.sql(SELECT + " where c.model_id = :model order by name, c.id")
+        .param("model", modelId)
         .query((rs, _) -> reference(rs))
         .list();
   }

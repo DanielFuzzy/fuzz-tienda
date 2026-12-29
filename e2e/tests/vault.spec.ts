@@ -498,6 +498,20 @@ test('a cymbal goes from photo and receipt to label, value and archive', async (
   await expect(mexico.getByText('You want to ask MX$4,320.00.')).toBeVisible();
   expect((await visitor.request.get(`/api/cymbals/${id}/price-suggestions`)).status()).toBe(401);
 
+  // Sales from before the vault are pasted, and saved one by one.
+  await page.goto('/sales/past');
+  await page
+    .getByLabel('Rows copied from your spreadsheet')
+    .fill(`Ride ZBT 21\t1/10/2207\t25/03/2024\t$0\t1234$\nPedal Pearl\t\t25/03/2024\t\t700`);
+  await page.getByRole('button', { name: 'Read the rows' }).click();
+  await expect(page.getByText('1 left to check')).toBeVisible();
+  await expect(page.getByText('A date in the list can’t be right')).toBeVisible();
+  await expect(page.getByLabel('Bought on (optional)')).toHaveValue('');
+  await page.getByRole('button', { name: 'Approve this sale' }).click();
+  await expect(page.getByText('Every sale of this list is checked.')).toBeVisible();
+  await expect(page.getByText(/ZBT Ride 21″ · MX\$1,234\.00/)).toBeVisible();
+  expect((await visitor.request.get('/api/past-sales')).status()).toBe(401);
+
   const afterwards = await visitor.request.get(`/api/showroom/cymbals/${id}`);
   expect(await afterwards.text()).not.toMatch(/:(170|157\.5|12\.5|43\.21|43[123]0)\b/);
   expect((await visitor.request.get(`/api/cymbals/${id}/sales`)).status()).toBe(401);

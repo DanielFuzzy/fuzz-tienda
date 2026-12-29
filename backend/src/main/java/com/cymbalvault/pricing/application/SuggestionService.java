@@ -10,6 +10,7 @@ import com.cymbalvault.pricing.domain.Evidence.Source;
 import com.cymbalvault.pricing.domain.Evidence.Use;
 import com.cymbalvault.pricing.domain.Market;
 import com.cymbalvault.pricing.domain.MarketPrice;
+import com.cymbalvault.pricing.domain.PastSaleRepository;
 import com.cymbalvault.pricing.domain.PriceDecision;
 import com.cymbalvault.pricing.domain.PriceKind;
 import com.cymbalvault.pricing.domain.PriceMethod;
@@ -59,6 +60,7 @@ public class SuggestionService {
       UUID cymbalId, String cymbalName, String currency, PriceSuggestion suggestion) {}
 
   private final SuggestionRepository suggestions;
+  private final PastSaleRepository pastSales;
   private final PricingService pricing;
   private final CymbalDirectory cymbals;
   private final CymbalDescriptions descriptions;
@@ -68,6 +70,7 @@ public class SuggestionService {
 
   SuggestionService(
       SuggestionRepository suggestions,
+      PastSaleRepository pastSales,
       PricingService pricing,
       CymbalDirectory cymbals,
       CymbalDescriptions descriptions,
@@ -75,6 +78,7 @@ public class SuggestionService {
       ListingEvidence valuations,
       Clock clock) {
     this.suggestions = suggestions;
+    this.pastSales = pastSales;
     this.pricing = pricing;
     this.cymbals = cymbals;
     this.descriptions = descriptions;
@@ -191,7 +195,7 @@ public class SuggestionService {
         .suggest(
             cymbalId,
             market,
-            evidence(sameModel, market),
+            evidence(cymbalId, sameModel, market),
             inputs(cymbalId, market, sameModel),
             clock.instant());
   }
@@ -233,7 +237,7 @@ public class SuggestionService {
   }
 
   /** Only prices in the currency of the market. None is ever converted. */
-  private List<Evidence> evidence(List<CymbalReference> sameModel, Market market) {
+  private List<Evidence> evidence(UUID cymbalId, List<CymbalReference> sameModel, Market market) {
     List<Evidence> found = new ArrayList<>();
     for (CymbalReference each : sameModel) {
       String grade = descriptions.condition(each.id()).map(Condition::grade).orElse(null);
@@ -251,6 +255,19 @@ public class SuggestionService {
                   Use.COUNTED))
           .forEach(found::add);
     }
+    cymbals.modelOf(cymbalId).map(pastSales::ofModel).orElse(List.of()).stream()
+        .filter(each -> each.market() == market)
+        .map(each ->
+            new Evidence(
+                Source.OWN_SALE,
+                PriceKind.SOLD,
+                each.title(),
+                null,
+                each.price(),
+                each.grade(),
+                each.soldOn(),
+                Use.COUNTED))
+        .forEach(found::add);
     suggestions.pricesFor(ids(sameModel)).stream()
         .filter(each -> each.market() == market)
         .map(each ->

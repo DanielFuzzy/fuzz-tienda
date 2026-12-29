@@ -1,0 +1,241 @@
+<div class="page-head">
+  <h1>{{ 'Past sales' | t }}</h1>
+  <a routerLink="/sales">{{ 'Back to sales' | t }}</a>
+</div>
+<p class="muted intro">
+  {{
+    'Bring in sales from before you had the vault. They support the suggested prices, and don’t appear in your collection or in the shop.'
+      | t
+  }}
+</p>
+
+@if (error(); as message) {
+  <p class="notice error" role="alert">{{ message }}</p>
+}
+
+@if (list(); as read) {
+  @if (current(); as sale) {
+    <!-- A new form for each row, so that nothing typed for the last one stays. -->
+    @for (each of [sale]; track each.key) {
+      <section class="panel" aria-labelledby="row-heading">
+        <p class="muted" role="status">{{ '{0} left to check' | t: left() }}</p>
+        <h2 id="row-heading">{{ each.title }}</h2>
+        @for (doubt of each.doubts; track doubt) {
+          <p class="notice">{{ doubts[doubt] }}</p>
+        }
+        <form #form (submit)="$event.preventDefault(); approve(each, form)">
+          <div class="fields">
+            <div class="field">
+              <label for="brand">{{ 'Brand' | t }}</label>
+              <input id="brand" name="brand" maxlength="120" required [value]="each.brand ?? ''" />
+            </div>
+            <div class="field">
+              <label for="line">{{ 'Product line' | t }}</label>
+              <input id="line" name="line" maxlength="120" required [value]="each.line ?? ''" />
+            </div>
+            <div class="field">
+              <label for="model">{{ 'Model' | t }}</label>
+              <input id="model" name="model" maxlength="120" required [value]="each.model ?? ''" />
+            </div>
+            <div class="field">
+              <label for="type">{{ 'Type' | t }}</label>
+              <select id="type" name="type" required>
+                @for (option of types; track option.value) {
+                  <option [value]="option.value" [selected]="option.value === each.type">
+                    {{ option.label }}
+                  </option>
+                }
+              </select>
+            </div>
+            <div class="field">
+              <label for="inches">{{ 'Inches' | t }}</label>
+              <input
+                id="inches"
+                name="inches"
+                type="number"
+                inputmode="decimal"
+                min="1"
+                max="80"
+                step="any"
+                required
+                [value]="each.inches ?? ''"
+              />
+            </div>
+            <div class="field">
+              <label for="grade">{{ 'Condition' | t }}</label>
+              <select id="grade" name="grade">
+                <option value="">{{ 'Unknown' | t }}</option>
+                @for (option of grades; track option.value) {
+                  <option [value]="option.value">{{ option.label }}</option>
+                }
+              </select>
+            </div>
+            <div class="field">
+              <label for="soldOn">{{ 'Sold on' | t }}</label>
+              <input
+                id="soldOn"
+                name="soldOn"
+                type="date"
+                required
+                [max]="today"
+                [value]="each.soldOn ?? ''"
+              />
+            </div>
+            <div class="field">
+              <label for="price">{{ 'Sold for, in {0}' | t: currencies[market()] }}</label>
+              <input
+                id="price"
+                name="price"
+                type="number"
+                inputmode="decimal"
+                min="0.01"
+                step="any"
+                required
+                [value]="each.price ?? ''"
+              />
+            </div>
+            <div class="field">
+              <label for="boughtOn">{{ 'Bought on (optional)' | t }}</label>
+              <input
+                id="boughtOn"
+                name="boughtOn"
+                type="date"
+                [max]="today"
+                [value]="each.boughtOn ?? ''"
+              />
+            </div>
+            <div class="field">
+              <label for="paid">{{
+                'You paid, in {0} (optional)' | t: currencies[market()]
+              }}</label>
+              <input
+                id="paid"
+                name="paid"
+                type="number"
+                inputmode="decimal"
+                min="0.01"
+                step="any"
+                [value]="each.paid ?? ''"
+              />
+            </div>
+          </div>
+          <div class="actions">
+            <button class="button primary" [disabled]="busy()">
+              {{ 'Approve this sale' | t }}
+            </button>
+            <button type="button" class="button" [disabled]="busy()" (click)="skip(each.key)">
+              {{ 'Leave it out' | t }}
+            </button>
+          </div>
+        </form>
+      </section>
+    }
+  } @else {
+    <p class="notice" role="status">
+      {{
+        (read.sales.length ? 'Every sale of this list is checked.' : 'No sales were found in this.')
+          | t
+      }}
+    </p>
+  }
+  @if (read.unsold.length) {
+    <details>
+      <summary>{{ 'Left out, not sold yet: {0}' | t: read.unsold.length }}</summary>
+      <ul>
+        @for (name of read.unsold; track $index) {
+          <li>{{ name }}</li>
+        }
+      </ul>
+    </details>
+  }
+  @if (read.others.length) {
+    <details>
+      <summary>{{ 'Left out, not recognised as a cymbal: {0}' | t: read.others.length }}</summary>
+      <ul>
+        @for (name of read.others; track $index) {
+          <li>{{ name }}</li>
+        }
+      </ul>
+    </details>
+  }
+  <button type="button" class="text-button" (click)="list.set(null)">
+    {{ 'Paste another list' | t }}
+  </button>
+} @else {
+  <section class="panel">
+    <form (submit)="$event.preventDefault(); read(rows.value)">
+      <div class="field">
+        <label for="rows">{{ 'Rows copied from your spreadsheet' | t }}</label>
+        <textarea id="rows" #rows rows="8" required aria-describedby="rows-help"></textarea>
+        <p id="rows-help" class="muted">
+          {{
+            'In this order: name, bought on, sold on, paid, sold for. Another order works if you copy the headings too. A price of 0 counts as unknown.'
+              | t
+          }}
+        </p>
+      </div>
+      <div class="field">
+        <label for="market">{{ 'All amounts are in' | t }}</label>
+        <select id="market" #place (change)="market.set($any(place.value))">
+          @for (name of marketNames; track name) {
+            <option [value]="name" [selected]="name === market()">
+              {{ currencies[name] }} · {{ markets[name] }}
+            </option>
+          }
+        </select>
+      </div>
+      <p class="muted">
+        {{
+          'Nothing is saved until you approve each sale. You can stop and paste the same list again later: approved rows are not asked again.'
+            | t
+        }}
+      </p>
+      <div class="actions">
+        <button class="button primary">{{ 'Read the rows' | t }}</button>
+      </div>
+    </form>
+  </section>
+}
+
+@if (found.error(); as problem) {
+  <p class="notice error" role="alert">{{ describeError(problem) }}</p>
+}
+@if (saved().length) {
+  <section class="panel" aria-labelledby="saved-heading">
+    <h2 id="saved-heading">{{ 'Saved past sales: {0}' | t: saved().length }}</h2>
+    <ul>
+      @for (each of saved(); track each.sale.id) {
+        <li class="entry">
+          <span>
+            {{ each.model ?? each.sale.title }} · {{ money(each.sale.price, each.currency) }} ·
+            {{ each.sale.soldOn | date: 'mediumDate' }}
+          </span>
+          @if (removing() === each.sale.id) {
+            <span class="actions">
+              <button
+                type="button"
+                class="button danger"
+                [disabled]="busy()"
+                (click)="remove(each)"
+              >
+                {{ 'Remove this sale' | t }}
+              </button>
+              <button type="button" class="button" (click)="removing.set(null)">
+                {{ 'Keep it' | t }}
+              </button>
+            </span>
+          } @else {
+            <button
+              type="button"
+              class="text-button"
+              [attr.aria-label]="'Remove {0}' | t: each.sale.title"
+              (click)="removing.set(each.sale.id)"
+            >
+              {{ 'Remove' | t }}
+            </button>
+          }
+        </li>
+      }
+    </ul>
+  </section>
+}
