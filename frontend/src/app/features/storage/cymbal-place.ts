@@ -23,7 +23,7 @@ import { CymbalStorage as StorageOfCymbal, describePosition } from './storage.ap
           <p class="detail">
             {{ describeIndex(place.frontToBack, place.cymbalsInCompartment - 1) }}.
             <a
-              routerLink="/"
+              routerLink="/storage"
               [queryParams]="{ drawer: place.drawerNumber, column: place.compartment }"
               >{{ 'Show me' | t }}</a
             >

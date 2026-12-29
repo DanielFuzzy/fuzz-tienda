@@ -25,7 +25,7 @@ import { MovementList } from './movement-list';
             <strong>{{ 'Drawer {0}, C{1}' | t: place.drawerNumber : place.compartment }}</strong>,
             {{ describeIndex(place.frontToBack, place.cymbalsInCompartment - 1) }}.
             <a
-              routerLink="/"
+              routerLink="/storage"
               [queryParams]="{ drawer: place.drawerNumber, column: place.compartment }"
               >{{ 'See it in the drawer' | t }}</a
             >

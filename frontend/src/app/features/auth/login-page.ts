@@ -35,7 +35,7 @@ import { TranslatePipe, t } from '../../shared/i18n/i18n';
         <button class="button primary" [disabled]="busy()">{{ 'Sign in' | t }}</button>
       </form>
       <p>
-        <a routerLink="/explore">{{ 'See the collection without signing in' | t }}</a>
+        <a routerLink="/catalogo">{{ 'See the collection without signing in' | t }}</a>
       </p>
     </main>
   `,
@@ -96,7 +96,7 @@ export class LoginPage {
     try {
       const { username, password } = this.form.getRawValue();
       await this.auth.signIn(username, password);
-      await this.router.navigateByUrl(this.returnTo() ?? '/');
+      await this.router.navigateByUrl(this.returnTo() ?? '/storage');
     } catch (error) {
       const rejected = error instanceof HttpErrorResponse && error.status === 401;
       this.error.set(rejected ? t('Wrong username or password.') : describeError(error));

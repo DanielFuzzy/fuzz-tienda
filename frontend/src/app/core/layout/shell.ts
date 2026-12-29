@@ -49,7 +49,7 @@ export class Shell {
 
   /** Looking into the cases, scanning and finding a cymbal is nearly all that happens here. */
   protected readonly links = [
-    { path: '/', label: text('Home'), icon: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z' },
+    { path: '/storage', label: text('Home'), icon: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z' },
     {
       path: '/collection',
       label: text('Collection'),
@@ -84,7 +84,7 @@ export class Shell {
   }));
   /** The home page is only itself, also with a column chosen. */
   protected readonly match = (path: string): IsActiveMatchOptions => ({
-    paths: path === '/' ? 'exact' : 'subset',
+    paths: path === '/storage' ? 'exact' : 'subset',
     queryParams: 'ignored',
     matrixParams: 'ignored',
     fragment: 'ignored',
@@ -127,7 +127,7 @@ export class Shell {
       icon: 'M4 9h16v4H4zM6 13h12v7H6zM12 9v11M12 9C8 9 6 4 9 4s3 5 3 5 0-5 3-5 1 5-3 5',
     },
     {
-      path: '/explore',
+      path: '/catalogo',
       label: text('Public collection'),
       icon: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6',
     },

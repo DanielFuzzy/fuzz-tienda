@@ -61,7 +61,7 @@
         <ul class="cards">
           @for (one of shown(); track one.id) {
             <li>
-              <a [routerLink]="['/explore', one.id]">
+              <a [routerLink]="['/catalogo', one.id]">
                 <span class="picture">
                   @if (pictureOf(one); as picture) {
                     <img [class.photo]="!one.cutOut" [src]="picture" alt="" loading="lazy" />
@@ -169,7 +169,7 @@
                     <p class="muted">
                       {{ cymbal.grade ? grades[cymbal.grade] : ('Condition not assessed' | t) }}
                     </p>
-                    <a class="button primary" [routerLink]="['/explore', cymbal.id]">{{
+                    <a class="button primary" [routerLink]="['/catalogo', cymbal.id]">{{
                       'See details' | t
                     }}</a>
                   </section>

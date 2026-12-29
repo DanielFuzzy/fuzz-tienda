@@ -15,7 +15,7 @@ import { ShowroomVisit } from './wishes';
   template: `
     <a class="skip" href="#main">{{ 'Skip to content' | t }}</a>
     <header>
-      <a class="brand" routerLink="/explore">
+      <a class="brand" routerLink="/catalogo">
         <cv-brand-logo compact />
       </a>
       <div class="controls">
@@ -39,7 +39,7 @@ import { ShowroomVisit } from './wishes';
         <cv-currency-switch [code]="currency.code()" />
       </div>
       @if (owner()) {
-        <a routerLink="/">{{ 'My application' | t }}</a>
+        <a routerLink="/storage">{{ 'My application' | t }}</a>
       } @else {
         <a routerLink="/login">{{ 'Sign in' | t }}</a>
       }

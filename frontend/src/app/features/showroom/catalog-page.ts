@@ -366,7 +366,7 @@ export class CatalogPage {
     this.go({ section: null, cymbal: null });
     this.visit.close(() => {
       if (!this.destroyed) {
-        void this.router.navigate(['/explore']);
+        void this.router.navigate(['/catalogo']);
       }
     });
   }
@@ -403,6 +403,6 @@ export class CatalogPage {
   }
 
   protected open(id: string): void {
-    void this.router.navigate(['/explore', id]);
+    void this.router.navigate(['/catalogo', id]);
   }
 }
