@@ -8,9 +8,12 @@ import com.cymbalvault.aiingestion.application.CymbalAnalyst.AnalysisImpossibleE
 import com.cymbalvault.aiingestion.application.CymbalAnalyst.Material;
 import com.cymbalvault.aiingestion.application.CymbalAnalyst.Side;
 import com.cymbalvault.aiingestion.application.CymbalAnalyst.SourceFile;
+import com.cymbalvault.aiingestion.application.CymbalAnalyst.StatedThickness;
+import com.cymbalvault.aiingestion.application.CymbalAnalyst.StatedWeight;
 import com.cymbalvault.aiingestion.application.CymbalAnalyst.SuggestedGroup;
 import com.cymbalvault.aiingestion.application.CymbalAnalyst.Suggestion;
 import com.cymbalvault.aiingestion.application.CymbalAnalyst.Upright;
+import com.cymbalvault.aiingestion.application.CymbalAnalyst.WeightFindings;
 import com.cymbalvault.aiingestion.domain.Confidence;
 import com.cymbalvault.aiingestion.domain.OwnerLanguage;
 import com.cymbalvault.aiingestion.domain.ProposedField;
@@ -211,5 +214,28 @@ class OpenAiAnalystTest {
         new Material(null, "All from the seventies", List.of(), null, OwnerLanguage.ENGLISH));
     assertThat(service.requests.getFirst())
         .contains("about the whole upload:\\nAll from the seventies");
+  }
+
+  @Test
+  void keepsOnlyWeightsFromPagesThatTheSearchReturned() {
+    service.pages = List.of("https://www.maker.test/crash-18/?utm_source=x", "https://shop.test/a");
+    service.weights =
+        """
+        {"weights":[{"grams":1480,"url":"https://maker.test/crash-18"},
+          {"grams":1481,"url":"https://www.maker.test/crash-18/"},
+          {"grams":1500,"url":"https://invented.test/crash"},
+          {"grams":0,"url":"https://shop.test/a"}],
+         "thickness":"MEDIUM","alloy":"B8"}
+        """;
+    assertThat(analyst.searchWeight("Paiste 2002 Crash, 18 inches, crash"))
+        .isEqualTo(
+            new WeightFindings(
+                List.of(new StatedWeight(1480, "https://maker.test/crash-18")),
+                StatedThickness.MEDIUM,
+                "B8"));
+    assertThat(service.searches.getFirst())
+        .contains("Paiste 2002 Crash, 18 inches", "\"type\":\"web_search\"");
+    assertThat(service.searches.getFirst())
+        .contains("web_search_call.action.sources", "\"max_tool_calls\":6");
   }
 }

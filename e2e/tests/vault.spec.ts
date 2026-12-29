@@ -694,6 +694,10 @@ test('seven cymbals are scanned together, planned together and put away', async 
     if (i < 6) {
       await page.locator('#fact-WEIGHT_GRAMS').fill(String(1000 + i * 100));
       await page.getByLabel('It was weighed, this is not an estimate').check();
+    } else {
+      // Its weight was found on the web and only needs the approval.
+      await expect(page.locator('#fact-WEIGHT_GRAMS')).toHaveValue('300', { timeout: 20_000 });
+      await expect(page.locator('cv-weight-reasons')).toContainText('maker.test');
     }
     await page.getByRole('button', { name: 'Approve', exact: true }).click();
     await expect(page.locator('.dot.done')).toHaveCount(i < 6 ? i + 1 : 0);
@@ -704,7 +708,7 @@ test('seven cymbals are scanned together, planned together and put away', async 
   await expect(page).toHaveURL(/\/storage\/plans\//);
   await expect(page.getByText('0 of 7 are in their place')).toBeVisible();
   await expect(page.locator('.cymbal.preview')).toHaveCount(7);
-  await expect(page.getByText('New cymbals of unknown weight: 1.')).toBeVisible();
+  await expect(page.getByText('New cymbals of unknown weight')).toHaveCount(0);
   expect(await measured()).toEqual(before);
   const plan = page.url();
   await page.goto('/storage');

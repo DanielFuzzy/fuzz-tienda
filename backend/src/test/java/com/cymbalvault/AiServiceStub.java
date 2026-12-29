@@ -10,6 +10,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Function;
 import java.util.regex.Matcher;
@@ -66,6 +67,15 @@ public class AiServiceStub {
   /** Looks at the two pictures of such a question and answers it. Null fails. */
   public volatile Function<List<BufferedImage>, String> upright;
 
+  /** Searches for the weight of a model. They are not among the other requests either. */
+  public final List<String> searches = new CopyOnWriteArrayList<>();
+
+  /** The answer to them, and the pages that the search returned. */
+  public volatile String weights;
+
+  public volatile List<String> pages;
+  public volatile int searchStatus;
+
   /** What was said, for speech. */
   public volatile String speech;
 
@@ -81,6 +91,10 @@ public class AiServiceStub {
   public void reset() {
     requests.clear();
     orientations.clear();
+    searches.clear();
+    weights = "{\"weights\":[],\"thickness\":\"UNKNOWN\",\"alloy\":\"\"}";
+    pages = List.of();
+    searchStatus = 200;
     upright = _ -> "{\"marking\":\"\",\"picture\":\"NEITHER\",\"confidence\":\"LOW\"}";
     status = 200;
     stopReason = "end_turn";
@@ -107,6 +121,14 @@ public class AiServiceStub {
     if (openAi && request.contains("Which of these two pictures")) {
       orientations.add(request);
       orient(exchange, request);
+      return;
+    }
+    if (request.contains("How much does one cymbal of this model weigh")) {
+      searches.add(request);
+      send(
+          exchange,
+          searchStatus,
+          searchStatus != 200 ? "{}" : openAi ? openAiSearch() : claudeSearch());
       return;
     }
     requests.add(request);
@@ -140,6 +162,47 @@ public class AiServiceStub {
       pictures.add(ImageIO.read(new ByteArrayInputStream(jpeg)));
     }
     send(exchange, 200, openAiAnswer(upright.apply(pictures)));
+  }
+
+  private String openAiSearch() {
+    String sources =
+        JsonMapper.shared()
+            .writeValueAsString(
+                pages.stream().map(page -> Map.of("type", "url", "url", page)).toList());
+    String call =
+        "{\"type\":\"web_search_call\",\"id\":\"ws_1\",\"status\":\"completed\",\"action\":"
+            + "{\"type\":\"search\",\"query\":\"weight\",\"sources\":"
+            + sources
+            + "}},";
+    return openAiAnswer(weights).replace("\"output\":[", "\"output\":[" + call);
+  }
+
+  private String claudeSearch() {
+    String results =
+        JsonMapper.shared()
+            .writeValueAsString(
+                pages.stream()
+                    .map(page ->
+                        Map.of(
+                            "type", "web_search_result",
+                            "url", page,
+                            "title", "Any",
+                            "encrypted_content", "x"))
+                    .toList());
+    // The first answer is unfinished, as long searches are.
+    boolean finished = searches.size() > 1;
+    String content =
+        finished
+            ? "{\"type\":\"text\",\"text\":%s}"
+                .formatted(JsonMapper.shared().writeValueAsString(weights))
+            : "{\"type\":\"web_search_tool_result\",\"tool_use_id\":\"srvtoolu_1\",\"content\":%s}"
+                .formatted(results);
+    return """
+    {"id":"msg_1","type":"message","role":"assistant","model":"claude-opus-5-6",
+     "content":[%s],"stop_reason":"%s","stop_sequence":null,
+     "usage":{"input_tokens":1,"output_tokens":1}}
+    """
+        .formatted(content, finished ? "end_turn" : "pause_turn");
   }
 
   private static void send(HttpExchange exchange, int status, String body) throws IOException {

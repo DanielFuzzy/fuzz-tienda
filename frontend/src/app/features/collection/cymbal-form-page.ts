@@ -10,6 +10,7 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { describeError } from '../../core/api/problem';
@@ -44,6 +45,8 @@ import {
   WeightSource,
 } from './collection.api';
 import { ModelEditor, ModelSuggestion, sameText } from './model-editor';
+import { WeightReasons } from './weight-reasons';
+import { suggestedWeight } from './weight-suggestion';
 import { LocalNumberPipe, TranslatePipe, t, fromServer } from '../../shared/i18n/i18n';
 
 const KEEP_MILLISECONDS = 1000;
@@ -96,6 +99,7 @@ interface Typed {
     ModelEditor,
     ReactiveFormsModule,
     RouterLink,
+    WeightReasons,
   ],
   templateUrl: './cymbal-form-page.html',
   styleUrl: './cymbal-form-page.scss',
@@ -198,6 +202,30 @@ export class CymbalFormPage {
   protected readonly kept = signal<boolean | null>(null);
   private restored = false;
 
+  private readonly modelId = signal('');
+  protected readonly weight = suggestedWeight(() => {
+    const model =
+      !this.id() && this.models.hasValue()
+        ? this.models.value().find((each) => each.id === this.modelId())
+        : undefined;
+    return model
+      ? {
+          manufacturer: model.manufacturerName,
+          productLine: model.productLine,
+          name: model.name,
+          type: model.type,
+          diameterInches: String(model.diameterInches),
+          alloy: model.alloy,
+        }
+      : null;
+  });
+  /** What was filled in here without the owner. */
+  private readonly filledWeight = signal<number | null>(null);
+  private readonly currentWeight = signal<number | null>(null);
+  protected readonly weightIsSuggested = computed(
+    () => this.filledWeight() !== null && this.filledWeight() === this.currentWeight(),
+  );
+
   constructor() {
     effect(() => {
       if (this.session.hasValue() && !this.restored) {
@@ -210,6 +238,16 @@ export class CymbalFormPage {
           this.waiting.set(true);
         }
       }
+    });
+    const { modelId, weightGrams } = this.form.controls;
+    modelId.valueChanges.pipe(takeUntilDestroyed()).subscribe((id) => this.modelId.set(id));
+    weightGrams.valueChanges
+      .pipe(takeUntilDestroyed())
+      .subscribe((grams) => this.currentWeight.set(grams));
+    effect(() => {
+      const estimate = this.weight.estimate();
+      const searching = this.weight.searching();
+      untracked(() => !searching && this.fillWeight(estimate?.likely ?? null));
     });
     const timer = setInterval(() => void this.keep(), KEEP_MILLISECONDS);
     inject(DestroyRef).onDestroy(() => {
@@ -239,6 +277,18 @@ export class CymbalFormPage {
         });
       }
     });
+  }
+
+  /** Only into an empty field, or in place of an earlier suggestion. */
+  private fillWeight(grams: number | null): void {
+    const { weightGrams, weightSource } = this.form.controls;
+    const free = this.weightIsSuggested() || (weightGrams.value === null && weightGrams.pristine);
+    if (this.id() || !free || weightGrams.value === grams) {
+      return;
+    }
+    this.filledWeight.set(grams);
+    weightGrams.setValue(grams);
+    weightSource.setValue(grams === null ? '' : 'ESTIMATED');
   }
 
   protected modelSaved(id: string): void {
@@ -286,6 +336,9 @@ export class CymbalFormPage {
       PRODUCTION_YEAR: productionYear,
       CONDITION_GRADE: this.assessment.controls.grade,
     }[field as string];
+    if (field === 'WEIGHT_GRAMS' && this.weightIsSuggested()) {
+      return true;
+    }
     return (control?.value ?? '') === '';
   };
 

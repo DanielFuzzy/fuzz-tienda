@@ -2,19 +2,19 @@ package com.cymbalvault.collection.domain;
 
 import com.cymbalvault.collection.domain.WeightEstimate.Basis;
 import com.cymbalvault.collection.domain.WeightEstimate.Confidence;
-import java.math.BigDecimal;
+import com.cymbalvault.collection.domain.WeightResearch.PublishedWeight;
 import java.util.Comparator;
-import java.util.EnumSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.function.Predicate;
+import java.util.stream.DoubleStream;
 import java.util.stream.IntStream;
 
 /**
- * Estimates a weight from cymbals that were weighed. Fixed rules, so the same evidence always gives
- * the same answer. The best kind of evidence wins, kinds are never mixed. The numbers are
- * judgements.
+ * Estimates a weight with fixed rules, so the same evidence always gives the same answer. The best
+ * kind of evidence wins, kinds are never mixed. The numbers are judgements.
  */
 public final class WeightEstimator {
 
@@ -22,87 +22,167 @@ public final class WeightEstimator {
   private static final int SAME_MODEL_MARGIN = 10;
 
   private static final int SAME_LINE_MARGIN = 20;
-  private static final int SAME_TYPE_MARGIN = 30;
+  private static final int KNOWN_THICKNESS_MARGIN = 20;
+  private static final int UNKNOWN_THICKNESS_MARGIN = 30;
 
   private static final double SAME_LINE_INCHES = 2;
-  private static final double SAME_TYPE_INCHES = 1;
-  private static final int ENOUGH_OF_A_TYPE = 3;
-  private static final int MANY_OF_A_MODEL = 3;
+  private static final int MANY = 3;
+  private static final int SEVERAL_SOURCES = 2;
 
   /** If the heaviest weighs so many times as much as the lightest, something doesn't fit. */
   private static final double CONTRADICTION = 1.5;
 
-  /** The others are too different among themselves to say anything about each other. */
-  private static final Set<CymbalType> COMPARABLE_TYPES =
-      EnumSet.of(
-          CymbalType.CRASH,
-          CymbalType.RIDE,
-          CymbalType.CRASH_RIDE,
-          CymbalType.SPLASH,
-          CymbalType.CHINA);
+  /** A stated weight this far from the calculation is another unit, a pair or a mistake. */
+  private static final double MOST_TIMES_CALCULATED = 1.7;
 
+  /** Mean thickness of a medium one in centimetres. The other types differ too much for that. */
+  private static final Map<CymbalType, Double> USUAL_THICKNESS =
+      Map.of(
+          CymbalType.CRASH, 0.100,
+          CymbalType.RIDE, 0.130,
+          CymbalType.CRASH_RIDE, 0.112,
+          CymbalType.HI_HAT, 0.125,
+          CymbalType.SPLASH, 0.065,
+          CymbalType.CHINA, 0.090);
+
+  private static final double CENTIMETRES = 2.54;
   private static final int STEP = 10;
 
   private WeightEstimator() {}
 
-  /** Empty when too little was weighed. The model must not come from the evidence itself. */
-  public static Optional<WeightEstimate> estimate(CymbalModel model, List<WeighedCymbal> weighed) {
-    BigDecimal size = model.diameter().inches();
-    List<WeighedCymbal> sameModel =
-        near(weighed, size, Double.MAX_VALUE, each -> each.modelId().equals(model.id()));
-    boolean hiHat = model.type() == CymbalType.HI_HAT;
-    if (!sameModel.isEmpty()) {
-      WeightEstimate found = from(Basis.SAME_MODEL, SAME_MODEL_MARGIN, size, sameModel);
-      // One of them may be a pair and the other a single one. Nothing tells which this is.
-      return hiHat && found.contradictory() ? Optional.empty() : Optional.of(found);
-    }
-    if (hiHat) {
+  /** Empty when nothing says enough. The cymbal itself must not be among the weighed ones. */
+  public static Optional<WeightEstimate> estimate(
+      CymbalTraits cymbal, List<WeighedCymbal> weighed, WeightResearch research) {
+    boolean hiHat = cymbal.type() == CymbalType.HI_HAT;
+    Optional<WeightEstimate> own =
+        fromWeighed(
+            Basis.SAME_MODEL,
+            SAME_MODEL_MARGIN,
+            cymbal,
+            weighed,
+            each -> each.traits().sameModelAs(cymbal));
+    Optional<WeightEstimate> calculated = calculate(cymbal, research);
+    return own.filter(each -> !each.contradictory())
+        .or(() -> published(research, calculated))
+        // Of two hi-hats that differ a lot, one may be a pair. Nothing tells which this is.
+        .or(() -> own.filter(_ -> !hiHat))
+        .or(() -> hiHat ? Optional.empty() : fromLine(cymbal, weighed))
+        .or(() -> calculated);
+  }
+
+  private static Optional<WeightEstimate> fromLine(
+      CymbalTraits cymbal, List<WeighedCymbal> weighed) {
+    Thickness thickness = Thickness.in(cymbal.name());
+    return fromWeighed(
+        Basis.SAME_LINE,
+        SAME_LINE_MARGIN,
+        cymbal,
+        weighed,
+        each ->
+            each.traits().sameLineAs(cymbal)
+                && Thickness.in(each.traits().name()) == thickness
+                && distance(each, cymbal) <= SAME_LINE_INCHES);
+  }
+
+  private static Optional<WeightEstimate> fromWeighed(
+      Basis basis,
+      int margin,
+      CymbalTraits cymbal,
+      List<WeighedCymbal> weighed,
+      Predicate<WeighedCymbal> alike) {
+    List<WeighedCymbal> evidence =
+        weighed.stream()
+            .filter(alike)
+            .sorted(
+                Comparator.comparingDouble((WeighedCymbal each) -> distance(each, cymbal))
+                    .thenComparing(WeighedCymbal::grams)
+                    .thenComparing(WeighedCymbal::id))
+            .toList();
+    if (evidence.isEmpty()) {
       return Optional.empty();
     }
-    List<WeighedCymbal> sameLine =
-        near(
-            weighed,
-            size,
-            SAME_LINE_INCHES,
-            each ->
-                each.type() == model.type()
-                    && each.manufacturerId().equals(model.manufacturerId())
-                    && each.productLine().equalsIgnoreCase(model.productLine()));
-    if (!sameLine.isEmpty()) {
-      return Optional.of(from(Basis.SAME_LINE, SAME_LINE_MARGIN, size, sameLine));
+    DoubleStream grams =
+        evidence.stream().mapToDouble(each -> each.grams() * area(cymbal) / area(each.traits()));
+    Confidence most =
+        basis != Basis.SAME_MODEL
+            ? Confidence.LOW
+            : evidence.size() >= MANY ? Confidence.GOOD : Confidence.FAIR;
+    return Optional.of(range(basis, margin, grams, most, null, evidence, List.of()));
+  }
+
+  private static Optional<WeightEstimate> published(
+      WeightResearch research, Optional<WeightEstimate> calculated) {
+    List<PublishedWeight> plausible =
+        research.weights().stream()
+            .filter(each ->
+                calculated.isEmpty()
+                    || (each.grams() <= calculated.get().likely() * MOST_TIMES_CALCULATED
+                        && each.grams() >= calculated.get().likely() / MOST_TIMES_CALCULATED))
+            .toList();
+    if (plausible.isEmpty()) {
+      return Optional.empty();
     }
-    List<WeighedCymbal> sameType =
-        COMPARABLE_TYPES.contains(model.type())
-            ? near(weighed, size, SAME_TYPE_INCHES, each -> each.type() == model.type())
-            : List.of();
-    return sameType.size() < ENOUGH_OF_A_TYPE
-        ? Optional.empty()
-        : Optional.of(from(Basis.SAME_TYPE, SAME_TYPE_MARGIN, size, sameType));
+    Confidence most = plausible.size() >= SEVERAL_SOURCES ? Confidence.GOOD : Confidence.FAIR;
+    return Optional.of(
+        range(
+            Basis.PUBLISHED,
+            SAME_MODEL_MARGIN,
+            plausible.stream().mapToDouble(PublishedWeight::grams),
+            most,
+            null,
+            List.of(),
+            plausible));
   }
 
-  private static List<WeighedCymbal> near(
-      List<WeighedCymbal> weighed, BigDecimal size, double inches, Predicate<WeighedCymbal> alike) {
-    return weighed.stream()
-        .filter(alike)
-        .filter(each -> distance(each, size) <= inches)
-        .sorted(
-            Comparator.comparingDouble((WeighedCymbal each) -> distance(each, size))
-                .thenComparing(WeighedCymbal::grams)
-                .thenComparing(WeighedCymbal::id))
-        .toList();
+  /** Area times mean thickness times density. */
+  private static Optional<WeightEstimate> calculate(CymbalTraits cymbal, WeightResearch research) {
+    Double usual = USUAL_THICKNESS.get(cymbal.type());
+    if (usual == null) {
+      return Optional.empty();
+    }
+    Thickness named = Thickness.in(cymbal.name());
+    Thickness thickness = named == null ? research.thickness() : named;
+    double factor = thickness == null ? 1 : thickness.factor();
+    double density = density(cymbal.alloy() == null ? research.alloy() : cymbal.alloy());
+    return Optional.of(
+        range(
+            Basis.CALCULATED,
+            thickness == null ? UNKNOWN_THICKNESS_MARGIN : KNOWN_THICKNESS_MARGIN,
+            DoubleStream.of(area(cymbal) * usual * factor * density),
+            Confidence.LOW,
+            thickness,
+            List.of(),
+            List.of()));
   }
 
-  private static double distance(WeighedCymbal cymbal, BigDecimal size) {
-    return cymbal.diameterInches().subtract(size).abs().doubleValue();
+  /** In grams per cubic centimetre. The alloys of cymbals differ by a few percent only. */
+  private static double density(String alloy) {
+    String name = alloy == null ? "" : alloy.toLowerCase(Locale.ROOT);
+    if (name.contains("brass") || name.contains("latón") || name.contains("ms63")) {
+      return 8.45;
+    }
+    return name.contains("b8") ? 8.8 : 8.7;
   }
 
-  private static WeightEstimate from(
-      Basis basis, int margin, BigDecimal size, List<WeighedCymbal> evidence) {
-    double[] grams =
-        evidence.stream()
-            .mapToDouble(each -> each.grams() * areaRatio(size, each.diameterInches()))
-            .sorted()
-            .toArray();
+  /** In square centimetres. */
+  private static double area(CymbalTraits cymbal) {
+    double radius = cymbal.diameterInches().doubleValue() * CENTIMETRES / 2;
+    return Math.PI * radius * radius;
+  }
+
+  private static double distance(WeighedCymbal cymbal, CymbalTraits other) {
+    return cymbal.traits().diameterInches().subtract(other.diameterInches()).abs().doubleValue();
+  }
+
+  private static WeightEstimate range(
+      Basis basis,
+      int margin,
+      DoubleStream weights,
+      Confidence most,
+      Thickness thickness,
+      List<WeighedCymbal> evidence,
+      List<PublishedWeight> sources) {
+    double[] grams = weights.sorted().toArray();
     double lightest = grams[0];
     double heaviest = grams[grams.length - 1];
     double middle =
@@ -111,28 +191,19 @@ public final class WeightEstimator {
             .average()
             .orElseThrow();
     boolean contradictory = heaviest > lightest * CONTRADICTION;
+    // The range is never narrower than what was found.
+    double low = Math.min(lightest, middle * (100 - margin) / 100);
+    double high = Math.max(heaviest, middle * (100 + margin) / 100);
     return new WeightEstimate(
         basis,
-        // The range is never narrower than what was found.
-        Math.max(
-            STEP,
-            (int) Math.floor(Math.min(lightest, middle * (100 - margin) / 100) / STEP) * STEP),
+        Math.max(STEP, (int) Math.floor(low / STEP) * STEP),
         Math.max(STEP, (int) Math.round(middle / STEP) * STEP),
-        (int) Math.ceil(Math.max(heaviest, middle * (100 + margin) / 100) / STEP) * STEP,
-        confidence(basis, grams.length, contradictory),
+        (int) Math.ceil(high / STEP) * STEP,
+        (int) Math.round(100 * Math.max(middle - low, high - middle) / middle),
+        contradictory ? Confidence.LOW : most,
         contradictory,
-        evidence);
-  }
-
-  private static double areaRatio(BigDecimal size, BigDecimal other) {
-    double ratio = size.doubleValue() / other.doubleValue();
-    return ratio * ratio;
-  }
-
-  private static Confidence confidence(Basis basis, int count, boolean contradictory) {
-    if (basis != Basis.SAME_MODEL || contradictory) {
-      return Confidence.LOW;
-    }
-    return count >= MANY_OF_A_MODEL ? Confidence.GOOD : Confidence.FAIR;
+        thickness,
+        evidence,
+        sources);
   }
 }

@@ -75,6 +75,29 @@ public interface CymbalAnalyst {
    */
   record Upright(String marking, Side picture, Confidence confidence) {}
 
+  /**
+   * A weight that a page states for the exact model and size.
+   *
+   * @param url the page. Implementations drop weights from pages that the search didn't return.
+   */
+  record StatedWeight(int grams, String url) {}
+
+  /** How makers grade it. */
+  enum StatedThickness {
+    EXTRA_THIN,
+    THIN,
+    MEDIUM_THIN,
+    MEDIUM,
+    MEDIUM_HEAVY,
+    HEAVY,
+    UNKNOWN
+  }
+
+  /**
+   * @param alloy empty when no page states it
+   */
+  record WeightFindings(List<StatedWeight> weights, StatedThickness thickness, String alloy) {}
+
   /** False until the owner has set up an account with the provider. */
   boolean available();
 
@@ -96,4 +119,12 @@ public interface CymbalAnalyst {
    * same ways as {@link #analyze}, but soon.
    */
   Upright upright(SourceFile first, SourceFile second);
+
+  /**
+   * Searches the web for what one cymbal of a model weighs. Fails in the same ways as {@link
+   * #analyze}, but sooner.
+   *
+   * @param model its names, kind and size in words
+   */
+  WeightFindings searchWeight(String model);
 }

@@ -1172,19 +1172,29 @@ export const INTERFACE = {
     'A partir de platillos del mismo modelo que has pesado.',
   'From the same line in another size that you have weighed, adjusted to the size.':
     'A partir de la misma línea en otro tamaño que has pesado, ajustado al tamaño.',
-  'From cymbals of the same type and nearly the same size that you have weighed.':
-    'A partir de platillos del mismo tipo y casi el mismo tamaño que has pesado.',
   'These weights lie far apart, so weigh this one if you can.':
     'Estos pesos son muy distintos entre sí, así que pesa este si puedes.',
   'Use it until you weigh it (grams)': 'Usarlo hasta que lo peses (gramos)',
+  'There is too little to go by for an estimate.': 'No hay suficiente información para estimarlo.',
+  'The estimate would have been about {0} g. The scale says {1} g, a difference of {2} %.':
+    'La estimación habría sido de unos {0} g. La báscula dice {1} g, una diferencia de {2} %.',
+  'Stated on the web for this model and size.': 'Publicado en internet para este modelo y tamaño.',
+  'Calculated from the material, the size and the thickness: {0}.':
+    'Calculado a partir del material, el tamaño y el grosor: {0}.',
+  'Calculated from the material, the size and the usual thickness of this type.':
+    'Calculado a partir del material, el tamaño y el grosor habitual de este tipo.',
+  'Looking for the weight of this model…': 'Buscando el peso de este modelo…',
+  'The web could not be searched just now.': 'Ahora mismo no se pudo buscar en internet.',
+  'extra thin': 'extrafino',
+  thin: 'fino',
+  'medium thin': 'medio fino',
+  medium: 'medio',
+  'medium heavy': 'medio pesado',
+  heavy: 'pesado',
   'Save as an estimate': 'Guardar como estimación',
   'Enter whole grams, from 1 to 100000.': 'Escribe gramos enteros, de 1 a 100000.',
   'It never counts against a limit, and clients never see it.':
     'Nunca cuenta para un límite y los clientes nunca lo ven.',
-  'Too few similar cymbals have been weighed to estimate this one.':
-    'Has pesado muy pocos platillos parecidos para estimar este.',
-  'Your other cymbals would have suggested about {0} g. The scale says {1} g, a difference of {2} %.':
-    'Tus otros platillos habrían sugerido unos {0} g. La báscula dice {1} g, una diferencia de {2} %.',
   '{0} g, not measured': '{0} g, sin medir',
   cymbal: 'platillo',
   cymbals: 'platillos',

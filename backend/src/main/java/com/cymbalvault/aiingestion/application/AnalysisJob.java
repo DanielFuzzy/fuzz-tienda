@@ -9,6 +9,7 @@ import com.cymbalvault.aiingestion.application.CymbalAnalyst.Suggestion;
 import com.cymbalvault.aiingestion.domain.IngestionSession;
 import com.cymbalvault.aiingestion.domain.IngestionSessionRepository;
 import com.cymbalvault.aiingestion.domain.Proposal;
+import com.cymbalvault.aiingestion.domain.ProposedField;
 import com.cymbalvault.aiingestion.domain.SessionStatus;
 import com.cymbalvault.media.api.MediaIntake;
 import com.cymbalvault.media.api.MediaIntake.Content;
@@ -41,6 +42,7 @@ class AnalysisJob implements OutboxHandler {
   private final BatchDrafts drafts;
   private final MediaIntake intake;
   private final CymbalAnalyst analyst;
+  private final WeightSearch weights;
   private final DomainEventPublisher events;
   private final TransactionTemplate transaction;
   private final Clock clock;
@@ -50,6 +52,7 @@ class AnalysisJob implements OutboxHandler {
       BatchDrafts drafts,
       MediaIntake intake,
       CymbalAnalyst analyst,
+      WeightSearch weights,
       DomainEventPublisher events,
       PlatformTransactionManager transactions,
       Clock clock) {
@@ -57,6 +60,7 @@ class AnalysisJob implements OutboxHandler {
     this.drafts = drafts;
     this.intake = intake;
     this.analyst = analyst;
+    this.weights = weights;
     this.events = events;
     this.transaction = new TransactionTemplate(transactions);
     this.clock = clock;
@@ -117,6 +121,9 @@ class AnalysisJob implements OutboxHandler {
             current.completeAnalysis(found, analyst.name(), clock.instant());
             if (analysis.mainPhoto() >= 1 && analysis.mainPhoto() <= files.size()) {
               intake.suggestCover(sessionId, files.get(analysis.mainPhoto() - 1).mediaId());
+            }
+            if (current.proposed(ProposedField.WEIGHT_GRAMS) == null) {
+              weights.prepare(current::proposed);
             }
           });
     } catch (AnalysisImpossibleException exception) {
