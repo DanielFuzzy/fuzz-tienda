@@ -907,6 +907,7 @@ export const INTERFACE = {
   'It is sold': 'Ya se vendió',
   Mexico: 'México',
   'United States': 'Estados Unidos',
+  'Your sale for {0}': 'Tu venta por {0}',
   'Gross profit': 'Ganancia bruta',
   'Margin (part of the price)': 'Margen (parte del precio)',
   'Markup (added to the cost)': 'Recargo (sobre el costo)',

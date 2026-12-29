@@ -460,7 +460,7 @@ test('a cymbal goes from photo and receipt to label, value and archive', async (
   await expect(page.getByText('Saved.')).toBeVisible();
   await page.goto(address);
   const profit = page.getByRole('region', { name: 'Profit' });
-  await expect(profit.getByRole('heading', { name: 'Sold for €170.00' })).toBeVisible();
+  await expect(profit.getByRole('heading', { name: 'Your sale for €170.00' })).toBeVisible();
   // Bought for 150 €, and 12.50 € of fees.
   await expect(profit.getByText('€7.50 (4.4%)')).toBeVisible();
   await profit.getByRole('button', { name: 'Add an expense' }).click();

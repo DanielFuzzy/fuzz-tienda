@@ -1,6 +1,7 @@
 package com.cymbalvault.pricing.presentation;
 
 import static com.cymbalvault.CsrfCookie.csrfCookie;
+import static org.awaitility.Awaitility.await;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.anonymous;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -11,7 +12,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.cymbalvault.IntegrationTest;
 import com.jayway.jsonpath.JsonPath;
+import com.zaxxer.hikari.HikariDataSource;
+import com.zaxxer.hikari.HikariPoolMXBean;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import javax.sql.DataSource;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -28,6 +33,7 @@ class PricingApiIT {
 
   @Autowired MockMvc mvc;
   @Autowired JdbcTemplate jdbc;
+  @Autowired DataSource dataSource;
 
   private String cymbal;
 
@@ -134,6 +140,16 @@ class PricingApiIT {
     assertCode(rules("MEXICO", "{'feePercent':100}"), 422, "percent_invalid");
     spend("{'spentOn':'2099-01-01','purpose':'x','amount':1,'currency':'MXN'}")
         .andExpect(status().isBadRequest());
+  }
+
+  @Test
+  void lookingOftenKeepsNoDatabaseConnection() throws Exception {
+    HikariPoolMXBean pool = dataSource.unwrap(HikariDataSource.class).getHikariPoolMXBean();
+    for (int i = 0; i <= pool.getTotalConnections(); i++) {
+      pricing();
+    }
+    // Background jobs may use one for a moment.
+    await().atMost(Duration.ofSeconds(5)).until(() -> pool.getActiveConnections() == 0);
   }
 
   @Test

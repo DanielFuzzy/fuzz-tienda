@@ -87,6 +87,7 @@ class JdbcPricingRepository implements PricingRepository {
                     rs.getBigDecimal("other_costs"),
                     rs.getBigDecimal("minimum_profit"),
                     rs.getBigDecimal("minimum_margin_percent")))
+            .list()
             .stream()
             .collect(Collectors.toMap(MarketRules::market, Function.identity()));
     return Stream.of(Market.values())

@@ -12,7 +12,7 @@
   } @else if (pricing.hasValue()) {
     @for (sale of pricing.value().sales; track $index) {
       <div class="part">
-        <h3>{{ 'Sold for {0}' | t: money(sale.price) }}</h3>
+        <h3>{{ 'Your sale for {0}' | t: money(sale.price) }}</h3>
         @if (sale.profit; as profit) {
           <p class="muted">
             {{ 'It cost you {0}.' | t: money(sale.cost.total!) }}
