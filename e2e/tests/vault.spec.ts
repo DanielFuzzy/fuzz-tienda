@@ -31,7 +31,7 @@ test.beforeEach(({ page }) => {
   page.on('pageerror', (error) => complaints.push(error.message));
 });
 
-async function signIn(page: Page, address = '/'): Promise<void> {
+async function signIn(page: Page, address = '/login'): Promise<void> {
   await page.goto(address);
   await page.getByLabel('Username').fill('owner');
   await page.getByLabel('Password').fill('vault-dev');
@@ -378,16 +378,16 @@ test('a cymbal goes from photo and receipt to label, value and archive', async (
   await expect(sound).toHaveAttribute('aria-pressed', 'false');
   await visitor.getByRole('button', { name: 'Size', exact: true }).click();
   await visitor.locator('cv-display-case .hit').first().click();
-  await expect(visitor).toHaveURL(/\/explore\/catalog\?sort=SMALLEST&look=\d$/);
+  await expect(visitor).toHaveURL(/\/catalogo\/platillos\?sort=SMALLEST&look=\d$/);
   await expect(visitor.locator('cv-cymbal-row')).toBeVisible();
   // Closing it leads back to the start, and forgets the order.
   await visitor.getByRole('button', { name: 'Close the case' }).click();
-  await expect(visitor).toHaveURL('/explore');
+  await expect(visitor).toHaveURL('/catalogo');
   await expect(opener).toBeVisible();
 
   await visitor.getByLabel('Search for a cymbal').fill(`${line} 18"`);
   await visitor.getByLabel('Search for a cymbal').press('Enter');
-  await expect(visitor).toHaveURL(/\/explore\/catalog\?q=.*&view=grid$/);
+  await expect(visitor).toHaveURL(/\/catalogo\/platillos\?q=.*&view=grid$/);
   await expect(visitor.locator('.cards li')).toHaveCount(1);
   // Dollars came with English, or the price as it was set if the exchange rates can't be reached.
   const dollars = visitor.getByRole('button', { name: 'USD · English' });
@@ -420,7 +420,7 @@ test('a cymbal goes from photo and receipt to label, value and archive', async (
   await expect(visitor.getByText(/€198\.00/).first()).toBeVisible();
   const whatsapp = await visitor.getByRole('link', { name: 'WhatsApp' }).getAttribute('href');
   expect(whatsapp).toMatch(/^https:\/\/wa\.me\/15550001111\?text=/);
-  expect(new URL(whatsapp!).searchParams.get('text')).toContain(`/explore/${id}`);
+  expect(new URL(whatsapp!).searchParams.get('text')).toContain(`/catalogo/${id}`);
   await expect(visitor.getByRole('link', { name: 'Messenger' })).toHaveAttribute(
     'href',
     /^https:\/\/m\.me\/fuzz\.example\?text=/,
@@ -489,7 +489,7 @@ test('a cymbal is stored, found, taken out and returned in the drawers', async (
   await expect(page.getByRole('heading', { name: 'Your cases' })).toBeVisible();
 
   // Both cases are there from the start, each with eight columns.
-  await page.goto('/');
+  await page.goto('/storage');
   const cases = page.locator('cv-drawer-card');
   await expect(cases).toHaveCount(2);
   for (const each of [0, 1]) {
@@ -536,7 +536,7 @@ test('a cymbal is stored, found, taken out and returned in the drawers', async (
   // The label comes from the same place as everywhere else.
   await expect(page.getByRole('button', { name: 'Generate a QR label' })).toBeVisible();
   await page.getByRole('link', { name: 'See it in the drawer' }).click();
-  await expect(page).toHaveURL(/\/\?drawer=/);
+  await expect(page).toHaveURL(/\/storage\?drawer=/);
   await page.reload();
   await expect(page.locator(`[data-column="${column}"] [data-cymbal="${id}"]`)).toBeVisible();
   const stored = await load();
@@ -623,7 +623,7 @@ test('a note is spoken before the scan and reaches the cymbals', async ({ page, 
   await expect(page.getByText('From the seventies', { exact: true })).toBeVisible();
 
   // Begun while the photos are on their way, it holds the start.
-  await page.goto('/');
+  await page.goto('/storage');
   await page.route('**/api/batches/*/files', async (route) => {
     await new Promise((resolve) => setTimeout(resolve, 1500));
     await route.continue();
@@ -684,7 +684,7 @@ test('seven cymbals are scanned together, planned together and put away', async 
   await expect(page.getByText('New cymbals of unknown weight: 1.')).toBeVisible();
   expect(await measured()).toEqual(before);
   const plan = page.url();
-  await page.goto('/');
+  await page.goto('/storage');
   await expect(page.getByText(/Registered cymbals still to be put away: \d+/)).toBeVisible();
   await page.goto(plan);
 
@@ -725,7 +725,12 @@ test.describe('for a new visitor', () => {
 
   test('the shop greets visitors in Spanish, also on a phone', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 740 });
-    for (const address of ['/explore', '/explore/catalog', '/explore/catalog?view=grid']) {
+    // The bare address leads here, and so do links that were shared earlier.
+    await page.goto('/');
+    await expect(page).toHaveURL('/catalogo');
+    await page.goto('/explore/catalog?view=grid');
+    await expect(page).toHaveURL('/catalogo/platillos?view=grid');
+    for (const address of ['/catalogo', '/catalogo/platillos', '/catalogo/platillos?view=grid']) {
       await page.goto(address);
       await expect(page.locator('html')).toHaveAttribute('lang', 'es');
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
@@ -733,7 +738,7 @@ test.describe('for a new visitor', () => {
       await expect(page.getByRole('navigation')).toHaveCount(0);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
     }
-    await page.goto('/explore');
+    await page.goto('/catalogo');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(
       'Encuentra tu próximo platillo.',
     );
@@ -767,7 +772,7 @@ test('a visitor finds a gift in a case, and the owner hands it over', async ({ p
     isMobile: true,
   });
   const visitor = await phone.newPage();
-  await visitor.goto('/explore/catalog');
+  await visitor.goto('/catalogo/platillos');
   await expect(visitor.locator('cv-display-case').first()).toBeVisible();
   await expect(visitor.locator('[data-gift]')).toHaveCount(0);
   await gift.getByRole('button', { name: 'Place it in the case' }).click();
@@ -980,7 +985,7 @@ test('a scanned label opens its cymbal and tells where it is now', async ({ page
     return (await made.json())[0];
   });
   const scanLabel = async () => {
-    await page.goto('/');
+    await page.goto('/storage');
     await page.getByRole('button', { name: 'Scan QR' }).click();
     await page.evaluate(
       (address) => (window as unknown as { hold(a: string): Promise<void> }).hold(address),
@@ -1039,7 +1044,7 @@ test.describe('for somebody new', () => {
   test.use(NEW_HERE);
 
   test('starts in Spanish, and the flags switch everything at once', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/login');
     await expect(page.getByRole('button', { name: 'Entrar' })).toBeVisible();
     await page.getByRole('button', { name: 'English' }).click();
     await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible();

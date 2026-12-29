@@ -98,7 +98,7 @@ export class ChecklistPage {
   protected cancel(): Promise<void> {
     return this.run(async () => {
       await this.api.cancel(this.id());
-      await this.router.navigate(['/']);
+      await this.router.navigate(['/storage']);
     });
   }
 

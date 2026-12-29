@@ -58,7 +58,7 @@
     </div>
     @if (visit.opened()) {
       <div class="next">
-        <a class="button primary" routerLink="/explore/catalog" [queryParams]="visit.search()">{{
+        <a class="button primary" routerLink="/catalogo/platillos" [queryParams]="visit.search()">{{
           'Filter the whole catalog' | t
         }}</a>
         <button type="button" class="button" (click)="visit.close()">

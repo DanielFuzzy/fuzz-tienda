@@ -30,7 +30,7 @@
     <section class="panel done" role="status">
       <h2>{{ 'Everything is in its place' | t }}</h2>
       <div class="actions">
-        <a class="button primary" routerLink="/">{{ 'See the drawers' | t }}</a>
+        <a class="button primary" routerLink="/storage">{{ 'See the drawers' | t }}</a>
         <a class="button" routerLink="/scan">{{ 'Scan cymbals' | t }}</a>
       </div>
     </section>
@@ -173,7 +173,7 @@
 } @else if (plan.error()) {
   <h1>{{ 'Put them away' | t }}</h1>
   <p class="notice error" role="alert">{{ describeError(plan.error()) }}</p>
-  <a routerLink="/">{{ 'Go to storage' | t }}</a>
+  <a routerLink="/storage">{{ 'Go to storage' | t }}</a>
 } @else {
   <p class="muted" role="status">{{ 'Loading…' | t }}</p>
 }
