@@ -228,6 +228,20 @@ class SalesApiIT {
   }
 
   @Test
+  void onlyAMeasuredWeightIsToldToBuyers() throws Exception {
+    String weight = "/api/cymbals/" + cymbal + "/weight";
+    send(put(weight), "{'weightGrams':2345,'weightSource':'ESTIMATED'}")
+        .andExpect(status().isNoContent());
+    String listing = id(start());
+    assertThat(body(detail(listing))).doesNotContain("2345");
+    report(listing, 0, "REMOVED", null).andExpect(status().isNoContent());
+
+    send(put(weight), "{'weightGrams':2345,'weightSource':'MEASURED'}")
+        .andExpect(status().isNoContent());
+    assertThat(body(detail(id(start())))).contains("2345 g");
+  }
+
+  @Test
   void archivedCymbalsAreNotOffered() throws Exception {
     String listing = id(start());
     send(post("/api/cymbals/" + cymbal + "/archive"), "{'reason':'SOLD'}");

@@ -26,7 +26,8 @@ class JdbcCymbalDescriptions implements CymbalDescriptions {
     return jdbc.sql(
             """
             select f.name as manufacturer, m.product_line, m.name as model, m.type,
-              m.diameter_inches, m.alloy, c.weight_grams, c.production_year, c.finish, c.markings
+              m.diameter_inches, m.alloy, c.production_year, c.finish, c.markings,
+              case when c.weight_source = 'MEASURED' then c.weight_grams end as weight_grams
             from collection.cymbal_asset c
             join collection.cymbal_model m on m.id = c.model_id
             join collection.manufacturer f on f.id = m.manufacturer_id

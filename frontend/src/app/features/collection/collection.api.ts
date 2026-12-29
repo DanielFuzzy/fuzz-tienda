@@ -126,6 +126,24 @@ export interface Cymbal extends Omit<CymbalDetails, 'modelId'> {
   version: number;
 }
 
+/** Worked out from cymbals that were weighed. Never stored, and never a measurement. */
+export interface WeightEstimate {
+  basis: 'SAME_MODEL' | 'SAME_LINE' | 'SAME_TYPE';
+  lowest: number;
+  likely: number;
+  highest: number;
+  confidence: 'GOOD' | 'FAIR' | 'LOW';
+  contradictory: boolean;
+  evidence: { id: string; name: string; diameterInches: number; grams: number }[];
+}
+
+export interface WeightEstimateView {
+  /** With this, the estimate only shows how good the rules are. */
+  measuredGrams: number | null;
+  /** Null when too little was weighed. */
+  estimate: WeightEstimate | null;
+}
+
 export interface AssessmentInput {
   assessedOn: string;
   grade: Grade;
@@ -163,6 +181,12 @@ export class CollectionApi {
 
   update(id: string, version: number, details: CymbalDetails): Promise<unknown> {
     return firstValueFrom(this.http.put(`/api/cymbals/${id}`, { version, details }));
+  }
+
+  adoptEstimate(id: string, weightGrams: number): Promise<unknown> {
+    return firstValueFrom(
+      this.http.post(`/api/cymbals/${id}/weight-estimate/adoption`, { weightGrams }),
+    );
   }
 
   assess(id: string, assessment: AssessmentInput): Promise<string> {

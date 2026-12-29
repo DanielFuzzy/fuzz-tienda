@@ -37,6 +37,7 @@ import {
   GRADES,
   options,
 } from './collection.api';
+import { WeightEstimatePanel } from './weight-estimate';
 import { LocalDatePipe, LocalNumberPipe, TranslatePipe, t } from '../../shared/i18n/i18n';
 
 @Component({
@@ -62,6 +63,7 @@ import { LocalDatePipe, LocalNumberPipe, TranslatePipe, t } from '../../shared/i
     ReactiveFormsModule,
     RouterLink,
     SellButton,
+    WeightEstimatePanel,
   ],
   templateUrl: './cymbal-page.html',
   styleUrl: './cymbal-page.scss',

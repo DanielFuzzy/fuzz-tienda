@@ -116,6 +116,9 @@
             </div>
           }
         </dl>
+        @if (!archived) {
+          <cv-weight-estimate [cymbal]="item" (adopted)="cymbal.reload(); place.reload()" />
+        }
         @if (item.notes) {
           <h3>{{ 'Notes' | t }}</h3>
           <p class="notes">{{ item.notes }}</p>
