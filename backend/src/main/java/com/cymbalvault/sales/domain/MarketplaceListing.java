@@ -4,6 +4,7 @@ import com.cymbalvault.sales.api.ListingCreated;
 import com.cymbalvault.sales.api.ListingStatusChanged;
 import com.cymbalvault.shared.domain.AggregateRoot;
 import com.cymbalvault.shared.domain.ConflictException;
+import com.cymbalvault.shared.domain.Money;
 import com.cymbalvault.shared.domain.RuleViolationException;
 import com.cymbalvault.shared.domain.Text;
 import java.time.Instant;
@@ -28,11 +29,19 @@ public final class MarketplaceListing extends AggregateRoot {
   /** One line of the history. */
   public record Change(ListingStatus status, String note, Instant at) {}
 
+  /**
+   * A price that stood in the listing.
+   *
+   * @param approved whether the owner stood by it, or only wrote it into a draft
+   */
+  public record AskedPrice(Money price, boolean approved, Instant at) {}
+
   private final UUID id;
   private final UUID cymbalId;
   private final Instant createdAt;
   private final long version;
   private final List<Change> newChanges = new ArrayList<>();
+  private final List<AskedPrice> newPrices = new ArrayList<>();
   private ListingContent content;
   private Progress progress;
 
@@ -62,6 +71,7 @@ public final class MarketplaceListing extends AggregateRoot {
             new Progress(ListingStatus.DRAFT, now, null, null, null),
             0);
     listing.newChanges.add(new Change(ListingStatus.DRAFT, null, now));
+    listing.remember(content.price(), false, now);
     listing.raise(new ListingCreated(UUID.randomUUID(), now, listing.id, cymbalId));
     return listing;
   }
@@ -75,6 +85,9 @@ public final class MarketplaceListing extends AggregateRoot {
     }
     if (newContent.equals(content)) {
       return;
+    }
+    if (newContent.price() != null && !newContent.price().equals(content.price())) {
+      remember(newContent.price(), false, now);
     }
     content = newContent;
     if (progress.status() == ListingStatus.DRAFT) {
@@ -117,6 +130,7 @@ public final class MarketplaceListing extends AggregateRoot {
       throw stateChanged();
     }
     content.requireComplete();
+    remember(content.price(), true, now);
     move(ListingStatus.READY, null, now);
   }
 
@@ -165,6 +179,48 @@ public final class MarketplaceListing extends AggregateRoot {
   private static ConflictException stateChanged() {
     return new ConflictException(
         "listing_state_changed", "This listing is no longer in the expected state. Reload it");
+  }
+
+  /**
+   * The owner has changed the price of the published listing on the marketplace, so the copy here
+   * follows.
+   */
+  public void reprice(Money price, Instant now) {
+    if (progress.status().editable() || !progress.status().active()) {
+      throw stateChanged();
+    }
+    if (price.equals(content.price())) {
+      return;
+    }
+    content = content.withPrice(price);
+    remember(price, true, now);
+    progress =
+        new Progress(
+            progress.status(), now, progress.exportedAt(), progress.publishedAt(), progress.url());
+  }
+
+  /** The cymbal was sold, by whatever way. What was never approved is withdrawn instead. */
+  public void sold(Instant now) {
+    if (!progress.status().active()) {
+      throw stateChanged();
+    }
+    move(
+        progress.status() == ListingStatus.DRAFT ? ListingStatus.REMOVED : ListingStatus.SOLD,
+        null,
+        now);
+  }
+
+  private void remember(Money price, boolean approved, Instant now) {
+    if (price != null) {
+      newPrices.add(new AskedPrice(price, approved, now));
+    }
+  }
+
+  /** Prices that have to be added to the history, once. */
+  public List<AskedPrice> pullPrices() {
+    List<AskedPrice> prices = List.copyOf(newPrices);
+    newPrices.clear();
+    return prices;
   }
 
   /** What has to be added to the history, once. */

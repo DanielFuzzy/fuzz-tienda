@@ -3,6 +3,7 @@ package com.cymbalvault.sales.presentation;
 import static com.cymbalvault.CsrfCookie.csrfCookie;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.anonymous;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -55,7 +56,7 @@ class SalesApiIT {
 
   @BeforeEach
   void setUpACymbal() throws Exception {
-    jdbc.execute("truncate sales.listing cascade");
+    jdbc.execute("truncate sales.listing, sales.sale cascade");
     jdbc.execute("truncate acquisition.record, currency.setting cascade");
     jdbc.execute("truncate sales.setup, sales.template_column");
     jdbc.execute("truncate media.asset cascade");
@@ -130,6 +131,85 @@ class SalesApiIT {
         .andExpect(jsonPath("$.history.length()").value(5));
     start().andExpect(status().isCreated());
     mvc.perform(get("/api/listings")).andExpect(jsonPath("$.length()").value(2));
+  }
+
+  @Test
+  void whatItWasReallySoldForIsKeptBesideEveryPriceThatWasAsked() throws Exception {
+    String photo = photo();
+    send(put("/api/sales/setup"), SETUP).andExpect(status().isNoContent());
+    String listing = id(start());
+    edit(listing, 0, photo).andExpect(status().isNoContent());
+    assertCode(reprice(listing, 1, "1300"), 409, "listing_state_changed");
+    approve(listing, 1).andExpect(status().isNoContent());
+    export(listing).andExpect(status().isOk());
+    report(listing, 3, "PUBLISHED", null).andExpect(status().isNoContent());
+    reprice(listing, 4, "1300").andExpect(status().isNoContent());
+    assertCode(reprice(listing, 4, "1200"), 409, "stale_version");
+    sales()
+        .andExpect(jsonPath("$.sales").isEmpty())
+        .andExpect(jsonPath("$.openListing").value(true))
+        .andExpect(jsonPath("$.asked.length()").value(3))
+        .andExpect(jsonPath("$.asked[0].price.amount").value(1300))
+        .andExpect(jsonPath("$.asked[2].approved").value(false));
+
+    String sale = "{'soldOn':'2026-01-10','price':1150.5,'currency':'MXN','fees':50}";
+    String id = id(send(post("/api/cymbals/" + cymbal + "/sales"), sale));
+    assertCode(send(post("/api/cymbals/" + cymbal + "/sales"), sale), 409, "sale_exists");
+    detail(listing)
+        .andExpect(jsonPath("$.listing.status").value("SOLD"))
+        .andExpect(jsonPath("$.listing.soldFor.amount").value(1150.5));
+    sales()
+        .andExpect(jsonPath("$.openListing").value(false))
+        .andExpect(jsonPath("$.sales[0].asked.amount").value(1300))
+        .andExpect(jsonPath("$.sales[0].received").value(1100.5))
+        .andExpect(jsonPath("$.sales[0].costsKnown").value(false));
+
+    String corrected =
+        "{'version':%d,'soldOn':'2026-01-11','price':1150,'currency':'MXN','fees':50,'shipping':0,'otherCosts':0}";
+    send(put("/api/sales/" + id), corrected.formatted(0)).andExpect(status().isNoContent());
+    assertCode(send(put("/api/sales/" + id), corrected.formatted(0)), 409, "stale_version");
+    sales()
+        .andExpect(jsonPath("$.sales[0].details.soldOn").value("2026-01-11"))
+        .andExpect(jsonPath("$.sales[0].received").value(1100))
+        .andExpect(jsonPath("$.sales[0].costsKnown").value(true));
+    send(delete("/api/sales/" + id + "?version=1"), "").andExpect(status().isNoContent());
+    assertCode(send(delete("/api/sales/" + id + "?version=2"), ""), 404, "sale_not_found");
+    detail(listing)
+        .andExpect(jsonPath("$.listing.status").value("SOLD"))
+        .andExpect(jsonPath("$.listing.soldFor").doesNotExist());
+    // Reported as sold, but the amount is missing: it is added to the same listing.
+    send(post("/api/cymbals/" + cymbal + "/sales"), sale).andExpect(status().isCreated());
+    detail(listing).andExpect(jsonPath("$.listing.soldFor.amount").value(1150.5));
+  }
+
+  @Test
+  void aSaleNeedsNoListingAndCanBeOldButNotInTheFuture() throws Exception {
+    String draft = id(start());
+    send(post("/api/cymbals/" + cymbal + "/archive"), "{'reason':'SOLD'}");
+    String url = "/api/cymbals/" + cymbal + "/sales";
+    send(post(url), "{'soldOn':'2099-01-01','price':10,'currency':'USD'}")
+        .andExpect(status().isBadRequest());
+    assertCode(
+        send(post(url), "{'soldOn':'2020-05-01','price':0,'currency':'USD'}"), 422, "price_zero");
+    send(post(url), "{'soldOn':'2020-05-01','price':10,'currency':'USD'}")
+        .andExpect(status().isCreated());
+    detail(draft).andExpect(jsonPath("$.listing.status").value("REMOVED"));
+    sales()
+        .andExpect(jsonPath("$.sales[0].listingId").doesNotExist())
+        .andExpect(jsonPath("$.sales[0].asked").doesNotExist());
+    mvc.perform(get(url).with(anonymous())).andExpect(status().isUnauthorized());
+    mvc.perform(get("/api/cymbals/" + java.util.UUID.randomUUID() + "/sales"))
+        .andExpect(status().isNotFound());
+  }
+
+  private ResultActions sales() throws Exception {
+    return mvc.perform(get("/api/cymbals/" + cymbal + "/sales")).andExpect(status().isOk());
+  }
+
+  private ResultActions reprice(String listing, int version, String price) throws Exception {
+    return send(
+        put("/api/listings/" + listing + "/price"),
+        "{'version':%d,'price':%s,'currency':'MXN'}".formatted(version, price));
   }
 
   @Test

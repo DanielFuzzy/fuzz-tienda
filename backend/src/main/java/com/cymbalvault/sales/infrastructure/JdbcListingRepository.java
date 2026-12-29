@@ -4,6 +4,7 @@ import com.cymbalvault.sales.domain.ListingContent;
 import com.cymbalvault.sales.domain.ListingRepository;
 import com.cymbalvault.sales.domain.ListingStatus;
 import com.cymbalvault.sales.domain.MarketplaceListing;
+import com.cymbalvault.sales.domain.MarketplaceListing.AskedPrice;
 import com.cymbalvault.sales.domain.MarketplaceListing.Change;
 import com.cymbalvault.sales.domain.MarketplaceListing.Progress;
 import com.cymbalvault.sales.domain.SaleCondition;
@@ -106,6 +107,19 @@ class JdbcListingRepository implements ListingRepository {
           .param("media", photo)
           .update();
     }
+    for (AskedPrice asked : listing.pullPrices()) {
+      jdbc.sql(
+              """
+              insert into sales.asking_price (listing_id, price, currency, approved, at)
+              values (:id, :price, :currency, :approved, :at)
+              """)
+          .param("id", listing.id())
+          .param("price", asked.price().amount())
+          .param("currency", asked.price().currency())
+          .param("approved", asked.approved())
+          .param("at", utc(asked.at()))
+          .update();
+    }
     for (Change change : listing.pullChanges()) {
       jdbc.sql(
               """
@@ -150,6 +164,18 @@ class JdbcListingRepository implements ListingRepository {
             new Change(
                 ListingStatus.valueOf(rs.getString("status")),
                 rs.getString("note"),
+                instant(rs, "at")))
+        .list();
+  }
+
+  @Override
+  public List<AskedPrice> prices(UUID listingId) {
+    return jdbc.sql("select * from sales.asking_price where listing_id = :id order by number")
+        .param("id", listingId)
+        .query((rs, _) ->
+            new AskedPrice(
+                new Money(rs.getBigDecimal("price"), rs.getString("currency")),
+                rs.getBoolean("approved"),
                 instant(rs, "at")))
         .list();
   }

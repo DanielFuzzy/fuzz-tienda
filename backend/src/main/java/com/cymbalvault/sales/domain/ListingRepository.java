@@ -18,4 +18,7 @@ public interface ListingRepository {
 
   /** Oldest first. */
   List<MarketplaceListing.Change> history(UUID listingId);
+
+  /** Oldest first. */
+  List<MarketplaceListing.AskedPrice> prices(UUID listingId);
 }

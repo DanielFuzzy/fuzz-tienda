@@ -188,6 +188,7 @@
         (deliveryChanged)="deliveries.reload()"
       />
       <cv-cymbal-valuation [cymbalId]="item.id" [readOnly]="archived" />
+      <cv-cymbal-sales [cymbalId]="item.id" />
     </div>
   </div>
 } @else {

@@ -64,6 +64,16 @@
       }}
     </p>
   }
+  @if (listing.soldFor; as sold) {
+    <p class="notice">{{ 'Sold for {0}' | t: money(sold) }}.</p>
+  } @else if (listing.status === 'SOLD') {
+    <p class="notice">
+      {{ 'What it was sold for is not recorded.' | t }}
+      <a [routerLink]="['/cymbals', listing.cymbal.id]" fragment="sale">{{
+        'Add the amount' | t
+      }}</a>
+    </p>
+  }
   @if (listing.status === 'SOLD' && !listing.cymbal.archived) {
     <p class="notice">
       {{ 'The cymbal is still in your collection. Archive it as sold when it has left.' | t }}
@@ -328,6 +338,36 @@
                 <small class="muted">{{ shown.original }}</small>
               }
             </dd>
+            @if (live()) {
+              <dd>
+                @if (repricing()) {
+                  <form (submit)="$event.preventDefault(); reprice(listing, amount.value)">
+                    <label for="new-price">
+                      {{ 'New price on Facebook, in {0}' | t: price.currency }}
+                    </label>
+                    <input
+                      id="new-price"
+                      #amount
+                      type="number"
+                      min="0.01"
+                      step="any"
+                      required
+                      [value]="price.amount"
+                    />
+                    <div class="actions">
+                      <button class="button" [disabled]="busy()">{{ 'Save price' | t }}</button>
+                      <button type="button" class="text-button" (click)="repricing.set(false)">
+                        {{ 'Cancel' | t }}
+                      </button>
+                    </div>
+                  </form>
+                } @else {
+                  <button type="button" class="text-button" (click)="repricing.set(true)">
+                    {{ 'I changed the price on Facebook' | t }}
+                  </button>
+                }
+              </dd>
+            }
           } @else {
             <dd>–</dd>
           }
@@ -364,7 +404,21 @@
         </li>
       }
     </ol>
-    @if (reporting(); as next) {
+    @if (reporting() === 'SOLD') {
+      <cv-sale-form
+        [busy]="busy()"
+        (saved)="sell(listing, $event)"
+        (cancelled)="reporting.set(null)"
+      />
+      <button
+        type="button"
+        class="text-button"
+        [disabled]="busy()"
+        (click)="report(listing, '', '')"
+      >
+        {{ 'It is sold, but I don’t know the amount' | t }}
+      </button>
+    } @else if (reporting(); as next) {
       <form (submit)="$event.preventDefault(); report(listing, address.value, note.value)">
         <div class="fields">
           <div class="field" [hidden]="next !== 'PUBLISHED'">

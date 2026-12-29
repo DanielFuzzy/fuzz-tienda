@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.cymbalvault.sales.api.ListingStatusChanged;
+import com.cymbalvault.sales.domain.MarketplaceListing.AskedPrice;
 import com.cymbalvault.sales.domain.MarketplaceListing.Change;
 import com.cymbalvault.shared.domain.ConflictException;
 import com.cymbalvault.shared.domain.Money;
@@ -108,6 +109,43 @@ class MarketplaceListingTest {
     assertThatThrownBy(() -> listing.approve(NOW)).hasMessageContaining("price");
     assertThatThrownBy(() -> content("Ride", "0")).hasMessageContaining("more than zero");
     assertThatThrownBy(() -> content("x".repeat(100), "1")).hasMessageContaining("99");
+  }
+
+  @Test
+  void everyAskingPriceIsKept() {
+    MarketplaceListing listing = listing();
+    listing.edit(content("Ride", "1500"), NOW);
+    listing.edit(content("My ride", "1500"), NOW);
+    listing.edit(content("My ride", "1400"), NOW);
+    listing.approve(NOW);
+    assertThatThrownBy(() -> listing.reprice(mxn("1"), NOW)).isInstanceOf(ConflictException.class);
+    listing.exported(NOW);
+    listing.report(ListingStatus.PUBLISHED, null, null, NOW);
+    listing.reprice(mxn("1200"), NOW);
+    listing.reprice(mxn("1200"), NOW);
+    assertThat(listing.status()).isEqualTo(ListingStatus.PUBLISHED);
+    assertThat(listing.pullPrices())
+        .containsExactly(
+            new AskedPrice(mxn("1500"), false, NOW),
+            new AskedPrice(mxn("1400"), false, NOW),
+            new AskedPrice(mxn("1400"), true, NOW),
+            new AskedPrice(mxn("1200"), true, NOW));
+    assertThat(listing.pullPrices()).isEmpty();
+  }
+
+  @Test
+  void aSaleEndsAListingWhereverItStands() {
+    MarketplaceListing approved = listing(ListingStatus.READY);
+    approved.sold(NOW);
+    assertThat(approved.status()).isEqualTo(ListingStatus.SOLD);
+    assertThatThrownBy(() -> approved.sold(NOW)).isInstanceOf(ConflictException.class);
+    MarketplaceListing draft = listing();
+    draft.sold(NOW);
+    assertThat(draft.status()).as("nobody saw it").isEqualTo(ListingStatus.REMOVED);
+  }
+
+  private static Money mxn(String amount) {
+    return new Money(new BigDecimal(amount), "MXN");
   }
 
   @Test

@@ -31,6 +31,7 @@ public final class ListingViews {
    * @param inReportingCurrency the price at the current rate, or null when it is in that currency
    *     already or no rate is known
    * @param next what the owner can report now
+   * @param soldFor what the sale that ended it brought in, or null while that is not recorded
    */
   public record ListingView(
       UUID id,
@@ -46,6 +47,7 @@ public final class ListingViews {
       Set<ListingStatus> next,
       boolean editable,
       Arrival arrival,
+      Money soldFor,
       long version) {}
 
   /**

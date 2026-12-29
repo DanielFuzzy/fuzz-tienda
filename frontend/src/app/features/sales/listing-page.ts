@@ -9,6 +9,7 @@ import { CurrencySelect } from '../acquisitions/currency-select';
 import { DEFECTS, options } from '../collection/collection.api';
 import { describeWait } from '../deliveries/deliveries.api';
 import { MediaItem } from '../media/media.api';
+import { SaleForm } from './sale-form';
 import {
   LISTING_STATUSES,
   LONGEST_TITLE,
@@ -20,6 +21,7 @@ import {
   REPORTS,
   SALE_CONDITIONS,
   SaleCondition,
+  SaleInput,
   SalesApi,
   askingPrice,
 } from './sales.api';
@@ -33,7 +35,7 @@ interface Draft extends Omit<ListingContent, 'price'> {
 /** One listing: written here, approved here, and followed until it is sold. */
 @Component({
   selector: 'cv-listing-page',
-  imports: [CurrencySelect, LocalDatePipe, RouterLink, TranslatePipe],
+  imports: [CurrencySelect, LocalDatePipe, RouterLink, SaleForm, TranslatePipe],
   templateUrl: './listing-page.html',
   styleUrl: './listing-page.scss',
 })
@@ -100,6 +102,13 @@ export class ListingPage {
   protected readonly reports = computed(() => {
     const next = this.detail.value()?.listing.next ?? [];
     return REPORTS.filter((each) => next.includes(each.status));
+  });
+
+  /** Published prices are changed on the marketplace first, and then here. */
+  protected readonly repricing = signal(false);
+  protected readonly live = computed(() => {
+    const listing = this.detail.value()?.listing;
+    return Boolean(listing && !listing.editable && listing.next.length);
   });
 
   /** The report being written, if any. */
@@ -180,6 +189,21 @@ export class ListingPage {
     return this.run(async () => {
       await this.api.report(listing, this.reporting()!, url.trim() || null, note.trim() || null);
       this.reporting.set(null);
+    });
+  }
+
+  protected sell(listing: Listing, sale: SaleInput): Promise<void> {
+    return this.run(async () => {
+      await this.api.recordSale(listing.cymbal.id, sale);
+      this.reporting.set(null);
+    });
+  }
+
+  protected reprice(listing: Listing, amount: string): Promise<void> {
+    const currency = listing.content.price!.currency;
+    return this.run(async () => {
+      await this.api.reprice(listing, { amount: Number(amount), currency });
+      this.repricing.set(false);
     });
   }
 
