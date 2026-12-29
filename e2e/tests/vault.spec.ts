@@ -511,6 +511,7 @@ test('a cymbal goes from photo and receipt to label, value and archive', async (
   await expect(page.getByText('Every sale of this list is checked.')).toBeVisible();
   await expect(page.getByText(/ZBT Ride 21″ · MX\$1,234\.00/)).toBeVisible();
   expect((await visitor.request.get('/api/past-sales')).status()).toBe(401);
+  await page.goto(address);
 
   const afterwards = await visitor.request.get(`/api/showroom/cymbals/${id}`);
   expect(await afterwards.text()).not.toMatch(/:(170|157\.5|12\.5|43\.21|43[123]0)\b/);
