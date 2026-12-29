@@ -91,7 +91,45 @@ export interface Listing {
     /** False when the text says something else about it. */
     noteCurrent: boolean;
   };
+  /** What the sale that ended it brought in. Null while that is not recorded. */
+  soldFor: Money | null;
   version: number;
+}
+
+/** What the owner enters about a sale. Costs that are null are unknown, not zero. */
+export interface SaleInput {
+  soldOn: string;
+  price: number;
+  currency: string;
+  fees: number | null;
+  shipping: number | null;
+  otherCosts: number | null;
+  note: string | null;
+}
+
+export interface Sale {
+  id: string;
+  listingId: string | null;
+  details: {
+    soldOn: string;
+    price: Money;
+    costs: { fees: number | null; shipping: number | null; other: number | null };
+    note: string | null;
+  };
+  /** The price of the listing that ended with it. */
+  asked: Money | null;
+  /** The price without the known costs. */
+  received: number;
+  costsKnown: boolean;
+  version: number;
+}
+
+export interface SaleHistory {
+  sales: Sale[];
+  /** The latest first. */
+  asked: { price: Money; approved: boolean; at: string }[];
+  /** Recording a sale ends it. */
+  openListing: boolean;
 }
 
 export interface ListingDetail {
@@ -185,6 +223,29 @@ export class SalesApi {
         note,
       }),
     );
+  }
+
+  /** After the owner has changed it on the marketplace. */
+  reprice(listing: Listing, price: Money): Promise<unknown> {
+    return firstValueFrom(
+      this.http.put(`/api/listings/${listing.id}/price`, {
+        version: listing.version,
+        price: price.amount,
+        currency: price.currency,
+      }),
+    );
+  }
+
+  recordSale(cymbalId: string, sale: SaleInput): Promise<unknown> {
+    return firstValueFrom(this.http.post(`/api/cymbals/${cymbalId}/sales`, sale));
+  }
+
+  correctSale({ id, version }: Sale, sale: SaleInput): Promise<unknown> {
+    return firstValueFrom(this.http.put(`/api/sales/${id}`, { ...sale, version }));
+  }
+
+  removeSale({ id, version }: Sale): Promise<unknown> {
+    return firstValueFrom(this.http.delete(`/api/sales/${id}`, { params: { version } }));
   }
 
   /** The file for ZapLister, with the name the server gave it. */

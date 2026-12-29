@@ -3,7 +3,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { describeError } from '../../core/api/problem';
 import { LocalDatePipe, TranslatePipe, t } from '../../shared/i18n/i18n';
-import { inBoth } from '../../shared/money';
+import { formatMoney, inBoth } from '../../shared/money';
 import { reloadWithCurrency } from '../../shared/reporting-currency';
 import { Cover } from '../media/media.api';
 import { describeWait } from '../deliveries/deliveries.api';
@@ -29,6 +29,7 @@ export class SalesPage {
 
   protected readonly statuses = LISTING_STATUSES;
   protected readonly describeError = describeError;
+  protected readonly money = formatMoney;
   protected readonly inBoth = inBoth;
   protected readonly exportable = isExportable;
   protected readonly listings = httpResource<Listing[]>(() => '/api/listings');

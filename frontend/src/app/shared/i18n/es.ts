@@ -905,6 +905,37 @@ export const INTERFACE = {
   'It is reserved': 'Está apartado',
   'It is paused': 'Está en pausa',
   'It is sold': 'Ya se vendió',
+  Sale: 'Venta',
+  'Record a sale': 'Registrar una venta',
+  'This also ends its listing in the vault.': 'Esto también cierra su anuncio en la bóveda.',
+  'Sold for {0}': 'Vendido por {0}',
+  '{0} left after all costs of the sale.': 'Quedaron {0} después de todos los costos de la venta.',
+  '{0} left after the costs you entered. Some are unknown.':
+    'Quedaron {0} después de los costos que anotaste. Faltan algunos.',
+  'You asked {0} at the end.': 'Al final pedías {0}.',
+  'Remove this sale? Do this only if it was a mistake.':
+    '¿Quitar esta venta? Hazlo solo si fue un error.',
+  'Remove sale': 'Quitar venta',
+  Correct: 'Corregir',
+  'No sale recorded.': 'No hay ninguna venta registrada.',
+  'Prices you asked': 'Precios que has pedido',
+  draft: 'borrador',
+  'What the buyer paid': 'Lo que pagó el comprador',
+  'Enter more than 0.': 'Escribe más de 0.',
+  'Day of the sale': 'Día de la venta',
+  'Fees of the marketplace and the payment': 'Comisiones de la plataforma y del pago',
+  'Shipping that you paid': 'Envío que pagaste tú',
+  'Other costs of the sale': 'Otros costos de la venta',
+  'Leave a cost empty if you don’t know it. Enter 0 if there was none.':
+    'Deja vacío un costo si no lo sabes. Escribe 0 si no hubo.',
+  'Save sale': 'Guardar venta',
+  'Amount missing': 'Falta el importe',
+  'What it was sold for is not recorded.': 'No está registrado por cuánto se vendió.',
+  'Add the amount': 'Añadir el importe',
+  'New price on Facebook, in {0}': 'Precio nuevo en Facebook, en {0}',
+  'Save price': 'Guardar precio',
+  'I changed the price on Facebook': 'Cambié el precio en Facebook',
+  'It is sold, but I don’t know the amount': 'Ya se vendió, pero no sé el importe',
   'Withdraw it': 'Retirarlo',
   New: 'Nuevo',
   'Used, like new': 'Usado, como nuevo',
@@ -1867,6 +1898,9 @@ export const SERVER: Readonly<Record<string, string>> = {
   'This listing is already published. Change it on the marketplace':
     'Este anuncio ya está publicado. Cámbialo en Marketplace',
   'Approve “{0}” before exporting it': 'Aprueba «{0}» antes de exportarlo',
+  'A sale of this cymbal on that day is already recorded':
+    'Ya hay registrada una venta de este platillo ese día',
+  'Sale not found': 'No se encontró la venta',
   'This listing is no longer in the expected state. Reload it':
     'Este anuncio ya no está en el estado esperado. Vuelve a cargarlo',
   'This file has no column names in its first line':

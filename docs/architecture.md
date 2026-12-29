@@ -227,9 +227,12 @@ See [ADR 0011](adr/0011-valuation.md).
   never leave `collection`: its `CymbalDescriptions` interface doesn't have them.
 - `DeliveryNote` keeps one line of the text in step with the delivery. Outdated ones are pointed out, never
   changed silently.
+- A **Sale** is what a cymbal was really sold for, with or without a listing. Every price that was asked is kept beside
+  it. The two are never mixed.
 - `MarketplaceListingProvider` is the port to a publishing program. `ZapListerFiles` is the only adapter.
 
-See [ADR 0019](adr/0019-selling-with-zaplister.md) and [ADR 0022](adr/0022-for-sale-before-it-arrives.md).
+See [ADR 0019](adr/0019-selling-with-zaplister.md), [ADR 0022](adr/0022-for-sale-before-it-arrives.md) and
+[ADR 0038](adr/0038-sales-and-asked-prices.md).
 
 ## Reads, writes and errors
 

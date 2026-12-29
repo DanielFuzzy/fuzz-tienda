@@ -438,6 +438,20 @@ test('a cymbal goes from photo and receipt to label, value and archive', async (
   await expect(page).toHaveURL(address);
   await expect(page.getByRole('heading', { level: 1 })).toContainText(line);
 
+  // Sold by hand for less than was asked. The listing ends with it.
+  await page.getByRole('button', { name: 'Record a sale' }).click();
+  await expect(page.getByText('This also ends its listing in the vault.')).toBeVisible();
+  await page.locator('#sale-price').fill('170');
+  await page.locator('#sale-currency').selectOption('EUR');
+  await page.locator('#sale-fees').fill('12.5');
+  await page.getByRole('button', { name: 'Save sale' }).click();
+  await expect(page.getByRole('heading', { name: 'Sold for €170.00' })).toBeVisible();
+  await expect(page.getByText('€157.50 left after the costs you entered.')).toBeVisible();
+  await expect(page.getByText('You asked €198.00 at the end.')).toBeVisible();
+  const afterwards = await visitor.request.get(`/api/showroom/cymbals/${id}`);
+  expect(await afterwards.text()).not.toMatch(/:(170|157\.5|12\.5)\b/);
+  expect((await visitor.request.get(`/api/cymbals/${id}/sales`)).status()).toBe(401);
+
   await page.getByRole('button', { name: 'Archive', exact: true }).click();
   await page.getByRole('button', { name: 'Archive cymbal' }).click();
   await expect(page.getByRole('button', { name: 'Restore to collection' })).toBeVisible();

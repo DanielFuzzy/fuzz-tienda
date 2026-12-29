@@ -2,9 +2,10 @@ import { provideHttpClient, withXhr } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { CymbalSales } from './cymbal-sales';
 import { ListingPage } from './listing-page';
 import { SalesPage } from './sales-page';
-import { Listing, ListingDetail, SellingSetup, askingPrice, isComplete } from './sales.api';
+import { Listing, ListingDetail, Sale, SellingSetup, askingPrice, isComplete } from './sales.api';
 import { SetupPage } from './setup-page';
 
 const LISTING: Listing = {
@@ -29,6 +30,7 @@ const LISTING: Listing = {
   next: ['REMOVED'],
   editable: true,
   arrival: { onItsWay: false, expectedFrom: null, expectedBy: null, noteCurrent: true },
+  soldFor: null,
   version: 0,
 };
 const DETAIL: ListingDetail = {
@@ -138,6 +140,116 @@ describe('selling', () => {
     expect(page.textContent).toContain('Change it on Facebook first');
     press('I changed it on Facebook');
     expect(http.expectOne('/api/listings/l1/delivery-note').request.body).toEqual({ version: 0 });
+  });
+
+  function type(selector: string, value: string): void {
+    const field = page.querySelector<HTMLInputElement>(selector)!;
+    field.value = value;
+    field.dispatchEvent(new Event('input'));
+  }
+
+  it('follows a price that was changed on the marketplace', async () => {
+    const price = { amount: 1500, currency: 'MXN' };
+    const listing: Listing = {
+      ...LISTING,
+      status: 'PUBLISHED',
+      editable: false,
+      next: ['SOLD', 'REMOVED'],
+      content: { ...LISTING.content, price },
+    };
+    await openListing({ ...DETAIL, listing });
+    press('I changed the price on Facebook');
+    await fixture.whenStable();
+    page.querySelector<HTMLInputElement>('#new-price')!.value = '1300';
+    press('Save price');
+    expect(http.expectOne('/api/listings/l1/price').request.body).toEqual({
+      version: 0,
+      price: 1300,
+      currency: 'MXN',
+    });
+  });
+
+  it('asks what it was sold for, and never takes the asking price for it', async () => {
+    const price = { amount: 1500, currency: 'MXN' };
+    const listing: Listing = {
+      ...LISTING,
+      status: 'PUBLISHED',
+      editable: false,
+      next: ['SOLD', 'REMOVED'],
+      content: { ...LISTING.content, price },
+    };
+    await openListing({ ...DETAIL, listing });
+    press('It is sold');
+    await answer('/api/currencies', { reporting: 'MXN', known: ['MXN'] });
+    await fixture.whenStable();
+    expect(page.querySelector<HTMLInputElement>('#sale-price')!.value).toBe('');
+    press('Save sale');
+    await fixture.whenStable();
+    expect(page.textContent).toContain('Enter more than 0.');
+    type('#sale-price', '1350');
+    type('#sale-date', '2026-01-10');
+    type('#sale-fees', '0');
+    await fixture.whenStable();
+    press('Save sale');
+    expect(http.expectOne('/api/cymbals/c1/sales').request.body).toEqual({
+      soldOn: '2026-01-10',
+      price: 1350,
+      currency: 'MXN',
+      fees: 0,
+      shipping: null,
+      otherCosts: null,
+      note: null,
+    });
+  });
+
+  it('shows sales with what is left, and corrects or removes them', async () => {
+    const sale: Sale = {
+      id: 's1',
+      listingId: 'l1',
+      details: {
+        soldOn: '2026-01-10',
+        price: { amount: 1350, currency: 'MXN' },
+        costs: { fees: 50, shipping: null, other: null },
+        note: null,
+      },
+      asked: { amount: 1500, currency: 'MXN' },
+      received: 1300,
+      costsKnown: false,
+      version: 3,
+    };
+    fixture = TestBed.createComponent(CymbalSales);
+    fixture.componentRef.setInput('cymbalId', 'c1');
+    page = fixture.nativeElement;
+    fixture.detectChanges();
+    await answer('/api/cymbals/c1/sales', {
+      sales: [sale],
+      asked: [{ price: sale.asked, approved: true, at: '2026-01-02T10:00:00Z' }],
+      openListing: false,
+    });
+    await fixture.whenStable();
+    expect(page.textContent).toContain('Sold for MX$1,350.00');
+    expect(page.textContent).toContain('MX$1,300.00 left after the costs you entered.');
+    expect(page.textContent).toContain('You asked MX$1,500.00 at the end.');
+    press('Correct');
+    await answer('/api/currencies', { reporting: 'USD', known: ['MXN', 'USD'] });
+    type('#sale-shipping', '100');
+    await fixture.whenStable();
+    press('Save sale');
+    const saved = http.expectOne({ method: 'PUT', url: '/api/sales/s1' });
+    expect(saved.request.body).toMatchObject({
+      version: 3,
+      currency: 'MXN',
+      price: 1350,
+      fees: 50,
+      shipping: 100,
+    });
+    saved.flush(null);
+    await answer('/api/cymbals/c1/sales', { sales: [sale], asked: [], openListing: false });
+    await fixture.whenStable();
+    press('Remove');
+    await fixture.whenStable();
+    press('Remove sale');
+    http.expectOne({ method: 'DELETE', url: '/api/sales/s1?version=3' });
   });
 
   it('keeps what was typed when the approval is refused', async () => {

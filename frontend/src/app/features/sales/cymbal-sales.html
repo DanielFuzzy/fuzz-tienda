@@ -1,0 +1,98 @@
+<section class="panel" id="sale" aria-labelledby="sale-heading">
+  <div class="head">
+    <h2 id="sale-heading">{{ 'Sale' | t }}</h2>
+    @if (!writing() && history.hasValue()) {
+      <button type="button" class="button" (click)="writing.set('new')">
+        {{ 'Record a sale' | t }}
+      </button>
+    }
+  </div>
+
+  @if (error(); as message) {
+    <p class="notice error" role="alert">{{ message }}</p>
+  }
+  @if (writing(); as sale) {
+    @if (sale === 'new' && history.value()?.openListing) {
+      <p class="notice">{{ 'This also ends its listing in the vault.' | t }}</p>
+    }
+    <cv-sale-form
+      [sale]="sale === 'new' ? null : sale"
+      [busy]="busy()"
+      (saved)="save($event)"
+      (cancelled)="writing.set(null)"
+    />
+  }
+
+  @if (history.error(); as problem) {
+    <p class="notice error" role="alert">{{ describeError(problem) }}</p>
+  } @else if (history.hasValue()) {
+    <ol>
+      @for (sale of history.value().sales; track sale.id) {
+        <li>
+          <div class="head">
+            <h3>{{ 'Sold for {0}' | t: money(sale.details.price) }}</h3>
+            <span class="muted">{{ sale.details.soldOn | date: 'longDate' }}</span>
+          </div>
+          <p>
+            {{
+              (sale.costsKnown
+                ? '{0} left after all costs of the sale.'
+                : '{0} left after the costs you entered. Some are unknown.'
+              ) | t: left(sale)
+            }}
+          </p>
+          @if (sale.asked; as asked) {
+            <p class="muted">{{ 'You asked {0} at the end.' | t: money(asked) }}</p>
+          }
+          @if (sale.details.note) {
+            <p class="long">{{ sale.details.note }}</p>
+          }
+          <div class="actions">
+            @if (removing() === sale.id) {
+              <span>{{ 'Remove this sale? Do this only if it was a mistake.' | t }}</span>
+              <button
+                type="button"
+                class="button danger"
+                [disabled]="busy()"
+                (click)="remove(sale)"
+              >
+                {{ 'Remove sale' | t }}
+              </button>
+              <button type="button" class="button" (click)="removing.set(null)">
+                {{ 'Keep it' | t }}
+              </button>
+            } @else if (!writing()) {
+              <button type="button" class="text-button" (click)="writing.set(sale)">
+                {{ 'Correct' | t }}
+              </button>
+              <button type="button" class="text-button" (click)="removing.set(sale.id)">
+                {{ 'Remove' | t }}
+              </button>
+            }
+          </div>
+        </li>
+      } @empty {
+        @if (!writing()) {
+          <li class="muted">{{ 'No sale recorded.' | t }}</li>
+        }
+      }
+    </ol>
+    @if (history.value().asked.length) {
+      <details>
+        <summary>{{ 'Prices you asked' | t }}</summary>
+        <ul>
+          @for (each of history.value().asked; track $index) {
+            <li>
+              {{ money(each.price) }}
+              <span class="muted">
+                {{ (each.approved ? 'approved' : 'draft') | t }}, {{ each.at | date: 'mediumDate' }}
+              </span>
+            </li>
+          }
+        </ul>
+      </details>
+    }
+  } @else {
+    <p class="muted" role="status">{{ 'Loading…' | t }}</p>
+  }
+</section>

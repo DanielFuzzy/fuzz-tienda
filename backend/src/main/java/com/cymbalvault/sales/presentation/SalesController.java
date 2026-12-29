@@ -71,6 +71,8 @@ class SalesController {
     }
   }
 
+  record PriceRequest(@NotNull Long version, @NotNull BigDecimal price, @NotNull String currency) {}
+
   record ReportRequest(
       @NotNull Long version, @NotNull ListingStatus status, String url, String note) {}
 
@@ -153,6 +155,13 @@ class SalesController {
   void renewDeliveryNote(
       @PathVariable UUID id, @Valid @RequestBody VersionRequest request, Locale locale) {
     sales.renewDeliveryNote(id, request.version(), locale);
+  }
+
+  /** The owner has changed the price of a published listing on the marketplace. */
+  @PutMapping("/listings/{id}/price")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  void reprice(@PathVariable UUID id, @Valid @RequestBody PriceRequest request) {
+    sales.reprice(id, request.version(), new Money(request.price(), request.currency()));
   }
 
   /** The owner tells what happened on the marketplace. The vault can't see it. */

@@ -54,7 +54,11 @@
                 }
               </p>
             </div>
-            @if (listing.content.price; as price) {
+            @if (listing.soldFor; as sold) {
+              <strong>{{ 'Sold for {0}' | t: money(sold) }}</strong>
+            } @else if (listing.status === 'SOLD') {
+              <strong>{{ 'Amount missing' | t }}</strong>
+            } @else if (listing.content.price; as price) {
               @let shown = inBoth(price, listing.inReportingCurrency?.amount, true);
               <div>
                 <strong>{{ shown.main }}</strong>

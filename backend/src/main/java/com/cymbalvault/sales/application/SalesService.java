@@ -21,7 +21,9 @@ import com.cymbalvault.sales.domain.ListingContent;
 import com.cymbalvault.sales.domain.ListingRepository;
 import com.cymbalvault.sales.domain.ListingStatus;
 import com.cymbalvault.sales.domain.MarketplaceListing;
+import com.cymbalvault.sales.domain.Sale;
 import com.cymbalvault.sales.domain.SaleCondition;
+import com.cymbalvault.sales.domain.SaleRepository;
 import com.cymbalvault.sales.domain.SellingSetup;
 import com.cymbalvault.sales.domain.SellingSetupRepository;
 import com.cymbalvault.shared.application.DomainEventPublisher;
@@ -46,6 +48,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class SalesService implements ListingPreparation {
 
   private final ListingRepository listings;
+  private final SaleRepository sales;
   private final SellingSetupRepository setups;
   private final CymbalDirectory cymbals;
   private final CymbalDescriptions descriptions;
@@ -60,6 +63,7 @@ public class SalesService implements ListingPreparation {
 
   SalesService(
       ListingRepository listings,
+      SaleRepository sales,
       SellingSetupRepository setups,
       CymbalDirectory cymbals,
       CymbalDescriptions descriptions,
@@ -72,6 +76,7 @@ public class SalesService implements ListingPreparation {
       DomainEventPublisher events,
       Clock clock) {
     this.listings = listings;
+    this.sales = sales;
     this.setups = setups;
     this.cymbals = cymbals;
     this.descriptions = descriptions;
@@ -159,6 +164,11 @@ public class SalesService implements ListingPreparation {
                 clock.instant()));
   }
 
+  /** For a published listing, after the owner has changed the price on the marketplace. */
+  public void reprice(UUID id, long version, Money price) {
+    change(id, version, listing -> listing.reprice(price, clock.instant()));
+  }
+
   /** Works for archived cymbals too, because a sale often archives the cymbal first. */
   public void report(UUID id, long version, ListingStatus status, String url, String note) {
     change(id, version, listing -> listing.report(status, url, note, clock.instant()));
@@ -180,8 +190,14 @@ public class SalesService implements ListingPreparation {
     Map<UUID, CymbalReference> names =
         cymbals.findAll(all.stream().map(MarketplaceListing::cymbalId).collect(Collectors.toSet()));
     Map<UUID, Expected> expected = deliveries.onTheirWay();
+    Map<UUID, Money> sold = soldFor();
     return all.stream()
-        .map(each -> view(each, names.get(each.cymbalId()), expected.get(each.cymbalId())))
+        .map(each ->
+            view(
+                each,
+                names.get(each.cymbalId()),
+                expected.get(each.cymbalId()),
+                sold.get(each.id())))
         .toList();
   }
 
@@ -193,7 +209,8 @@ public class SalesService implements ListingPreparation {
         view(
             listing,
             cymbals.find(cymbalId).orElseThrow(SalesService::noCymbal),
-            deliveries.onTheirWay().get(cymbalId)),
+            deliveries.onTheirWay().get(cymbalId),
+            soldFor().get(id)),
         photos.ofCymbal(cymbalId).usable(),
         descriptions.condition(cymbalId).orElse(null),
         estimates.of(cymbalId).orElse(null),
@@ -255,7 +272,17 @@ public class SalesService implements ListingPreparation {
         .orElse(null);
   }
 
-  private ListingView view(MarketplaceListing listing, CymbalReference cymbal, Expected expected) {
+  /** By listing. */
+  private Map<UUID, Money> soldFor() {
+    return sales.findAll().stream()
+        .filter(each -> each.listingId() != null)
+        .collect(
+            Collectors.toMap(
+                Sale::listingId, each -> each.details().price(), (latest, _) -> latest));
+  }
+
+  private ListingView view(
+      MarketplaceListing listing, CymbalReference cymbal, Expected expected, Money soldFor) {
     MarketplaceListing.Progress progress = listing.progress();
     return new ListingView(
         listing.id(),
@@ -276,6 +303,7 @@ public class SalesService implements ListingPreparation {
             expected == null ? null : expected.by(),
             !listing.status().active()
                 || DeliveryNote.isCurrent(listing.content().description(), expected)),
+        soldFor,
         listing.version());
   }
 }
