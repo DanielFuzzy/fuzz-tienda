@@ -2,11 +2,19 @@ package com.cymbalvault;
 
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Base64;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Function;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import javax.imageio.ImageIO;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.test.context.DynamicPropertyRegistrar;
@@ -52,6 +60,12 @@ public class AiServiceStub {
   /** For sorting photos, where it differs from the other answer. */
   public volatile String grouping;
 
+  /** Questions about which way up a photo belongs. They are not among the other requests. */
+  public final List<String> orientations = new CopyOnWriteArrayList<>();
+
+  /** Looks at the two pictures of such a question and answers it. Null fails. */
+  public volatile Function<List<BufferedImage>, String> upright;
+
   /** What was said, for speech. */
   public volatile String speech;
 
@@ -66,6 +80,8 @@ public class AiServiceStub {
 
   public void reset() {
     requests.clear();
+    orientations.clear();
+    upright = _ -> "{\"marking\":\"\",\"picture\":\"NEITHER\",\"confidence\":\"LOW\"}";
     status = 200;
     stopReason = "end_turn";
     responseStatus = "completed";
@@ -87,9 +103,14 @@ public class AiServiceStub {
   private void reply(HttpExchange exchange) throws IOException {
     authorization = exchange.getRequestHeaders().getFirst("Authorization");
     String request = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+    boolean openAi = exchange.getRequestURI().getPath().endsWith("/responses");
+    if (openAi && request.contains("Which of these two pictures")) {
+      orientations.add(request);
+      orient(exchange, request);
+      return;
+    }
     requests.add(request);
     String text = grouping != null && request.contains("Sort these photos") ? grouping : answer;
-    boolean openAi = exchange.getRequestURI().getPath().endsWith("/responses");
     String body =
         status != 200
             ? "{\"type\":\"error\",\"error\":{\"type\":\"some_error\",\"code\":\"%s\",\"message\":\"Stub\"}}"
@@ -104,6 +125,24 @@ public class AiServiceStub {
                      "usage":{"input_tokens":1,"output_tokens":1}}
                     """
                         .formatted(JsonMapper.shared().writeValueAsString(text), stopReason);
+    send(exchange, status, body);
+  }
+
+  private void orient(HttpExchange exchange, String request) throws IOException {
+    if (upright == null) {
+      send(exchange, 500, "{}");
+      return;
+    }
+    List<BufferedImage> pictures = new ArrayList<>();
+    Matcher sent = Pattern.compile("data:image/jpeg;base64,([^\"]+)").matcher(request);
+    while (sent.find()) {
+      byte[] jpeg = Base64.getDecoder().decode(sent.group(1));
+      pictures.add(ImageIO.read(new ByteArrayInputStream(jpeg)));
+    }
+    send(exchange, 200, openAiAnswer(upright.apply(pictures)));
+  }
+
+  private static void send(HttpExchange exchange, int status, String body) throws IOException {
     byte[] content = body.getBytes(StandardCharsets.UTF_8);
     exchange.getResponseHeaders().add("Content-Type", "application/json");
     // Keeps the SDK from repeating the request, so that tests don't wait.

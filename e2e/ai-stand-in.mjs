@@ -74,7 +74,10 @@ createServer((request, response) => {
         finding("NOTES", "From the seventies", "HIGH", 0, "The owner's note"),
       );
     }
-    if (sorting) {
+    const orienting = asked.includes("Which of these two pictures");
+    if (orienting) {
+      // Answered at once.
+    } else if (sorting) {
       several = true;
     } else if (asked.includes("note from the owner about them")) {
       found.findings.push(
@@ -83,7 +86,11 @@ createServer((request, response) => {
     } else if (several && photos === 1) {
       await pause(6000);
     }
-    const text = JSON.stringify(sorting ? groups(photos) : found);
+    // It can't see, so it never knows which way up a photo belongs.
+    const upright = { marking: "", picture: "NEITHER", confidence: "LOW" };
+    const text = JSON.stringify(
+      orienting ? upright : sorting ? groups(photos) : found,
+    );
     const content = [
       { type: "output_text", text, annotations: [], logprobs: [] },
     ];

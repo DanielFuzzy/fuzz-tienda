@@ -3,8 +3,10 @@ package com.cymbalvault.media.domain;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.cymbalvault.media.api.Certainty;
 import com.cymbalvault.media.api.MediaProcessingCompleted;
 import com.cymbalvault.media.api.MediaUploaded;
+import com.cymbalvault.media.domain.Orientation.Status;
 import com.cymbalvault.shared.domain.ConflictException;
 import com.cymbalvault.shared.domain.RuleViolationException;
 import java.time.Instant;
@@ -42,10 +44,10 @@ class MediaAssetTest {
     assertThat(photo.originalKey()).endsWith("/images/" + photo.id() + "/original.heic");
     assertThatThrownBy(() ->
             photo.completeProcessing(
-                Map.of(Variant.DETAIL, new VariantFacts(1, 1, 1)), SHOT, List.of(), NOW))
+                Map.of(Variant.DETAIL, new VariantFacts(1, 1, 1)), SHOT, 1, List.of(), NOW))
         .isInstanceOf(IllegalArgumentException.class);
 
-    photo.completeProcessing(allVariants(), SHOT, List.of(), NOW);
+    photo.completeProcessing(allVariants(), SHOT, 1, List.of(), NOW);
     assertThat(photo.status()).isEqualTo(MediaStatus.READY);
     assertThat(photo.details().takenOn()).isEqualTo(SHOT);
     assertThat(photo.pullEvents())
@@ -58,8 +60,61 @@ class MediaAssetTest {
     photo.confirmUpload(FileFormat.JPEG, NOW);
     LocalDate entered = LocalDate.of(2020, 1, 1);
     photo.describe(new MediaDetails("Bell", entered, null, null, null, null));
-    photo.completeProcessing(allVariants(), SHOT, List.of(), NOW);
+    photo.completeProcessing(allVariants(), SHOT, 1, List.of(), NOW);
     assertThat(photo.details().takenOn()).isEqualTo(entered);
+  }
+
+  @Test
+  void onlyACertainAnswerTurnsAPhoto() {
+    MediaAsset upsideDown = arrived(MediaKind.PHOTO);
+    upsideDown.judgeOrientation(true, Certainty.HIGH, 1);
+    assertThat(upsideDown.orientation())
+        .isEqualTo(new Orientation(Status.AUTOMATIC, true, Certainty.HIGH, 1, null));
+
+    MediaAsset upright = arrived(MediaKind.INSPECTION);
+    upright.judgeOrientation(false, Certainty.HIGH, 1);
+    assertThat(upright.orientation().status()).isEqualTo(Status.AUTOMATIC);
+    assertThat(upright.orientation().turned()).isFalse();
+
+    MediaAsset doubtful = arrived(MediaKind.PHOTO);
+    doubtful.judgeOrientation(true, Certainty.MEDIUM, 1);
+    assertThat(doubtful.orientation().status()).isEqualTo(Status.UNCERTAIN);
+    assertThat(doubtful.orientation().turned()).isFalse();
+
+    MediaAsset illegible = arrived(MediaKind.PHOTO);
+    illegible.judgeOrientation(null, Certainty.HIGH, 1);
+    assertThat(illegible.orientation().status()).isEqualTo(Status.UNCERTAIN);
+  }
+
+  @Test
+  void theOwnerHasTheLastWordAboutTheOrientation() {
+    MediaAsset photo = arrived(MediaKind.PHOTO);
+    photo.judgeOrientation(true, Certainty.HIGH, 1);
+    assertThatThrownBy(() -> photo.confirmOrientation(false)).isInstanceOf(ConflictException.class);
+    photo.completeProcessing(allVariants(), SHOT, 6, List.of("FT-1"), NOW);
+    assertThat(photo.orientation().inFile()).isEqualTo(6);
+
+    assertThat(photo.confirmOrientation(true)).as("as it is").isFalse();
+    assertThat(photo.status()).isEqualTo(MediaStatus.READY);
+    assertThat(photo.confirmOrientation(false)).isTrue();
+    assertThat(photo.status()).isEqualTo(MediaStatus.PROCESSING);
+    assertThat(photo.needsOrientation()).isFalse();
+    assertThatThrownBy(() -> photo.judgeOrientation(true, Certainty.HIGH, 1))
+        .isInstanceOf(ConflictException.class);
+    photo.completeProcessing(allVariants(), SHOT, 6, null, NOW);
+    assertThat(photo.orientation().status()).isEqualTo(Status.CONFIRMED);
+    assertThat(photo.codes()).as("known from before").containsExactly("FT-1");
+
+    MediaAsset made = photo.deriveStudioPicture(UUID.randomUUID(), "front.png", 20, NOW);
+    assertThat(made.needsOrientation()).isFalse();
+    assertThatThrownBy(() -> made.confirmOrientation(true))
+        .isInstanceOf(RuleViolationException.class);
+  }
+
+  private static MediaAsset arrived(MediaKind kind) {
+    MediaAsset photo = request(kind, FileFormat.JPEG, 10);
+    photo.confirmUpload(FileFormat.JPEG, NOW);
+    return photo;
   }
 
   @Test
@@ -91,7 +146,7 @@ class MediaAssetTest {
         .as("nothing has arrived yet")
         .isInstanceOf(RuleViolationException.class);
     photo.confirmUpload(FileFormat.JPEG, NOW);
-    photo.completeProcessing(allVariants(), SHOT, List.of(), NOW);
+    photo.completeProcessing(allVariants(), SHOT, 1, List.of(), NOW);
 
     MediaAsset made = photo.deriveStudioPicture(newId, "front.png", 20, NOW);
     assertThat(made.derivedFromId()).isEqualTo(photo.id());

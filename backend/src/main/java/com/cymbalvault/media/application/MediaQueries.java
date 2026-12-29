@@ -1,6 +1,7 @@
 package com.cymbalvault.media.application;
 
 import com.cymbalvault.media.application.MediaView.Links;
+import com.cymbalvault.media.application.MediaView.PhotoOrientation;
 import com.cymbalvault.media.domain.MediaAsset;
 import com.cymbalvault.media.domain.MediaAssetRepository;
 import com.cymbalvault.media.domain.MediaStatus;
@@ -112,6 +113,9 @@ public class MediaQueries {
             asset.format().isImage() ? null : store.link(asset.originalKey()),
             store.downloadLink(asset.originalKey(), asset.fileName())),
         asset.derivedFromId(),
+        asset.showsCymbal()
+            ? new PhotoOrientation(asset.orientation().status(), asset.orientation().turned())
+            : null,
         asset.version());
   }
 

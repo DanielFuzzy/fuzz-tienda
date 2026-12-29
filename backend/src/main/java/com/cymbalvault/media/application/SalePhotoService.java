@@ -66,7 +66,7 @@ class SalePhotoService implements SalePhotos {
       Path file = Files.createTempFile("cymbal-vault-", ".picture");
       try {
         store.download(asset.originalKey(), file);
-        return optimizer.jpegCopy(file, maxPixels);
+        return optimizer.jpegCopy(file, asset.orientation().turned(), maxPixels);
       } finally {
         Files.deleteIfExists(file);
       }

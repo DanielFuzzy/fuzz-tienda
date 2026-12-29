@@ -20,7 +20,8 @@ when two of them are the same model. The repository is called `fuzz-tienda` for 
 - Other storage units with ordered stacks and limits, suggested places with reasons, confirmed moves and the
   history of where each cymbal has been.
 - Photos, inspection pictures and recordings, uploaded straight to private S3 storage. Pictures get
-  three WebP versions in the background; originals stay untouched.
+  three WebP versions in the background; originals stay untouched. Photos that are upside down are turned by the
+  writing on the cymbal, and the vault asks when it is not certain.
 - Acquisitions with the original currency, receipts and screenshots, and totals in a currency you choose,
   converted at the rate of the day of purchase.
 - **Home**: the two flight cases with what is in them, and the buttons **Scan cymbals** and **Scan QR**. The menu has

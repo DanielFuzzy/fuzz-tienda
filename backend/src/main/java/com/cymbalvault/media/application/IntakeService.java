@@ -8,7 +8,6 @@ import com.cymbalvault.media.domain.MediaKind;
 import com.cymbalvault.media.domain.MediaStatus;
 import com.cymbalvault.media.domain.Variant;
 import com.cymbalvault.shared.application.DomainEventPublisher;
-import com.cymbalvault.shared.application.Outbox;
 import com.cymbalvault.shared.domain.NotFoundException;
 import java.time.Clock;
 import java.util.List;
@@ -25,7 +24,7 @@ class IntakeService implements MediaIntake {
 
   private final MediaAssetRepository assets;
   private final MediaStore store;
-  private final Outbox outbox;
+  private final Preparation preparation;
   private final DomainEventPublisher events;
   private final TransactionTemplate transaction;
   private final Clock clock;
@@ -33,13 +32,13 @@ class IntakeService implements MediaIntake {
   IntakeService(
       MediaAssetRepository assets,
       MediaStore store,
-      Outbox outbox,
+      Preparation preparation,
       DomainEventPublisher events,
       PlatformTransactionManager transactions,
       Clock clock) {
     this.assets = assets;
     this.store = store;
-    this.outbox = outbox;
+    this.preparation = preparation;
     this.events = events;
     this.transaction = new TransactionTemplate(transactions);
     this.clock = clock;
@@ -84,7 +83,7 @@ class IntakeService implements MediaIntake {
       assets.add(asset);
       events.publishEventsOf(asset);
       if (asset.status() == MediaStatus.PROCESSING) {
-        outbox.add(PictureJob.TOPIC, asset.id());
+        preparation.begin(asset);
       }
     });
     return true;

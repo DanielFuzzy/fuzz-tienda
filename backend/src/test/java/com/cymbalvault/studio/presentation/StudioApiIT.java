@@ -341,6 +341,43 @@ class StudioApiIT {
   }
 
   @Test
+  void aPhotoThatIsTurnedLaterIsCutOutAgain() throws Exception {
+    // White above and black below.
+    BufferedImage drawn = new BufferedImage(300, 200, BufferedImage.TYPE_INT_RGB);
+    for (int i = 0; i < 300 * 100; i++) {
+      drawn.setRGB(i % 300, i / 300, 0xFFFFFF);
+    }
+    ByteArrayOutputStream png = new ByteArrayOutputStream();
+    ImageIO.write(drawn, "png", png);
+    String photo = photo(cymbal, png.toByteArray());
+    worker.drain();
+    assertThat(topLeft(service.pictures.getFirst())).isEqualTo(0xFFFFFFFF);
+    String before = JsonPath.read(body(studio()), "$.photos[0].id");
+
+    String media = body(mvc.perform(get("/api/cymbals/" + cymbal + "/media")));
+    send(
+            put("/api/media/" + photo + "/orientation"),
+            "{'turned':true,'version':%s}".formatted(JsonPath.<Integer>read(media, "$[0].version")))
+        .andExpect(status().isNoContent());
+    worker.drain();
+    String view =
+        body(
+            studio()
+                .andExpect(jsonPath("$.photos.length()").value(1))
+                .andExpect(jsonPath("$.photos[0].sourceId").value(photo))
+                .andExpect(jsonPath("$.photos[0].status").value("ACCEPTED")));
+    assertThat(JsonPath.<String>read(view, "$.photos[0].id")).isNotEqualTo(before);
+    assertThat(service.pictures).hasSize(2);
+    assertThat(topLeft(service.pictures.getLast())).isEqualTo(0xFF000000);
+    mvc.perform(get("/api/studio/faces?cymbalIds=" + cymbal))
+        .andExpect(jsonPath("$[0].front").isNotEmpty());
+  }
+
+  private static int topLeft(byte[] png) throws Exception {
+    return ImageIO.read(new ByteArrayInputStream(png)).getRGB(0, 0);
+  }
+
+  @Test
   void anotherMainPhotoIsCutOutAndDoubtfulOnesWait() throws Exception {
     photo(cymbal);
     worker.drain();
@@ -461,7 +498,10 @@ class StudioApiIT {
   }
 
   private String photo(String owner) throws Exception {
-    byte[] content = new ClassPathResource("media/plain.png").getContentAsByteArray();
+    return photo(owner, new ClassPathResource("media/plain.png").getContentAsByteArray());
+  }
+
+  private String photo(String owner, byte[] content) throws Exception {
     String permission =
         body(
             send(
@@ -476,6 +516,7 @@ class StudioApiIT {
         BodyHandlers.discarding());
     String id = JsonPath.read(permission, "$.id");
     send(post("/api/media/" + id + "/completion"), "").andExpect(status().isNoContent());
+    worker.drain(Queue.WAITING);
     worker.drain(Queue.QUICK);
     return id;
   }

@@ -3,6 +3,7 @@ package com.cymbalvault.media.application;
 import com.cymbalvault.media.domain.MediaDetails;
 import com.cymbalvault.media.domain.MediaKind;
 import com.cymbalvault.media.domain.MediaStatus;
+import com.cymbalvault.media.domain.Orientation;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -24,7 +25,11 @@ public record MediaView(
     Integer height,
     Links links,
     UUID derivedFrom,
+    PhotoOrientation orientation,
     long version) {
+
+  /** Null for everything that can't be turned. */
+  public record PhotoOrientation(Orientation.Status status, boolean turned) {}
 
   /**
    * Pictures have three sizes, and recordings and documents an original to open. The links work for

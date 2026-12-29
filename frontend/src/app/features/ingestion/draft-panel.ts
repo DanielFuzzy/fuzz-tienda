@@ -13,6 +13,7 @@ import {
 import { Router } from '@angular/router';
 import { describeError } from '../../core/api/problem';
 import { MediaApi, MediaItem, PICTURE_FILES } from '../media/media.api';
+import { PhotoOrientationControl } from '../media/photo-orientation';
 import { DraftLabel } from './draft-label';
 import { EmailCard } from './email-card';
 import { UploadList } from '../media/upload-list';
@@ -47,7 +48,14 @@ interface Suggestion {
 /** The files of a cymbal that is not registered yet, and what they suggest about it. */
 @Component({
   selector: 'cv-draft-panel',
-  imports: [DraftLabel, EmailCard, FromServerPipe, TranslatePipe, UploadList],
+  imports: [
+    DraftLabel,
+    EmailCard,
+    FromServerPipe,
+    PhotoOrientationControl,
+    TranslatePipe,
+    UploadList,
+  ],
   templateUrl: './draft-panel.html',
   styleUrl: './draft-panel.scss',
 })

@@ -2,6 +2,7 @@ package com.cymbalvault.aiingestion.infrastructure;
 
 import com.anthropic.client.AnthropicClient;
 import com.anthropic.client.okhttp.AnthropicOkHttpClient;
+import com.anthropic.core.RequestOptions;
 import com.anthropic.errors.AnthropicInvalidDataException;
 import com.anthropic.errors.BadRequestException;
 import com.anthropic.errors.ContentTooLargeException;
@@ -19,6 +20,7 @@ import com.anthropic.models.beta.messages.MessageCreateParams;
 import com.anthropic.models.beta.messages.StructuredMessage;
 import com.anthropic.models.beta.messages.StructuredMessageCreateParams;
 import com.cymbalvault.aiingestion.application.CymbalAnalyst;
+import com.cymbalvault.aiingestion.domain.Confidence;
 import com.cymbalvault.aiingestion.domain.OwnerLanguage;
 import com.cymbalvault.aiingestion.infrastructure.Briefing.Answer;
 import com.cymbalvault.aiingestion.infrastructure.Briefing.Grouping;
@@ -35,6 +37,9 @@ import org.springframework.beans.factory.DisposableBean;
 class ClaudeAnalyst implements CymbalAnalyst, DisposableBean {
 
   private static final Logger log = LoggerFactory.getLogger(ClaudeAnalyst.class);
+
+  /** Photos wait for this before anything else can begin. */
+  private static final Duration SOON = Duration.ofMinutes(1);
 
   private final AiProperties properties;
   private final AnthropicClient client;
@@ -74,7 +79,8 @@ class ClaudeAnalyst implements CymbalAnalyst, DisposableBean {
             Briefing.INSTRUCTIONS,
             material.files(),
             Briefing.texts(material),
-            Briefing.request(material.language()))
+            Briefing.request(material.language()),
+            RequestOptions.none())
         .map(Answer::toAnalysis)
         .orElseGet(() -> new Analysis(List.of(), 0));
   }
@@ -86,9 +92,22 @@ class ClaudeAnalyst implements CymbalAnalyst, DisposableBean {
             Briefing.GROUPING_INSTRUCTIONS,
             photos,
             Briefing.groupingTexts(note),
-            Briefing.groupingRequest(language))
+            Briefing.groupingRequest(language),
+            RequestOptions.none())
         .map(Grouping::toGroups)
         .orElseGet(List::of);
+  }
+
+  @Override
+  public Upright upright(SourceFile first, SourceFile second) {
+    return answer(
+            Upright.class,
+            Briefing.ORIENTATION_INSTRUCTIONS,
+            List.of(first, second),
+            List.of(),
+            Briefing.ORIENTATION_REQUEST,
+            RequestOptions.builder().timeout(SOON).build())
+        .orElseGet(() -> new Upright("", Side.NEITHER, Confidence.LOW));
   }
 
   private <T> Optional<T> answer(
@@ -96,11 +115,13 @@ class ClaudeAnalyst implements CymbalAnalyst, DisposableBean {
       String instructions,
       List<SourceFile> files,
       List<String> texts,
-      String request) {
+      String request,
+      RequestOptions options) {
     if (client == null) {
       throw new AnalysisImpossibleException("Scanning is not set up");
     }
-    StructuredMessage<T> response = ask(request(shape, instructions, files, texts, request));
+    StructuredMessage<T> response =
+        ask(request(shape, instructions, files, texts, request), options);
     BetaStopReason stop = response.stopReason().orElse(null);
     if (BetaStopReason.REFUSAL.equals(stop)) {
       throw new AnalysisImpossibleException("Claude declined to analyze these files");
@@ -121,9 +142,10 @@ class ClaudeAnalyst implements CymbalAnalyst, DisposableBean {
   }
 
   /** Only failures that waiting can fix leave this method as they are. */
-  private <T> StructuredMessage<T> ask(StructuredMessageCreateParams<T> request) {
+  private <T> StructuredMessage<T> ask(
+      StructuredMessageCreateParams<T> request, RequestOptions options) {
     try {
-      return client.beta().messages().create(request);
+      return client.beta().messages().create(request, options);
     } catch (UnauthorizedException | PermissionDeniedException exception) {
       log.warn("Anthropic refused the API key: {}", exception.getMessage());
       throw new AnalysisImpossibleException(

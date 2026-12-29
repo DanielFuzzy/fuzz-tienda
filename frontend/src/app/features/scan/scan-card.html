@@ -6,6 +6,7 @@
           <img [src]="source" [alt]="shown.fileName" (error)="refreshLinks()" />
         }
       </div>
+      <cv-photo-orientation [photo]="shown" (changed)="reloadPhotos()" />
     } @else {
       <div class="main"></div>
     }
@@ -20,6 +21,9 @@
           >
             @if (each.links.thumbnail) {
               <img [src]="each.links.thumbnail" alt="" (error)="refreshLinks()" />
+            }
+            @if (each.orientation?.status === 'UNCERTAIN') {
+              <span class="ask" [title]="'Is this photo the right way up?' | t">?</span>
             }
           </button>
         }

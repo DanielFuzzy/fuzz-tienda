@@ -350,6 +350,15 @@ export const INTERFACE = {
   'Remove this photo? It disappears from the vault, but its files are kept in storage.':
     '¿Quitar esta foto? Desaparece de la aplicación, pero sus archivos se conservan.',
   'Remove photo': 'Quitar foto',
+  'Is this photo the right way up?': '¿Esta foto está al derecho?',
+  'Turned the right way up automatically. The original is unchanged.':
+    'Se puso al derecho automáticamente. El original no cambió.',
+  'Turned by you. The original is unchanged.': 'La giraste tú. El original no cambió.',
+  'Yes, leave it': 'Sí, dejarla así',
+  'Turn it 180°': 'Girarla 180°',
+  'Turn it back': 'Volver a girarla',
+  '{0} is the right way up': '{0} está al derecho',
+  'Turn {0} by 180°': 'Girar {0} 180°',
   'Taken {0}': 'Tomada el {0}',
   'Open full detail ({0} × {1})': 'Abrir a tamaño completo ({0} × {1})',
   'Use as main photo': 'Usar como foto principal',
@@ -1711,6 +1720,7 @@ export const SERVER: Readonly<Record<string, string>> = {
   'This file was changed in the meantime. Reload it':
     'Este archivo ha cambiado mientras tanto. Vuelve a cargarlo',
   'This file has not been uploaded yet': 'Este archivo aún no se ha subido',
+  'Only photos can be turned': 'Solo se pueden girar las fotos',
   'This file is no longer in the expected state. Reload it':
     'Este archivo ya no está como se esperaba. Vuelve a cargarlo',
   'The file changed while it was being checked. Upload it again':

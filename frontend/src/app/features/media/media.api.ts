@@ -36,7 +36,15 @@ export interface MediaItem {
     original: string | null;
     download: string;
   };
+  /** Null for everything that can't be turned. */
+  orientation: PhotoOrientation | null;
   version: number;
+}
+
+export interface PhotoOrientation {
+  status: 'UNCHECKED' | 'AUTOMATIC' | 'UNCERTAIN' | 'CONFIRMED';
+  /** By 180 degrees, compared with the original. */
+  turned: boolean;
 }
 
 export interface Cover {
@@ -170,6 +178,11 @@ export class MediaApi {
 
   describe(id: string, version: number, details: MediaDetails): Promise<unknown> {
     return firstValueFrom(this.http.put(`/api/media/${id}`, { version, ...details }));
+  }
+
+  /** What the owner says counts more than what was found automatically. */
+  orient(id: string, version: number, turned: boolean): Promise<unknown> {
+    return firstValueFrom(this.http.put(`/api/media/${id}/orientation`, { version, turned }));
   }
 
   chooseAsCover(id: string): Promise<unknown> {

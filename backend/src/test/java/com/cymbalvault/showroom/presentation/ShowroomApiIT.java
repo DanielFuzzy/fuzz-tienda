@@ -385,6 +385,7 @@ class ShowroomApiIT {
         BodyHandlers.discarding());
     String id = JsonPath.read(permission, "$.id");
     send(post("/api/media/" + id + "/completion"), "").andExpect(status().isNoContent());
+    worker.drain(Queue.WAITING);
     worker.drain(Queue.QUICK);
     return id;
   }

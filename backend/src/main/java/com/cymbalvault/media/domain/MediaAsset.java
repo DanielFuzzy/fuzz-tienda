@@ -1,5 +1,6 @@
 package com.cymbalvault.media.domain;
 
+import com.cymbalvault.media.api.Certainty;
 import com.cymbalvault.media.api.MainPictureChosen;
 import com.cymbalvault.media.api.MediaProcessingCompleted;
 import com.cymbalvault.media.api.MediaProcessingFailed;
@@ -40,6 +41,7 @@ public final class MediaAsset extends AggregateRoot {
   private MediaDetails details;
   private Map<Variant, VariantFacts> variants;
   private List<String> codes;
+  private Orientation orientation;
   private Instant coverChosenAt;
   private Instant removedAt;
 
@@ -62,6 +64,7 @@ public final class MediaAsset extends AggregateRoot {
       MediaDetails details,
       Map<Variant, VariantFacts> variants,
       List<String> codes,
+      Orientation orientation,
       Instant coverChosenAt,
       Instant removedAt,
       long version) {
@@ -82,6 +85,7 @@ public final class MediaAsset extends AggregateRoot {
     this.details = details;
     this.variants = Map.copyOf(variants);
     this.codes = codes;
+    this.orientation = orientation;
     this.coverChosenAt = coverChosenAt;
     this.removedAt = removedAt;
     this.version = version;
@@ -177,6 +181,7 @@ public final class MediaAsset extends AggregateRoot {
         MediaDetails.NONE,
         Map.of(),
         null,
+        Orientation.UNCHECKED,
         null,
         null,
         0);
@@ -218,6 +223,7 @@ public final class MediaAsset extends AggregateRoot {
             MediaDetails.NONE.withTakenOn(details.takenOn()),
             Map.of(),
             null,
+            Orientation.UNCHECKED,
             null,
             null,
             0);
@@ -251,12 +257,14 @@ public final class MediaAsset extends AggregateRoot {
   /**
    * A date the owner entered wins over the one found in the file.
    *
+   * @param orientationInFile what the camera wrote, or null
    * @param codesInPicture the exact texts of its QR codes, or null when they could not be looked
-   *     for
+   *     for. Then those from an earlier time stay
    */
   public void completeProcessing(
       Map<Variant, VariantFacts> made,
       LocalDate dateInFile,
+      Integer orientationInFile,
       List<String> codesInPicture,
       Instant now) {
     requireStatus(MediaStatus.PROCESSING);
@@ -264,25 +272,67 @@ public final class MediaAsset extends AggregateRoot {
       throw new IllegalArgumentException("Every variant must exist before a picture is ready");
     }
     variants = Map.copyOf(made);
-    codes = codesInPicture == null ? null : List.copyOf(codesInPicture);
+    if (codesInPicture != null) {
+      codes = List.copyOf(codesInPicture);
+    }
+    orientation = orientation.withInFile(orientationInFile);
     if (details.takenOn() == null) {
       details = details.withTakenOn(dateInFile);
     }
     status = MediaStatus.READY;
-    raise(new MediaProcessingCompleted(UUID.randomUUID(), now, id, cymbalId));
+    raise(new MediaProcessingCompleted(UUID.randomUUID(), now, id, cymbalId, currentIntake()));
   }
 
   public void failProcessing(String reason, Instant now) {
     requireStatus(MediaStatus.PROCESSING);
     status = MediaStatus.FAILED;
     failure = reason;
-    raise(new MediaProcessingFailed(UUID.randomUUID(), now, id, cymbalId));
+    raise(new MediaProcessingFailed(UUID.randomUUID(), now, id, cymbalId, currentIntake()));
   }
 
   public void retryProcessing() {
     requireStatus(MediaStatus.FAILED);
     status = MediaStatus.PROCESSING;
     failure = null;
+  }
+
+  /** Whether somebody should look which way up it belongs before it is prepared. */
+  public boolean needsOrientation() {
+    return showsCymbal()
+        && status == MediaStatus.PROCESSING
+        && orientation.status() == Orientation.Status.UNCHECKED;
+  }
+
+  /**
+   * Takes an automatic answer. It never replaces a decision of the owner.
+   *
+   * @param turned whether the photo is upside down, or null when that can't be told
+   */
+  public void judgeOrientation(Boolean turned, Certainty certainty, int method) {
+    if (!needsOrientation()) {
+      throw new ConflictException(
+          "media_state_changed", "This file is no longer in the expected state. Reload it");
+    }
+    orientation = Orientation.judged(turned, certainty, method);
+  }
+
+  /**
+   * The owner decides which way up the photo belongs.
+   *
+   * @param turned by 180 degrees, compared with the original
+   * @return whether it has to be prepared again
+   */
+  public boolean confirmOrientation(boolean turned) {
+    if (!showsCymbal()) {
+      throw new RuleViolationException("orientation_not_possible", "Only photos can be turned");
+    }
+    requireStatus(MediaStatus.READY);
+    boolean different = turned != orientation.turned();
+    orientation = orientation.confirmed(turned);
+    if (different) {
+      status = MediaStatus.PROCESSING;
+    }
+    return different;
   }
 
   public void describe(MediaDetails newDetails) {
@@ -467,6 +517,10 @@ public final class MediaAsset extends AggregateRoot {
   /** The exact texts of the QR codes in the picture. Null when nobody has looked. */
   public List<String> codes() {
     return codes;
+  }
+
+  public Orientation orientation() {
+    return orientation;
   }
 
   public Instant coverChosenAt() {
