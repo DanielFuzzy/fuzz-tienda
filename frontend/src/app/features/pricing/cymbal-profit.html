@@ -1,0 +1,180 @@
+<section class="panel" id="profit" aria-labelledby="profit-heading">
+  <div class="head">
+    <h2 id="profit-heading">{{ 'Profit' | t }}</h2>
+    <a routerLink="/sales/markets">{{ 'Costs and targets' | t }}</a>
+  </div>
+
+  @if (error(); as message) {
+    <p class="notice error" role="alert">{{ message }}</p>
+  }
+  @if (pricing.error(); as problem) {
+    <p class="notice error" role="alert">{{ describeError(problem) }}</p>
+  } @else if (pricing.hasValue()) {
+    @for (sale of pricing.value().sales; track $index) {
+      <div class="part">
+        <h3>{{ 'Your sale for {0}' | t: money(sale.price) }}</h3>
+        @if (sale.profit; as profit) {
+          <p class="muted">
+            {{ 'It cost you {0}.' | t: money(sale.cost.total!) }}
+          </p>
+          <cv-profit-figures [profit]="profit" [costComplete]="sale.cost.complete" />
+        } @else {
+          <p class="muted">{{ 'What it cost is not known, so there is no profit to show.' | t }}</p>
+        }
+      </div>
+    }
+
+    @for (each of pricing.value().markets; track each.market) {
+      <div class="part" [attr.aria-label]="markets[each.market]" role="group">
+        <div class="head">
+          <h3>{{ markets[each.market] }}</h3>
+          <span class="muted">{{ each.currency }}</span>
+        </div>
+        @if (each.cost.total; as cost) {
+          <p>{{ 'It cost you {0}.' | t: money(cost) }}</p>
+          @if (each.lowestPrice; as lowest) {
+            <p>
+              {{ 'Ask at least {0} to reach your target.' | t: money(lowest) }}
+              @if (
+                each.rules.feePercent === null ||
+                each.rules.shipping === null ||
+                each.rules.otherCosts === null
+              ) {
+                <span class="muted">{{ 'Unknown costs of selling are not in it.' | t }}</span>
+              }
+            </p>
+          }
+          @if (tried()[each.market]; as profit) {
+            <p class="price">{{ 'If you sell it for {0}:' | t: money(profit.price) }}</p>
+            <cv-profit-figures [profit]="profit" [costComplete]="each.cost.complete" />
+          } @else if (each.profit) {
+            <p class="price">{{ 'At your asking price of {0}:' | t: money(each.asking!) }}</p>
+            <cv-profit-figures [profit]="each.profit" [costComplete]="each.cost.complete" />
+          }
+          <form class="try" (submit)="$event.preventDefault(); tryOut(each.market, price.value)">
+            <label [for]="'try-' + each.market">
+              {{ 'Try a price in {0}' | t: each.currency }}
+            </label>
+            <input
+              #price
+              [id]="'try-' + each.market"
+              type="number"
+              inputmode="decimal"
+              min="0.01"
+              step="any"
+              required
+            />
+            <button class="button" [disabled]="busy()">{{ 'Calculate' | t }}</button>
+          </form>
+          <details>
+            <summary>{{ 'What it cost, in detail' | t }}</summary>
+            <ul>
+              @for (line of each.cost.lines; track $index) {
+                <li>
+                  {{ line.purpose ?? ('Purchase' | t) }}: {{ money(line.original!) }}
+                  @if (line.rate !== null) {
+                    <div class="muted">
+                      = {{ money(line.converted!) }} (1 {{ line.original!.currency }} =
+                      {{ rate(line.rate) }} {{ each.currency }},
+                      {{ line.rateDate | date: 'mediumDate' }})
+                    </div>
+                  }
+                </li>
+              }
+            </ul>
+          </details>
+        } @else {
+          <p class="muted">{{ 'What it cost is not known, so there is no profit to show.' | t }}</p>
+        }
+      </div>
+    }
+
+    <div class="part">
+      <h3>{{ 'Repairs and other expenses' | t }}</h3>
+      <ul>
+        @for (each of pricing.value().expenses; track each.id) {
+          <li class="head">
+            <span>
+              {{ each.purpose }}: {{ money(each.amount) }}
+              <span class="muted">{{ each.spentOn | date: 'mediumDate' }}</span>
+            </span>
+            @if (removing() === each.id) {
+              <span class="actions">
+                <button
+                  type="button"
+                  class="button danger"
+                  [disabled]="busy()"
+                  (click)="remove(each.id)"
+                >
+                  {{ 'Remove expense' | t }}
+                </button>
+                <button type="button" class="button" (click)="removing.set(null)">
+                  {{ 'Keep it' | t }}
+                </button>
+              </span>
+            } @else {
+              <button
+                type="button"
+                class="text-button"
+                [attr.aria-label]="'Remove {0}' | t: each.purpose"
+                (click)="removing.set(each.id)"
+              >
+                {{ 'Remove' | t }}
+              </button>
+            }
+          </li>
+        } @empty {
+          <li class="muted">{{ 'None recorded.' | t }}</li>
+        }
+      </ul>
+      @if (spending()) {
+        <form (submit)="$event.preventDefault(); spend(purpose.value, amount.value, day.value)">
+          <div class="fields">
+            <div class="field">
+              <label for="expense-purpose">{{ 'What for' | t }}</label>
+              <input id="expense-purpose" #purpose maxlength="200" pattern=".*\S.*" required />
+            </div>
+            <div class="field">
+              <label for="expense-amount">{{ 'Amount' | t }}</label>
+              <input
+                id="expense-amount"
+                #amount
+                type="number"
+                inputmode="decimal"
+                min="0.01"
+                step="any"
+                required
+              />
+            </div>
+            <div class="field">
+              <label for="expense-currency">{{ 'Currency' | t }}</label>
+              <cv-currency-select
+                controlId="expense-currency"
+                [known]="['MXN', 'USD']"
+                [(value)]="currency"
+              />
+            </div>
+            <div class="field">
+              <label for="expense-day">{{ 'Day' | t }}</label>
+              <input id="expense-day" #day type="date" required [max]="today" [value]="today" />
+            </div>
+          </div>
+          <div class="actions">
+            <button class="button primary" [disabled]="busy() || !currency()">
+              {{ 'Save expense' | t }}
+            </button>
+            <button type="button" class="button" (click)="spending.set(false)">
+              {{ 'Cancel' | t }}
+            </button>
+          </div>
+        </form>
+      } @else {
+        <button type="button" class="button" (click)="spending.set(true)">
+          {{ 'Add an expense' | t }}
+        </button>
+      }
+    </div>
+  } @else {
+    <p class="muted" role="status">{{ 'Loading…' | t }}</p>
+  }
+</section>

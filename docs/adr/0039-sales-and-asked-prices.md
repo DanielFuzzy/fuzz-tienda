@@ -1,4 +1,4 @@
-# 38. What was asked, and what was paid
+# 39. What was asked, and what was paid
 
 Status: accepted, 2026-12-28. Adds to [ADR 0011](0011-valuation.md) and [ADR 0019](0019-selling-with-zaplister.md).
 First step of [issue 84](https://github.com/DanielFuzzy/fuzz-tienda/issues/84)
@@ -26,6 +26,6 @@ The price of a published listing can now follow a change that the owner made on 
 
 - Prices that were overwritten before this change are lost. The history starts with the present ones.
 - A correction replaces what was entered. A removed sale stays in the database, but counts nowhere.
-- Amounts are shown in the currency of the sale. Converting them at the rate of their day, and profit, margin and
-  markup, come with the next step.
+- Amounts are shown in the currency of the sale. Profit, margin and markup follow in
+  [ADR 0040](0040-profit-in-each-market.md).
 - Ending a listing in the vault changes nothing on Facebook.

@@ -1,6 +1,7 @@
 package com.cymbalvault.sales.application;
 
 import com.cymbalvault.collection.api.CymbalDirectory;
+import com.cymbalvault.sales.api.SalePrices;
 import com.cymbalvault.sales.domain.ListingRepository;
 import com.cymbalvault.sales.domain.ListingStatus;
 import com.cymbalvault.sales.domain.MarketplaceListing;
@@ -26,7 +27,7 @@ import org.springframework.transaction.annotation.Transactional;
 /** What sales really brought in. */
 @Service
 @Transactional
-public class SaleService {
+public class SaleService implements SalePrices {
 
   /**
    * @param asked the price of the listing that ended with it, or null
@@ -118,6 +119,32 @@ public class SaleService {
             .sorted(Comparator.comparing(AskedPrice::at).reversed())
             .toList(),
         offered.stream().anyMatch(each -> each.status().active()));
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public Optional<Money> asking(UUID cymbalId) {
+    return listings.findAll().stream()
+        .filter(each -> each.cymbalId().equals(cymbalId) && each.status().active())
+        .map(each -> each.content().price())
+        .filter(Objects::nonNull)
+        .findFirst();
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public List<Sold> sold(UUID cymbalId) {
+    return sales.findAll().stream()
+        .filter(each -> each.cymbalId().equals(cymbalId))
+        .map(Sale::details)
+        .map(each ->
+            new Sold(
+                each.soldOn(),
+                each.price(),
+                each.costs().fees(),
+                each.costs().shipping(),
+                each.costs().other()))
+        .toList();
   }
 
   private static SaleView view(Sale sale, List<MarketplaceListing> offered) {

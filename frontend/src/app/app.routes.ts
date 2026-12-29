@@ -149,6 +149,11 @@ export const routes: Routes = [
         loadComponent: () => import('./features/sales/setup-page').then((m) => m.SetupPage),
       },
       {
+        path: 'sales/markets',
+        title: text('Costs and targets'),
+        loadComponent: () => import('./features/pricing/markets-page').then((m) => m.MarketsPage),
+      },
+      {
         path: 'sales/:id',
         title: text('Listing'),
         loadComponent: () => import('./features/sales/listing-page').then((m) => m.ListingPage),
