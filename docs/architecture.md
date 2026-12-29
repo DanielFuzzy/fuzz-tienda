@@ -249,7 +249,7 @@ See [ADR 0019](adr/0019-selling-with-zaplister.md), [ADR 0022](adr/0022-for-sale
 - `PriceMethod` turns the evidence of one market into a **PriceSuggestion** by fixed rules, or says that there is too
   little. The owner's **PriceDecision** is kept apart from it. Neither changes a listing.
 
-See [ADR 0040](adr/0040-profit-in-each-market.md) and [ADR 0042](adr/0042-suggested-prices.md).
+See [ADR 0040](adr/0040-profit-in-each-market.md) and [ADR 0042](adr/0042-suggested-prices.md), changed by [ADR 0043](adr/0043-older-sales-stand-in.md).
 
 ## Reads, writes and errors
 

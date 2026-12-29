@@ -22,12 +22,12 @@ import java.util.UUID;
  */
 public final class PriceMethod {
 
-  public static final int VERSION = 1;
+  public static final int VERSION = 2;
 
   static final int ENOUGH_SALES = 2;
   static final int ENOUGH_PRICES = 3;
   private static final int MANY_SALES = 4;
-  private static final int OLDEST_YEARS = 2;
+  private static final int RECENT_YEARS = 2;
   private static final int UNSOLD_DAYS = 60;
 
   private final List<String> grades;
@@ -66,6 +66,10 @@ public final class PriceMethod {
     }
     List<Reason> reasons = new ArrayList<>();
     reasons.add(sales == prices.size() ? Reason.FROM_SALES : Reason.ASKING_PRICES_COUNTED);
+    boolean older = evidence.stream().anyMatch(each -> each.counted() && old(each, today));
+    if (older) {
+      reasons.add(Reason.OLDER_SALES_COUNTED);
+    }
 
     // The outer quarters on both sides are left out, which needs at least four prices.
     int outer = prices.size() / 4;
@@ -115,7 +119,7 @@ public final class PriceMethod {
         lowest,
         price,
         highest,
-        confidence(evidence, sales, unsure),
+        older ? Confidence.LOW : confidence(evidence, sales, unsure),
         inputs,
         evidence,
         reasons);
@@ -123,12 +127,13 @@ public final class PriceMethod {
 
   private List<Evidence> judge(List<Evidence> found, String grade, LocalDate today) {
     Set<String> seen = new HashSet<>();
-    List<Evidence> judged =
+    List<Evidence> recent =
         found.stream()
             .sorted(Comparator.comparing(Evidence::day).reversed())
             .map(
                 each -> each.as(seen.add(identity(each)) ? use(each, grade, today) : Use.DUPLICATE))
             .toList();
+    List<Evidence> judged = withOlderSales(recent, grade);
     // A few sales say more than any number of asking prices.
     return countSales(judged) < ENOUGH_SALES
         ? judged
@@ -138,13 +143,36 @@ public final class PriceMethod {
             .toList();
   }
 
+  /** Older sales only stand in when there are too few recent ones, and only if that is enough. */
+  private List<Evidence> withOlderSales(List<Evidence> recent, String grade) {
+    if (countSales(recent) >= ENOUGH_SALES) {
+      return recent;
+    }
+    List<Evidence> all =
+        recent.stream()
+            .map(each ->
+                each.use() == Use.TOO_OLD && each.kind() == PriceKind.SOLD
+                    ? each.as(byCondition(each, grade))
+                    : each)
+            .toList();
+    return countSales(all) < ENOUGH_SALES ? recent : all;
+  }
+
+  private static boolean old(Evidence each, LocalDate today) {
+    return each.day().isBefore(today.minusYears(RECENT_YEARS));
+  }
+
   private Use use(Evidence each, String grade, LocalDate today) {
-    if (each.day().isBefore(today.minusYears(OLDEST_YEARS))) {
+    if (old(each, today)) {
       return Use.TOO_OLD;
     }
     if (each.kind() == PriceKind.NEW) {
       return Use.NEW_PRICE;
     }
+    return byCondition(each, grade);
+  }
+
+  private Use byCondition(Evidence each, String grade) {
     boolean known = grade != null && each.grade() != null;
     return known && Math.abs(grades.indexOf(grade) - grades.indexOf(each.grade())) > 1
         ? Use.OTHER_CONDITION

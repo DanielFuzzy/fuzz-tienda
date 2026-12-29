@@ -112,6 +112,8 @@ export const REASONS = labels({
   TOO_LITTLE_EVIDENCE:
     'Not enough evidence for a price. It takes two sales, or three prices in total.',
   FROM_SALES: 'Based only on what buyers paid.',
+  OLDER_SALES_COUNTED:
+    'There are too few recent sales, so sales from more than two years ago count too. Prices may have changed since then.',
   ASKING_PRICES_COUNTED: 'Asking prices are in it. Buyers often pay less than that.',
   NOT_ASSESSED: 'The condition of this cymbal is not assessed, so prices of every condition count.',
   DAMAGE_NOT_PRICED:
