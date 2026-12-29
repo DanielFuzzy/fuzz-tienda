@@ -64,7 +64,7 @@ class PastSaleApiIT {
     worker.drain();
     String mexico = "$[?(@.currency=='MXN')].suggestion";
     waiting()
-        .andExpect(jsonPath(mexico + ".price").value(2400))
+        .andExpect(jsonPath(mexico + ".price").value(2400.0))
         .andExpect(jsonPath(mexico + ".evidence.length()").value(2));
 
     mvc.perform(get("/api/past-sales"))
