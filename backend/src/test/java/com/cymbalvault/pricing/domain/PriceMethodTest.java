@@ -116,6 +116,49 @@ class PriceMethodTest {
   }
 
   @Test
+  void olderSalesStandInForMissingRecentOnesWithALowConfidence() {
+    LocalDate longAgo = LocalDate.of(2023, 4, 1);
+    PriceSuggestion suggestion =
+        suggest(
+            GOOD,
+            sold("2300"),
+            price(PriceKind.SOLD, "2600", "GOOD", longAgo),
+            price(PriceKind.SOLD, "2500", null, longAgo),
+            price(PriceKind.SOLD, "9000", "MINT", longAgo),
+            price(PriceKind.ASKED, "4000", "GOOD", longAgo),
+            asked("3500"));
+    assertThat(suggestion.price()).isEqualByComparingTo("2500");
+    assertThat(suggestion.confidence()).isEqualTo(Confidence.LOW);
+    assertThat(suggestion.reasons()).containsExactly(Reason.FROM_SALES, Reason.OLDER_SALES_COUNTED);
+    assertThat(suggestion.evidence())
+        .extracting(Evidence::use)
+        .containsExactlyInAnyOrder(
+            Use.COUNTED,
+            Use.COUNTED,
+            Use.COUNTED,
+            Use.OTHER_CONDITION,
+            Use.TOO_OLD,
+            Use.ONLY_ASKED);
+  }
+
+  @Test
+  void manyOlderSalesStillGiveOnlyALowConfidence() {
+    Evidence[] older =
+        List.of("2300", "2400", "2500", "2600").stream()
+            .map(each -> price(PriceKind.SOLD, each, "GOOD", LocalDate.of(2023, 4, 1)))
+            .toArray(Evidence[]::new);
+    assertThat(suggest(GOOD, older).confidence()).isEqualTo(Confidence.LOW);
+  }
+
+  @Test
+  void oneOlderSaleAloneGivesNoPrice() {
+    PriceSuggestion suggestion =
+        suggest(GOOD, price(PriceKind.SOLD, "2300", "GOOD", LocalDate.of(2023, 4, 1)));
+    assertThat(suggestion.hasPrice()).isFalse();
+    assertThat(suggestion.evidence()).extracting(Evidence::use).containsExactly(Use.TOO_OLD);
+  }
+
+  @Test
   void twoCymbalsOfOneModelFollowTheirOwnCondition() {
     Evidence[] evidence = {
       price(PriceKind.SOLD, "2000", "MINT", MAY),
