@@ -184,6 +184,14 @@ export interface MarketSuggestions {
   suggestions: SuggestionView[];
 }
 
+/** A suggestion that waits for the owner. */
+export interface WaitingPrice {
+  cymbalId: string;
+  cymbalName: string;
+  currency: string;
+  suggestion: PriceSuggestion;
+}
+
 /** The price to ask from the latest suggestion: the approved one, or the one still to decide. */
 export function advisedPrice({ currency, suggestions }: MarketSuggestions): Money | null {
   const [latest] = suggestions;

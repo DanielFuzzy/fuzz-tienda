@@ -75,6 +75,14 @@ public record PriceSuggestion(
       BigDecimal cost,
       BigDecimal target) {}
 
+  /** Whether the same rules saw the same things, so that it says nothing new. */
+  public boolean repeats(PriceSuggestion earlier) {
+    return methodVersion == earlier.methodVersion
+        && inputs.equals(earlier.inputs)
+        && evidence.equals(earlier.evidence)
+        && reasons.equals(earlier.reasons);
+  }
+
   public boolean hasPrice() {
     return price != null;
   }

@@ -250,6 +250,7 @@ See [ADR 0019](adr/0019-selling-with-zaplister.md), [ADR 0022](adr/0022-for-sale
   little. The owner's **PriceDecision** is kept apart from it. Neither changes a listing.
 
 See [ADR 0040](adr/0040-profit-in-each-market.md) and [ADR 0042](adr/0042-suggested-prices.md), changed by [ADR 0043](adr/0043-older-sales-stand-in.md).
+Every new cymbal gets a suggestion through the outbox, see [ADR 0045](adr/0045-a-price-for-every-new-cymbal.md).
 
 ## Reads, writes and errors
 

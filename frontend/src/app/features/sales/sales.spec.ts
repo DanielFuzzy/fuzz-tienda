@@ -314,6 +314,7 @@ describe('selling', () => {
     const exported: Listing = { ...LISTING, id: 'l3', status: 'EXPORTED' };
     await answer('/api/listings', [LISTING, approved, exported]);
     await answer('/api/sales/setup', SETUP);
+    await answer('/api/price-suggestions/waiting', []);
     await answer('/api/media/covers?cymbalIds=c1', []);
     await fixture.whenStable();
     expect(page.querySelectorAll('input[type=checkbox]')).toHaveLength(2);

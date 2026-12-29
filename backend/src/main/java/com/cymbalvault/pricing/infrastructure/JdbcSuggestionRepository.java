@@ -142,6 +142,21 @@ class JdbcSuggestionRepository implements SuggestionRepository {
   }
 
   @Override
+  public List<PriceSuggestion> undecided() {
+    return jdbc.sql(
+            """
+            select * from (
+                select distinct on (cymbal_id, market) * from pricing.suggestion
+                order by cymbal_id, market, suggested_at desc
+            ) latest
+            where not exists (select 1 from pricing.decision d where d.suggestion_id = latest.id)
+            order by suggested_at desc, market
+            """)
+        .query((rs, _) -> suggestion(rs))
+        .list();
+  }
+
+  @Override
   public boolean add(PriceDecision decision) {
     return jdbc.sql(
                 """
