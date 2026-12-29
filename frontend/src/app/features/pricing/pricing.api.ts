@@ -99,6 +99,7 @@ export interface MarketPriceInput {
 /** A price for the same model that the owner found in a market. */
 export interface MarketPrice extends MarketPriceInput {
   id: string;
+  origin: 'ENTERED' | 'WEB' | 'WEB_SIMILAR';
   cymbalId: string;
 }
 
@@ -115,6 +116,8 @@ export const REASONS = labels({
   OLDER_SALES_COUNTED:
     'There are too few recent sales, so sales from more than two years ago count too. Prices may have changed since then.',
   ASKING_PRICES_COUNTED: 'Asking prices are in it. Buyers often pay less than that.',
+  SIMILAR_COUNTED:
+    'There are too few prices of this model, so similar cymbals count too. Look at them before you decide.',
   NOT_ASSESSED: 'The condition of this cymbal is not assessed, so prices of every condition count.',
   DAMAGE_NOT_PRICED:
     'It has damage. Nothing shows how much that takes off, so nothing was taken off.',
@@ -132,6 +135,7 @@ export const USES = labels({
   TOO_OLD: 'Not counted: older than two years',
   OTHER_CONDITION: 'Not counted: very different condition',
   ONLY_ASKED: 'Not counted: there are enough sales',
+  OTHER_MODEL: 'Not counted: another model',
   NEW_PRICE: 'Only for comparison',
 });
 
@@ -139,6 +143,8 @@ export const EVIDENCE_SOURCES = labels({
   OWN_SALE: 'Your sale',
   ENTERED: 'Entered by you',
   VALUATION: 'From a valuation',
+  WEB: 'Found on the web',
+  WEB_SIMILAR: 'Similar cymbal, found on the web',
 });
 
 export interface PriceSuggestion {
@@ -182,6 +188,14 @@ export interface MarketSuggestions {
   prices: MarketPrice[];
   /** The latest first. */
   suggestions: SuggestionView[];
+  /** The search of the market on the web. Null for a market that is never searched. */
+  research: {
+    available: boolean;
+    searching: boolean;
+    finishedAt: string | null;
+    failed: boolean;
+    found: number;
+  } | null;
 }
 
 export interface PastSaleInput {
@@ -222,6 +236,8 @@ export interface WaitingPrice {
   cymbalName: string;
   currency: string;
   suggestion: PriceSuggestion;
+  /** A better one may follow. */
+  searching: boolean;
 }
 
 /** The price to ask from the latest suggestion: the approved one, or the one still to decide. */
@@ -259,6 +275,10 @@ export class PricingApi {
     return firstValueFrom(
       this.http.post(`/api/cymbals/${cymbalId}/price-suggestions/${market}`, null),
     );
+  }
+
+  searchMarket(cymbalId: string): Promise<unknown> {
+    return firstValueFrom(this.http.post(`/api/cymbals/${cymbalId}/market-searches`, null));
   }
 
   /** The price is only for a changed one. */

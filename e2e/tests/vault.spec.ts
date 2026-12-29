@@ -100,10 +100,11 @@ test('cymbals are approved one by one while others are still being read', async 
   }
 
   await expect(page.getByRole('heading', { name: 'All 4 cymbals are registered' })).toBeVisible();
-  // A price is worked out for each without being asked. Nothing is known about these models yet.
+  // A price is worked out for each without being asked. The web only knows prices of small ones.
   const prices = page.getByRole('region', { name: 'Prices to approve' });
   await expect(prices.getByRole('listitem')).toHaveCount(4);
-  await expect(prices.getByText('Not enough evidence for a price.')).toHaveCount(4);
+  await expect(prices.getByText('MX$1,600.00')).toHaveCount(2);
+  await expect(prices.getByText('Not enough evidence for a price.')).toHaveCount(2);
   await page.getByRole('link', { name }).first().click();
   await expect(page.getByRole('heading', { level: 1 })).toContainText(name);
   await expect(page.getByText('831204')).toHaveCount(0);

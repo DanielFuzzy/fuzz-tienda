@@ -980,8 +980,20 @@ export const INTERFACE = {
   Changed: 'Cambiado',
   Rejected: 'Rechazado',
   'Suggested price': 'Precio sugerido',
-  'Calculated by fixed rules from your sales and the prices you enter. Nothing changes in a listing until you do it.':
-    'Se calcula con reglas fijas a partir de tus ventas y de los precios que escribes. Ningún anuncio cambia hasta que tú lo hagas.',
+  'Calculated by fixed rules from your sales, the prices you enter and offers found on the web. Nothing changes in a listing until you do it.':
+    'Se calcula con reglas fijas a partir de tus ventas, de los precios que escribes y de anuncios encontrados en internet. Ningún anuncio cambia hasta que tú lo hagas.',
+  'There are too few prices of this model, so similar cymbals count too. Look at them before you decide.':
+    'Hay muy pocos precios de este modelo, así que también cuentan platillos parecidos. Revísalos antes de decidir.',
+  'Not counted: another model': 'No cuenta: es otro modelo',
+  'Found on the web': 'Encontrado en internet',
+  'Similar cymbal, found on the web': 'Platillo parecido, encontrado en internet',
+  'Search the web for used prices': 'Buscar precios de usados en internet',
+  'Searching the web for used prices in Mexico. This can take some minutes.':
+    'Buscando en internet precios de usados en México. Puede tardar unos minutos.',
+  'The web could not be searched. Try it again later.':
+    'No se pudo buscar en internet. Inténtalo más tarde.',
+  'Searched the web on {0}, prices found: {1}.':
+    'Se buscó en internet el {0}, precios encontrados: {1}.',
   'Between {0} and {1}.': 'Entre {0} y {1}.',
   'You want to ask {0}.': 'Quieres pedir {0}.',
   'Your price in {0}': 'Tu precio en {0}',
@@ -994,8 +1006,8 @@ export const INTERFACE = {
   'condition unknown': 'estado desconocido',
   'Earlier suggestions': 'Sugerencias anteriores',
   'no price': 'sin precio',
-  'Prices you entered for this model': 'Precios que escribiste para este modelo',
-  'Remove entered price': 'Quitar precio escrito',
+  'Prices found for this model': 'Precios encontrados para este modelo',
+  'Remove this price': 'Quitar este precio',
   'What kind of price': 'Qué tipo de precio',
   'Price in {0}': 'Precio en {0}',
   'Title or shop': 'Título o tienda',
@@ -1776,6 +1788,7 @@ export const INTERFACE = {
  * that is missing here is shown in English.
  */
 export const SERVER: Readonly<Record<string, string>> = {
+  'Searching the web is not set up': 'La búsqueda en internet no está configurada',
   // Any record
   'Something went wrong on the server': 'Algo ha fallado en el servidor',
   'Some fields are not valid': 'Algunos campos no son válidos',

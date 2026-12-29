@@ -41,6 +41,8 @@ public record PriceSuggestion(
     OLDER_SALES_COUNTED,
     /** Asking prices are in it, and buyers often pay less. */
     ASKING_PRICES_COUNTED,
+    /** There were too few prices of this model, so similar ones are in it. */
+    SIMILAR_COUNTED,
     NOT_ASSESSED,
     /** Nothing says what the damage takes off, so nothing was taken off. */
     DAMAGE_NOT_PRICED,

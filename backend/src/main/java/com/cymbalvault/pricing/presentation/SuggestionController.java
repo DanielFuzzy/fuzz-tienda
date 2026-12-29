@@ -59,6 +59,12 @@ class SuggestionController {
     return new CreatedResponse(suggestions.suggest(cymbalId, market));
   }
 
+  @PostMapping("/cymbals/{cymbalId}/market-searches")
+  @ResponseStatus(HttpStatus.ACCEPTED)
+  void searchMarket(@PathVariable UUID cymbalId) {
+    suggestions.searchMarket(cymbalId);
+  }
+
   @GetMapping("/price-suggestions/waiting")
   List<WaitingView> waiting() {
     return suggestions.waiting();

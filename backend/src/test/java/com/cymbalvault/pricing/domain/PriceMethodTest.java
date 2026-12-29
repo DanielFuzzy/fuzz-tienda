@@ -220,4 +220,57 @@ class PriceMethodTest {
                 .reasons())
         .contains(Reason.COST_UNKNOWN);
   }
+
+  private static Evidence web(Source source, PriceKind kind, String price, String grade) {
+    // One page that lists several offers.
+    return new Evidence(
+        source, kind, "Used " + price, "https://market.test/a", n(price), grade, MAY, Use.COUNTED);
+  }
+
+  @Test
+  void offersFromTheWebArePricedByTheClosestConditions() {
+    PriceSuggestion suggestion =
+        suggest(
+            GOOD,
+            web(Source.WEB, PriceKind.ASKED, "2000", "GOOD"),
+            web(Source.WEB, PriceKind.ASKED, "2200", "VERY_GOOD"),
+            web(Source.WEB, PriceKind.ASKED, "2500", null),
+            web(Source.WEB, PriceKind.ASKED, "9000", "MINT"),
+            web(Source.WEB, PriceKind.NEW, "5000", null),
+            web(Source.WEB_SIMILAR, PriceKind.ASKED, "100", "GOOD"));
+    assertThat(suggestion.price()).isEqualByComparingTo("2200");
+    assertThat(suggestion.confidence()).isEqualTo(Confidence.LOW);
+    assertThat(suggestion.reasons())
+        .contains(Reason.ASKING_PRICES_COUNTED)
+        .doesNotContain(Reason.SIMILAR_COUNTED);
+    assertThat(suggestion.evidence())
+        .extracting(Evidence::use)
+        .containsExactlyInAnyOrder(
+            Use.COUNTED,
+            Use.COUNTED,
+            Use.COUNTED,
+            Use.OTHER_CONDITION,
+            Use.NEW_PRICE,
+            Use.OTHER_MODEL);
+  }
+
+  @Test
+  void similarModelsStandInOnlyWhenTheyAreEnough() {
+    Evidence own = web(Source.WEB, PriceKind.ASKED, "2000", null);
+    Evidence one = web(Source.WEB_SIMILAR, PriceKind.ASKED, "1800", "GOOD");
+    Evidence other = web(Source.WEB_SIMILAR, PriceKind.ASKED, "2600", null);
+    Evidence brandNew = web(Source.WEB_SIMILAR, PriceKind.NEW, "10", null);
+
+    assertThat(suggest(GOOD, own, one, brandNew).hasPrice()).isFalse();
+    PriceSuggestion suggestion = suggest(GOOD, own, one, other, brandNew);
+    assertThat(suggestion.price()).isEqualByComparingTo("2000");
+    assertThat(suggestion.confidence()).isEqualTo(Confidence.LOW);
+    assertThat(suggestion.reasons())
+        .contains(Reason.SIMILAR_COUNTED)
+        .doesNotContain(Reason.NEW_ONE_IS_CHEAPER);
+
+    // The owner's own sales always come first.
+    assertThat(suggest(GOOD, own, one, other, sold("1000"), sold("1200")).price())
+        .isEqualByComparingTo("1100");
+  }
 }

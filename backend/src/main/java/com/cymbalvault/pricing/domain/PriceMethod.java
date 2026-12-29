@@ -22,7 +22,7 @@ import java.util.UUID;
  */
 public final class PriceMethod {
 
-  public static final int VERSION = 2;
+  public static final int VERSION = 3;
 
   static final int ENOUGH_SALES = 2;
   static final int ENOUGH_PRICES = 3;
@@ -69,6 +69,9 @@ public final class PriceMethod {
     boolean older = evidence.stream().anyMatch(each -> each.counted() && old(each, today));
     if (older) {
       reasons.add(Reason.OLDER_SALES_COUNTED);
+    }
+    if (evidence.stream().anyMatch(each -> each.counted() && similar(each))) {
+      reasons.add(Reason.SIMILAR_COUNTED);
     }
 
     // The outer quarters on both sides are left out, which needs at least four prices.
@@ -133,7 +136,7 @@ public final class PriceMethod {
             .map(
                 each -> each.as(seen.add(identity(each)) ? use(each, grade, today) : Use.DUPLICATE))
             .toList();
-    List<Evidence> judged = withOlderSales(recent, grade);
+    List<Evidence> judged = withSimilar(withOlderSales(recent, grade), grade);
     // A few sales say more than any number of asking prices.
     return countSales(judged) < ENOUGH_SALES
         ? judged
@@ -158,6 +161,30 @@ public final class PriceMethod {
     return countSales(all) < ENOUGH_SALES ? recent : all;
   }
 
+  /** Similar models only stand in when there are too few prices, and only if that is enough. */
+  private List<Evidence> withSimilar(List<Evidence> judged, String grade) {
+    if (enough(judged)) {
+      return judged;
+    }
+    List<Evidence> all =
+        judged.stream()
+            .map(each ->
+                each.use() == Use.OTHER_MODEL && each.kind() != PriceKind.NEW
+                    ? each.as(byCondition(each, grade))
+                    : each)
+            .toList();
+    return enough(all) ? all : judged;
+  }
+
+  private static boolean enough(List<Evidence> evidence) {
+    return countSales(evidence) >= ENOUGH_SALES
+        || evidence.stream().filter(Evidence::counted).count() >= ENOUGH_PRICES;
+  }
+
+  private static boolean similar(Evidence each) {
+    return each.source() == Evidence.Source.WEB_SIMILAR;
+  }
+
   private static boolean old(Evidence each, LocalDate today) {
     return each.day().isBefore(today.minusYears(RECENT_YEARS));
   }
@@ -165,6 +192,9 @@ public final class PriceMethod {
   private Use use(Evidence each, String grade, LocalDate today) {
     if (old(each, today)) {
       return Use.TOO_OLD;
+    }
+    if (similar(each)) {
+      return Use.OTHER_MODEL;
     }
     if (each.kind() == PriceKind.NEW) {
       return Use.NEW_PRICE;
@@ -184,7 +214,9 @@ public final class PriceMethod {
     if (each.source() == Evidence.Source.OWN_SALE) {
       return UUID.randomUUID().toString();
     }
-    return each.url() != null
+    boolean found = each.source() == Evidence.Source.WEB || similar(each);
+    // A page that a search found can list several offers.
+    return each.url() != null && !found
         ? each.url()
         : each.title().toLowerCase() + '|' + each.price().stripTrailingZeros() + '|' + each.day();
   }

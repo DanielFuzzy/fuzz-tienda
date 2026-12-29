@@ -42,6 +42,11 @@ class OpenAiAnalyst implements CymbalAnalyst, DisposableBean {
 
   private static final long MOST_SEARCHES = 6;
 
+  /** Nobody waits for it. */
+  private static final Duration PRICE_SEARCH = Duration.ofMinutes(3);
+
+  private static final long MOST_PRICE_SEARCHES = 10;
+
   private final AiProperties properties;
   private final OpenAIClient client;
 
@@ -98,23 +103,54 @@ class OpenAiAnalyst implements CymbalAnalyst, DisposableBean {
 
   @Override
   public WeightFindings searchWeight(String model) {
+    StructuredResponse<WeightFindings> response =
+        search(
+            WeightFindings.class,
+            Briefing.WEIGHT_INSTRUCTIONS,
+            Briefing.weightRequest(model),
+            WebSearchTool.builder().type(WebSearchTool.Type.WEB_SEARCH).build(),
+            MOST_SEARCHES,
+            SEARCH);
+    return Briefing.onlyFrom(results(response), read(response));
+  }
+
+  @Override
+  public PriceFindings searchPrices(String model) {
+    StructuredResponse<PriceFindings> response =
+        search(
+            PriceFindings.class,
+            Briefing.PRICE_INSTRUCTIONS,
+            Briefing.priceRequest(model),
+            WebSearchTool.builder()
+                .type(WebSearchTool.Type.WEB_SEARCH)
+                .userLocation(
+                    WebSearchTool.UserLocation.builder()
+                        .type(WebSearchTool.UserLocation.Type.APPROXIMATE)
+                        .country("MX")
+                        .build())
+                .build(),
+            MOST_PRICE_SEARCHES,
+            PRICE_SEARCH);
+    return Briefing.onlyFrom(results(response), read(response));
+  }
+
+  private <T> StructuredResponse<T> search(
+      Class<T> shape,
+      String instructions,
+      String request,
+      WebSearchTool tool,
+      long mostSearches,
+      Duration timeout) {
     if (client == null) {
       throw new AnalysisImpossibleException("Scanning is not set up");
     }
-    StructuredResponse<WeightFindings> response =
-        send(
-            request(
-                    WeightFindings.class,
-                    Briefing.WEIGHT_INSTRUCTIONS,
-                    List.of(),
-                    List.of(),
-                    Briefing.weightRequest(model))
-                .addTool(WebSearchTool.builder().type(WebSearchTool.Type.WEB_SEARCH).build())
-                .maxToolCalls(MOST_SEARCHES)
-                .addInclude(ResponseIncludable.WEB_SEARCH_CALL_ACTION_SOURCES)
-                .build(),
-            RequestOptions.builder().timeout(SEARCH).build());
-    return Briefing.onlyFrom(results(response), read(response));
+    return send(
+        request(shape, instructions, List.of(), List.of(), request)
+            .addTool(tool)
+            .maxToolCalls(mostSearches)
+            .addInclude(ResponseIncludable.WEB_SEARCH_CALL_ACTION_SOURCES)
+            .build(),
+        RequestOptions.builder().timeout(timeout).build());
   }
 
   /** The pages that the search returned or opened. */

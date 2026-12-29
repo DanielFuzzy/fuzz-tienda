@@ -95,11 +95,34 @@ createServer((request, response) => {
       thickness: "UNKNOWN",
       alloy: "",
     };
+    // Only 14 inches are for sale somewhere in Mexico, twice this model and once a similar one.
+    const pricing = asked.includes("What are used cymbals of this model offered for");
+    const market = "https://market.test/platillos";
+    const offer = (title, price, sameModel) => ({
+      title,
+      url: market,
+      price,
+      currency: "MXN",
+      used: true,
+      condition: "UNKNOWN",
+      sameModel,
+    });
+    const prices = {
+      prices: asked.includes(" 14 inches")
+        ? [
+            offer("Platillo usado uno", 1500, true),
+            offer("Platillo usado dos", 1700, true),
+            offer("Platillo parecido", 1600, false),
+          ]
+        : [],
+    };
     const upright = { marking: "", picture: "NEITHER", confidence: "LOW" };
     const text = JSON.stringify(
       weighing
         ? weights
-        : orienting
+        : pricing
+          ? prices
+          : orienting
           ? upright
           : sorting
             ? groups(photos)
@@ -125,7 +148,7 @@ createServer((request, response) => {
         temperature: null,
         top_p: null,
         output: [
-          ...(weighing
+          ...(weighing || pricing
             ? [
                 {
                   type: "web_search_call",
@@ -134,7 +157,7 @@ createServer((request, response) => {
                   action: {
                     type: "search",
                     query: "weight",
-                    sources: [{ type: "url", url: page }],
+                    sources: [{ type: "url", url: pricing ? market : page }],
                   },
                 },
               ]

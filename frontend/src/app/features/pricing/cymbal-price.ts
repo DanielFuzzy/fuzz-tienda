@@ -57,6 +57,7 @@ export class CymbalPrice {
   protected readonly error = signal<string | null>(null);
 
   private looks = 0;
+  private waits = 0;
 
   constructor() {
     // The first price of a new cymbal is worked out a moment after it was registered.
@@ -71,6 +72,18 @@ export class CymbalPrice {
         onCleanup(() => clearTimeout(timer));
       }
     });
+    // A search of the market takes up to some minutes.
+    effect((onCleanup) => {
+      const searching =
+        this.found.hasValue() && this.found.value().some((each) => each.research?.searching);
+      if (searching && !this.found.isLoading() && this.waits < 100) {
+        const timer = setTimeout(() => {
+          this.waits++;
+          this.found.reload();
+        }, 4000);
+        onCleanup(() => clearTimeout(timer));
+      }
+    });
   }
 
   protected money(amount: number, currency: string): string {
@@ -79,6 +92,11 @@ export class CymbalPrice {
 
   protected suggest(market: Market): Promise<void> {
     return this.run(() => this.api.suggest(this.cymbalId(), market));
+  }
+
+  protected searchMarket(): Promise<void> {
+    this.waits = 0;
+    return this.run(() => this.api.searchMarket(this.cymbalId()));
   }
 
   protected decide(id: string, kind: DecisionKind, price?: string): Promise<void> {

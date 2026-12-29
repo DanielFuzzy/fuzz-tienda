@@ -20,6 +20,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -43,12 +44,13 @@ class JdbcSuggestionRepository implements SuggestionRepository {
   public void add(MarketPrice price) {
     jdbc.sql(
             """
-            insert into pricing.comparable (id, cymbal_id, market, kind, title, url, price, grade,
+            insert into pricing.comparable (id, cymbal_id, origin, market, kind, title, url, price, grade,
                 seen_on, recorded_at)
-            values (:id, :cymbal, :market, :kind, :title, :url, :price, :grade, :seenOn, :at)
+            values (:id, :cymbal, :origin, :market, :kind, :title, :url, :price, :grade, :seenOn, :at)
             """)
         .param("id", price.id())
         .param("cymbal", price.cymbalId())
+        .param("origin", price.origin().name())
         .param("market", price.market().name())
         .param("kind", price.kind().name())
         .param("title", price.title())
@@ -58,6 +60,32 @@ class JdbcSuggestionRepository implements SuggestionRepository {
         .param("seenOn", price.seenOn())
         .param("at", price.recordedAt().atOffset(ZoneOffset.UTC))
         .update();
+  }
+
+  @Override
+  public int replaceFound(Collection<UUID> cymbalIds, List<MarketPrice> found) {
+    // Suggestions keep a copy of what they were based on.
+    jdbc.sql(
+            """
+            delete from pricing.comparable
+            where cymbal_id in (:cymbals) and origin <> 'ENTERED' and removed_at is null
+            """)
+        .param("cymbals", cymbalIds)
+        .update();
+    Set<String> removed =
+        Set.copyOf(
+            jdbc.sql(
+                    """
+                    select url || ' ' || title from pricing.comparable
+                    where cymbal_id in (:cymbals) and origin <> 'ENTERED'
+                    """)
+                .param("cymbals", cymbalIds)
+                .query(String.class)
+                .list());
+    List<MarketPrice> kept =
+        found.stream().filter(each -> !removed.contains(each.url() + ' ' + each.title())).toList();
+    kept.forEach(this::add);
+    return kept.size();
   }
 
   @Override
@@ -88,6 +116,7 @@ class JdbcSuggestionRepository implements SuggestionRepository {
             new MarketPrice(
                 rs.getObject("id", UUID.class),
                 rs.getObject("cymbal_id", UUID.class),
+                MarketPrice.Origin.valueOf(rs.getString("origin")),
                 Market.valueOf(rs.getString("market")),
                 PriceKind.valueOf(rs.getString("kind")),
                 rs.getString("title"),

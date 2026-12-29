@@ -98,6 +98,34 @@ public interface CymbalAnalyst {
    */
   record WeightFindings(List<StatedWeight> weights, StatedThickness thickness, String alloy) {}
 
+  enum StatedCondition {
+    MINT,
+    EXCELLENT,
+    VERY_GOOD,
+    GOOD,
+    FAIR,
+    POOR,
+    UNKNOWN
+  }
+
+  /**
+   * What a cymbal is offered for.
+   *
+   * @param price in whole units of the currency
+   * @param url the page. Implementations drop prices from pages that the search didn't return.
+   * @param sameModel false when it is only similar
+   */
+  record FoundPrice(
+      String title,
+      String url,
+      int price,
+      String currency,
+      boolean used,
+      StatedCondition condition,
+      boolean sameModel) {}
+
+  record PriceFindings(List<FoundPrice> prices) {}
+
   /** False until the owner has set up an account with the provider. */
   boolean available();
 
@@ -127,4 +155,12 @@ public interface CymbalAnalyst {
    * @param model its names, kind and size in words
    */
   WeightFindings searchWeight(String model);
+
+  /**
+   * Searches the web for what used cymbals of a model, or similar ones, are offered for in Mexico.
+   * Fails in the same ways as {@link #analyze}.
+   *
+   * @param model its names, kind and size in words
+   */
+  PriceFindings searchPrices(String model);
 }

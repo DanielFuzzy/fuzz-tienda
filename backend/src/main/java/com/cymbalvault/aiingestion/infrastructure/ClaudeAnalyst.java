@@ -16,6 +16,7 @@ import com.anthropic.models.beta.messages.BetaContentBlockParam;
 import com.anthropic.models.beta.messages.BetaOutputConfig;
 import com.anthropic.models.beta.messages.BetaRequestDocumentBlock;
 import com.anthropic.models.beta.messages.BetaStopReason;
+import com.anthropic.models.beta.messages.BetaUserLocation;
 import com.anthropic.models.beta.messages.BetaWebSearchResultBlock;
 import com.anthropic.models.beta.messages.BetaWebSearchTool20260318;
 import com.anthropic.models.beta.messages.MessageCreateParams;
@@ -47,6 +48,11 @@ class ClaudeAnalyst implements CymbalAnalyst, DisposableBean {
   private static final Duration SEARCH = Duration.ofSeconds(90);
 
   private static final long MOST_SEARCHES = 6;
+
+  /** Nobody waits for it. */
+  private static final Duration PRICE_SEARCH = Duration.ofMinutes(3);
+
+  private static final long MOST_PRICE_SEARCHES = 10;
 
   private final AiProperties properties;
   private final AnthropicClient client;
@@ -119,34 +125,65 @@ class ClaudeAnalyst implements CymbalAnalyst, DisposableBean {
 
   @Override
   public WeightFindings searchWeight(String model) {
+    List<String> results = new ArrayList<>();
+    return search(
+            WeightFindings.class,
+            Briefing.WEIGHT_INSTRUCTIONS,
+            Briefing.weightRequest(model),
+            searchTool(MOST_SEARCHES).build(),
+            SEARCH,
+            results)
+        .map(found -> Briefing.onlyFrom(results, found))
+        .orElseGet(() -> new WeightFindings(List.of(), StatedThickness.UNKNOWN, ""));
+  }
+
+  @Override
+  public PriceFindings searchPrices(String model) {
+    List<String> results = new ArrayList<>();
+    return search(
+            PriceFindings.class,
+            Briefing.PRICE_INSTRUCTIONS,
+            Briefing.priceRequest(model),
+            searchTool(MOST_PRICE_SEARCHES)
+                .userLocation(BetaUserLocation.builder().country("MX").build())
+                .build(),
+            PRICE_SEARCH,
+            results)
+        .map(found -> Briefing.onlyFrom(results, found))
+        .orElseGet(() -> new PriceFindings(List.of()));
+  }
+
+  private static BetaWebSearchTool20260318.Builder searchTool(long mostSearches) {
+    return BetaWebSearchTool20260318.builder()
+        .maxUses(mostSearches)
+        // Otherwise the results stay inside a program that Claude writes.
+        .addAllowedCaller(BetaWebSearchTool20260318.AllowedCaller.DIRECT);
+  }
+
+  /**
+   * @param results gets the pages that the search returned
+   */
+  private <T> Optional<T> search(
+      Class<T> shape,
+      String instructions,
+      String question,
+      BetaWebSearchTool20260318 tool,
+      Duration timeout,
+      List<String> results) {
     if (client == null) {
       throw new AnalysisImpossibleException("Scanning is not set up");
     }
-    StructuredMessageCreateParams<WeightFindings> request =
-        request(
-                WeightFindings.class,
-                Briefing.WEIGHT_INSTRUCTIONS,
-                List.of(),
-                List.of(),
-                Briefing.weightRequest(model))
-            .addTool(
-                BetaWebSearchTool20260318.builder()
-                    .maxUses(MOST_SEARCHES)
-                    // Otherwise the results stay inside a program that Claude writes.
-                    .addAllowedCaller(BetaWebSearchTool20260318.AllowedCaller.DIRECT)
-                    .build())
-            .build();
-    RequestOptions options = RequestOptions.builder().timeout(SEARCH).build();
-    StructuredMessage<WeightFindings> response = ask(request, options);
-    List<String> results = new ArrayList<>(results(response));
+    StructuredMessageCreateParams<T> request =
+        request(shape, instructions, List.of(), List.of(), question).addTool(tool).build();
+    RequestOptions options = RequestOptions.builder().timeout(timeout).build();
+    StructuredMessage<T> response = ask(request, options);
+    results.addAll(results(response));
     // Anthropic pauses long searches. Sending the unfinished answer back lets it go on.
     if (BetaStopReason.PAUSE_TURN.equals(response.stopReason().orElse(null))) {
       response = ask(request.toBuilder().addMessage(response.rawMessage()).build(), options);
       results.addAll(results(response));
     }
-    return read(response)
-        .map(found -> Briefing.onlyFrom(results, found))
-        .orElseGet(() -> new WeightFindings(List.of(), StatedThickness.UNKNOWN, ""));
+    return read(response);
   }
 
   private static List<String> results(StructuredMessage<?> response) {
