@@ -489,7 +489,7 @@ test('a cymbal is stored, found, taken out and returned in the drawers', async (
   await expect(page.getByRole('heading', { name: 'Your cases' })).toBeVisible();
 
   // Both cases are there from the start, each with eight columns.
-  await page.goto('/');
+  await page.goto('/storage');
   const cases = page.locator('cv-drawer-card');
   await expect(cases).toHaveCount(2);
   for (const each of [0, 1]) {
@@ -536,7 +536,7 @@ test('a cymbal is stored, found, taken out and returned in the drawers', async (
   // The label comes from the same place as everywhere else.
   await expect(page.getByRole('button', { name: 'Generate a QR label' })).toBeVisible();
   await page.getByRole('link', { name: 'See it in the drawer' }).click();
-  await expect(page).toHaveURL(/\/\?drawer=/);
+  await expect(page).toHaveURL(/\/storage\?drawer=/);
   await page.reload();
   await expect(page.locator(`[data-column="${column}"] [data-cymbal="${id}"]`)).toBeVisible();
   const stored = await load();
@@ -623,7 +623,7 @@ test('a note is spoken before the scan and reaches the cymbals', async ({ page, 
   await expect(page.getByText('From the seventies', { exact: true })).toBeVisible();
 
   // Begun while the photos are on their way, it holds the start.
-  await page.goto('/');
+  await page.goto('/storage');
   await page.route('**/api/batches/*/files', async (route) => {
     await new Promise((resolve) => setTimeout(resolve, 1500));
     await route.continue();
@@ -684,7 +684,7 @@ test('seven cymbals are scanned together, planned together and put away', async 
   await expect(page.getByText('New cymbals of unknown weight: 1.')).toBeVisible();
   expect(await measured()).toEqual(before);
   const plan = page.url();
-  await page.goto('/');
+  await page.goto('/storage');
   await expect(page.getByText(/Registered cymbals still to be put away: \d+/)).toBeVisible();
   await page.goto(plan);
 
@@ -985,7 +985,7 @@ test('a scanned label opens its cymbal and tells where it is now', async ({ page
     return (await made.json())[0];
   });
   const scanLabel = async () => {
-    await page.goto('/');
+    await page.goto('/storage');
     await page.getByRole('button', { name: 'Scan QR' }).click();
     await page.evaluate(
       (address) => (window as unknown as { hold(a: string): Promise<void> }).hold(address),

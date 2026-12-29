@@ -39,7 +39,7 @@ import { ShowroomVisit } from './wishes';
         <cv-currency-switch [code]="currency.code()" />
       </div>
       @if (owner()) {
-        <a routerLink="/">{{ 'My application' | t }}</a>
+        <a routerLink="/storage">{{ 'My application' | t }}</a>
       } @else {
         <a routerLink="/login">{{ 'Sign in' | t }}</a>
       }

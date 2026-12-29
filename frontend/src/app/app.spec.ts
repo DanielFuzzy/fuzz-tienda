@@ -38,19 +38,15 @@ describe('access to the application', () => {
     expect(TestBed.inject(Router).url).toBe('/login?returnTo=%2Fcatalog');
   });
 
-  it('shows the shop to a visitor who comes without a page', async () => {
-    await open('/', false);
-    expect(TestBed.inject(Router).url).toBe('/catalogo');
-  });
-
   it('asks for the sign-in when the address leads to a column', async () => {
-    await open('/?drawer=2&column=3', false);
-    expect(TestBed.inject(Router).url).toBe('/login?returnTo=%2F%3Fdrawer%3D2%26column%3D3');
+    await open('/storage?drawer=2&column=3', false);
+    expect(TestBed.inject(Router).url).toBe('/login?returnTo=%2Fstorage%3Fdrawer%3D2%26column%3D3');
   });
 
-  it('still knows the earlier addresses of the shop', async () => {
+  it('shows everybody the shop at the bare address and at its earlier ones', async () => {
     const harness = await RouterTestingHarness.create();
     for (const [before, now] of [
+      ['/', '/catalogo'],
       ['/explore', '/catalogo'],
       ['/explore/catalog?brand=Sabian&look=2', '/catalogo/platillos?brand=Sabian&look=2'],
       ['/explore/a1', '/catalogo/a1'],
@@ -122,8 +118,8 @@ describe('access to the application', () => {
   });
 
   it('starts with the cases, also under their earlier address', async () => {
-    const harness = await open('/storage?drawer=2&column=3', true);
-    expect(TestBed.inject(Router).url).toBe('/?drawer=2&column=3');
+    const harness = await open('/?drawer=2&column=3', true);
+    expect(TestBed.inject(Router).url).toBe('/storage?drawer=2&column=3');
     const page = harness.routeNativeElement!;
     expect(page.querySelector('h1')?.textContent).toBe('Your cases');
     expect(page.querySelector('nav a[aria-current="page"]')?.textContent.trim()).toBe('Home');

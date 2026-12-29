@@ -11,12 +11,12 @@ visitors who mostly read Spanish.
 
 **The shop is at `/catalogo`**, the case with its cymbals at `/catalogo/platillos`, and each cymbal at `/catalogo/<id>`.
 
-**The bare address leads visitors to the shop and the owner to the cases.** Only the bare address does: links to
-private pages, also to a column, still ask for the sign-in and lead back.
+**The bare address always leads to the shop**, also for the owner. The cases of the owner are at `/storage`, where they
+had been before they became the home page. Signing in leads there. Links to a drawer at the bare address still work.
 
 **The earlier addresses stay valid.** Visitors have sent them in messages. They lead to the new ones and keep the search.
 
 ## Consequences
 
-- An owner who is signed out reaches the sign-in from the shop, or at `/login`.
+- The owner reaches the cases from the shop with one tap, or at `/storage`, which is the address to keep as a bookmark.
 - The private catalog of manufacturers and models stays at `/catalog`. Only one letter tells the two apart.

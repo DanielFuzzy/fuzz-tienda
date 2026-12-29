@@ -31,6 +31,12 @@ export const routes: Routes = [
       },
     ],
   },
+  // The shop, for everybody. Links to a drawer were once at the bare address too.
+  {
+    path: '',
+    pathMatch: 'full',
+    redirectTo: ({ queryParams }) => (queryParams['drawer'] ? 'storage' : 'catalogo'),
+  },
   // The shop was here first, and links to it have been shared.
   { path: 'explore', pathMatch: 'full', redirectTo: 'catalogo' },
   { path: 'explore/catalog', redirectTo: 'catalogo/platillos' },
@@ -41,7 +47,7 @@ export const routes: Routes = [
     loadComponent: () => import('./core/layout/shell').then((m) => m.Shell),
     children: [
       {
-        path: '',
+        path: 'storage',
         pathMatch: 'full',
         title: text('Home'),
         loadComponent: () =>
@@ -112,8 +118,6 @@ export const routes: Routes = [
         title: text('Catalog'),
         loadComponent: () => import('./features/catalog/catalog-page').then((m) => m.CatalogPage),
       },
-      // The cases were here before they became the home page. Keeps the chosen column.
-      { path: 'storage', pathMatch: 'full', redirectTo: '' },
       {
         path: 'storage/place/:id',
         title: text('Find a place'),
