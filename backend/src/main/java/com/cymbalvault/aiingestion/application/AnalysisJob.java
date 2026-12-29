@@ -80,9 +80,9 @@ class AnalysisJob implements OutboxHandler {
     }
     IngestionSession session = waiting.get();
     List<IntakeFile> all = intake.files(sessionId);
-    // Only possible for emails. Their pictures are ahead in the queue, unless one had to wait.
+    // From an email, or just turned by the owner. The last one that is ready starts this again.
     if (all.stream().anyMatch(file -> file.state() == State.PREPARING)) {
-      throw new IllegalStateException("Some pictures are not prepared yet");
+      return;
     }
     List<IntakeFile> files = all.stream().filter(file -> file.state() == State.USABLE).toList();
     String uploadNote = drafts.noteAbout(sessionId).orElse(null);

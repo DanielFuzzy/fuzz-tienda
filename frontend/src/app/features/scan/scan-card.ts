@@ -29,6 +29,8 @@ import {
 } from '../ingestion/ingestion.api';
 import { DraftLabel } from '../ingestion/draft-label';
 import { MediaItem } from '../media/media.api';
+import { PhotoOrientationControl } from '../media/photo-orientation';
+import { watchProcessing } from '../media/watch-processing';
 import { PhotoMover, Target } from './photo-mover';
 
 /** The least that names a cymbal. */
@@ -64,7 +66,14 @@ interface Row {
 /** What was read about one cymbal. The owner approves it, or says what is wrong. */
 @Component({
   selector: 'cv-scan-card',
-  imports: [DraftLabel, FromServerPipe, PhotoMover, RouterLink, TranslatePipe],
+  imports: [
+    DraftLabel,
+    FromServerPipe,
+    PhotoMover,
+    PhotoOrientationControl,
+    RouterLink,
+    TranslatePipe,
+  ],
   templateUrl: './scan-card.html',
   styleUrl: './scan-card.scss',
 })
@@ -177,6 +186,15 @@ export class ScanCard {
   protected readonly removing = signal(false);
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
+
+  constructor() {
+    // A photo that is turned gets prepared once more.
+    watchProcessing(this.photos, () => this.files.reload());
+  }
+
+  protected reloadPhotos(): void {
+    this.files.reload();
+  }
 
   protected look(id: string): void {
     this.lookingAt.set(id);

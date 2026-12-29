@@ -28,6 +28,7 @@ function item(change: Partial<MediaItem>): MediaItem {
     width: 10,
     height: 10,
     links: { thumbnail: 't', standard: 's', detail: 'd', original: null, download: 'o' },
+    orientation: null,
     version: 0,
     ...change,
   };

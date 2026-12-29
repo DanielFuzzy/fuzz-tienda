@@ -2,10 +2,12 @@ package com.cymbalvault.media.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import com.cymbalvault.media.application.PictureOptimizer.Facts;
 import com.cymbalvault.media.application.PictureOptimizer.Rendition;
 import com.cymbalvault.media.domain.FileFormat;
 import com.cymbalvault.media.domain.MediaAsset;
@@ -64,8 +66,9 @@ class PictureJobTest {
             10,
             Instant.now());
     when(assets.findById(photo.id())).thenReturn(Optional.of(photo));
-    when(optimizer.render(any(), any())).thenReturn(new Rendition(new byte[1], 1, 1));
-    when(optimizer.losslessCopy(any(), anyInt())).thenReturn(new byte[1]);
+    when(optimizer.inspect(any())).thenReturn(new Facts(null, null));
+    when(optimizer.render(any(), anyBoolean(), any())).thenReturn(new Rendition(new byte[1], 1, 1));
+    when(optimizer.losslessCopy(any(), anyBoolean(), anyInt())).thenReturn(new byte[1]);
     return photo;
   }
 }

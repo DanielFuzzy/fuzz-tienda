@@ -850,6 +850,47 @@ test('labels in the photos are assigned with the registration', async ({ page })
   expect(complaints).toEqual([]);
 });
 
+/** How bright the left edge of a picture on the page is, from 0 to 255. */
+async function leftEdge(page: Page, selector: string): Promise<number> {
+  const shot = (await page.locator(selector).screenshot()).toString('base64');
+  return page.evaluate(async (png) => {
+    const bytes = Uint8Array.from(atob(png), (each) => each.charCodeAt(0));
+    const picture = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
+    const canvas = document.createElement('canvas');
+    canvas.width = picture.width;
+    canvas.height = picture.height;
+    const pen = canvas.getContext('2d')!;
+    pen.drawImage(picture, 0, 0);
+    return pen.getImageData(picture.width / 10, picture.height / 2, 1, 1).data[0];
+  }, shot);
+}
+
+test('a photo that is upside down is turned with one click', async ({ page }) => {
+  await signIn(page);
+  await expect(page.getByRole('heading', { name: 'Your cases' })).toBeVisible();
+  await page
+    .locator('cv-scan-button input')
+    .first()
+    .setInputFiles({
+      name: 'front.png',
+      mimeType: 'image/png',
+      buffer: greyPng(600, 600, (x: number) => (x < 300 ? 20 : 230)),
+    });
+  // Nobody could tell, so the owner is asked, and nothing else had to wait for the answer.
+  const card = page.locator('cv-scan-card');
+  await expect(card.getByText('Is this photo the right way up?')).toBeVisible({ timeout: 40_000 });
+  const main = 'cv-scan-card .main img';
+  await expect.poll(() => leftEdge(page, main)).toBeLessThan(60);
+  await card.getByRole('button', { name: 'Turn front.png by 180°' }).click();
+  await expect(card.getByText('Turned by you. The original is unchanged.')).toBeVisible({
+    timeout: 20_000,
+  });
+  await expect.poll(() => leftEdge(page, main)).toBeGreaterThan(190);
+  await card.getByRole('button', { name: 'Turn front.png by 180°' }).click();
+  await expect.poll(() => leftEdge(page, main), { timeout: 20_000 }).toBeLessThan(60);
+  expect(complaints).toEqual([]);
+});
+
 /** Gives the page a camera that sees a sheet of paper. Whatever is held in front of it is drawn there. */
 async function giveCamera(page: Page): Promise<void> {
   await page.addInitScript(() => {

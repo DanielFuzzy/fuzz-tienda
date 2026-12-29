@@ -31,6 +31,9 @@
                 · {{ 'no preview, but the original is safe' | t }}
               }
             </span>
+            @if (item.status === 'READY') {
+              <cv-photo-orientation [photo]="item" (changed)="files.reload()" />
+            }
           </span>
           @if (
             photos().length > 1 && item.kind === 'PHOTO' && !item.cover && item.status === 'READY'

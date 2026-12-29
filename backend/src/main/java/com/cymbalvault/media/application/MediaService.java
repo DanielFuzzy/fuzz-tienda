@@ -12,7 +12,6 @@ import com.cymbalvault.media.domain.MediaDetails;
 import com.cymbalvault.media.domain.MediaKind;
 import com.cymbalvault.media.domain.MediaStatus;
 import com.cymbalvault.shared.application.DomainEventPublisher;
-import com.cymbalvault.shared.application.Outbox;
 import com.cymbalvault.shared.domain.NotFoundException;
 import com.cymbalvault.shared.domain.RuleViolationException;
 import java.time.Clock;
@@ -39,7 +38,7 @@ public class MediaService {
   private final MediaStore store;
   private final CymbalDirectory cymbals;
   private final AcquisitionDirectory acquisitions;
-  private final Outbox outbox;
+  private final Preparation preparation;
   private final DomainEventPublisher events;
   private final TransactionTemplate transaction;
   private final Clock clock;
@@ -49,7 +48,7 @@ public class MediaService {
       MediaStore store,
       CymbalDirectory cymbals,
       AcquisitionDirectory acquisitions,
-      Outbox outbox,
+      Preparation preparation,
       DomainEventPublisher events,
       PlatformTransactionManager transactions,
       Clock clock) {
@@ -57,7 +56,7 @@ public class MediaService {
     this.store = store;
     this.cymbals = cymbals;
     this.acquisitions = acquisitions;
-    this.outbox = outbox;
+    this.preparation = preparation;
     this.events = events;
     this.transaction = new TransactionTemplate(transactions);
     this.clock = clock;
@@ -135,7 +134,7 @@ public class MediaService {
       assets.save(asset);
       events.publishEventsOf(asset);
       if (asset.status() == MediaStatus.PROCESSING) {
-        outbox.add(PictureJob.TOPIC, mediaId);
+        preparation.begin(asset);
       }
     });
     discard(temporary);
@@ -146,7 +145,23 @@ public class MediaService {
         mediaId,
         asset -> {
           asset.retryProcessing();
-          outbox.add(PictureJob.TOPIC, mediaId);
+          preparation.begin(asset);
+        });
+  }
+
+  /**
+   * The owner decides which way up a photo belongs. That counts more than any automatic answer.
+   *
+   * @param turned by 180 degrees, compared with the original
+   */
+  public void orient(UUID mediaId, long expectedVersion, boolean turned) {
+    change(
+        mediaId,
+        asset -> {
+          asset.requireVersion(expectedVersion);
+          if (asset.confirmOrientation(turned)) {
+            preparation.begin(asset);
+          }
         });
   }
 

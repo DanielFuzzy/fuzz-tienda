@@ -6,9 +6,11 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.cymbalvault.AiServiceStub;
 import com.cymbalvault.aiingestion.application.CymbalAnalyst.AnalysisImpossibleException;
 import com.cymbalvault.aiingestion.application.CymbalAnalyst.Material;
+import com.cymbalvault.aiingestion.application.CymbalAnalyst.Side;
 import com.cymbalvault.aiingestion.application.CymbalAnalyst.SourceFile;
 import com.cymbalvault.aiingestion.application.CymbalAnalyst.SuggestedGroup;
 import com.cymbalvault.aiingestion.application.CymbalAnalyst.Suggestion;
+import com.cymbalvault.aiingestion.application.CymbalAnalyst.Upright;
 import com.cymbalvault.aiingestion.domain.Confidence;
 import com.cymbalvault.aiingestion.domain.OwnerLanguage;
 import com.cymbalvault.aiingestion.domain.ProposedField;
@@ -190,6 +192,16 @@ class OpenAiAnalystTest {
     assertThat(service.requests.getFirst())
         .contains("Son dos", "one physical cymbal", "File 3, photo of the cymbal", "in Spanish")
         .doesNotContain("CONDITION_GRADE");
+  }
+
+  @Test
+  void tellsWhichPictureIsTheRightWayUp() {
+    String found = "{\"marking\":\"PAISTE\",\"picture\":\"SECOND\",\"confidence\":\"HIGH\"}";
+    service.upright = _ -> found;
+    SourceFile photo = new SourceFile("photo.jpg", false, "image/jpeg", new byte[] {1});
+    assertThat(analyst.upright(photo, photo))
+        .isEqualTo(new Upright("PAISTE", Side.SECOND, Confidence.HIGH));
+    assertThat(service.orientations.getFirst()).contains("turned by 180 degrees", "NEITHER");
   }
 
   @Test

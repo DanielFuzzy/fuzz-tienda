@@ -1,11 +1,13 @@
 package com.cymbalvault.media.infrastructure;
 
+import com.cymbalvault.media.api.Certainty;
 import com.cymbalvault.media.domain.FileFormat;
 import com.cymbalvault.media.domain.MediaAsset;
 import com.cymbalvault.media.domain.MediaAssetRepository;
 import com.cymbalvault.media.domain.MediaDetails;
 import com.cymbalvault.media.domain.MediaKind;
 import com.cymbalvault.media.domain.MediaStatus;
+import com.cymbalvault.media.domain.Orientation;
 import com.cymbalvault.media.domain.Variant;
 import com.cymbalvault.media.domain.VariantFacts;
 import java.sql.Array;
@@ -73,6 +75,9 @@ class JdbcMediaAssetRepository implements MediaAssetRepository {
                     status = :status, format = :format, uploaded_at = :uploadedAt,
                     failure = :failure, caption = :caption, taken_on = :takenOn,
                     microphone = :microphone, distance = :distance, room = :room, codes = :codes,
+                    orientation_status = :orientation, turned = :turned,
+                    orientation_certainty = :certainty, orientation_method = :method,
+                    orientation_in_file = :inFile,
                     technique = :technique, cover_chosen_at = :coverChosenAt,
                     removed_at = :removedAt, version = version + 1
                 where id = :id and version = :version
@@ -91,6 +96,11 @@ class JdbcMediaAssetRepository implements MediaAssetRepository {
             .param("room", details.room())
             .param("technique", details.technique())
             .param("codes", asset.codes() == null ? null : asset.codes().toArray(String[]::new))
+            .param("orientation", asset.orientation().status().name())
+            .param("turned", asset.orientation().turned())
+            .param("certainty", name(asset.orientation().certainty()))
+            .param("method", asset.orientation().method())
+            .param("inFile", asset.orientation().inFile())
             .param("coverChosenAt", utc(asset.coverChosenAt()))
             .param("removedAt", utc(asset.removedAt()))
             .param("id", asset.id())
@@ -221,9 +231,24 @@ class JdbcMediaAssetRepository implements MediaAssetRepository {
             rs.getString("technique")),
         variants.getOrDefault(id, Map.of()),
         codes == null ? null : List.of((String[]) codes.getArray()),
+        orientation(rs),
         instant(rs, "cover_chosen_at"),
         instant(rs, "removed_at"),
         rs.getLong("version"));
+  }
+
+  private static Orientation orientation(ResultSet rs) throws SQLException {
+    String certainty = rs.getString("orientation_certainty");
+    return new Orientation(
+        Orientation.Status.valueOf(rs.getString("orientation_status")),
+        rs.getBoolean("turned"),
+        certainty == null ? null : Certainty.valueOf(certainty),
+        rs.getObject("orientation_method", Integer.class),
+        rs.getObject("orientation_in_file", Integer.class));
+  }
+
+  private static String name(Certainty certainty) {
+    return certainty == null ? null : certainty.name();
   }
 
   private static OffsetDateTime utc(Instant instant) {

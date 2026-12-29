@@ -124,7 +124,10 @@ See [ADR 0007](adr/0007-storage.md), [ADR 0021](adr/0021-drawers.md) and
 1. The browser asks for permission to upload, and sends the file straight to S3.
 2. The backend checks size and content, copies the file to its final place and marks it uploaded. In
    the same transaction it puts the picture into the outbox. Recordings are ready at once.
-3. The worker makes the three WebP versions, reads each one back, stores them and marks the picture
+3. A photo of a cymbal is first compared with itself turned by 180 degrees. Only a certain answer turns it, and
+   the owner has the last word. Everything after this uses the corrected picture. See
+   [ADR 0037](adr/0037-photo-orientation.md).
+4. The worker makes the three WebP versions, reads each one back, stores them and marks the picture
    ready. If the picture is damaged it is marked failed, with its original safe.
 
 Photos, inspection pictures and recordings are kept apart. The main photo is the one chosen last, or

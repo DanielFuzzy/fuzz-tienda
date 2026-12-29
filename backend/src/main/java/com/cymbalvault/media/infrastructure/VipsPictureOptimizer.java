@@ -13,6 +13,7 @@ import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.springframework.stereotype.Component;
@@ -32,6 +33,10 @@ class VipsPictureOptimizer implements PictureOptimizer {
   private static final Pattern TAKEN =
       Pattern.compile("^exif-ifd2-DateTimeOriginal: (\\d{4}:\\d{2}:\\d{2}) ", Pattern.MULTILINE);
 
+  private static final Pattern ORIENTATION =
+      Pattern.compile("^orientation: ([1-8])$", Pattern.MULTILINE);
+  private static final String LOSSLESS = ".png[compression=1,keep=none]";
+
   private final List<String> prefix;
 
   VipsPictureOptimizer(MediaProperties properties) {
@@ -39,11 +44,17 @@ class VipsPictureOptimizer implements PictureOptimizer {
   }
 
   @Override
-  public LocalDate inspect(Path original) {
+  public Facts inspect(Path original) {
     String header = header(original);
     if ((long) number(WIDTH, header) * number(HEIGHT, header) > MAX_PIXELS) {
       throw new UnusablePictureException("The picture has more than 150 megapixels");
     }
+    Matcher orientation = ORIENTATION.matcher(header);
+    return new Facts(
+        dayIn(header), orientation.find() ? Integer.valueOf(orientation.group(1)) : null);
+  }
+
+  private static LocalDate dayIn(String header) {
     Matcher taken = TAKEN.matcher(header);
     try {
       return taken.find()
@@ -55,60 +66,65 @@ class VipsPictureOptimizer implements PictureOptimizer {
   }
 
   @Override
-  public Rendition render(Path original, Variant variant) {
-    // ">" only ever shrinks. Rotation follows EXIF by default. keep=none drops EXIF with its GPS
-    // position, XMP and the colour profile, which sRGB does not need.
+  public Rendition render(Path original, boolean turned, Variant variant) {
     byte[] webp =
-        run(
-            original,
-            "vipsthumbnail",
-            "stdin[fail_on=truncated]",
-            "--size",
-            variant.maxPixels() + "x" + variant.maxPixels() + ">",
-            "--output-profile",
-            "srgb",
-            "--output",
-            ".webp[Q=" + variant.quality() + ",keep=none]");
+        copy(original, turned, variant.maxPixels(), ".webp[Q=" + variant.quality() + ",keep=none]");
+    return withFile(
+        webp,
+        result -> {
+          String header = header(result);
+          return new Rendition(webp, number(WIDTH, header), number(HEIGHT, header));
+        });
+  }
+
+  @Override
+  public byte[] losslessCopy(Path original, boolean turned, int maxPixels) {
+    return copy(original, turned, maxPixels, LOSSLESS);
+  }
+
+  @Override
+  public byte[] jpegCopy(Path original, boolean turned, int maxPixels) {
+    return copy(original, turned, maxPixels, ".jpg[Q=90,keep=none,background=255]");
+  }
+
+  private byte[] copy(Path original, boolean turned, int maxPixels, String format) {
+    if (!turned) {
+      return upright(original, maxPixels, format);
+    }
+    // Half a turn only moves pixels, and nothing is compressed before the last step.
+    return withFile(
+        upright(original, maxPixels, LOSSLESS),
+        upright -> run(upright, "vips", "rot", "stdin", format, "d180"));
+  }
+
+  /**
+   * ">" only ever shrinks. Rotation follows EXIF by default. keep=none drops EXIF with its GPS
+   * position, XMP and the colour profile, which sRGB does not need.
+   */
+  private byte[] upright(Path original, int maxPixels, String format) {
+    return run(
+        original,
+        "vipsthumbnail",
+        "stdin[fail_on=truncated]",
+        "--size",
+        maxPixels + "x" + maxPixels + ">",
+        "--output-profile",
+        "srgb",
+        "--output",
+        format);
+  }
+
+  private static <T> T withFile(byte[] content, Function<Path, T> use) {
+    Path file = null;
     try {
-      Path result = Files.createTempFile("cymbal-vault-", ".webp");
-      try {
-        Files.write(result, webp);
-        String header = header(result);
-        return new Rendition(webp, number(WIDTH, header), number(HEIGHT, header));
-      } finally {
-        Files.deleteIfExists(result);
-      }
+      file = Files.createTempFile("cymbal-vault-", ".picture");
+      Files.write(file, content);
+      return use.apply(file);
     } catch (IOException exception) {
       throw new UncheckedIOException(exception);
+    } finally {
+      delete(file);
     }
-  }
-
-  @Override
-  public byte[] losslessCopy(Path original, int maxPixels) {
-    return run(
-        original,
-        "vipsthumbnail",
-        "stdin[fail_on=truncated]",
-        "--size",
-        maxPixels + "x" + maxPixels + ">",
-        "--output-profile",
-        "srgb",
-        "--output",
-        ".png[compression=1,keep=none]");
-  }
-
-  @Override
-  public byte[] jpegCopy(Path original, int maxPixels) {
-    return run(
-        original,
-        "vipsthumbnail",
-        "stdin[fail_on=truncated]",
-        "--size",
-        maxPixels + "x" + maxPixels + ">",
-        "--output-profile",
-        "srgb",
-        "--output",
-        ".jpg[Q=90,keep=none,background=255]");
   }
 
   private String header(Path picture) {

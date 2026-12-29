@@ -75,19 +75,20 @@ class StudioPictureService implements StudioPictures {
 
   @Override
   public byte[] workingPicture(UUID mediaId, int maxPixels) {
-    String key = require(mediaId).originalKey();
+    MediaAsset photo = require(mediaId);
     return withFile(
-        original -> store.download(key, original),
+        original -> store.download(photo.originalKey(), original),
         original -> {
           optimizer.inspect(original);
-          return optimizer.losslessCopy(original, maxPixels);
+          return optimizer.losslessCopy(original, photo.orientation().turned(), maxPixels);
         });
   }
 
   @Override
   public byte[] webp(byte[] png) {
     return withFile(
-        file -> Files.write(file, png), file -> optimizer.render(file, Variant.STANDARD).webp());
+        file -> Files.write(file, png),
+        file -> optimizer.render(file, false, Variant.STANDARD).webp());
   }
 
   @Override
@@ -117,7 +118,7 @@ class StudioPictureService implements StudioPictures {
           file -> Files.write(file, upload),
           file -> {
             optimizer.inspect(file);
-            return optimizer.losslessCopy(file, maxPixels);
+            return optimizer.losslessCopy(file, false, maxPixels);
           });
     } catch (UnusablePictureException exception) {
       throw new RuleViolationException("picture_unusable", exception.getMessage());

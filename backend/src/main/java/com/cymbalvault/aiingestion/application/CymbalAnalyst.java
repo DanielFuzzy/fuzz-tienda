@@ -62,6 +62,19 @@ public interface CymbalAnalyst {
    */
   record SuggestedGroup(List<Integer> files, Confidence confidence, String evidence) {}
 
+  enum Side {
+    FIRST,
+    SECOND,
+    NEITHER
+  }
+
+  /**
+   * Which of two pictures is the right way up.
+   *
+   * @param marking the writing on the cymbal that shows it, or empty
+   */
+  record Upright(String marking, Side picture, Confidence confidence) {}
+
   /** False until the owner has set up an account with the provider. */
   boolean available();
 
@@ -77,4 +90,10 @@ public interface CymbalAnalyst {
    * @param note what the owner said about them, or null
    */
   List<SuggestedGroup> group(List<SourceFile> photos, String note, OwnerLanguage language);
+
+  /**
+   * Compares two pictures of the same photo, of which one is turned by 180 degrees. Fails in the
+   * same ways as {@link #analyze}, but soon.
+   */
+  Upright upright(SourceFile first, SourceFile second);
 }

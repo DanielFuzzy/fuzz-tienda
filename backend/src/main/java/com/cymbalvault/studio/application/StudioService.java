@@ -17,6 +17,7 @@ import com.cymbalvault.studio.domain.Concern;
 import com.cymbalvault.studio.domain.Logo;
 import com.cymbalvault.studio.domain.LogoRepository;
 import com.cymbalvault.studio.domain.Measurements.Extent;
+import com.cymbalvault.studio.domain.Profile;
 import com.cymbalvault.studio.domain.StudioPhoto;
 import com.cymbalvault.studio.domain.StudioPhotoRepository;
 import com.cymbalvault.studio.domain.StudioStatus;
@@ -129,6 +130,36 @@ public class StudioService {
               StudioPhoto.startAutomatically(cymbalId, source.mediaId(), clock.instant());
           if (photos.add(photo)) {
             outbox.add(CutOutJob.TOPIC, photo.id());
+          }
+        });
+  }
+
+  /**
+   * Cuts a photo out again that was turned since. Finished pictures that joined the cymbal stay.
+   * Does nothing for photos that nobody has worked on.
+   */
+  @Transactional
+  public void startAgain(UUID cymbalId, UUID mediaId) {
+    boolean possible =
+        cutter.available()
+            && cymbals.find(cymbalId).filter(cymbal -> !cymbal.archived()).isPresent();
+    photos.findCurrent(cymbalId).stream()
+        .filter(photo -> photo.sourceId().equals(mediaId))
+        .toList()
+        .forEach(old -> {
+          boolean front = old.automatic() || old.showsTheFront();
+          old.outdate();
+          photos.save(old);
+          StudioPhoto again =
+              front
+                  ? StudioPhoto.startAutomatically(cymbalId, mediaId, clock.instant())
+                  : StudioPhoto.start(
+                      cymbalId,
+                      mediaId,
+                      old.profile() == Profile.HI_HAT_PAIR_OVERLAPPED,
+                      clock.instant());
+          if (possible && photos.add(again)) {
+            outbox.add(CutOutJob.TOPIC, again.id());
           }
         });
   }

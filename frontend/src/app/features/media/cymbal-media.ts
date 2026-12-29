@@ -14,6 +14,7 @@ import {
 import { describeError } from '../../core/api/problem';
 import { MediaDetailsForm } from './media-details-form';
 import { MediaApi, MediaDetails, MediaItem, MediaKind, PICTURE_FILES } from './media.api';
+import { PhotoOrientationControl } from './photo-orientation';
 import { UploadList } from './upload-list';
 import { Upload, UploadQueue } from './upload-queue';
 import { watchProcessing } from './watch-processing';
@@ -74,6 +75,7 @@ const SECTIONS: {
     LocalDatePipe,
     LocalNumberPipe,
     MediaDetailsForm,
+    PhotoOrientationControl,
     UploadList,
   ],
   templateUrl: './cymbal-media.html',

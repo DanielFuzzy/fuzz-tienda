@@ -56,6 +56,9 @@ class MediaController {
       @Size(max = 200) String room,
       @Size(max = 200) String technique) {}
 
+  /** Turned by 180 degrees, compared with the original. */
+  record OrientationRequest(@NotNull Long version, @NotNull Boolean turned) {}
+
   record EvidenceRequest(
       @NotBlank @Size(max = 255) String fileName,
       @NotNull @Size(max = 100) String contentType,
@@ -147,6 +150,12 @@ class MediaController {
             request.distance(),
             request.room(),
             request.technique()));
+  }
+
+  @PutMapping("/media/{id}/orientation")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  void orient(@PathVariable UUID id, @Valid @RequestBody OrientationRequest request) {
+    media.orient(id, request.version(), request.turned());
   }
 
   @PostMapping("/media/{id}/cover")

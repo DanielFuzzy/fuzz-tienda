@@ -5,6 +5,7 @@ import com.cymbalvault.aiingestion.domain.OwnerLanguage;
 import com.cymbalvault.aiingestion.infrastructure.Briefing.Answer;
 import com.cymbalvault.aiingestion.infrastructure.Briefing.Grouping;
 import com.openai.client.OpenAIClient;
+import com.openai.core.RequestOptions;
 import com.openai.errors.OpenAIInvalidDataException;
 import com.openai.models.Reasoning;
 import com.openai.models.ReasoningEffort;
@@ -29,6 +30,9 @@ import org.springframework.beans.factory.DisposableBean;
 class OpenAiAnalyst implements CymbalAnalyst, DisposableBean {
 
   private static final Logger log = LoggerFactory.getLogger(OpenAiAnalyst.class);
+
+  /** Photos wait for this before anything else can begin. */
+  private static final Duration SOON = Duration.ofMinutes(1);
 
   private final AiProperties properties;
   private final OpenAIClient client;
@@ -56,7 +60,8 @@ class OpenAiAnalyst implements CymbalAnalyst, DisposableBean {
             Briefing.INSTRUCTIONS,
             material.files(),
             Briefing.texts(material),
-            Briefing.request(material.language()))
+            Briefing.request(material.language()),
+            RequestOptions.none())
         .toAnalysis();
   }
 
@@ -67,8 +72,20 @@ class OpenAiAnalyst implements CymbalAnalyst, DisposableBean {
             Briefing.GROUPING_INSTRUCTIONS,
             photos,
             Briefing.groupingTexts(note),
-            Briefing.groupingRequest(language))
+            Briefing.groupingRequest(language),
+            RequestOptions.none())
         .toGroups();
+  }
+
+  @Override
+  public Upright upright(SourceFile first, SourceFile second) {
+    return answer(
+        Upright.class,
+        Briefing.ORIENTATION_INSTRUCTIONS,
+        List.of(first, second),
+        List.of(),
+        Briefing.ORIENTATION_REQUEST,
+        RequestOptions.builder().timeout(SOON).build());
   }
 
   private <T> T answer(
@@ -76,13 +93,16 @@ class OpenAiAnalyst implements CymbalAnalyst, DisposableBean {
       String instructions,
       List<SourceFile> files,
       List<String> texts,
-      String request) {
+      String request,
+      RequestOptions options) {
     if (client == null) {
       throw new AnalysisImpossibleException("Scanning is not set up");
     }
     StructuredResponse<T> response =
-        OpenAi.call(
-            () -> client.responses().create(request(shape, instructions, files, texts, request)));
+        OpenAi.call(() ->
+            client
+                .responses()
+                .create(request(shape, instructions, files, texts, request), options));
     try {
       List<StructuredResponseOutputMessage.Content<T>> content =
           response.output().orElse(List.of()).stream()

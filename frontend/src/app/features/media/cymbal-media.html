@@ -225,6 +225,7 @@
             }}
           </span>
         </p>
+        <cv-photo-orientation [photo]="item" (changed)="media.reload()" />
         <div class="actions">
           <button type="button" class="button primary" (click)="closeViewer()">
             {{ 'Close' | t }}

@@ -204,6 +204,11 @@ public final class StudioPhoto {
     status = StudioStatus.REJECTED;
   }
 
+  /** Its source looks different now, so the outline doesn't fit any more. Ends all work on it. */
+  public void outdate() {
+    status = StudioStatus.REJECTED;
+  }
+
   /** Whether the owner has confirmed that it shows the front or the back of one whole cymbal. */
   public boolean showsASide() {
     return profile == Profile.SINGLE_CYMBAL

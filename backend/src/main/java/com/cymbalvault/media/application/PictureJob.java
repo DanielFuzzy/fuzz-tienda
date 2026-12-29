@@ -1,5 +1,6 @@
 package com.cymbalvault.media.application;
 
+import com.cymbalvault.media.application.PictureOptimizer.Facts;
 import com.cymbalvault.media.application.PictureOptimizer.Rendition;
 import com.cymbalvault.media.application.PictureOptimizer.UnusablePictureException;
 import com.cymbalvault.media.domain.MediaAsset;
@@ -14,7 +15,6 @@ import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
-import java.time.LocalDate;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -80,17 +80,22 @@ class PictureJob implements OutboxHandler {
     try {
       original = Files.createTempFile("cymbal-vault-", ".original");
       store.download(waiting.get().originalKey(), original);
-      LocalDate takenOn = optimizer.inspect(original);
+      Facts facts = optimizer.inspect(original);
+      boolean turned = waiting.get().orientation().turned();
       Map<Variant, VariantFacts> made = new EnumMap<>(Variant.class);
       for (Variant variant : Variant.values()) {
-        Rendition rendition = optimizer.render(original, variant);
+        Rendition rendition = optimizer.render(original, turned, variant);
         store.put(waiting.get().variantKey(variant), rendition.webp(), "image/webp");
         made.put(
             variant,
             new VariantFacts(rendition.width(), rendition.height(), rendition.webp().length));
       }
-      List<String> codes = waiting.get().showsCymbal() ? codesIn(original, mediaId) : null;
-      finish(mediaId, asset -> asset.completeProcessing(made, takenOn, codes, clock.instant()));
+      List<String> codes = waiting.get().showsCymbal() ? codesIn(original, turned, mediaId) : null;
+      finish(
+          mediaId,
+          asset ->
+              asset.completeProcessing(
+                  made, facts.takenOn(), facts.orientation(), codes, clock.instant()));
     } catch (UnusablePictureException exception) {
       finish(mediaId, asset -> asset.failProcessing(exception.getMessage(), clock.instant()));
     } catch (IOException exception) {
@@ -101,9 +106,9 @@ class PictureJob implements OutboxHandler {
   }
 
   /** Null when it failed. A picture is good without it, and the owner can still scan the label. */
-  private List<String> codesIn(Path original, UUID mediaId) {
+  private List<String> codesIn(Path original, boolean turned, UUID mediaId) {
     try {
-      return codeReader.read(optimizer.losslessCopy(original, CODE_PIXELS));
+      return codeReader.read(optimizer.losslessCopy(original, turned, CODE_PIXELS));
     } catch (RuntimeException exception) {
       log.warn("Could not look for QR codes in picture {}", mediaId, exception);
       return null;
