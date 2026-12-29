@@ -1165,6 +1165,7 @@ export const INTERFACE = {
   'Nothing stands in this column.': 'No hay nada en esta columna.',
   'place|Back': 'Fondo',
   'Position in the row': 'Posición en la fila',
+  'Drag up or down': 'Desliza hacia arriba o abajo',
   '{0} of {1}: {2}': '{0} de {1}: {2}',
   'The chosen cymbal': 'El platillo elegido',
   'C{0}, no. {1} from the front': 'C{0}, n.º {1} desde el frente',

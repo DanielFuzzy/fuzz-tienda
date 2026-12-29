@@ -40,7 +40,7 @@
   <button
     type="button"
     class="cymbal"
-    [class.current]="i === current()"
+    [class.current]="i === front()"
     [class.peeked]="i === peeked() && i !== current()"
     [class.away]="!cymbal.at.visible"
     [style.--y]="cymbal.at.y"
@@ -48,6 +48,7 @@
     [style.--lean]="cymbal.at.lean + 'deg'"
     [style.--light]="cymbal.at.light"
     [style.z-index]="cymbal.at.layer"
+    [style.opacity]="cymbal.at.shown"
     [attr.data-cymbal]="cymbal.item.id"
     [attr.tabindex]="i === current() ? 0 : -1"
     [attr.aria-hidden]="cymbal.at.visible ? null : 'true'"
@@ -78,6 +79,15 @@
     <strong>{{ item.name }}</strong>
     <span>{{ item.caption }}</span>
   </p>
+}
+
+@if (passing(); as item) {
+  <p class="tag low" aria-hidden="true">
+    <strong>{{ item.name }}</strong>
+    <span>{{ item.caption }}</span>
+  </p>
+} @else if (hint() && items().length > 1) {
+  <p class="tag low hint">{{ 'Drag up or down' | t }}</p>
 }
 
 @if (items().length > 1) {
@@ -114,5 +124,5 @@
   </button>
 }
 @if (items().length) {
-  <p class="count" role="status">{{ '{0} of {1}' | t: current() + 1 : items().length }}</p>
+  <p class="count" role="status">{{ '{0} of {1}' | t: front() + 1 : items().length }}</p>
 }

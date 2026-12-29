@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { CymbalRow, RowItem } from './cymbal-row';
-import { VISIBLE_BEHIND, standInRow } from './row-geometry';
+import { VISIBLE_BEHIND, standBetween, standInRow } from './row-geometry';
 
 const item = (id: string, picture: string | null = null): RowItem => ({
   id,
@@ -35,6 +35,26 @@ describe('the places in a row', () => {
   });
 });
 
+describe('the places between two places', () => {
+  const inches = Array(12).fill(16);
+
+  it('are those of the row where it stands still', () => {
+    expect(standBetween(inches, 2)).toEqual(standInRow(inches, 2));
+  });
+
+  it('lead from one to the next without a jump', () => {
+    let before = standBetween(inches, 1);
+    for (let at = 1.02; at < 3; at += 0.02) {
+      const now = standBetween(inches, at);
+      now.forEach((each, i) => {
+        expect(Math.abs(each.y - before[i].y)).toBeLessThan(3);
+        expect(Math.abs(each.shown - before[i].shown)).toBeLessThan(0.1);
+      });
+      before = now;
+    }
+  });
+});
+
 describe('CymbalRow', () => {
   let fixture: ComponentFixture<CymbalRow>;
   let page: HTMLElement;
@@ -55,11 +75,11 @@ describe('CymbalRow', () => {
   it('only previews under the pointer, and chooses with a click', async () => {
     cymbals()[2].dispatchEvent(pointer('pointerenter'));
     await fixture.whenStable();
-    expect(page.querySelector('.tag')!.textContent).toContain('Cymbal c');
+    expect(page.querySelector('.tag:not(.low)')!.textContent).toContain('Cymbal c');
     expect(current()).toBe(0);
     cymbals()[2].dispatchEvent(pointer('pointerleave'));
     await fixture.whenStable();
-    expect(page.querySelector('.tag')).toBeNull();
+    expect(page.querySelector('.tag:not(.low)')).toBeNull();
 
     const opened = vi.fn();
     fixture.componentInstance.opened.subscribe(opened);
@@ -124,6 +144,82 @@ describe('CymbalRow', () => {
     expect(current()).toBe(1);
     swipe(90, 0);
     expect(current()).toBe(0);
+  });
+
+  describe('under a finger', () => {
+    let time = 0;
+    /** Without a layout one cymbal is one pixel, so the row gets a height: 100 px for each. */
+    beforeEach(() => {
+      time = 0;
+      Object.defineProperty(page, 'clientHeight', { value: 100 / 0.18 });
+    });
+
+    const finger = (type: string, clientY = 0, clientX = 0, later = 200) => {
+      const event = new Event(type, { bubbles: true, cancelable: true });
+      Object.defineProperty(event, 'timeStamp', { value: (time += later) });
+      Object.defineProperty(event, 'touches', {
+        value: type === 'touchend' ? [] : [{ clientX, clientY }],
+      });
+      cymbals()[0].dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+
+    it('follows it down to the back and up to the front', async () => {
+      finger('touchstart');
+      expect(finger('touchmove', 120)).toBe(true);
+      await fixture.whenStable();
+      expect(page.querySelector('.low')!.textContent).toContain('Cymbal b');
+      expect(page.querySelector('.count')!.textContent).toBe('2 of 3');
+      // The page only learns where it ends.
+      expect(current()).toBe(0);
+      finger('touchend', 120);
+      expect(current()).toBe(1);
+      await vi.waitFor(() => expect(page.classList).not.toContain('moving'));
+
+      finger('touchstart', 300);
+      expect(finger('touchmove', 210)).toBe(true);
+      finger('touchend');
+      expect(current()).toBe(0);
+    });
+
+    it('returns after less than half of the way, and goes on after a flick', () => {
+      finger('touchstart');
+      finger('touchmove', 30);
+      finger('touchend');
+      expect(current()).toBe(0);
+      finger('touchstart');
+      finger('touchmove', 20, 0, 10);
+      finger('touchmove', 60, 0, 10);
+      finger('touchend');
+      expect(current()).toBe(2);
+    });
+
+    it('leaves the page to scroll where there is no other cymbal, and sideways', () => {
+      finger('touchstart', 300);
+      expect(finger('touchmove', 200)).toBe(false);
+      expect(finger('touchmove', 400)).toBe(false);
+      finger('touchend');
+      finger('touchstart');
+      expect(finger('touchmove', 10, 50)).toBe(false);
+      finger('touchend');
+      expect(current()).toBe(0);
+      fixture.componentRef.setInput('current', 2);
+      finger('touchstart');
+      expect(finger('touchmove', 100)).toBe(false);
+    });
+
+    it('does not take the end of a movement for a click', () => {
+      const opened = vi.fn();
+      fixture.componentInstance.opened.subscribe(opened);
+      finger('touchstart');
+      finger('touchmove', 100);
+      finger('touchend');
+      cymbals()[1].click();
+      expect(opened).not.toHaveBeenCalled();
+      cymbals()[1].dispatchEvent(pointer('pointerdown', { pointerType: 'touch' }));
+      cymbals()[1].click();
+      expect(opened).toHaveBeenCalledWith('b');
+    });
   });
 
   it('never replaces a missing picture with that of another cymbal', async () => {
