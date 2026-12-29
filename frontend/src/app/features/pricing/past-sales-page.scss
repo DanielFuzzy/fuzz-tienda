@@ -1,0 +1,54 @@
+.intro {
+  max-width: 65ch;
+  margin-bottom: 1.25rem;
+}
+
+.panel {
+  margin-bottom: 1.25rem;
+}
+
+h2 {
+  overflow-wrap: anywhere;
+}
+
+textarea {
+  width: 100%;
+  min-width: 0;
+  font-family: inherit;
+}
+
+.actions {
+  margin-top: 1rem;
+}
+
+form .field + .field:not(.fields .field) {
+  margin-top: 1rem;
+}
+
+ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+li {
+  padding: 0.3rem 0;
+  overflow-wrap: anywhere;
+}
+
+.entry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.entry .actions {
+  margin-top: 0;
+}
+
+summary {
+  padding: 0.5rem 0;
+  cursor: pointer;
+}

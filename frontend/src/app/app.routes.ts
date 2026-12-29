@@ -163,6 +163,12 @@ export const routes: Routes = [
         loadComponent: () => import('./features/pricing/markets-page').then((m) => m.MarketsPage),
       },
       {
+        path: 'sales/past',
+        title: text('Past sales'),
+        loadComponent: () =>
+          import('./features/pricing/past-sales-page').then((m) => m.PastSalesPage),
+      },
+      {
         path: 'sales/:id',
         title: text('Listing'),
         loadComponent: () => import('./features/sales/listing-page').then((m) => m.ListingPage),

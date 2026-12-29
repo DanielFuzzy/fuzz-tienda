@@ -37,8 +37,15 @@ public interface CymbalDirectory {
   /** Every cymbal that is not archived, by name. */
   List<CymbalReference> inCollection();
 
+  Optional<UUID> modelOf(UUID id);
+
+  /** With archived ones. */
+  List<CymbalReference> ofModel(UUID modelId);
+
   /** All cymbals of the model of this one, with itself and with archived ones. */
-  List<CymbalReference> sameModel(UUID id);
+  default List<CymbalReference> sameModel(UUID id) {
+    return modelOf(id).map(this::ofModel).orElse(List.of());
+  }
 
   /** The type names that {@link PhysicalFacts} can contain. */
   Set<String> types();
