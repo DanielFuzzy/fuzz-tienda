@@ -230,8 +230,9 @@ describe('Profit', () => {
           decision: null,
         },
       ],
+      research: { available: true, searching: false, finishedAt: null, failed: false, found: 0 },
     },
-    { market: 'UNITED_STATES', currency: 'USD', prices: [], suggestions: [] },
+    { market: 'UNITED_STATES', currency: 'USD', prices: [], suggestions: [], research: null },
   ];
 
   async function openPrice(): Promise<Element> {
@@ -282,6 +283,47 @@ describe('Profit', () => {
     });
   });
 
+  it('keeps what is being entered while a price is suggested', async () => {
+    await openPrice();
+    press('Suggest again');
+    await fixture.whenStable();
+    press('Enter a market price');
+    await fixture.whenStable();
+    type('#market-title', 'Reverb');
+    http.expectOne('/api/cymbals/c1/price-suggestions/MEXICO').flush({ id: 's2' });
+    await answer('/api/cymbals/c1/price-suggestions', SUGGESTED);
+    await fixture.whenStable();
+    expect(page.querySelector<HTMLInputElement>('#market-title')!.value).toBe('Reverb');
+  });
+
+  it('searches the market in Mexico, and links what was found', async () => {
+    const mexico = await openPrice();
+    expect(mexico.textContent).not.toContain('Searched the web');
+    press('Search the web for used prices');
+    http.expectOne('/api/cymbals/c1/market-searches').flush(null);
+    const research = { ...SUGGESTED[0].research!, finishedAt: '2026-02-03T10:00:00Z', found: 1 };
+    const price = {
+      id: 'p1',
+      cymbalId: 'c1',
+      origin: 'WEB_SIMILAR' as const,
+      market: 'MEXICO' as const,
+      kind: 'ASKED' as const,
+      title: 'Ride usado',
+      url: 'https://shop.mx/ride',
+      price: 2100,
+      grade: null,
+      seenOn: '2026-02-03',
+    };
+    await answer('/api/cymbals/c1/price-suggestions', [
+      { ...SUGGESTED[0], research, prices: [price] },
+      SUGGESTED[1],
+    ]);
+    await fixture.whenStable();
+    expect(page.textContent).toContain('prices found: 1.');
+    expect(page.textContent).toContain('Similar cymbal, found on the web');
+    expect(page.querySelector('a[href="https://shop.mx/ride"]')!.textContent).toBe('Ride usado');
+  });
+
   const waiting = (cymbalId: string, id: string, price: number | null): WaitingPrice => ({
     cymbalId,
     cymbalName: `Cymbal ${cymbalId}`,
@@ -297,6 +339,7 @@ describe('Profit', () => {
         reasons: ['TOO_LITTLE_EVIDENCE' as const],
       }),
     },
+    searching: false,
   });
 
   it('offers the prices of new cymbals for approval, and says which have none', async () => {
@@ -321,6 +364,21 @@ describe('Profit', () => {
       expect(page.textContent).not.toContain('Cymbal c1');
     });
     expect(page.textContent).toContain('Cymbal c2');
+  });
+
+  it('says that the market is being searched for a new cymbal', async () => {
+    const created = TestBed.createComponent(WaitingPrices);
+    created.componentRef.setInput('cymbals', ['c2']);
+    page = created.nativeElement;
+    created.detectChanges();
+    const dollars = { ...waiting('c2', 's3', null), currency: 'USD' };
+    await answer('/api/price-suggestions/waiting', [
+      dollars,
+      { ...waiting('c2', 's2', null), searching: true },
+    ]);
+    await created.whenStable();
+    expect(page.textContent).toContain('Searching the web for used prices in Mexico.');
+    expect(page.querySelectorAll('li').length).toBe(1);
   });
 
   it('shows only prices that can be approved when nothing was just registered', async () => {

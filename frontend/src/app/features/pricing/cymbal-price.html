@@ -2,7 +2,7 @@
   <h2 id="price-heading">{{ 'Suggested price' | t }}</h2>
   <p class="muted">
     {{
-      'Calculated by fixed rules from your sales and the prices you enter. Nothing changes in a listing until you do it.'
+      'Calculated by fixed rules from your sales, the prices you enter and offers found on the web. Nothing changes in a listing until you do it.'
         | t
     }}
   </p>
@@ -142,14 +142,39 @@
           }
         }
 
+        @if (each.research; as research) {
+          @if (research.searching) {
+            <p role="status">
+              {{ 'Searching the web for used prices in Mexico. This can take some minutes.' | t }}
+            </p>
+          } @else if (research.failed) {
+            <p class="muted">{{ 'The web could not be searched. Try it again later.' | t }}</p>
+          } @else if (research.finishedAt) {
+            <p class="muted">
+              {{
+                'Searched the web on {0}, prices found: {1}.'
+                  | t: (research.finishedAt | date: 'mediumDate') : research.found
+              }}
+            </p>
+          }
+        }
         @if (each.prices.length) {
-          <h4>{{ 'Prices you entered for this model' | t }}</h4>
+          <h4>{{ 'Prices found for this model' | t }}</h4>
           <ul>
             @for (price of each.prices; track price.id) {
               <li class="entry">
                 <span>
                   {{ money(price.price, each.currency) }} · {{ kindNames[price.kind] }} ·
-                  {{ price.title }}
+                  @if (price.url) {
+                    <a [href]="price.url" target="_blank" rel="noopener noreferrer">{{
+                      price.title
+                    }}</a>
+                  } @else {
+                    {{ price.title }}
+                  }
+                  @if (price.origin !== 'ENTERED') {
+                    <span class="muted">· {{ sources[price.origin] }}</span>
+                  }
                 </span>
                 @if (removing() === price.id) {
                   <span class="actions">
@@ -159,7 +184,7 @@
                       [disabled]="busy()"
                       (click)="remove(price.id)"
                     >
-                      {{ 'Remove entered price' | t }}
+                      {{ 'Remove this price' | t }}
                     </button>
                     <button type="button" class="button" (click)="removing.set(null)">
                       {{ 'Keep it' | t }}
@@ -258,6 +283,16 @@
             <button type="button" class="button" (click)="entering.set(each.market)">
               {{ 'Enter a market price' | t }}
             </button>
+            @if (each.research?.available) {
+              <button
+                type="button"
+                class="button"
+                [disabled]="busy() || each.research!.searching"
+                (click)="searchMarket()"
+              >
+                {{ 'Search the web for used prices' | t }}
+              </button>
+            }
           </div>
         }
       </div>

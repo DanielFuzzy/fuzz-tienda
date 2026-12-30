@@ -4,12 +4,14 @@ import com.cymbalvault.collection.api.CymbalDescriptions;
 import com.cymbalvault.collection.api.CymbalDescriptions.Condition;
 import com.cymbalvault.collection.api.CymbalDirectory;
 import com.cymbalvault.collection.api.CymbalDirectory.CymbalReference;
+import com.cymbalvault.pricing.application.MarketResearch.ResearchView;
 import com.cymbalvault.pricing.application.PricingViews.MarketView;
 import com.cymbalvault.pricing.domain.Evidence;
 import com.cymbalvault.pricing.domain.Evidence.Source;
 import com.cymbalvault.pricing.domain.Evidence.Use;
 import com.cymbalvault.pricing.domain.Market;
 import com.cymbalvault.pricing.domain.MarketPrice;
+import com.cymbalvault.pricing.domain.MarketPrice.Origin;
 import com.cymbalvault.pricing.domain.PastSaleRepository;
 import com.cymbalvault.pricing.domain.PriceDecision;
 import com.cymbalvault.pricing.domain.PriceKind;
@@ -33,6 +35,8 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Stream;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Suggests what to ask for a cymbal in a market. It changes no listing: the owner accepts, changes
@@ -49,15 +53,26 @@ public class SuggestionService {
   /**
    * @param prices entered for this cymbal or for another one of the model
    * @param suggestions the latest first
+   * @param research null for a market that is never searched
    */
   public record MarketSuggestions(
-      Market market, String currency, List<MarketPrice> prices, List<SuggestionView> suggestions) {}
+      Market market,
+      String currency,
+      List<MarketPrice> prices,
+      List<SuggestionView> suggestions,
+      ResearchView research) {}
 
   /**
    * A suggestion the owner hasn't decided on. It has no price when there was too little evidence.
+   *
+   * @param searching whether the market is being searched, so that a better one may follow
    */
   public record WaitingView(
-      UUID cymbalId, String cymbalName, String currency, PriceSuggestion suggestion) {}
+      UUID cymbalId,
+      String cymbalName,
+      String currency,
+      PriceSuggestion suggestion,
+      boolean searching) {}
 
   private final SuggestionRepository suggestions;
   private final PastSaleRepository pastSales;
@@ -66,6 +81,7 @@ public class SuggestionService {
   private final CymbalDescriptions descriptions;
   private final SalePrices sales;
   private final ListingEvidence valuations;
+  private final MarketResearch research;
   private final Clock clock;
 
   SuggestionService(
@@ -76,6 +92,7 @@ public class SuggestionService {
       CymbalDescriptions descriptions,
       SalePrices sales,
       ListingEvidence valuations,
+      MarketResearch research,
       Clock clock) {
     this.suggestions = suggestions;
     this.pastSales = pastSales;
@@ -84,9 +101,11 @@ public class SuggestionService {
     this.descriptions = descriptions;
     this.sales = sales;
     this.valuations = valuations;
+    this.research = research;
     this.clock = clock;
   }
 
+  @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
   public List<MarketSuggestions> ofCymbal(UUID cymbalId) {
     require(cymbalId);
     List<MarketPrice> prices = suggestions.pricesFor(ids(cymbals.sameModel(cymbalId)));
@@ -101,7 +120,8 @@ public class SuggestionService {
                 made.stream()
                     .filter(each -> each.market() == market)
                     .map(each -> new SuggestionView(each, decisions.get(each.id())))
-                    .toList()))
+                    .toList(),
+                market == MarketResearch.MARKET ? research.of(cymbalId) : null))
         .toList();
   }
 
@@ -122,6 +142,7 @@ public class SuggestionService {
         new MarketPrice(
             UUID.randomUUID(),
             cymbalId,
+            Origin.ENTERED,
             market,
             kind,
             title,
@@ -146,8 +167,24 @@ public class SuggestionService {
       throw new ConflictException("cymbal_archived", "This cymbal is archived");
     }
     PriceSuggestion suggestion = workOut(cymbalId, market);
+    searchWithoutPrice(suggestion);
     suggestions.add(suggestion);
     return suggestion.id();
+  }
+
+  /** Finds prices on the web. A new suggestion follows by itself if that changes anything. */
+  public void searchMarket(UUID cymbalId) {
+    if (require(cymbalId).archived()) {
+      throw new ConflictException("cymbal_archived", "This cymbal is archived");
+    }
+    research.search(cymbalId);
+  }
+
+  /** Before the suggestion is stored, so that nobody sees one without a price and no search. */
+  private void searchWithoutPrice(PriceSuggestion suggestion) {
+    if (!suggestion.hasPrice() && suggestion.market() == MarketResearch.MARKET) {
+      research.searchIfNew(suggestion.cymbalId());
+    }
   }
 
   /** Without being asked: only until the owner has decided, and only when it says something new. */
@@ -160,10 +197,16 @@ public class SuggestionService {
     for (Market market : Market.values()) {
       PriceSuggestion latest =
           made.stream().filter(each -> each.market() == market).findFirst().orElse(null);
-      if (latest != null && decisions.containsKey(latest.id())) {
+      PriceDecision decision = latest == null ? null : decisions.get(latest.id());
+      boolean askedAgain =
+          decision != null
+              && market == MarketResearch.MARKET
+              && research.askedAfter(cymbalId, decision.decidedAt());
+      if (decision != null && !askedAgain) {
         continue;
       }
       PriceSuggestion suggestion = workOut(cymbalId, market);
+      searchWithoutPrice(suggestion);
       if (latest == null || !suggestion.repeats(latest)) {
         suggestions.add(suggestion);
       }
@@ -171,6 +214,7 @@ public class SuggestionService {
   }
 
   /** What the owner can decide on, for cymbals that are still there to be sold. */
+  @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
   public List<WaitingView> waiting() {
     List<PriceSuggestion> undecided = suggestions.undecided();
     Map<UUID, CymbalReference> found =
@@ -185,7 +229,8 @@ public class SuggestionService {
                 each.cymbalId(),
                 found.get(each.cymbalId()).displayName(),
                 each.market().currency(),
-                each))
+                each,
+                each.market() == MarketResearch.MARKET && research.of(each.cymbalId()).searching()))
         .toList();
   }
 
@@ -272,7 +317,7 @@ public class SuggestionService {
         .filter(each -> each.market() == market)
         .map(each ->
             new Evidence(
-                Source.ENTERED,
+                source(each.origin()),
                 each.kind(),
                 each.title(),
                 each.url(),
@@ -296,6 +341,14 @@ public class SuggestionService {
                 Use.COUNTED))
         .forEach(found::add);
     return found;
+  }
+
+  private static Source source(Origin origin) {
+    return switch (origin) {
+      case ENTERED -> Source.ENTERED;
+      case WEB -> Source.WEB;
+      case WEB_SIMILAR -> Source.WEB_SIMILAR;
+    };
   }
 
   private CymbalReference require(UUID cymbalId) {

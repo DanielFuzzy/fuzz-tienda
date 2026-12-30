@@ -100,10 +100,11 @@ test('cymbals are approved one by one while others are still being read', async 
   }
 
   await expect(page.getByRole('heading', { name: 'All 4 cymbals are registered' })).toBeVisible();
-  // A price is worked out for each without being asked. Nothing is known about these models yet.
+  // A price is worked out for each without being asked. The web only knows prices of small ones.
   const prices = page.getByRole('region', { name: 'Prices to approve' });
   await expect(prices.getByRole('listitem')).toHaveCount(4);
-  await expect(prices.getByText('Not enough evidence for a price.')).toHaveCount(4);
+  await expect(prices.getByText('MX$1,600.00')).toHaveCount(2);
+  await expect(prices.getByText('Not enough evidence for a price.')).toHaveCount(2);
   await page.getByRole('link', { name }).first().click();
   await expect(page.getByRole('heading', { level: 1 })).toContainText(name);
   await expect(page.getByText('831204')).toHaveCount(0);
@@ -511,6 +512,7 @@ test('a cymbal goes from photo and receipt to label, value and archive', async (
   await expect(page.getByText('Every sale of this list is checked.')).toBeVisible();
   await expect(page.getByText(/ZBT Ride 21″ · MX\$1,234\.00/)).toBeVisible();
   expect((await visitor.request.get('/api/past-sales')).status()).toBe(401);
+  await page.goto(address);
 
   const afterwards = await visitor.request.get(`/api/showroom/cymbals/${id}`);
   expect(await afterwards.text()).not.toMatch(/:(170|157\.5|12\.5|43\.21|43[123]0)\b/);

@@ -57,6 +57,7 @@ export class CymbalPrice {
   protected readonly error = signal<string | null>(null);
 
   private looks = 0;
+  private waits = 0;
 
   constructor() {
     // The first price of a new cymbal is worked out a moment after it was registered.
@@ -71,6 +72,18 @@ export class CymbalPrice {
         onCleanup(() => clearTimeout(timer));
       }
     });
+    // A search of the market takes up to some minutes.
+    effect((onCleanup) => {
+      const searching =
+        this.found.hasValue() && this.found.value().some((each) => each.research?.searching);
+      if (searching && !this.found.isLoading() && this.waits < 100) {
+        const timer = setTimeout(() => {
+          this.waits++;
+          this.found.reload();
+        }, 4000);
+        onCleanup(() => clearTimeout(timer));
+      }
+    });
   }
 
   protected money(amount: number, currency: string): string {
@@ -81,8 +94,16 @@ export class CymbalPrice {
     return this.run(() => this.api.suggest(this.cymbalId(), market));
   }
 
+  protected searchMarket(): Promise<void> {
+    this.waits = 0;
+    return this.run(() => this.api.searchMarket(this.cymbalId()));
+  }
+
   protected decide(id: string, kind: DecisionKind, price?: string): Promise<void> {
-    return this.run(() => this.api.decide(id, kind, price ? Number(price) : null));
+    return this.run(async () => {
+      await this.api.decide(id, kind, price ? Number(price) : null);
+      this.changing.set(null);
+    });
   }
 
   protected enter(
@@ -94,8 +115,8 @@ export class CymbalPrice {
     seenOn: string,
     url: string,
   ): Promise<void> {
-    return this.run(() =>
-      this.api.enterPrice(this.cymbalId(), {
+    return this.run(async () => {
+      await this.api.enterPrice(this.cymbalId(), {
         market,
         kind: kind as PriceKind,
         title: title.trim(),
@@ -103,14 +124,19 @@ export class CymbalPrice {
         price: Number(price),
         grade: (grade || null) as Grade | null,
         seenOn,
-      }),
-    );
+      });
+      this.entering.set(null);
+    });
   }
 
   protected remove(id: string): Promise<void> {
-    return this.run(() => this.api.removePrice(id));
+    return this.run(async () => {
+      await this.api.removePrice(id);
+      this.removing.set(null);
+    });
   }
 
+  /** An action only closes its own form. Another one may have been opened in the meantime. */
   private async run(action: () => Promise<unknown>): Promise<void> {
     if (this.busy()) {
       return;
@@ -119,9 +145,6 @@ export class CymbalPrice {
     this.error.set(null);
     try {
       await action();
-      this.entering.set(null);
-      this.changing.set(null);
-      this.removing.set(null);
       this.found.reload();
     } catch (error) {
       this.error.set(describeError(error));

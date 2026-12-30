@@ -11,6 +11,14 @@ public interface SuggestionRepository {
 
   void add(MarketPrice price);
 
+  /**
+   * Puts what a search found in place of what earlier ones found for these cymbals. What the owner
+   * removed stays removed.
+   *
+   * @return how many are there now
+   */
+  int replaceFound(Collection<UUID> cymbalIds, List<MarketPrice> found);
+
   /** Returns false when there is no such price. */
   boolean removePrice(UUID id, Instant now);
 

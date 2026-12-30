@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.cymbalvault.AiServiceStub;
+import com.cymbalvault.aiingestion.application.CymbalAnalyst;
 import com.cymbalvault.aiingestion.application.CymbalAnalyst.AnalysisImpossibleException;
 import com.cymbalvault.aiingestion.application.CymbalAnalyst.Material;
 import com.cymbalvault.aiingestion.application.CymbalAnalyst.Side;
@@ -237,5 +238,25 @@ class OpenAiAnalystTest {
         .contains("Paiste 2002 Crash, 18 inches", "\"type\":\"web_search\"");
     assertThat(service.searches.getFirst())
         .contains("web_search_call.action.sources", "\"max_tool_calls\":6");
+  }
+
+  @Test
+  void searchesThePricesInMexicoAndKeepsOnlyPagesThatWereFound() {
+    service.pages = List.of("https://market.test/list");
+    service.prices =
+        """
+        {"prices":[
+          {"title":"Ride 20 usado","url":"https://market.test/list","price":2000,"currency":"MXN",
+           "used":true,"condition":"GOOD","sameModel":true},
+          {"title":"Otro ride 20","url":"https://www.market.test/list/","price":2300,"currency":"MXN",
+           "used":true,"condition":"UNKNOWN","sameModel":false},
+          {"title":"Made up","url":"https://invented.test/ride","price":1,"currency":"MXN",
+           "used":true,"condition":"GOOD","sameModel":true}]}
+        """;
+    assertThat(analyst.searchPrices("Zildjian ZBT Ride, 20 inches, ride").prices())
+        .extracting(CymbalAnalyst.FoundPrice::title)
+        .containsExactly("Ride 20 usado", "Otro ride 20");
+    assertThat(service.priceSearches.getFirst())
+        .contains("Zildjian ZBT Ride, 20 inches", "\"country\":\"MX\"");
   }
 }

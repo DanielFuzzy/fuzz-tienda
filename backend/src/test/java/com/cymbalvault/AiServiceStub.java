@@ -74,6 +74,11 @@ public class AiServiceStub {
   public volatile String weights;
 
   public volatile List<String> pages;
+
+  /** Searches for the prices of a model, with their answer. They share the pages. */
+  public final List<String> priceSearches = new CopyOnWriteArrayList<>();
+
+  public volatile String prices;
   public volatile int searchStatus;
 
   /** What was said, for speech. */
@@ -93,6 +98,8 @@ public class AiServiceStub {
     orientations.clear();
     searches.clear();
     weights = "{\"weights\":[],\"thickness\":\"UNKNOWN\",\"alloy\":\"\"}";
+    priceSearches.clear();
+    prices = "{\"prices\":[]}";
     pages = List.of();
     searchStatus = 200;
     upright = _ -> "{\"marking\":\"\",\"picture\":\"NEITHER\",\"confidence\":\"LOW\"}";
@@ -123,12 +130,17 @@ public class AiServiceStub {
       orient(exchange, request);
       return;
     }
-    if (request.contains("How much does one cymbal of this model weigh")) {
-      searches.add(request);
+    boolean pricing = request.contains("What are used cymbals of this model offered for");
+    if (pricing || request.contains("How much does one cymbal of this model weigh")) {
+      List<String> asked = pricing ? priceSearches : searches;
+      asked.add(request);
+      String found = pricing ? prices : weights;
       send(
           exchange,
           searchStatus,
-          searchStatus != 200 ? "{}" : openAi ? openAiSearch() : claudeSearch());
+          searchStatus != 200
+              ? "{}"
+              : openAi ? openAiSearch(found) : claudeSearch(found, asked.size() > 1));
       return;
     }
     requests.add(request);
@@ -164,7 +176,7 @@ public class AiServiceStub {
     send(exchange, 200, openAiAnswer(upright.apply(pictures)));
   }
 
-  private String openAiSearch() {
+  private String openAiSearch(String found) {
     String sources =
         JsonMapper.shared()
             .writeValueAsString(
@@ -174,10 +186,10 @@ public class AiServiceStub {
             + "{\"type\":\"search\",\"query\":\"weight\",\"sources\":"
             + sources
             + "}},";
-    return openAiAnswer(weights).replace("\"output\":[", "\"output\":[" + call);
+    return openAiAnswer(found).replace("\"output\":[", "\"output\":[" + call);
   }
 
-  private String claudeSearch() {
+  private String claudeSearch(String found, boolean finished) {
     String results =
         JsonMapper.shared()
             .writeValueAsString(
@@ -190,11 +202,10 @@ public class AiServiceStub {
                             "encrypted_content", "x"))
                     .toList());
     // The first answer is unfinished, as long searches are.
-    boolean finished = searches.size() > 1;
     String content =
         finished
             ? "{\"type\":\"text\",\"text\":%s}"
-                .formatted(JsonMapper.shared().writeValueAsString(weights))
+                .formatted(JsonMapper.shared().writeValueAsString(found))
             : "{\"type\":\"web_search_tool_result\",\"tool_use_id\":\"srvtoolu_1\",\"content\":%s}"
                 .formatted(results);
     return """

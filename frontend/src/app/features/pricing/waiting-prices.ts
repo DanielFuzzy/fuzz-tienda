@@ -63,7 +63,14 @@ const MOST_LOOKS = 6;
                 <a [routerLink]="['/cymbals', each.cymbalId]" fragment="price">{{
                   each.cymbalName
                 }}</a>
-                <p class="muted">{{ reasons.TOO_LITTLE_EVIDENCE }}</p>
+                <p class="muted">
+                  {{
+                    each.searching
+                      ? ('Searching the web for used prices in Mexico. This can take some minutes.'
+                        | t)
+                      : reasons.TOO_LITTLE_EVIDENCE
+                  }}
+                </p>
               </div>
             </li>
           }
@@ -121,7 +128,9 @@ export class WaitingPrices {
       return [];
     }
     const priced = new Set(this.priced().map((each) => each.cymbalId));
-    const rest = this.shown().filter(
+    // The market that is being searched says more than the other one.
+    const inOrder = [...this.shown()].sort((a, b) => Number(b.searching) - Number(a.searching));
+    const rest = inOrder.filter(
       (each) => !priced.has(each.cymbalId) && !this.decided().has(each.cymbalId),
     );
     return rest.filter(
@@ -132,8 +141,20 @@ export class WaitingPrices {
   protected readonly error = signal<string | null>(null);
   private readonly decided = signal<ReadonlySet<string>>(new Set());
   private looks = 0;
+  private waits = 0;
 
   constructor() {
+    // Without a price, the market is searched, which takes up to some minutes.
+    effect((onCleanup) => {
+      const searching = this.shown().some((each) => each.searching);
+      if (this.cymbals() && searching && !this.found.isLoading() && this.waits < 100) {
+        const timer = setTimeout(() => {
+          this.waits++;
+          this.found.reload();
+        }, 4000);
+        onCleanup(() => clearTimeout(timer));
+      }
+    });
     // The price of a new cymbal is worked out a moment after it was registered.
     effect((onCleanup) => {
       const known = new Set([...this.decided(), ...this.shown().map((each) => each.cymbalId)]);

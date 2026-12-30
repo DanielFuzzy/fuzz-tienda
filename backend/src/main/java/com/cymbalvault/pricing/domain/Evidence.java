@@ -4,7 +4,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 
 /**
- * One price of the same model in one market, in its currency, and whether it counted.
+ * One price of the same or a similar model in one market, in its currency, and whether it counted.
  *
  * @param grade null when the condition is unknown
  */
@@ -24,7 +24,11 @@ public record Evidence(
     /** The owner entered it for this. */
     ENTERED,
     /** The owner entered it for a valuation. */
-    VALUATION
+    VALUATION,
+    /** A search on the web found it. */
+    WEB,
+    /** A search on the web found it, for a similar model. */
+    WEB_SIMILAR
   }
 
   public enum Use {
@@ -37,6 +41,8 @@ public record Evidence(
     OTHER_CONDITION,
     /** There are enough sales, so asking prices don't count. */
     ONLY_ASKED,
+    /** It is for a similar model, and there are enough prices without it or not enough with it. */
+    OTHER_MODEL,
     /** The price of a new one is only there for comparison. */
     NEW_PRICE
   }
