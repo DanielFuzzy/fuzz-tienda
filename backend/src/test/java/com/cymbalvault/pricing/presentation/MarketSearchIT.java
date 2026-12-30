@@ -11,6 +11,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.cymbalvault.AiServiceStub;
 import com.cymbalvault.IntegrationTest;
+import com.cymbalvault.shared.application.OutboxHandler;
 import com.cymbalvault.shared.infrastructure.OutboxWorker;
 import com.jayway.jsonpath.JsonPath;
 import java.nio.charset.StandardCharsets;
@@ -152,6 +153,23 @@ class MarketSearchIT {
                 .with(csrfCookie())
                 .with(anonymous()))
         .andExpect(status().isUnauthorized());
+  }
+
+  @Test
+  void whoeverWaitsForTheSearchSeesItsPriceAsSoonAsItEnds() throws Exception {
+    offers(
+        offer("One", "shop.mx", 2000, "MXN", true),
+        offer("Two", "shop.mx", 2100, "MXN", true),
+        offer("Three", "shop.mx", 2200, "MXN", true));
+    String cymbal = register();
+    String mexico = "$[?(@.cymbalId=='" + cymbal + "' && @.currency=='MXN')]";
+    worker.drain(OutboxHandler.Queue.QUICK);
+    waiting().andExpect(jsonPath(mexico + ".searching").value(true));
+
+    worker.drain(OutboxHandler.Queue.WAITING);
+    waiting()
+        .andExpect(jsonPath(mexico + ".searching").value(false))
+        .andExpect(jsonPath(mexico + ".suggestion.price").value(2100.0));
   }
 
   private ResultActions prices(String cymbal) throws Exception {

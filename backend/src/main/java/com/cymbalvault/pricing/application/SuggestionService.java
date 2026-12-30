@@ -35,6 +35,8 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Stream;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Suggests what to ask for a cymbal in a market. It changes no listing: the owner accepts, changes
@@ -103,6 +105,7 @@ public class SuggestionService {
     this.clock = clock;
   }
 
+  @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
   public List<MarketSuggestions> ofCymbal(UUID cymbalId) {
     require(cymbalId);
     List<MarketPrice> prices = suggestions.pricesFor(ids(cymbals.sameModel(cymbalId)));
@@ -164,8 +167,8 @@ public class SuggestionService {
       throw new ConflictException("cymbal_archived", "This cymbal is archived");
     }
     PriceSuggestion suggestion = workOut(cymbalId, market);
-    suggestions.add(suggestion);
     searchWithoutPrice(suggestion);
+    suggestions.add(suggestion);
     return suggestion.id();
   }
 
@@ -177,6 +180,7 @@ public class SuggestionService {
     research.search(cymbalId);
   }
 
+  /** Before the suggestion is stored, so that nobody sees one without a price and no search. */
   private void searchWithoutPrice(PriceSuggestion suggestion) {
     if (!suggestion.hasPrice() && suggestion.market() == MarketResearch.MARKET) {
       research.searchIfNew(suggestion.cymbalId());
@@ -202,14 +206,15 @@ public class SuggestionService {
         continue;
       }
       PriceSuggestion suggestion = workOut(cymbalId, market);
+      searchWithoutPrice(suggestion);
       if (latest == null || !suggestion.repeats(latest)) {
         suggestions.add(suggestion);
       }
-      searchWithoutPrice(suggestion);
     }
   }
 
   /** What the owner can decide on, for cymbals that are still there to be sold. */
+  @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
   public List<WaitingView> waiting() {
     List<PriceSuggestion> undecided = suggestions.undecided();
     Map<UUID, CymbalReference> found =

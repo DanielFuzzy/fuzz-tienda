@@ -108,8 +108,12 @@ public class MarketResearch {
         .isPresent();
   }
 
-  /** Every cymbal of the model may get another price. */
-  void finish(MarketSearchRun search, List<Offer> offers) {
+  /**
+   * Keeps what was found.
+   *
+   * @return the cymbals of the model, which may get another price now
+   */
+  List<UUID> finish(MarketSearchRun search, List<Offer> offers) {
     Instant now = clock.instant();
     LocalDate today = LocalDate.ofInstant(now, ZoneId.of("America/Mexico_City"));
     List<UUID> owned = cymbals.ofModel(search.modelId()).stream().map(CymbalReference::id).toList();
@@ -119,7 +123,7 @@ public class MarketResearch {
             : suggestions.replaceFound(
                 owned, offers.stream().map(each -> price(search, each, today, now)).toList());
     searches.finish(search.id(), now, false, found);
-    owned.forEach(each -> outbox.add(AutomaticSuggestion.TOPIC, each));
+    return owned;
   }
 
   void fail(UUID searchId) {
