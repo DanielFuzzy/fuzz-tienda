@@ -31,8 +31,9 @@ class JdbcMarketSearchRepository implements MarketSearchRepository {
     return jdbc.sql(
                 """
                 insert into pricing.market_search (id, cymbal_id, model_key, model, market, asked,
-                    requested_at)
-                values (:id, :cymbal, :key, :model::jsonb, :market, :asked, :at) on conflict do nothing
+                    requested_at, new_ones_too)
+                values (:id, :cymbal, :key, :model::jsonb, :market, :asked, :at, :newOnes)
+                on conflict do nothing
                 """)
             .param("id", search.id())
             .param("cymbal", search.cymbalId())
@@ -41,6 +42,7 @@ class JdbcMarketSearchRepository implements MarketSearchRepository {
             .param("market", search.market().name())
             .param("asked", search.asked())
             .param("at", search.requestedAt().atOffset(ZoneOffset.UTC))
+            .param("newOnes", search.newOnesToo())
             .update()
         > 0;
   }
@@ -91,6 +93,7 @@ class JdbcMarketSearchRepository implements MarketSearchRepository {
         rs.getObject("requested_at", OffsetDateTime.class).toInstant(),
         finished == null ? null : finished.toInstant(),
         rs.getBoolean("failed"),
-        rs.getInt("found"));
+        rs.getInt("found"),
+        rs.getBoolean("new_ones_too"));
   }
 }

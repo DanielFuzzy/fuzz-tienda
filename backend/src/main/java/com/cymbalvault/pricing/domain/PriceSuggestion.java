@@ -3,8 +3,10 @@ package com.cymbalvault.pricing.domain;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -28,6 +30,13 @@ public record PriceSuggestion(
     List<Evidence> evidence,
     List<Reason> reasons) {
 
+  private static final Set<Reason> MAKESHIFT =
+      EnumSet.of(
+          Reason.FEW_PRICES,
+          Reason.PART_OF_NEW_PRICE,
+          Reason.OTHER_CONDITION_COUNTED,
+          Reason.FROM_RELATED_SALES);
+
   public enum Confidence {
     LOW,
     MEDIUM,
@@ -36,8 +45,16 @@ public record PriceSuggestion(
 
   /** What the owner should know about the price. */
   public enum Reason {
-    /** Nothing or too little is known, so there is no price. */
+    /** Not a single price is known, so there is none to suggest. */
     TOO_LITTLE_EVIDENCE,
+    /** Only one or two prices are in it. */
+    FEW_PRICES,
+    /** It is a part of what a new one costs. */
+    PART_OF_NEW_PRICE,
+    /** Prices of a very different condition are in it, because there are no others. */
+    OTHER_CONDITION_COUNTED,
+    /** It comes from the owner's sales of other models of this type and about this size. */
+    FROM_RELATED_SALES,
     FROM_SALES,
     /** Others ask for less than past sales brought in, so the price was lowered to theirs. */
     OTHERS_ASK_LESS,
@@ -73,6 +90,8 @@ public record PriceSuggestion(
    * @param offeredFor its price on the marketplace now, if it is published in this market
    * @param cost its total cost, in the currency of the market
    * @param target the lowest price that reaches the owner's target
+   * @param usedPercent what a used one is worth as a part of a new one. Null in suggestions from
+   *     before it was kept
    */
   public record Inputs(
       String model,
@@ -83,7 +102,8 @@ public record PriceSuggestion(
       BigDecimal offeredFor,
       LocalDate offeredSince,
       BigDecimal cost,
-      BigDecimal target) {
+      BigDecimal target,
+      BigDecimal usedPercent) {
 
     boolean isFor(String otherModel, String otherGrade, int otherDefects) {
       return otherModel.equals(model)
@@ -102,5 +122,10 @@ public record PriceSuggestion(
 
   public boolean hasPrice() {
     return price != null;
+  }
+
+  /** Whether better evidence would be worth a search. */
+  public boolean isMakeshift() {
+    return !hasPrice() || reasons.stream().anyMatch(MAKESHIFT::contains);
   }
 }

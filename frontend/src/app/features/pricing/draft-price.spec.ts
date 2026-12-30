@@ -178,7 +178,7 @@ describe('DraftPrice', () => {
     const searching = { ...view(null).research, searching: true, finishedAt: null };
     await reply(asked(), view(null, undefined, { research: searching }));
     expect(text()).toContain('Searching the web for used prices in Mexico.');
-    expect(text()).not.toContain('Not enough evidence');
+    expect(text()).not.toContain('Not a single price was found');
     await type('1500');
     await pass(4000);
     await reply(asked(), view(2000));
@@ -237,7 +237,7 @@ describe('DraftPrice', () => {
       view(null, undefined, { research: { ...view(null).research, failed: true } }),
     );
     expect(text()).toContain('The web could not be searched.');
-    expect(text()).toContain('Not enough evidence for a price.');
+    expect(text()).toContain('Not a single price was found');
     expect(input().value).toBe('');
     expect(page.querySelector<HTMLButtonElement>('form button')!.disabled).toBe(true);
     await type('1800');
@@ -270,5 +270,24 @@ describe('DraftPrice', () => {
     await press('Try again');
     await reply(asked(), view(2000));
     expect(page.querySelector('[role=alert]')).toBeNull();
+  });
+
+  it('shows how a price came from that of a new one', async () => {
+    const made = view(2800).suggestion;
+    await describeAs(CYMBAL);
+    await reply(
+      asked(),
+      view(2800, undefined, {
+        suggestion: {
+          ...made,
+          reasons: ['PART_OF_NEW_PRICE'],
+          inputs: { usedPercent: 70 },
+          evidence: [{ ...made.evidence[0], kind: 'NEW', price: 4000, use: 'PART_OF_NEW' }],
+        },
+      }),
+    );
+    expect(text()).toContain('calculated from what a new one costs');
+    expect(text()).toContain('A used one is worth 70% of that.');
+    expect(text()).toContain('Counted: 1.');
   });
 });

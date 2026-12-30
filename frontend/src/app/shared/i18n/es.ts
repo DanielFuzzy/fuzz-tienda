@@ -910,8 +910,22 @@ export const INTERFACE = {
   'Little certainty': 'Poca certeza',
   'Fair certainty': 'Certeza media',
   'Good certainty': 'Buena certeza',
-  'Not enough evidence for a price. It takes two sales, or three prices in total.':
-    'No hay suficientes datos para un precio. Hacen falta dos ventas, o tres precios en total.',
+  'Not a single price was found, used or new, so there is nothing to estimate from.':
+    'No se encontró ningún precio, ni usado ni nuevo, así que no hay de dónde estimar.',
+  'Only one or two prices are known, so look at them before you decide.':
+    'Solo se conocen uno o dos precios, así que revísalos antes de decidir.',
+  'There are no used prices that fit, so it is calculated from what a new one costs, less the usual loss of value.':
+    'No hay precios de usados que sirvan, así que se calcula con lo que cuesta uno nuevo, menos la pérdida normal de valor.',
+  'The only prices are for cymbals in a very different condition. Adjust the price to this one.':
+    'Los únicos precios son de platillos en un estado muy distinto. Ajusta el precio a este.',
+  'Nothing was found for this model, so it follows your sales of other cymbals of this type and about this size.':
+    'No se encontró nada de este modelo, así que se basa en tus ventas de otros platillos de este tipo y de tamaño parecido.',
+  'Counted, less the usual loss of value': 'Cuenta, menos la pérdida normal de valor',
+  'Your sale of a related cymbal': 'Tu venta de un platillo parecido',
+  'Value of a used one, % of a new one': 'Valor de uno usado, % de uno nuevo',
+  'The value of a used one is only for models without used prices. If it is empty, 70% is used.':
+    'El valor de uno usado es solo para modelos sin precios de usados. Si está vacío, se usa 70%.',
+  'New one: {0}. A used one is worth {1}% of that.': 'Nuevo: {0}. Uno usado vale el {1}% de eso.',
   'Based only on what buyers paid.': 'Se basa solo en lo que pagaron compradores.',
   'Asking prices are in it. Buyers often pay less than that.':
     'Incluye precios pedidos. Muchas veces se paga menos.',
@@ -1015,7 +1029,7 @@ export const INTERFACE = {
   'Suggested price': 'Precio sugerido',
   'Calculated by fixed rules from your sales, the prices you enter and offers found on the web. Nothing changes in a listing until you do it.':
     'Se calcula con reglas fijas a partir de tus ventas, de los precios que escribes y de anuncios encontrados en internet. Ningún anuncio cambia hasta que tú lo hagas.',
-  'There are too few prices of this model, so similar cymbals count too. Look at them before you decide.':
+  'There are too few prices of this model, so similar cymbals count. Look at them before you decide.':
     'Hay muy pocos precios de este modelo, así que también cuentan platillos parecidos. Revísalos antes de decidir.',
   'Not counted: another model': 'No cuenta: es otro modelo',
   'Found on the web': 'Encontrado en internet',
@@ -2144,6 +2158,8 @@ export const SERVER: Readonly<Record<string, string>> = {
   'You have already decided on this suggestion': 'Ya decidiste sobre esta sugerencia',
   'This condition does not exist': 'Este estado no existe',
   'This cymbal is archived': 'Este platillo está archivado',
+  'A used cymbal must be worth at least 1% of a new one':
+    'Un platillo usado debe valer al menos el 1% de uno nuevo',
   'Enter a percentage from 0 to 99 with at most 2 decimals':
     'Escribe un porcentaje de 0 a 99 con 2 decimales como máximo',
   'What this cymbal cost is not known, so there is no profit to calculate':

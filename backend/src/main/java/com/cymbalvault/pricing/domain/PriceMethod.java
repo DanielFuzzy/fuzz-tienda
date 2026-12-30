@@ -15,6 +15,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Predicate;
 
 /**
  * Turns evidence into a price by rules, so the same evidence always gives the same price. Change
@@ -22,7 +23,7 @@ import java.util.UUID;
  */
 public final class PriceMethod {
 
-  public static final int VERSION = 4;
+  public static final int VERSION = 5;
 
   static final int ENOUGH_SALES = 2;
   static final int ENOUGH_PRICES = 3;
@@ -45,11 +46,17 @@ public final class PriceMethod {
   public PriceSuggestion suggest(
       UUID cymbalId, Market market, List<Evidence> found, Inputs inputs, Instant now) {
     LocalDate today = now.atOffset(ZoneOffset.UTC).toLocalDate();
-    List<Evidence> evidence = judge(found, inputs.grade(), today);
+    List<Evidence> direct = judge(found, inputs.grade(), today);
+    boolean enough = enough(direct);
+    List<Evidence> evidence = enough ? direct : withStandIns(direct, inputs.grade());
     List<BigDecimal> prices =
-        evidence.stream().filter(Evidence::counted).map(Evidence::price).sorted().toList();
+        evidence.stream()
+            .filter(PriceMethod::matters)
+            .map(each -> worth(each, inputs.usedPercent()))
+            .sorted()
+            .toList();
     int sales = countSales(evidence);
-    if (sales < ENOUGH_SALES && prices.size() < ENOUGH_PRICES) {
+    if (prices.isEmpty()) {
       return new PriceSuggestion(
           UUID.randomUUID(),
           cymbalId,
@@ -65,12 +72,28 @@ public final class PriceMethod {
           List.of(Reason.TOO_LITTLE_EVIDENCE));
     }
     List<Reason> reasons = new ArrayList<>();
-    reasons.add(sales == prices.size() ? Reason.FROM_SALES : Reason.ASKING_PRICES_COUNTED);
+    if (evidence.stream().anyMatch(each -> each.use() == Use.PART_OF_NEW)) {
+      reasons.add(Reason.PART_OF_NEW_PRICE);
+    } else if (evidence.stream().anyMatch(each -> each.counted() && related(each))) {
+      reasons.add(Reason.FROM_RELATED_SALES);
+    } else {
+      reasons.add(sales == prices.size() ? Reason.FROM_SALES : Reason.ASKING_PRICES_COUNTED);
+      if (!enough) {
+        reasons.add(Reason.FEW_PRICES);
+      }
+    }
+    if (evidence.stream()
+        .anyMatch(each ->
+            each.counted()
+                && !related(each)
+                && byCondition(each, inputs.grade()) == Use.OTHER_CONDITION)) {
+      reasons.add(Reason.OTHER_CONDITION_COUNTED);
+    }
     boolean older = evidence.stream().anyMatch(each -> each.counted() && old(each, today));
     if (older) {
       reasons.add(Reason.OLDER_SALES_COUNTED);
     }
-    if (evidence.stream().anyMatch(each -> each.counted() && similar(each))) {
+    if (evidence.stream().anyMatch(each -> matters(each) && similar(each))) {
       reasons.add(Reason.SIMILAR_COUNTED);
     }
 
@@ -132,7 +155,7 @@ public final class PriceMethod {
         lowest,
         price,
         highest,
-        older ? Confidence.LOW : confidence(evidence, sales, unsure),
+        older || !enough ? Confidence.LOW : confidence(evidence, sales, unsure),
         inputs,
         evidence,
         reasons);
@@ -192,11 +215,61 @@ public final class PriceMethod {
     List<Evidence> all =
         judged.stream()
             .map(each ->
-                each.use() == Use.OTHER_MODEL && each.kind() != PriceKind.NEW
+                stranger(each) && each.kind() != PriceKind.NEW
                     ? each.as(byCondition(each, grade))
                     : each)
             .toList();
     return enough(all) ? all : judged;
+  }
+
+  /**
+   * There is too little for the usual rules, but the owner needs a price to start from. The first
+   * of these that exists gives it, from the closest to the most distant.
+   */
+  private List<Evidence> withStandIns(List<Evidence> judged, String grade) {
+    if (judged.stream().anyMatch(Evidence::counted)) {
+      return judged;
+    }
+    List<Predicate<Evidence>> steps =
+        List.of(
+            each -> each.use() == Use.NEW_PRICE,
+            each ->
+                each.use() == Use.TOO_OLD
+                    && each.kind() == PriceKind.SOLD
+                    && byCondition(each, grade) == Use.COUNTED,
+            each ->
+                stranger(each)
+                    && each.kind() != PriceKind.NEW
+                    && byCondition(each, grade) == Use.COUNTED,
+            each -> stranger(each) && each.kind() == PriceKind.NEW,
+            each -> each.use() == Use.OTHER_CONDITION,
+            PriceMethod::stranger,
+            PriceMethod::related);
+    return steps.stream()
+        .filter(step -> judged.stream().anyMatch(step))
+        .findFirst()
+        .map(step ->
+            judged.stream()
+                .map(each ->
+                    !step.test(each)
+                        ? each
+                        : each.as(each.kind() == PriceKind.NEW ? Use.PART_OF_NEW : Use.COUNTED))
+                .toList())
+        .orElse(judged);
+  }
+
+  private static boolean stranger(Evidence each) {
+    return similar(each) && each.use() == Use.OTHER_MODEL;
+  }
+
+  private static boolean matters(Evidence each) {
+    return each.counted() || each.use() == Use.PART_OF_NEW;
+  }
+
+  private static BigDecimal worth(Evidence each, BigDecimal usedPercent) {
+    return each.use() == Use.PART_OF_NEW
+        ? each.price().multiply(usedPercent).movePointLeft(2)
+        : each.price();
   }
 
   private static boolean enough(List<Evidence> evidence) {
@@ -208,11 +281,18 @@ public final class PriceMethod {
     return each.source() == Evidence.Source.WEB_SIMILAR;
   }
 
+  private static boolean related(Evidence each) {
+    return each.source() == Evidence.Source.RELATED_SALE;
+  }
+
   private static boolean old(Evidence each, LocalDate today) {
     return each.day().isBefore(today.minusYears(RECENT_YEARS));
   }
 
   private Use use(Evidence each, String grade, LocalDate today) {
+    if (related(each)) {
+      return Use.OTHER_MODEL;
+    }
     if (old(each, today)) {
       return Use.TOO_OLD;
     }
@@ -234,7 +314,7 @@ public final class PriceMethod {
 
   /** Own sales are all different, whatever they look like. */
   private static String identity(Evidence each) {
-    if (each.source() == Evidence.Source.OWN_SALE) {
+    if (each.source() == Evidence.Source.OWN_SALE || related(each)) {
       return UUID.randomUUID().toString();
     }
     boolean found = each.source() == Evidence.Source.WEB || similar(each);
@@ -246,7 +326,9 @@ public final class PriceMethod {
 
   private static int countSales(List<Evidence> evidence) {
     return (int)
-        evidence.stream().filter(each -> each.counted() && each.kind() == PriceKind.SOLD).count();
+        evidence.stream()
+            .filter(each -> each.counted() && each.kind() == PriceKind.SOLD && !related(each))
+            .count();
   }
 
   private static Confidence confidence(List<Evidence> evidence, int sales, boolean unsure) {

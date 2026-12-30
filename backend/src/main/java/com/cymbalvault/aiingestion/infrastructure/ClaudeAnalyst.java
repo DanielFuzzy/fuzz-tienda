@@ -139,11 +139,20 @@ class ClaudeAnalyst implements CymbalAnalyst, DisposableBean {
 
   @Override
   public PriceFindings searchPrices(String model) {
+    return prices(Briefing.PRICE_INSTRUCTIONS, Briefing.priceRequest(model));
+  }
+
+  @Override
+  public PriceFindings searchNewPrices(String model) {
+    return prices(Briefing.NEW_PRICE_INSTRUCTIONS, Briefing.newPriceRequest(model));
+  }
+
+  private PriceFindings prices(String instructions, String request) {
     List<String> results = new ArrayList<>();
     return search(
             PriceFindings.class,
-            Briefing.PRICE_INSTRUCTIONS,
-            Briefing.priceRequest(model),
+            instructions,
+            request,
             searchTool(MOST_PRICE_SEARCHES)
                 .userLocation(BetaUserLocation.builder().country("MX").build())
                 .build(),

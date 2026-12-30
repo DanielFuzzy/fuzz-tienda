@@ -64,7 +64,11 @@
               | t
           }}
         </p>
-        <cv-price-evidence [evidence]="made.evidence" [currency]="shown.currency" />
+        <cv-price-evidence
+          [evidence]="made.evidence"
+          [usedPercent]="made.inputs?.usedPercent"
+          [currency]="shown.currency"
+        />
       </details>
     }
 

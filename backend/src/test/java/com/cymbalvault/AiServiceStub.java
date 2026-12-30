@@ -79,6 +79,11 @@ public class AiServiceStub {
   public final List<String> priceSearches = new CopyOnWriteArrayList<>();
 
   public volatile String prices;
+
+  /** Searches for what a new one costs, which only follow when there are too few used ones. */
+  public final List<String> newPriceSearches = new CopyOnWriteArrayList<>();
+
+  public volatile String newPrices;
   public volatile int searchStatus;
 
   /** What was said, for speech. */
@@ -100,6 +105,8 @@ public class AiServiceStub {
     weights = "{\"weights\":[],\"thickness\":\"UNKNOWN\",\"alloy\":\"\"}";
     priceSearches.clear();
     prices = "{\"prices\":[]}";
+    newPriceSearches.clear();
+    newPrices = "{\"prices\":[]}";
     pages = List.of();
     searchStatus = 200;
     upright = _ -> "{\"marking\":\"\",\"picture\":\"NEITHER\",\"confidence\":\"LOW\"}";
@@ -131,10 +138,11 @@ public class AiServiceStub {
       return;
     }
     boolean pricing = request.contains("What are used cymbals of this model offered for");
-    if (pricing || request.contains("How much does one cymbal of this model weigh")) {
-      List<String> asked = pricing ? priceSearches : searches;
+    boolean pricingNew = request.contains("What does a new cymbal of this model cost");
+    if (pricing || pricingNew || request.contains("How much does one cymbal of this model weigh")) {
+      List<String> asked = pricing ? priceSearches : pricingNew ? newPriceSearches : searches;
       asked.add(request);
-      String found = pricing ? prices : weights;
+      String found = pricing ? prices : pricingNew ? newPrices : weights;
       send(
           exchange,
           searchStatus,

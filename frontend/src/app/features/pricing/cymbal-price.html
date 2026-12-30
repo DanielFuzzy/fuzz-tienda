@@ -96,7 +96,11 @@
           @if (made.evidence.length) {
             <details>
               <summary>{{ 'What it is based on' | t }}</summary>
-              <cv-price-evidence [evidence]="made.evidence" [currency]="each.currency" />
+              <cv-price-evidence
+                [evidence]="made.evidence"
+                [usedPercent]="made.inputs?.usedPercent"
+                [currency]="each.currency"
+              />
             </details>
           }
           @if (each.suggestions.length > 1) {

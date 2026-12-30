@@ -86,7 +86,8 @@ class JdbcPricingRepository implements PricingRepository {
                     rs.getBigDecimal("shipping"),
                     rs.getBigDecimal("other_costs"),
                     rs.getBigDecimal("minimum_profit"),
-                    rs.getBigDecimal("minimum_margin_percent")))
+                    rs.getBigDecimal("minimum_margin_percent"),
+                    rs.getBigDecimal("used_percent")))
             .list()
             .stream()
             .collect(Collectors.toMap(MarketRules::market, Function.identity()));
@@ -100,11 +101,12 @@ class JdbcPricingRepository implements PricingRepository {
     jdbc.sql(
             """
             insert into pricing.market_rules
-            values (:market, :fee, :shipping, :other, :profit, :margin)
+            values (:market, :fee, :shipping, :other, :profit, :margin, :used)
             on conflict (market) do update set
                 fee_percent = excluded.fee_percent, shipping = excluded.shipping,
                 other_costs = excluded.other_costs, minimum_profit = excluded.minimum_profit,
-                minimum_margin_percent = excluded.minimum_margin_percent
+                minimum_margin_percent = excluded.minimum_margin_percent,
+                used_percent = excluded.used_percent
             """)
         .param("market", rules.market().name())
         .param("fee", rules.feePercent())
@@ -112,6 +114,7 @@ class JdbcPricingRepository implements PricingRepository {
         .param("other", rules.otherCosts())
         .param("profit", rules.minimumProfit())
         .param("margin", rules.minimumMarginPercent())
+        .param("used", rules.usedPercent())
         .update();
   }
 }

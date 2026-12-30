@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.cymbalvault.AiServiceStub;
 import com.cymbalvault.ApprovedPrice;
 import com.cymbalvault.IntegrationTest;
 import com.jayway.jsonpath.JsonPath;
@@ -30,6 +31,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 class SuggestionApiIT {
 
   @Autowired MockMvc mvc;
+  @Autowired AiServiceStub ai;
   @Autowired JdbcTemplate jdbc;
 
   private String cymbal;
@@ -37,6 +39,7 @@ class SuggestionApiIT {
 
   @BeforeEach
   void setUp() throws Exception {
+    ai.reset();
     jdbc.execute("truncate pricing.expense, pricing.market_rules, pricing.comparable");
     jdbc.execute("truncate pricing.suggestion cascade");
     jdbc.execute("truncate valuation.estimate cascade");
@@ -104,7 +107,8 @@ class SuggestionApiIT {
         .andExpect(jsonPath("$[1].suggestions").isEmpty());
     suggest("UNITED_STATES");
     all()
-        .andExpect(jsonPath("$[1].suggestions[0].suggestion.price").doesNotExist())
+        .andExpect(jsonPath("$[1].suggestions[0].suggestion.price").value(90))
+        .andExpect(jsonPath("$[1].suggestions[0].suggestion.reasons[1]").value("FEW_PRICES"))
         .andExpect(jsonPath("$[1].suggestions[0].suggestion.evidence.length()").value(1));
 
     // What was suggested stays as it was, although the evidence is gone.

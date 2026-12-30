@@ -13,6 +13,8 @@ import java.util.stream.Stream;
  *
  * @param minimumProfit after the costs of selling
  * @param minimumMarginPercent after the costs of selling, as a part of the price
+ * @param usedPercent what a used cymbal is worth as a part of a new one. The owner's usual value if
+ *     it is null
  */
 public record MarketRules(
     Market market,
@@ -20,12 +22,22 @@ public record MarketRules(
     BigDecimal shipping,
     BigDecimal otherCosts,
     BigDecimal minimumProfit,
-    BigDecimal minimumMarginPercent) {
+    BigDecimal minimumMarginPercent,
+    BigDecimal usedPercent) {
 
   private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
   private static final BigDecimal HIGHEST_PERCENT = BigDecimal.valueOf(99);
 
+  /** What the owner expects a cymbal to keep of its price once it is used. */
+  private static final BigDecimal USUAL_USED_PERCENT = new BigDecimal("70.00");
+
   public MarketRules {
+    usedPercent = usedPercent == null ? USUAL_USED_PERCENT : usedPercent;
+    requirePercent(usedPercent);
+    if (usedPercent.compareTo(BigDecimal.ONE) < 0) {
+      throw new RuleViolationException(
+          "used_percent_invalid", "A used cymbal must be worth at least 1% of a new one");
+    }
     requirePercent(feePercent);
     requirePercent(minimumMarginPercent);
     Stream.of(
@@ -37,7 +49,7 @@ public record MarketRules(
   }
 
   public static MarketRules unknown(Market market) {
-    return new MarketRules(market, null, null, null, null, null);
+    return new MarketRules(market, null, null, null, null, null, null);
   }
 
   public SellingCosts costsAt(BigDecimal price) {

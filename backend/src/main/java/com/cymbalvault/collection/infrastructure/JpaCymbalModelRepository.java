@@ -2,7 +2,10 @@ package com.cymbalvault.collection.infrastructure;
 
 import com.cymbalvault.collection.domain.CymbalModel;
 import com.cymbalvault.collection.domain.CymbalModelRepository;
+import com.cymbalvault.collection.domain.CymbalType;
 import com.cymbalvault.collection.domain.Diameter;
+import java.math.BigDecimal;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Repository;
@@ -26,6 +29,13 @@ class JpaCymbalModelRepository implements CymbalModelRepository {
     return jpa.findByManufacturerIdAndProductLineIgnoreCaseAndNameIgnoreCaseAndDiameterInches(
             model.manufacturerId(), model.productLine(), model.name(), model.diameter().inches())
         .map(JpaCymbalModelRepository::toDomain);
+  }
+
+  @Override
+  public List<CymbalModel> findByType(CymbalType type, BigDecimal smallest, BigDecimal largest) {
+    return jpa.findByTypeAndDiameterInchesBetweenOrderById(type, smallest, largest).stream()
+        .map(JpaCymbalModelRepository::toDomain)
+        .toList();
   }
 
   @Override
