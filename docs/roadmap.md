@@ -42,7 +42,7 @@
 Left out of media so far: resumable uploads.
 
 Left out of photoshoots and sounds so far: comparing the sounds of two cymbals (issue 53), more than one built-in room,
-and strike points measured on each cymbal.
+and strike points found on the picture by themselves. The owner drags them ([ADR 0053](adr/0053-closer-cuts-and-own-hit-points.md)).
 
 Left out of acquisitions so far: splitting one purchase over several cymbals, and mixed currencies in one
 purchase.

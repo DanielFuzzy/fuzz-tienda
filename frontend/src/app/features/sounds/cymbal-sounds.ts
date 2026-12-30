@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { describeError } from '../../core/api/problem';
 import { TranslatePipe } from '../../shared/i18n/i18n';
 import { MediaItem } from '../media/media.api';
+import { HitPoints } from './hit-points';
 import { RecordingCard } from './recording-card';
 import { SoundCapture } from './sound-capture';
 import { soundName } from './sound-names';
@@ -15,7 +16,7 @@ const all = (profile: SoundProfile | null): Recording[] =>
 /** The recordings of one cymbal: what its type needs, what is there, and what visitors hear. */
 @Component({
   selector: 'cv-cymbal-sounds',
-  imports: [RecordingCard, RouterLink, SoundCapture, TranslatePipe],
+  imports: [HitPoints, RecordingCard, RouterLink, SoundCapture, TranslatePipe],
   templateUrl: './cymbal-sounds.html',
   styleUrl: './cymbal-sounds.scss',
 })
@@ -71,6 +72,10 @@ export class CymbalSounds {
 
   protected again(recording: Recording, [from, to]: [number | null, number | null]): Promise<void> {
     return this.run(() => this.api.again(recording, from, to));
+  }
+
+  protected strike(points: { categoryId: string; x: number; y: number }[]): Promise<void> {
+    return this.run(() => this.api.strike(this.cymbalId(), points));
   }
 
   protected describe(recording: Recording, categoryId: string, said: Said): Promise<void> {

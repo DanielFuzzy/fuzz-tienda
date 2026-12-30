@@ -259,6 +259,46 @@ class SoundApiIT {
   }
 
   @Test
+  void theOwnerPlacesWhereOneCymbalIsStruck() throws Exception {
+    String hats = cymbal("HI_HAT");
+    String view = body(profile(hats));
+    List<Double> usual = JsonPath.read(view, "$.slots[*].y");
+    assertThat(usual.stream().filter(java.util.Objects::nonNull).distinct()).hasSize(3);
+    prepared(hats, "strike.mp3", "audio/mpeg", CLOSED);
+    String recording = JsonPath.read(body(profile(hats)), "$.slots[0].recordings[0].id");
+    approve(recording, take(recording)).andExpect(status().isNoContent());
+    place(hats);
+
+    String points = "/api/cymbals/" + hats + "/strike-points";
+    String moved = "{'points':[{'categoryId':'%s','x':0.25,'y':0.4}]}".formatted(CLOSED);
+    send(put(points), moved).andExpect(status().isNoContent());
+    profile(hats)
+        .andExpect(jsonPath("$.slots[0].x").value(0.25))
+        .andExpect(jsonPath("$.slots[0].placed").value(true))
+        .andExpect(jsonPath("$.slots[1].placed").value(false));
+    visit("/cymbals/" + hats)
+        .andExpect(jsonPath("$.sounds[0].x").value(0.25))
+        .andExpect(jsonPath("$.sounds[0].y").value(0.4));
+
+    // A crash has no such sound, nobody else may do this, and nothing lies beside the cymbal.
+    assertCode(
+        send(put("/api/cymbals/" + cymbal + "/strike-points"), moved),
+        422,
+        "category_not_for_type");
+    assertCode(send(put(points), moved.replace("0.25", "1.25")), 422, "strike_point_invalid");
+    mvc.perform(
+            put(points)
+                .with(anonymous())
+                .with(csrfCookie())
+                .contentType("application/json")
+                .content(moved.replace('\'', '"')))
+        .andExpect(status().isUnauthorized());
+
+    send(put(points), "{'points':[]}").andExpect(status().isNoContent());
+    assertThat(JsonPath.<List<Double>>read(body(profile(hats)), "$.slots[*].y")).isEqualTo(usual);
+  }
+
+  @Test
   void recordingsBelongToOneCymbalAndItsType() throws Exception {
     String twin = cymbal("HI_HAT");
     String media = upload(cymbal, file("strike.mp3"), "audio/mpeg");

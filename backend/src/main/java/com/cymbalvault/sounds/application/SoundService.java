@@ -23,6 +23,8 @@ import com.cymbalvault.sounds.domain.Recording.Facts;
 import com.cymbalvault.sounds.domain.Recording.Origin;
 import com.cymbalvault.sounds.domain.RecordingRepository;
 import com.cymbalvault.sounds.domain.RecordingStatus;
+import com.cymbalvault.sounds.domain.StrikePoint;
+import com.cymbalvault.sounds.domain.StrikePointRepository;
 import com.cymbalvault.sounds.domain.Take;
 import com.cymbalvault.sounds.domain.Take.Result;
 import java.time.Clock;
@@ -46,6 +48,7 @@ public class SoundService implements ApprovedSounds {
 
   private final RecordingRepository recordings;
   private final CategoryRepository categories;
+  private final StrikePointRepository points;
   private final CymbalRecordings files;
   private final CymbalDirectory cymbals;
   private final SoundLimits limits;
@@ -55,6 +58,7 @@ public class SoundService implements ApprovedSounds {
   SoundService(
       RecordingRepository recordings,
       CategoryRepository categories,
+      StrikePointRepository points,
       CymbalRecordings files,
       CymbalDirectory cymbals,
       SoundLimits limits,
@@ -62,6 +66,7 @@ public class SoundService implements ApprovedSounds {
       Clock clock) {
     this.recordings = recordings;
     this.categories = categories;
+    this.points = points;
     this.files = files;
     this.cymbals = cymbals;
     this.limits = limits;
@@ -110,6 +115,8 @@ public class SoundService implements ApprovedSounds {
             .toList();
     Set<UUID> assigned = own.stream().map(Recording::mediaId).collect(Collectors.toSet());
     Set<UUID> known = uses.stream().map(use -> use.category().id()).collect(Collectors.toSet());
+    Map<UUID, StrikePoint> placed = points.of(cymbalId);
+    Map<UUID, StrikePoint> struck = StrikePoint.of(uses, placed);
     Function<Recording, RecordingView> view = each -> view(each, sources.get(each.mediaId()));
     return new Profile(
         cymbalId,
@@ -122,6 +129,9 @@ public class SoundService implements ApprovedSounds {
                     use.category().key(),
                     use.category().label(),
                     use.required(),
+                    x(struck.get(use.category().id())),
+                    y(struck.get(use.category().id())),
+                    placed.containsKey(use.category().id()),
                     own.stream()
                         .filter(each -> each.categoryId().equals(use.category().id()))
                         .map(view)
@@ -140,6 +150,34 @@ public class SoundService implements ApprovedSounds {
             .toList(),
         limits.mostSeconds(),
         limits.mostMegabytes());
+  }
+
+  private static Double x(StrikePoint point) {
+    return point == null ? null : Double.valueOf(point.x());
+  }
+
+  private static Double y(StrikePoint point) {
+    return point == null ? null : Double.valueOf(point.y());
+  }
+
+  /** Those that are left out go back to the usual points of the type. Visitors see it at once. */
+  @Transactional
+  public void strike(UUID cymbalId, Map<UUID, StrikePoint> wanted) {
+    PhysicalFacts facts = facts(cymbalId);
+    if (facts.cymbal().archived()) {
+      throw new RuleViolationException(
+          "cymbal_archived", "This cymbal is archived. Restore it before changing it");
+    }
+    Set<UUID> struck =
+        active(categories.uses(), facts.type()).stream()
+            .filter(use -> use.x() != null)
+            .map(use -> use.category().id())
+            .collect(Collectors.toSet());
+    if (!struck.containsAll(wanted.keySet())) {
+      throw new RuleViolationException(
+          "category_not_for_type", "This category doesn't belong to this type of cymbal");
+    }
+    points.replace(cymbalId, wanted);
   }
 
   /** Sending the same file again returns the recording that is already there. */
@@ -239,7 +277,9 @@ public class SoundService implements ApprovedSounds {
       return List.of();
     }
     List<Approved> found = new ArrayList<>();
-    for (CategoryUse use : active(categories.uses(), facts(cymbalId).type())) {
+    List<CategoryUse> uses = active(categories.uses(), facts(cymbalId).type());
+    Map<UUID, StrikePoint> struck = StrikePoint.of(uses, points.of(cymbalId));
+    for (CategoryUse use : uses) {
       live.stream()
           .filter(each -> each.categoryId().equals(use.category().id()))
           .findFirst()
@@ -252,8 +292,8 @@ public class SoundService implements ApprovedSounds {
                         take.id(),
                         use.category().key(),
                         use.category().label(),
-                        use.x(),
-                        use.y(),
+                        x(struck.get(use.category().id())),
+                        y(struck.get(use.category().id())),
                         take.result().seconds(),
                         take.result().peaks())));
           });

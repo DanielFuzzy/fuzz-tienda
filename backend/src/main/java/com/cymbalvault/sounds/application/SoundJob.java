@@ -117,7 +117,10 @@ class SoundJob implements OutboxHandler {
       flags.remove(Flag.END_UNSURE);
     }
 
-    double peak = Mastering.truePeak(Mastering.render(original, from, to, 0));
+    // What the app adds after the sound is only room, so it fades away. A cut by hand stays as
+    // wanted.
+    double fade = take.wantedTo() == null ? settings.tailSeconds() : 0;
+    double peak = Mastering.truePeak(Mastering.render(original, from, to, 0, fade));
     double gain = Mastering.gain(peak, settings);
     if (Mastering.stillQuiet(peak, gain, settings)) {
       flags.add(Flag.QUIET);
@@ -126,7 +129,7 @@ class SoundJob implements OutboxHandler {
     byte[] mp3 = null;
     double after = 0;
     for (int attempt = 0; attempt < ENCODINGS; attempt++) {
-      made = Mastering.render(original, from, to, gain);
+      made = Mastering.render(original, from, to, gain, fade);
       mp3 = tool.mp3(made);
       after = truePeak(mp3, made);
       if (after <= settings.ceilingDb() + 0.01) {

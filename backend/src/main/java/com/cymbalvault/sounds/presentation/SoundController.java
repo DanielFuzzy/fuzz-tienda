@@ -8,12 +8,15 @@ import com.cymbalvault.sounds.application.SoundViews.Row;
 import com.cymbalvault.sounds.application.SoundViews.UseView;
 import com.cymbalvault.sounds.domain.Recording.CaptureMethod;
 import com.cymbalvault.sounds.domain.Recording.Origin;
+import com.cymbalvault.sounds.domain.StrikePoint;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.security.Principal;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -59,6 +62,11 @@ class SoundController {
 
   record CategoryRequest(@NotBlank @Size(max = 80) String label) {}
 
+  record PointRequest(@NotNull UUID categoryId, @NotNull Double x, @NotNull Double y) {}
+
+  /** Complete: whatever is left out goes back to its usual point. */
+  record PointsRequest(@NotNull @Size(max = 20) List<@NotNull @Valid PointRequest> points) {}
+
   record UseRequest(
       @NotNull UUID categoryId,
       @NotNull Boolean required,
@@ -101,6 +109,16 @@ class SoundController {
             request.notes());
     return new CreatedResponse(
         sounds.add(cymbalId, request.mediaId(), request.categoryId(), origin, owner.getName()));
+  }
+
+  @PutMapping("/cymbals/{cymbalId}/strike-points")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  void strike(@PathVariable UUID cymbalId, @Valid @RequestBody PointsRequest request) {
+    Map<UUID, StrikePoint> points = new HashMap<>();
+    request
+        .points()
+        .forEach(each -> points.put(each.categoryId(), new StrikePoint(each.x(), each.y())));
+    sounds.strike(cymbalId, points);
   }
 
   @PutMapping("/sounds/{id}/details")

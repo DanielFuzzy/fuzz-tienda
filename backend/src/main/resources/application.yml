@@ -93,7 +93,7 @@ cymbal-vault:
     most-megabytes: ${CYMBAL_SOUND_MOST_MEGABYTES:100}
     # Seconds that stay before the first and after the last sound
     lead-seconds: ${CYMBAL_SOUND_LEAD_SECONDS:0.05}
-    tail-seconds: ${CYMBAL_SOUND_TAIL_SECONDS:1}
+    tail-seconds: ${CYMBAL_SOUND_TAIL_SECONDS:0.3}
     # No peak is louder (dBTP), and nothing is raised by more (dB)
     ceiling-db: ${CYMBAL_SOUND_CEILING_DB:-1}
     most-gain-db: ${CYMBAL_SOUND_MOST_GAIN_DB:6}

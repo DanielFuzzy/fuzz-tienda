@@ -6,14 +6,23 @@ import { TranslatePipe } from '../../shared/i18n/i18n';
 import { CYMBAL_TYPES, CymbalType } from '../collection/collection.api';
 import { soundName } from './sound-names';
 import { Categories, CategoryUse, SoundsApi } from './sounds.api';
+import { StrikeBoard, StrikePoint } from './strike-board';
 
 /** Where most sticks land, until the owner says otherwise. */
-const USUAL = { x: 0.77, y: 0.69 };
+const USUAL = [
+  { x: 0.77, y: 0.69 },
+  { x: 0.87, y: 0.46 },
+  { x: 0.62, y: 0.82 },
+  { x: 0.5, y: 0.43 },
+  { x: 0.23, y: 0.69 },
+  { x: 0.13, y: 0.46 },
+  { x: 0.38, y: 0.82 },
+];
 
 /** What has to be recorded of each type of cymbal, and where the stick strikes on the page. */
 @Component({
   selector: 'cv-sound-categories-page',
-  imports: [RouterLink, TranslatePipe],
+  imports: [RouterLink, StrikeBoard, TranslatePipe],
   templateUrl: './categories-page.html',
   styleUrl: './categories-page.scss',
 })
@@ -36,6 +45,17 @@ export class CategoriesPage {
           .value()
           .categories.filter((each) => !this.uses().some((use) => use.categoryId === each.id))
       : [],
+  );
+  /** Those in use, to be dragged. */
+  protected readonly points = computed<StrikePoint[]>(() =>
+    this.uses()
+      .filter((use) => use.active && use.x !== null)
+      .map((use) => ({
+        id: use.categoryId,
+        name: this.nameOf(use.categoryId),
+        x: use.x!,
+        y: use.y!,
+      })),
   );
   protected readonly busy = signal(false);
   protected readonly saved = signal(false);
@@ -64,12 +84,32 @@ export class CategoriesPage {
   }
 
   protected add(categoryId: string): void {
-    this.uses.update((all) => [...all, { categoryId, required: true, active: true, ...USUAL }]);
+    this.uses.update((all) => [
+      ...all,
+      { categoryId, required: true, active: true, ...this.free() },
+    ]);
     this.saved.set(false);
   }
 
   protected strikes(index: number, wanted: boolean): void {
-    this.change(index, wanted ? USUAL : { x: null, y: null });
+    this.change(index, wanted ? this.free() : { x: null, y: null });
+  }
+
+  protected drag({ id, x, y }: StrikePoint): void {
+    this.change(
+      this.uses().findIndex((use) => use.categoryId === id),
+      { x, y },
+    );
+  }
+
+  /** So that a new point never hides another. */
+  private free() {
+    const taken = this.uses().filter((use) => use.x !== null);
+    return (
+      USUAL.find((spot) =>
+        taken.every((use) => Math.hypot(use.x! - spot.x, use.y! - spot.y) >= 0.15),
+      ) ?? USUAL[0]
+    );
   }
 
   /** In percent of the cymbal, as it is easier to read. */
@@ -94,7 +134,10 @@ export class CategoriesPage {
       const label = field.value.trim();
       const { id } = await this.api.addCategory(label);
       field.value = '';
-      const uses = [...this.uses(), { categoryId: id, required: true, active: true, ...USUAL }];
+      const uses = [
+        ...this.uses(),
+        { categoryId: id, required: true, active: true, ...this.free() },
+      ];
       // Known at once, so that what was changed but not saved stays.
       this.all.update((known) => ({
         ...known!,

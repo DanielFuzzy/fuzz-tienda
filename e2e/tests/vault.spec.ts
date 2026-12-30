@@ -784,6 +784,26 @@ test('a cymbal is photographed in a studio, recorded, and heard by a visitor', a
     expect((await visitor.request.get(secret)).status()).toBe(401);
   }
 
+  // The owner drags where it is struck, and visitors get it like that.
+  await sounds.getByRole('button', { name: 'Set the hit points' }).click();
+  const board = sounds.locator('cv-strike-board');
+  await expect
+    .poll(() => board.locator('img').evaluate((img: HTMLImageElement) => img.naturalWidth))
+    .toBeGreaterThan(0);
+  const point = board.getByRole('button', { name: 'Hit point Crash' });
+  await point.scrollIntoViewIfNeeded();
+  const face = (await board.locator('.face').boundingBox())!;
+  await point.hover();
+  await page.mouse.down();
+  await page.mouse.move(face.x + face.width * 0.4, face.y + face.height * 0.5, { steps: 4 });
+  await page.mouse.move(face.x + face.width * 0.3, face.y + face.height * 0.35, { steps: 4 });
+  await page.mouse.up();
+  await sounds.getByRole('button', { name: 'Save the hit points' }).click();
+  await expect(sounds.getByRole('button', { name: 'Back to the usual points' })).toBeVisible();
+  const [moved] = (await told()).sounds;
+  expect(moved.x).toBeCloseTo(0.3, 1);
+  expect(moved.y).toBeCloseTo(0.35, 1);
+
   await sounds.getByRole('button', { name: 'Reject Crash' }).click();
   await expect(sounds.getByText('Rejected', { exact: true })).toBeVisible();
   expect((await visitor.request.get(file)).status()).toBe(404);

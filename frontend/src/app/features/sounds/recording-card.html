@@ -72,6 +72,17 @@
         </button>
       }
     }
+    @if (one.status !== 'FAILED' && take()) {
+      <button
+        type="button"
+        class="text-button"
+        [disabled]="disabled()"
+        [attr.aria-label]="'Cut {0} automatically' | t: name()"
+        (click)="again.emit([null, null])"
+      >
+        {{ 'Cut it automatically' | t }}
+      </button>
+    }
     @if (one.status === 'FAILED') {
       <button
         type="button"
@@ -137,14 +148,6 @@
           (click)="again.emit([start(), end()])"
         >
           {{ 'Prepare it like this' | t }}
-        </button>
-        <button
-          type="button"
-          class="text-button"
-          [disabled]="disabled()"
-          (click)="again.emit([null, null])"
-        >
-          {{ 'Let the app find both' | t }}
         </button>
       </div>
     </details>

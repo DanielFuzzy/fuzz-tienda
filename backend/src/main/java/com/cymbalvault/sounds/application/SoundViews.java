@@ -57,6 +57,8 @@ public final class SoundViews {
       int mostMegabytes) {}
 
   /**
+   * @param x where the stick strikes this cymbal, or null when nothing strikes it
+   * @param placed whether the owner has set this point for this cymbal
    * @param recordings the latest first
    */
   public record Slot(
@@ -64,6 +66,9 @@ public final class SoundViews {
       String key,
       String label,
       boolean required,
+      Double x,
+      Double y,
+      boolean placed,
       List<RecordingView> recordings) {}
 
   public record Unassigned(UUID mediaId, String fileName, Instant uploadedAt, String link) {
