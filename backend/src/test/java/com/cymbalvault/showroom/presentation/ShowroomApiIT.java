@@ -56,7 +56,8 @@ class ShowroomApiIT {
 
   @BeforeEach
   void setUpACymbal() throws Exception {
-    jdbc.execute("truncate studio.photo, studio.look, studio.background, studio.composition");
+    jdbc.execute(
+        "truncate studio.shot, studio.photo, studio.look, studio.background, studio.composition");
     jdbc.execute("truncate media.asset cascade");
     jdbc.execute("truncate messaging.outbox");
     jdbc.execute("truncate sales.listing cascade");

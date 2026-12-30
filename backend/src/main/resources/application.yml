@@ -79,6 +79,8 @@ cymbal-vault:
     provider: ${CYMBAL_AI_PROVIDER:openai}
     api-key: ${CYMBAL_AI_API_KEY:}
     model: ${CYMBAL_AI_MODEL:}
+    # Paints empty rooms for photoshoots, when the owner asks for one. OpenAI only
+    image-model: ${CYMBAL_AI_IMAGE_MODEL:}
   # Optional. The service in the folder cutout, which separates cymbals from their surroundings.
   cut-out:
     url: ${CYMBAL_CUTOUT_URL:}

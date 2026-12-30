@@ -29,7 +29,7 @@ class OpenAiTranscriberTest {
     service = new AiServiceStub();
     transcriber =
         new OpenAiTranscriber(
-            new AiProperties(Provider.OPENAI, "key", null, URI.create(service.address())));
+            new AiProperties(Provider.OPENAI, "key", null, null, URI.create(service.address())));
   }
 
   @AfterEach
@@ -40,7 +40,8 @@ class OpenAiTranscriberTest {
 
   @Test
   void isNotAvailableWithoutAKey() {
-    var unset = new OpenAiTranscriber(new AiProperties(Provider.OPENAI, "change-me", null, null));
+    var unset =
+        new OpenAiTranscriber(new AiProperties(Provider.OPENAI, "change-me", null, null, null));
     assertThat(unset.available()).isFalse();
   }
 
