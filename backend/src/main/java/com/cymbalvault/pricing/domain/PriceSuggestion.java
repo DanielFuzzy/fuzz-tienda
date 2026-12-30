@@ -4,11 +4,13 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 /**
  * What the rules made of the evidence on a day. Never edited: asking again gives a new one.
  *
+ * @param cymbalId the cymbal, or its draft until it is registered
  * @param price in the currency of the market, or null when there was too little evidence, like the
  *     range and the confidence
  */
@@ -37,6 +39,10 @@ public record PriceSuggestion(
     /** Nothing or too little is known, so there is no price. */
     TOO_LITTLE_EVIDENCE,
     FROM_SALES,
+    /** Others ask for less than past sales brought in, so the price was lowered to theirs. */
+    OTHERS_ASK_LESS,
+    /** Others ask for more than past sales brought in. The price stays with the sales. */
+    OTHERS_ASK_MORE,
     /** There were too few recent sales, so sales of more than two years ago are in it. */
     OLDER_SALES_COUNTED,
     /** Asking prices are in it, and buyers often pay less. */
@@ -60,6 +66,7 @@ public record PriceSuggestion(
   /**
    * What was known about the cymbal. Null is unknown.
    *
+   * @param model see {@link ModelIdentity#key}. Null in suggestions from before it was kept
    * @param defects how many are in its last assessment
    * @param sameModel how many others of the model are in the collection
    * @param sameModelForSale how many of those are for sale
@@ -68,6 +75,7 @@ public record PriceSuggestion(
    * @param target the lowest price that reaches the owner's target
    */
   public record Inputs(
+      String model,
       String grade,
       int defects,
       int sameModel,
@@ -75,7 +83,14 @@ public record PriceSuggestion(
       BigDecimal offeredFor,
       LocalDate offeredSince,
       BigDecimal cost,
-      BigDecimal target) {}
+      BigDecimal target) {
+
+    boolean isFor(String otherModel, String otherGrade, int otherDefects) {
+      return otherModel.equals(model)
+          && Objects.equals(grade, otherGrade)
+          && defects == otherDefects;
+    }
+  }
 
   /** Whether the same rules saw the same things, so that it says nothing new. */
   public boolean repeats(PriceSuggestion earlier) {

@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.cymbalvault.ApprovedPrice;
 import com.cymbalvault.IntegrationTest;
 import com.jayway.jsonpath.JsonPath;
 import java.nio.charset.StandardCharsets;
@@ -50,8 +51,17 @@ class SuggestionApiIT {
                 post("/api/cymbal-models"),
                 "{'manufacturerId':'%s','productLine':'HCS','name':'Ride','type':'RIDE','diameterInches':20}"
                     .formatted(brand)));
-    cymbal = id(send(post("/api/cymbals"), "{'details':{'modelId':'%s'}}".formatted(model)));
-    twin = id(send(post("/api/cymbals"), "{'details':{'modelId':'%s'}}".formatted(model)));
+    cymbal =
+        id(
+            send(
+                post("/api/cymbals"),
+                "{'details':{'modelId':'%s'},'sellingPrice':2000}".formatted(model)));
+    twin =
+        id(
+            send(
+                post("/api/cymbals"),
+                "{'details':{'modelId':'%s'},'sellingPrice':2000}".formatted(model)));
+    ApprovedPrice.forget(jdbc);
   }
 
   @Test

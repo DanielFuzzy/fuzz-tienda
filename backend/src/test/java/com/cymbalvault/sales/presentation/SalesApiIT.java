@@ -73,7 +73,7 @@ class SalesApiIT {
         id(
             send(
                 post("/api/cymbals"),
-                "{'details':{'modelId':'%s','serialNumber':'SECRET-1','notes':'private'}}"
+                "{'details':{'modelId':'%s','serialNumber':'SECRET-1','notes':'private'},'sellingPrice':2000}"
                     .formatted(model)));
   }
 

@@ -33,6 +33,8 @@ import { DraftLabel } from '../ingestion/draft-label';
 import { MediaItem } from '../media/media.api';
 import { PhotoOrientationControl } from '../media/photo-orientation';
 import { watchProcessing } from '../media/watch-processing';
+import { DraftPrice } from '../pricing/draft-price';
+import { PricedCymbal } from '../pricing/pricing.api';
 import { PhotoMover, Target } from './photo-mover';
 
 /** The least that names a cymbal. */
@@ -70,6 +72,7 @@ interface Row {
   selector: 'cv-scan-card',
   imports: [
     DraftLabel,
+    DraftPrice,
     FromServerPipe,
     PhotoMover,
     PhotoOrientationControl,
@@ -138,7 +141,7 @@ export class ScanCard {
       if (this.isRegistered(this.draft()) || this.weightWasFound()) {
         return null;
       }
-      const value = (field: ProposedField) => this.typed().get(field)?.trim() ?? this.best(field);
+      const value = (field: ProposedField) => this.value(field);
       return {
         manufacturer: value('MANUFACTURER'),
         productLine: value('PRODUCT_LINE'),
@@ -209,6 +212,12 @@ export class ScanCard {
     this.rows().some((row) => row.field === 'WEIGHT_GRAMS' && (row.picked || row.typed.trim())),
   );
   protected readonly label = viewChild(DraftLabel);
+  protected readonly price = viewChild(DraftPrice);
+  /** What its price depends on, as it is shown now. */
+  protected readonly priced = computed(() =>
+    pricedCymbal((field) => this.value(field), this.damage().filter((each) => each.used).length),
+  );
+  protected readonly isTyping = computed(() => this.typed().size > 0);
   protected readonly otherNames = computed(
     () => new Map(this.targets().map((each) => [each.id, each.label])),
   );
@@ -231,6 +240,10 @@ export class ScanCard {
 
   private pickedOf(field: ProposedField, found: Proposal[]): Proposal | undefined {
     return found.find((each) => each.id === this.picks().get(field)) ?? found[0];
+  }
+
+  private value(field: ProposedField): string {
+    return this.typed().get(field)?.trim() ?? this.best(field);
   }
 
   /** What was read and is used, or nothing. */
@@ -359,4 +372,40 @@ export class ScanCard {
       this.busy.set(false);
     }
   }
+}
+
+/** Null while the model is not named completely. */
+function pricedCymbal(
+  value: (field: ProposedField) => string,
+  defects: number,
+): PricedCymbal | null {
+  const size = Number(value('DIAMETER_INCHES'));
+  const amount = (field: ProposedField) => (value(field) ? Number(value(field)) : null);
+  const [manufacturer, productLine, modelName, type] = (
+    ['MANUFACTURER', 'PRODUCT_LINE', 'MODEL_NAME', 'TYPE'] as const
+  ).map(value);
+  if (!manufacturer || !productLine || !modelName || !type || !(size >= 4 && size <= 80)) {
+    return null;
+  }
+  const price = amount('PRICE');
+  const currency = value('CURRENCY').toUpperCase();
+  return {
+    manufacturer,
+    productLine,
+    modelName,
+    type,
+    diameterInches: size,
+    grade: value('CONDITION_GRADE') || null,
+    defects,
+    paid:
+      price !== null && /^[A-Z]{3}$/.test(currency)
+        ? {
+            acquiredOn: value('ACQUIRED_ON') || null,
+            currency,
+            price,
+            shipping: amount('SHIPPING'),
+            feesAndTaxes: amount('FEES_AND_TAXES'),
+          }
+        : null,
+  };
 }

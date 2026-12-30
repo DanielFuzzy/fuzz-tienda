@@ -123,7 +123,18 @@ class AutomaticSuggestionIT {
   }
 
   private String register() throws Exception {
-    return id(send(post("/api/cymbals"), "{'details':{'modelId':'%s'}}".formatted(model)));
+    String cymbal =
+        id(
+            send(
+                post("/api/cymbals"),
+                "{'details':{'modelId':'%s'},'sellingPrice':2000}".formatted(model)));
+    // The other suggestions of the tests are made later.
+    jdbc.update(
+        "delete from pricing.decision"
+            + " where suggestion_id in (select id from pricing.suggestion where cymbal_id = ?::uuid)",
+        cymbal);
+    jdbc.update("delete from pricing.suggestion where cymbal_id = ?::uuid", cymbal);
+    return cymbal;
   }
 
   private void enter(String cymbal, String price) throws Exception {

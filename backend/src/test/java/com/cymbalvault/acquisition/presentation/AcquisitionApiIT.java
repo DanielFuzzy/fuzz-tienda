@@ -329,7 +329,10 @@ class AcquisitionApiIT {
   }
 
   private String cymbal() throws Exception {
-    return id(send(post("/api/cymbals"), "{'details':{'modelId':'%s'}}".formatted(model)));
+    return id(
+        send(
+            post("/api/cymbals"),
+            "{'details':{'modelId':'%s'},'sellingPrice':2000}".formatted(model)));
   }
 
   private String buy(String cymbalId, String details) throws Exception {

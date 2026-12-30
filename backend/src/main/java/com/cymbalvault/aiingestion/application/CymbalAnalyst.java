@@ -114,6 +114,8 @@ public interface CymbalAnalyst {
    * @param price in whole units of the currency
    * @param url the page. Implementations drop prices from pages that the search didn't return.
    * @param sameModel false when it is only similar
+   * @param offered maker, model and size as the page says them, or empty
+   * @param place the city or state, or empty
    */
   record FoundPrice(
       String title,
@@ -122,7 +124,9 @@ public interface CymbalAnalyst {
       String currency,
       boolean used,
       StatedCondition condition,
-      boolean sameModel) {}
+      boolean sameModel,
+      String offered,
+      String place) {}
 
   record PriceFindings(List<FoundPrice> prices) {}
 

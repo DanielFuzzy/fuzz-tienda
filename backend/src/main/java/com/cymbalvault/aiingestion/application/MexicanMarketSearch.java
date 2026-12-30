@@ -4,6 +4,7 @@ import com.cymbalvault.aiingestion.api.MarketSearch;
 import com.cymbalvault.aiingestion.application.CymbalAnalyst.AnalysisImpossibleException;
 import com.cymbalvault.aiingestion.application.CymbalAnalyst.FoundPrice;
 import com.cymbalvault.aiingestion.application.CymbalAnalyst.StatedCondition;
+import com.cymbalvault.shared.domain.Text;
 import java.math.BigDecimal;
 import java.net.URI;
 import java.util.List;
@@ -20,6 +21,7 @@ class MexicanMarketSearch implements MarketSearch {
   private static final Logger log = LoggerFactory.getLogger(MexicanMarketSearch.class);
 
   private static final int LONGEST_TITLE = 300;
+  private static final int LONGEST_PLACE = 200;
 
   private final CymbalAnalyst analyst;
 
@@ -74,15 +76,16 @@ class MexicanMarketSearch implements MarketSearch {
   }
 
   private static Offer offer(FoundPrice each) {
-    String title = each.title().strip();
     return new Offer(
-        title.length() > LONGEST_TITLE ? title.substring(0, LONGEST_TITLE) : title,
+        Text.shortened(each.title(), LONGEST_TITLE),
         each.url().strip(),
         BigDecimal.valueOf(each.price()),
         each.used(),
         each.condition() == null || each.condition() == StatedCondition.UNKNOWN
             ? null
             : each.condition().name(),
-        each.sameModel());
+        each.sameModel(),
+        Text.shortened(each.offered(), LONGEST_TITLE),
+        Text.shortened(each.place(), LONGEST_PLACE));
   }
 }

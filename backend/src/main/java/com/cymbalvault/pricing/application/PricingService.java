@@ -12,6 +12,7 @@ import com.cymbalvault.pricing.application.PricingViews.TotalCost;
 import com.cymbalvault.pricing.domain.Expense;
 import com.cymbalvault.pricing.domain.Market;
 import com.cymbalvault.pricing.domain.MarketRules;
+import com.cymbalvault.pricing.domain.PriceDraft.Paid;
 import com.cymbalvault.pricing.domain.PricingRepository;
 import com.cymbalvault.pricing.domain.Profit;
 import com.cymbalvault.pricing.domain.SellingCosts;
@@ -26,6 +27,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -69,8 +71,39 @@ public class PricingService {
     Money asking = sales.asking(cymbalId).orElse(null);
     return new PricingView(
         expenses,
-        pricing.rules().stream().map(rules -> market(cymbalId, rules, expenses, asking)).toList(),
+        pricing.rules().stream()
+            .map(rules ->
+                market(rules, bought(cymbalId, rules.market().currency()), expenses, asking))
+            .toList(),
         sales.sold(cymbalId).stream().map(sold -> sold(cymbalId, sold, expenses)).toList());
+  }
+
+  /**
+   * The same for a cymbal that is not registered yet.
+   *
+   * @param paid null when nothing is known about it
+   */
+  MarketView ofDraft(Paid paid, Market market) {
+    return market(rules(market), purchases(paid), List.of(), null);
+  }
+
+  /** What a price would leave, or empty while the cost can't be told. */
+  Optional<Profit> tryOut(Paid paid, Money asked) {
+    MarketRules rules =
+        pricing.rules().stream()
+            .filter(each -> each.market().currency().equals(asked.currency()))
+            .findFirst()
+            .orElseThrow();
+    Money cost = cost(purchases(paid), asked.currency(), List.of()).total();
+    return Optional.ofNullable(cost)
+        .map(known -> Profit.of(asked, known.amount(), rules.costsAt(asked.amount())));
+  }
+
+  private static List<Purchase> purchases(Paid paid) {
+    return paid == null
+        ? List.of()
+        : List.of(
+            new Purchase(paid.acquiredOn(), paid.total(), paid.complete(), null, null, null, null));
   }
 
   /** What another price would leave. Nothing is saved. */
@@ -80,7 +113,9 @@ public class PricingService {
     if (asked.amount().signum() == 0) {
       throw new RuleViolationException("price_zero", "The price must be more than zero");
     }
-    Money cost = cost(cymbalId, market.currency(), pricing.expensesOf(cymbalId)).total();
+    Money cost =
+        cost(bought(cymbalId, market.currency()), market.currency(), pricing.expensesOf(cymbalId))
+            .total();
     if (cost == null) {
       throw new RuleViolationException(
           "cost_unknown", "What this cymbal cost is not known, so there is no profit to calculate");
@@ -117,10 +152,14 @@ public class PricingService {
         .orElseThrow();
   }
 
+  private List<Purchase> bought(UUID cymbalId, String currency) {
+    return purchases.purchasesOf(cymbalId, currency);
+  }
+
   private MarketView market(
-      UUID cymbalId, MarketRules rules, List<Expense> expenses, Money asking) {
+      MarketRules rules, List<Purchase> bought, List<Expense> expenses, Money asking) {
     String currency = rules.market().currency();
-    TotalCost cost = cost(cymbalId, currency, expenses);
+    TotalCost cost = cost(bought, currency, expenses);
     Money here = asking != null && asking.currency().equals(currency) ? asking : null;
     return new MarketView(
         rules.market(),
@@ -135,7 +174,8 @@ public class PricingService {
   }
 
   private SoldView sold(UUID cymbalId, Sold sold, List<Expense> expenses) {
-    TotalCost cost = cost(cymbalId, sold.price().currency(), expenses);
+    TotalCost cost =
+        cost(bought(cymbalId, sold.price().currency()), sold.price().currency(), expenses);
     return new SoldView(
         sold.soldOn(),
         sold.price(),
@@ -148,8 +188,7 @@ public class PricingService {
                 new SellingCosts(sold.fees(), sold.shipping(), sold.otherCosts())));
   }
 
-  private TotalCost cost(UUID cymbalId, String currency, List<Expense> expenses) {
-    List<Purchase> bought = purchases.purchasesOf(cymbalId, currency);
+  private TotalCost cost(List<Purchase> bought, String currency, List<Expense> expenses) {
     List<CostLine> lines = new ArrayList<>();
     for (Purchase each : bought) {
       lines.add(

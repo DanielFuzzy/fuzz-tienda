@@ -127,6 +127,9 @@ export const REASONS = labels({
   BELOW_COST: 'This price is less than the cymbal cost you.',
   COST_UNKNOWN: 'What it cost is not known, so compare it yourself.',
   NEW_ONE_IS_CHEAPER: 'A new one costs the same or less.',
+  OTHERS_ASK_LESS:
+    'Others ask less for this model now, so the price follows them and not the earlier sales.',
+  OTHERS_ASK_MORE: 'Others ask more for this model now. What buyers really paid counts more.',
 });
 
 export const USES = labels({
@@ -134,7 +137,7 @@ export const USES = labels({
   DUPLICATE: 'Not counted: entered twice',
   TOO_OLD: 'Not counted: older than two years',
   OTHER_CONDITION: 'Not counted: very different condition',
-  ONLY_ASKED: 'Not counted: there are enough sales',
+  ONLY_ASKED: 'Not counted, there are enough sales. It only keeps the price from being too high.',
   OTHER_MODEL: 'Not counted: another model',
   NEW_PRICE: 'Only for comparison',
 });
@@ -147,6 +150,20 @@ export const EVIDENCE_SOURCES = labels({
   WEB_SIMILAR: 'Similar cymbal, found on the web',
 });
 
+export interface PriceEvidenceItem {
+  source: keyof typeof EVIDENCE_SOURCES;
+  kind: PriceKind;
+  title: string;
+  url: string | null;
+  price: number;
+  grade: Grade | null;
+  /** The model as the offer names it, and where it is. Null when unknown. */
+  offered: string | null;
+  place: string | null;
+  day: string;
+  use: keyof typeof USES;
+}
+
 export interface PriceSuggestion {
   id: string;
   market: Market;
@@ -156,16 +173,7 @@ export interface PriceSuggestion {
   lowest: number | null;
   highest: number | null;
   confidence: keyof typeof CONFIDENCES | null;
-  evidence: {
-    source: keyof typeof EVIDENCE_SOURCES;
-    kind: PriceKind;
-    title: string;
-    url: string | null;
-    price: number;
-    grade: Grade | null;
-    day: string;
-    use: keyof typeof USES;
-  }[];
+  evidence: PriceEvidenceItem[];
   reasons: (keyof typeof REASONS)[];
 }
 
@@ -182,20 +190,51 @@ export interface SuggestionView {
   decision: { kind: DecisionKind; approved: number | null; decidedAt: string } | null;
 }
 
+/** The search of a market on the web. */
+export interface Research {
+  available: boolean;
+  searching: boolean;
+  finishedAt: string | null;
+  failed: boolean;
+  found: number;
+}
+
 export interface MarketSuggestions {
   market: Market;
   currency: string;
   prices: MarketPrice[];
   /** The latest first. */
   suggestions: SuggestionView[];
-  /** The search of the market on the web. Null for a market that is never searched. */
-  research: {
-    available: boolean;
-    searching: boolean;
-    finishedAt: string | null;
-    failed: boolean;
-    found: number;
+  /** Null for a market that is never searched. */
+  research: Research | null;
+}
+
+/** What matters for the price of a cymbal that is not registered yet. */
+export interface PricedCymbal {
+  manufacturer: string;
+  productLine: string;
+  modelName: string;
+  type: string;
+  diameterInches: number;
+  grade: string | null;
+  defects: number;
+  paid: {
+    acquiredOn: string | null;
+    currency: string;
+    price: number;
+    shipping: number | null;
+    feesAndTaxes: number | null;
   } | null;
+}
+
+export interface DraftPriceView extends SuggestionView {
+  currency: string;
+  /** Approved before the model or the condition changed. */
+  approvedBefore: number | null;
+  research: Research;
+  cost: TotalCost;
+  /** At the approved or else the suggested price. Null while the cost is unknown. */
+  profit: Profit | null;
 }
 
 export interface PastSaleInput {
@@ -254,6 +293,34 @@ export class PricingApi {
   tryOut(cymbalId: string, market: Market, price: number): Promise<Profit> {
     return firstValueFrom(
       this.http.get<Profit>(`/api/cymbals/${cymbalId}/pricing/${market}/profit`, {
+        params: { price },
+      }),
+    );
+  }
+
+  /** Has the price worked out, and the market searched if that was not done lately. */
+  describeDraft(draftId: string, cymbal: PricedCymbal): Promise<DraftPriceView> {
+    return firstValueFrom(this.http.put<DraftPriceView>(`/api/draft-prices/${draftId}`, cymbal));
+  }
+
+  /** Without a price, the suggestion is rejected. */
+  decideDraft(
+    draftId: string,
+    cymbal: PricedCymbal,
+    price: number | null,
+  ): Promise<DraftPriceView> {
+    return firstValueFrom(
+      this.http.post<DraftPriceView>(`/api/draft-prices/${draftId}/decision`, { cymbal, price }),
+    );
+  }
+
+  searchForDraft(draftId: string): Promise<unknown> {
+    return firstValueFrom(this.http.post(`/api/draft-prices/${draftId}/searches`, null));
+  }
+
+  tryOutDraft(draftId: string, price: number): Promise<{ profit: Profit | null }> {
+    return firstValueFrom(
+      this.http.get<{ profit: Profit | null }>(`/api/draft-prices/${draftId}/profit`, {
         params: { price },
       }),
     );

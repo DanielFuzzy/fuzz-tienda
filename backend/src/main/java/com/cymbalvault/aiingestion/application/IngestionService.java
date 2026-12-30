@@ -193,8 +193,8 @@ public class IngestionService {
   }
 
   /**
-   * Registers what the owner confirmed: the cymbal, its purchase and its QR label if there are any,
-   * and the files. Either all of it happens or nothing.
+   * Registers what the owner confirmed: the cymbal with its approved selling price, its purchase
+   * and its QR label if there are any, and the files. Either all of it happens or nothing.
    *
    * @param language for a listing that is written at once
    */
@@ -206,7 +206,7 @@ public class IngestionService {
         .noneMatch(file -> file.purpose() == Purpose.PHOTO && file.state() != State.UNUSABLE)) {
       throw new RuleViolationException("photo_required", "Add a photo of the cymbal first");
     }
-    UUID cymbalId = registration.register(sheet.cymbal());
+    UUID cymbalId = registration.register(sheet.cymbal(), id);
     UUID acquisitionId =
         sheet.acquisition() == null ? null : acquisitions.record(cymbalId, sheet.acquisition());
     intake.attach(id, cymbalId, acquisitionId);

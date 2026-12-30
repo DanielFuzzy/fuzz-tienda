@@ -327,7 +327,10 @@ class DrawerApiIT {
                 post("/api/cymbal-models"),
                 "{'manufacturerId':'%s','productLine':'2002','name':'%s','type':'%s','diameterInches':%d}"
                     .formatted(brand, type, type, diameter)));
-    return id(send(post("/api/cymbals"), "{'details':{'modelId':'" + model + "'," + more + "}}"));
+    return id(
+        send(
+            post("/api/cymbals"),
+            "{'details':{'modelId':'" + model + "'," + more + "},'sellingPrice':2000}"));
   }
 
   private ResultActions place(String cymbal, int drawer, int column, int index) throws Exception {

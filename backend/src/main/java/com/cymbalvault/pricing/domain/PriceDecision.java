@@ -7,7 +7,7 @@ import java.time.Instant;
 import java.util.UUID;
 
 /**
- * What the owner made of a suggestion. It changes no listing.
+ * What the owner made of a suggestion, or of its absence. It changes no listing.
  *
  * @param approved the price the owner wants to ask, or null after a rejection
  */
@@ -20,11 +20,12 @@ public record PriceDecision(UUID suggestionId, Kind kind, BigDecimal approved, I
   }
 
   /**
-   * @param price only for another price than the suggested one
+   * @param price only for another price than the suggested one, also when none was suggested
    */
   public static PriceDecision on(
       PriceSuggestion suggestion, Kind kind, BigDecimal price, Instant now) {
-    if (!suggestion.hasPrice()) {
+    // The owner can always name a price of their own.
+    if (!suggestion.hasPrice() && kind != Kind.CHANGED) {
       throw new RuleViolationException("nothing_suggested", "No price was suggested");
     }
     BigDecimal approved =

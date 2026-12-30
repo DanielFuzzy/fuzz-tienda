@@ -16,6 +16,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.cymbalvault.AiServiceStub;
+import com.cymbalvault.ApprovedPrice;
 import com.cymbalvault.IntegrationTest;
 import com.cymbalvault.shared.infrastructure.OutboxWorker;
 import com.jayway.jsonpath.JsonPath;
@@ -286,6 +287,12 @@ class BatchApiIT {
       ],"mainPhoto":1}
       """;
 
+  /** What was found, as the owner sees it. */
+  private static String crash(int inches, int defects) {
+    return "'manufacturer':'paiste','productLine':'2002','modelName':'Crash','type':'CRASH','diameterInches':%d,'grade':'GOOD','defects':%d"
+        .formatted(inches, defects);
+  }
+
   @Test
   void aScanNeedsNothingButTheOwnersApproval() throws Exception {
     List<String> photos = new ArrayList<>();
@@ -325,6 +332,18 @@ class BatchApiIT {
         409,
         "suggestions_changed");
     mvc.perform(get("/api/cymbal-models")).andExpect(jsonPath("$", hasSize(0)));
+    assertCode(
+        approve(first, seen(first, "DEFECT"), "{'DIAMETER_INCHES':'18'}", false),
+        422,
+        "price_missing");
+    // Approved for a cracked one, but the owner says that it has no crack.
+    ApprovedPrice.approve(mvc, first, crash(18, 1));
+    assertCode(
+        approve(first, seen(first, "DEFECT"), "{'DIAMETER_INCHES':'18'}", false),
+        409,
+        "price_outdated");
+    mvc.perform(get("/api/cymbals")).andExpect(jsonPath("$.total").value(0));
+    ApprovedPrice.approve(mvc, first, crash(18, 0));
     ResultActions approved =
         approve(first, seen(first, "DEFECT"), "{'DIAMETER_INCHES':'18'}", false)
             .andExpect(status().isOk());
@@ -355,6 +374,7 @@ class BatchApiIT {
     mvc.perform(get("/api/ingestions/" + second))
         .andExpect(jsonPath("$.note").value("It has 18 inches"))
         .andExpect(jsonPath("$.proposals[0].mediaId").doesNotExist());
+    ApprovedPrice.approve(mvc, second, crash(18, 1));
     approve(second, seen(second), "{}", true).andExpect(status().isOk());
     mvc.perform(get("/api/cymbal-models")).andExpect(jsonPath("$", hasSize(1)));
 
@@ -365,6 +385,7 @@ class BatchApiIT {
     worker.drain();
     String third = read(batch(), "$.drafts[2].id");
     assertCode(approve(third, seen(third), "{}", true), 422, "details_missing");
+    ApprovedPrice.approve(mvc, third, crash(16, 1));
     approve(third, seen(third), "{'DIAMETER_INCHES':'16'}", true).andExpect(status().isOk());
     batch().andExpect(jsonPath("$.status").value("FINISHED"));
     plan()
@@ -532,6 +553,7 @@ class BatchApiIT {
 
   private ResultActions sheet(String draft, String model, Integer grams, String acquisition)
       throws Exception {
+    ApprovedPrice.forModel(mvc, jdbc, draft, model);
     String weight = grams == null ? "" : ",'weightGrams':" + grams + ",'weightSource':'MEASURED'";
     return send(
         put(path("/drafts/" + draft + "/sheet")),

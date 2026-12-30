@@ -13,6 +13,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.cymbalvault.AiServiceStub;
+import com.cymbalvault.ApprovedPrice;
 import com.cymbalvault.IntegrationTest;
 import com.cymbalvault.QrPictures;
 import com.cymbalvault.identity.api.QrLabelAssigned;
@@ -293,6 +294,7 @@ class LabelAtRegistrationIT {
                 "{'manufacturerId':'%s','productLine':'A','name':'Ride','type':'RIDE','diameterInches':20}"
                     .formatted(brand)),
             "$.id");
+    ApprovedPrice.forModel(mvc, jdbc, draft, model);
     String confirmation = "{'details':{'modelId':'%s'},'decisions':[]%s}";
     sheet(draft, confirmation.formatted(model, ""));
     register(draft).andExpect(jsonPath("$[0].problem").isNotEmpty());
@@ -304,6 +306,7 @@ class LabelAtRegistrationIT {
 
     // A draft without a scan, such as one from an email. Receipts have codes of their own.
     String single = read(send(post("/api/ingestions"), ""), "$.id");
+    ApprovedPrice.forModel(mvc, jdbc, single, model);
     String files = "/api/ingestions/" + single + "/files";
     upload(files, "'kind':'PHOTO',", QrPictures.back(B));
     String confirm = "/api/ingestions/" + single + "/confirmation";
@@ -358,7 +361,14 @@ class LabelAtRegistrationIT {
     worker.drain();
     send(post(path("/scan")), "").andExpect(status().isAccepted());
     worker.drain();
-    return JsonPath.read(body(mvc.perform(get(path("")))), "$.drafts[*].id");
+    List<String> drafts = JsonPath.read(body(mvc.perform(get(path("")))), "$.drafts[*].id");
+    for (String draft : drafts) {
+      ApprovedPrice.approve(
+          mvc,
+          draft,
+          "'manufacturer':'Paiste','productLine':'2002','modelName':'Crash','type':'CRASH','diameterInches':18");
+    }
+    return drafts;
   }
 
   private ResultActions approve(String draft, String label) throws Exception {

@@ -196,10 +196,6 @@ export type ModelInput = Pick<
 export class CollectionApi {
   private readonly http = inject(HttpClient);
 
-  register(details: CymbalDetails, initialAssessment: AssessmentInput | null): Promise<string> {
-    return this.create('/api/cymbals', { details, initialAssessment });
-  }
-
   update(id: string, version: number, details: CymbalDetails): Promise<unknown> {
     return firstValueFrom(this.http.put(`/api/cymbals/${id}`, { version, details }));
   }

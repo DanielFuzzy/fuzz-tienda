@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.cymbalvault.AiServiceStub;
+import com.cymbalvault.ApprovedPrice;
 import com.cymbalvault.IntegrationTest;
 import com.cymbalvault.MailServiceStub;
 import com.cymbalvault.shared.infrastructure.OutboxWorker;
@@ -146,6 +147,7 @@ class PurchaseEmailIT {
                 "{'manufacturerId':'%s','productLine':'2002','name':'Crash','type':'CRASH','diameterInches':18}"
                     .formatted(brand)),
             "$.id");
+    ApprovedPrice.forModel(mvc, jdbc, first, model);
     String confirmed =
         create(
             "/api/ingestions/" + first + "/confirmation",

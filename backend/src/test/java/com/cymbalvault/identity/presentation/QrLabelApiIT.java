@@ -62,7 +62,7 @@ class QrLabelApiIT {
                 "/api/cymbal-models",
                 "{'manufacturerId':'%s','productLine':'2002','name':'Crash','type':'CRASH','diameterInches':18}"
                     .formatted(brand)));
-    String cymbal = "{'details':{'modelId':'" + model + "','nickname':'%s'}}";
+    String cymbal = "{'details':{'modelId':'" + model + "','nickname':'%s'},'sellingPrice':2000}";
     left = id(send("/api/cymbals", cymbal.formatted("Left")));
     right = id(send("/api/cymbals", cymbal.formatted("Right")));
   }

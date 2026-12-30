@@ -3,6 +3,7 @@ package com.cymbalvault.pricing.infrastructure;
 import com.cymbalvault.pricing.domain.Market;
 import com.cymbalvault.pricing.domain.MarketSearchRepository;
 import com.cymbalvault.pricing.domain.MarketSearchRun;
+import com.cymbalvault.pricing.domain.ModelIdentity;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
@@ -12,26 +13,31 @@ import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
+import tools.jackson.databind.json.JsonMapper;
 
 @Repository
 class JdbcMarketSearchRepository implements MarketSearchRepository {
 
   private final JdbcClient jdbc;
+  private final JsonMapper json;
 
-  JdbcMarketSearchRepository(JdbcClient jdbc) {
+  JdbcMarketSearchRepository(JdbcClient jdbc, JsonMapper json) {
     this.jdbc = jdbc;
+    this.json = json;
   }
 
   @Override
   public boolean start(MarketSearchRun search) {
     return jdbc.sql(
                 """
-                insert into pricing.market_search (id, cymbal_id, model_id, market, asked, requested_at)
-                values (:id, :cymbal, :model, :market, :asked, :at) on conflict do nothing
+                insert into pricing.market_search (id, cymbal_id, model_key, model, market, asked,
+                    requested_at)
+                values (:id, :cymbal, :key, :model::jsonb, :market, :asked, :at) on conflict do nothing
                 """)
             .param("id", search.id())
             .param("cymbal", search.cymbalId())
-            .param("model", search.modelId())
+            .param("key", search.model().key())
+            .param("model", json.writeValueAsString(search.model()))
             .param("market", search.market().name())
             .param("asked", search.asked())
             .param("at", search.requestedAt().atOffset(ZoneOffset.UTC))
@@ -48,13 +54,13 @@ class JdbcMarketSearchRepository implements MarketSearchRepository {
   }
 
   @Override
-  public Optional<MarketSearchRun> latest(UUID modelId, Market market) {
+  public Optional<MarketSearchRun> latest(String modelKey, Market market) {
     return jdbc.sql(
             """
-            select * from pricing.market_search where model_id = :model and market = :market
+            select * from pricing.market_search where model_key = :model and market = :market
             order by requested_at desc limit 1
             """)
-        .param("model", modelId)
+        .param("model", modelKey)
         .param("market", market.name())
         .query((rs, _) -> search(rs))
         .optional();
@@ -74,12 +80,12 @@ class JdbcMarketSearchRepository implements MarketSearchRepository {
         .update();
   }
 
-  private static MarketSearchRun search(ResultSet rs) throws SQLException {
+  private MarketSearchRun search(ResultSet rs) throws SQLException {
     OffsetDateTime finished = rs.getObject("finished_at", OffsetDateTime.class);
     return new MarketSearchRun(
         rs.getObject("id", UUID.class),
         rs.getObject("cymbal_id", UUID.class),
-        rs.getObject("model_id", UUID.class),
+        json.readValue(rs.getString("model"), ModelIdentity.class),
         Market.valueOf(rs.getString("market")),
         rs.getBoolean("asked"),
         rs.getObject("requested_at", OffsetDateTime.class).toInstant(),

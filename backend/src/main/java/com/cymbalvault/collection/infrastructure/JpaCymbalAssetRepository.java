@@ -80,6 +80,8 @@ class JpaCymbalAssetRepository implements CymbalAssetRepository {
     // The cymbal row must exist before the foreign key is checked.
     jpa.flush();
     entityManager.persist(entity);
+    // The price of a new cymbal depends on it.
+    entityManager.flush();
   }
 
   private static CymbalAsset toDomain(CymbalAssetEntity entity) {

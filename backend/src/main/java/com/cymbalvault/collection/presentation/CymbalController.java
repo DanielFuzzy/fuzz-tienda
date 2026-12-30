@@ -84,8 +84,11 @@ class CymbalController {
     }
   }
 
+  /** The selling price is what the owner wants to ask, in Mexican pesos. */
   record RegisterRequest(
-      @NotNull @Valid DetailsRequest details, @Valid AssessmentRequest initialAssessment) {}
+      @NotNull @Valid DetailsRequest details,
+      @Valid AssessmentRequest initialAssessment,
+      @NotNull BigDecimal sellingPrice) {}
 
   record UpdateRequest(@NotNull @Valid DetailsRequest details, @NotNull Long version) {}
 
@@ -134,7 +137,9 @@ class CymbalController {
     AssessmentRequest assessment = request.initialAssessment();
     return new CreatedResponse(
         cymbals.register(
-            request.details().toDetails(), assessment == null ? null : assessment.toData()));
+            request.details().toDetails(),
+            assessment == null ? null : assessment.toData(),
+            request.sellingPrice()));
   }
 
   @GetMapping("/cymbals/{id}")

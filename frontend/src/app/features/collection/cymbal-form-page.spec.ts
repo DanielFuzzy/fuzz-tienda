@@ -19,15 +19,35 @@ const MODEL = {
   cymbalCount: 0,
 };
 
+const APPROVED = { kind: 'ACCEPTED', approved: 2000, decidedAt: '2026-12-29T10:00:00Z' };
+const PRICE = {
+  currency: 'MXN',
+  suggestion: {
+    price: 2000,
+    lowest: 1800,
+    highest: 2200,
+    confidence: 'LOW',
+    evidence: [],
+    reasons: [],
+  },
+  approvedBefore: null,
+  research: { available: true, searching: false, finishedAt: null, failed: false, found: 0 },
+  cost: { total: null, complete: true, lines: [] },
+  profit: null,
+};
+
 describe('CymbalFormPage', () => {
   let http: HttpTestingController;
   let fixture: ComponentFixture<CymbalFormPage>;
   let page: HTMLElement;
   /** Whether a test answers the search for a weight itself. */
   let weighing: boolean;
+  /** What the owner decided about the price. */
+  let approval: typeof APPROVED | null;
 
   beforeEach(() => {
     weighing = false;
+    approval = APPROVED;
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
@@ -36,7 +56,9 @@ describe('CymbalFormPage', () => {
             (request, next) =>
               request.url === '/api/weight-suggestions' && !weighing
                 ? of(new HttpResponse({ body: { searched: true, estimate: null } }))
-                : next(request),
+                : request.url.startsWith('/api/draft-prices/')
+                  ? of(new HttpResponse({ body: { ...PRICE, decision: approval } }))
+                  : next(request),
           ]),
         ),
         provideHttpClientTesting(),
@@ -49,10 +71,32 @@ describe('CymbalFormPage', () => {
   });
 
   async function load(models: unknown[] = [MODEL]): Promise<void> {
+    fixture.componentRef.setInput('draft', 'd1');
     fixture.detectChanges();
     http.expectOne('/api/cymbal-models').flush(models);
     http.expectOne('/api/manufacturers').flush([{ id: 'f1', name: 'Paiste' }]);
+    http.expectOne('/api/ingestions/d1').flush({
+      id: 'd1',
+      status: 'OPEN',
+      form: null,
+      email: null,
+      proposals: [],
+      analyst: { available: false, name: 'OpenAI', listens: true },
+    });
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      http.expectOne('/api/ingestions/d1/files').flush([]);
+    });
     await fixture.whenStable();
+  }
+
+  /** Once the price is there, which takes a moment. */
+  async function register(): Promise<void> {
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(page.textContent).toContain('Selling price approved');
+    }, 3000);
+    await click('Register cymbal');
   }
 
   function fill(selector: string, value: string): void {
@@ -104,8 +148,8 @@ describe('CymbalFormPage', () => {
     expect(page.querySelector<HTMLInputElement>('#weight')!.value).toBe('');
     fill('#model', 'm1');
     await suggest(ESTIMATE);
-    await click('Register cymbal');
-    expect(http.expectOne('/api/cymbals').request.body).toMatchObject({
+    await register();
+    expect(http.expectOne('/api/ingestions/d1/confirmation').request.body).toMatchObject({
       details: { weightGrams: 1430, weightSource: 'ESTIMATED' },
     });
   });
@@ -129,9 +173,9 @@ describe('CymbalFormPage', () => {
     fill('#assessed-grade', 'FAIR');
     await click('Add damage');
     fill('#defect-text-0', '2 cm at the edge');
-    await click('Register cymbal');
+    await register();
 
-    const request = http.expectOne('/api/cymbals');
+    const request = http.expectOne('/api/ingestions/d1/confirmation');
     expect(request.request.body).toMatchObject({
       details: { modelId: 'm1', weightGrams: 1450, weightSource: 'MEASURED', nickname: null },
       initialAssessment: {
@@ -140,7 +184,7 @@ describe('CymbalFormPage', () => {
         defects: [{ type: 'CRACK', description: '2 cm at the edge' }],
       },
     });
-    request.flush({ id: 'c1' });
+    request.flush({ cymbalId: 'c1', listingId: null });
     await vi.waitFor(() =>
       expect(TestBed.inject(Router).navigate).toHaveBeenCalledWith(['/storage/place', 'c1'], {
         queryParams: { registered: 1 },
@@ -170,7 +214,7 @@ describe('CymbalFormPage', () => {
     await fixture.whenStable();
     expect(page.querySelector('h1')!.textContent).toContain('Cymbal 1 of 2');
     fill('#model', 'm1');
-    await click('Register cymbal');
+    await register();
 
     const sheet = await vi.waitFor(() => http.expectOne('/api/batches/b1/drafts/s1/sheet'));
     expect(sheet.request.body.confirmation).toMatchObject({ details: { modelId: 'm1' } });
@@ -189,7 +233,25 @@ describe('CymbalFormPage', () => {
     await load();
     await click('Register cymbal');
     expect(page.querySelector('[role=alert]')?.textContent).toContain('Choose the model');
-    http.expectNone('/api/cymbals');
+    http.expectNone('/api/ingestions/d1/confirmation');
+  });
+
+  it('does not register without an approved selling price', async () => {
+    approval = null;
+    await load();
+    fill('#model', 'm1');
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(page.textContent).toContain('MX$2,000.00');
+    }, 3000);
+    await click('Register cymbal');
+    expect(page.textContent).toContain('Approve a selling price first.');
+    http.expectNone('/api/ingestions/d1/confirmation');
+
+    approval = APPROVED;
+    await click('Accept price');
+    await register();
+    http.expectOne('/api/ingestions/d1/confirmation');
   });
 
   it('does not store a new manufacturer twice when its model is rejected', async () => {
@@ -278,7 +340,7 @@ describe('CymbalFormPage', () => {
       expect(page.textContent).toContain('Scanning is not set up yet');
       expect(page.textContent).not.toContain('Scan these files');
       fill('#model', 'm1');
-      await click('Register cymbal');
+      await register();
       expect(http.expectOne('/api/ingestions/d1/confirmation').request.body).toMatchObject({
         details: { modelId: 'm1' },
         acquisition: null,
@@ -311,7 +373,7 @@ describe('CymbalFormPage', () => {
 
       fill('#finish', 'Traditional');
       await choose('Ignore Possible damage Crack');
-      await click('Register cymbal');
+      await register();
 
       expect(http.expectOne('/api/ingestions/d1/confirmation').request.body).toMatchObject({
         details: { modelId: 'm1', finish: 'Traditional', notes: null },
@@ -338,7 +400,7 @@ describe('CymbalFormPage', () => {
       ]);
       expect(value('#delivery-by')).toBe('2099-01-07');
       fill('#model', 'm1');
-      await click('Register cymbal');
+      await register();
       const request = http.expectOne('/api/ingestions/d1/confirmation');
       expect(request.request.body).toMatchObject({
         acquisition: {
@@ -375,7 +437,7 @@ describe('CymbalFormPage', () => {
       await loadDraft(true, [suggestion('p1', 'ORDER_NUMBER', '14-12345-67890')]);
       expect(value('#acq-notes')).toBe('Order number: 14-12345-67890');
       fill('#model', 'm1');
-      await click('Register cymbal');
+      await register();
       expect(http.expectOne('/api/ingestions/d1/confirmation').request.body).toMatchObject({
         acquisition: { notes: 'Order number: 14-12345-67890' },
         decisions: [{ proposalId: 'p1', finalValue: '14-12345-67890' }],

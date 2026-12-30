@@ -39,7 +39,7 @@ Browser ── Angular ── /api ── Spring Boot ── PostgreSQL
 | Valuation | `valuation` | Dated estimates with their evidence, conversions | Built, without realized sales |
 | Studio | `studio` | StudioPhoto with its measurements and reviews, Background, Composition, the logo | Built, without recognising the view by AI |
 | Sales | `sales` | MarketplaceListing with its history, the setup for ZapLister | Built, publishing stays in ZapLister |
-| Pricing | `pricing` | Expense, MarketRules, MarketPrice, PriceSuggestion and PriceDecision | Built, without automatic research |
+| Pricing | `pricing` | Expense, MarketRules, MarketPrice, PriceDraft, PriceSuggestion and PriceDecision | Built, with research for Mexico only |
 | Showroom | `showroom` | Nothing. Puts together what visitors may see | Built |
 | Gifts | `gifts` | Campaign with its placement in the public cases, Claim | Built |
 
@@ -255,6 +255,8 @@ Sales from before the vault belong to a model, not to a cymbal, see
 [ADR 0046](adr/0046-sales-from-before-the-vault.md).
 Without enough prices the web is searched for used ones in Mexico, see
 [ADR 0047](adr/0047-used-prices-from-the-web.md).
+A **PriceDraft** gets its price before it is registered. `CymbalService` registers nothing without an approved one, which it
+asks for through the port `SellingPrices`, see [ADR 0048](adr/0048-an-approved-price-before-registration.md).
 
 ## Reads, writes and errors
 

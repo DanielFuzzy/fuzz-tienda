@@ -7,7 +7,7 @@ import java.util.UUID;
 /**
  * One search of a market for a model.
  *
- * @param cymbalId the one it was started for
+ * @param cymbalId the cymbal or the draft it was started for
  * @param asked whether the owner asked for it
  * @param finishedAt null while it is going on
  * @param found how many prices it brought
@@ -15,7 +15,7 @@ import java.util.UUID;
 public record MarketSearchRun(
     UUID id,
     UUID cymbalId,
-    UUID modelId,
+    ModelIdentity model,
     Market market,
     boolean asked,
     Instant requestedAt,

@@ -3,9 +3,9 @@ package com.cymbalvault.pricing.application;
 import com.cymbalvault.aiingestion.api.MarketSearch;
 import com.cymbalvault.aiingestion.api.MarketSearch.Model;
 import com.cymbalvault.aiingestion.api.MarketSearch.Offer;
-import com.cymbalvault.collection.api.CymbalDescriptions;
 import com.cymbalvault.pricing.domain.MarketSearchRepository;
 import com.cymbalvault.pricing.domain.MarketSearchRun;
+import com.cymbalvault.pricing.domain.ModelIdentity;
 import com.cymbalvault.shared.application.OutboxHandler;
 import java.util.List;
 import java.util.UUID;
@@ -24,7 +24,7 @@ class MarketSearchJob implements OutboxHandler {
   private final MarketSearchRepository searches;
   private final MarketResearch research;
   private final SuggestionService suggestions;
-  private final CymbalDescriptions descriptions;
+  private final DraftPriceService drafts;
   private final MarketSearch web;
   private final TransactionTemplate transaction;
 
@@ -32,13 +32,13 @@ class MarketSearchJob implements OutboxHandler {
       MarketSearchRepository searches,
       MarketResearch research,
       SuggestionService suggestions,
-      CymbalDescriptions descriptions,
+      DraftPriceService drafts,
       MarketSearch web,
       PlatformTransactionManager transactions) {
     this.searches = searches;
     this.research = research;
     this.suggestions = suggestions;
-    this.descriptions = descriptions;
+    this.drafts = drafts;
     this.web = web;
     this.transaction = new TransactionTemplate(transactions);
   }
@@ -50,7 +50,7 @@ class MarketSearchJob implements OutboxHandler {
 
   @Override
   public Queue queue() {
-    return Queue.WAITING;
+    return Queue.RESEARCH;
   }
 
   @Override
@@ -59,23 +59,24 @@ class MarketSearchJob implements OutboxHandler {
     if (search == null || !search.running()) {
       return;
     }
-    descriptions
-        .describe(search.cymbalId())
-        .map(each ->
+    ModelIdentity model = search.model();
+    web.inMexico(
             new Model(
-                each.manufacturer(),
-                each.productLine(),
-                each.model(),
-                each.type(),
-                each.diameterInches()))
-        .flatMap(web::inMexico)
+                model.manufacturer(),
+                model.productLine(),
+                model.name(),
+                model.type(),
+                model.diameterInches()))
         .ifPresentOrElse(found -> finish(search, found), () -> research.fail(searchId));
   }
 
   /** At once, so that whoever waits for the end of the search sees the price that came of it. */
   private void finish(MarketSearchRun search, List<Offer> found) {
-    transaction.executeWithoutResult(
-        _ -> research.finish(search, found).forEach(suggestions::suggestAutomatically));
+    transaction.executeWithoutResult(_ -> {
+      research.finish(search, found);
+      drafts.suggestForModel(search.model());
+      suggestions.suggestForModel(search.model());
+    });
   }
 
   @Override

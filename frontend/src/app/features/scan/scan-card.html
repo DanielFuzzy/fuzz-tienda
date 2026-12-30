@@ -206,6 +206,7 @@
         }
       }
       <cv-draft-label [draft]="draft().id" [photos]="photos()" [others]="otherNames()" />
+      <cv-draft-price [draft]="draft().id" [cymbal]="priced()" [typing]="isTyping()" />
       <div class="more">
         @if (photos().length) {
           <button type="button" class="text-button" (click)="moving.set(!moving())">
@@ -280,11 +281,14 @@
         @if (label()?.undecided(); as question) {
           <p class="muted" role="status">{{ question | t }}</p>
         }
+        @if (!missing() && !price()?.approved()) {
+          <p class="muted" role="status">{{ 'Approve a selling price first.' | t }}</p>
+        }
         <div class="actions">
           <button
             type="button"
             class="button primary approve"
-            [disabled]="busy() || !!missing() || !!label()?.undecided()"
+            [disabled]="busy() || !!missing() || !!label()?.undecided() || !price()?.approved()"
             (click)="approve()"
           >
             {{ 'Approve' | t }}

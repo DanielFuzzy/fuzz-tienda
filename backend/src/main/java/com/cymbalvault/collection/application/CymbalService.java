@@ -1,6 +1,7 @@
 package com.cymbalvault.collection.application;
 
 import com.cymbalvault.collection.api.CymbalRegistration;
+import com.cymbalvault.collection.api.SellingPrices;
 import com.cymbalvault.collection.domain.ArchiveReason;
 import com.cymbalvault.collection.domain.ConditionGrade;
 import com.cymbalvault.collection.domain.CymbalAsset;
@@ -14,6 +15,7 @@ import com.cymbalvault.collection.domain.WeightSource;
 import com.cymbalvault.shared.application.DomainEventPublisher;
 import com.cymbalvault.shared.domain.Choice;
 import com.cymbalvault.shared.domain.NotFoundException;
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
@@ -32,34 +34,47 @@ public class CymbalService implements CymbalRegistration {
 
   private final CymbalAssetRepository cymbals;
   private final CymbalModelRepository models;
+  private final SellingPrices prices;
   private final DomainEventPublisher events;
   private final Clock clock;
 
   CymbalService(
       CymbalAssetRepository cymbals,
       CymbalModelRepository models,
+      SellingPrices prices,
       DomainEventPublisher events,
       Clock clock) {
     this.cymbals = cymbals;
     this.models = models;
+    this.prices = prices;
     this.events = events;
     this.clock = clock;
   }
 
-  /** Registers a cymbal, optionally with its first condition assessment, as one unit. */
-  public UUID register(CymbalDetails details, AssessmentData initialAssessment) {
+  /**
+   * Registers a cymbal, optionally with its first condition assessment, as one unit.
+   *
+   * @param pesos what the owner wants to ask for it, in Mexican pesos
+   */
+  public UUID register(CymbalDetails details, AssessmentData initialAssessment, BigDecimal pesos) {
+    return register(details, initialAssessment, cymbal -> prices.approve(cymbal, pesos));
+  }
+
+  private UUID register(
+      CymbalDetails details, AssessmentData initialAssessment, Consumer<UUID> pricing) {
     requireModel(details.modelId());
     CymbalAsset cymbal = CymbalAsset.register(details, clock.instant());
     cymbals.save(cymbal);
     if (initialAssessment != null) {
       addAssessment(cymbal, initialAssessment);
     }
+    pricing.accept(cymbal.id());
     events.publishEventsOf(cymbal);
     return cymbal.id();
   }
 
   @Override
-  public UUID register(NewCymbal cymbal) {
+  public UUID register(NewCymbal cymbal, UUID draftId) {
     FirstAssessment first = cymbal.assessment();
     return register(
         new CymbalDetails(
@@ -86,7 +101,8 @@ public class CymbalService implements CymbalRegistration {
                             Choice.of(DefectType.class, damage.type(), "Damage"),
                             damage.description()))
                     .toList(),
-                first.notes()));
+                first.notes()),
+        id -> prices.adopt(draftId, id));
   }
 
   public void updateDetails(UUID id, long expectedVersion, CymbalDetails details) {

@@ -51,7 +51,11 @@ class PricingApiIT {
                 post("/api/cymbal-models"),
                 "{'manufacturerId':'%s','productLine':'HCS','name':'Ride','type':'RIDE','diameterInches':20}"
                     .formatted(brand)));
-    cymbal = id(send(post("/api/cymbals"), "{'details':{'modelId':'%s'}}".formatted(model)));
+    cymbal =
+        id(
+            send(
+                post("/api/cymbals"),
+                "{'details':{'modelId':'%s'},'sellingPrice':2000}".formatted(model)));
     rate("USD", "MXN", "2026-01-02", "20");
     rate("MXN", "USD", "2026-02-03", "0.05");
   }

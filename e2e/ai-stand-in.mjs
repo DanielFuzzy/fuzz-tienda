@@ -106,6 +106,8 @@ createServer((request, response) => {
       used: true,
       condition: "UNKNOWN",
       sameModel,
+      offered: "Stand-in 14",
+      place: "Puebla",
     });
     const prices = {
       prices: asked.includes(" 14 inches")
