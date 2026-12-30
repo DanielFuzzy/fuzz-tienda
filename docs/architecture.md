@@ -18,6 +18,7 @@ Browser ── Angular ── /api ── Spring Boot ── PostgreSQL
                                ├─ aiingestion  drafts, suggestions, review
                                ├─ valuation    dated estimates, comparison with cost
                                ├─ studio       studio pictures from photos, review ── cutout (own service)
+                               ├─ sounds       recordings of single cymbals, their preparation and approval
                                ├─ sales        listings, files for ZapLister
                                ├─ pricing      costs, profit and targets for each market
                                ├─ showroom     the public collection, read-only
@@ -37,7 +38,8 @@ Browser ── Angular ── /api ── Spring Boot ── PostgreSQL
 | Currency | `currency` | Reporting currency, archive of exchange rates | Built |
 | AI ingestion | `aiingestion` | IngestionSession with its proposals and their review, PhotoBatch, ReceivedEmail | Built |
 | Valuation | `valuation` | Dated estimates with their evidence, conversions | Built, without realized sales |
-| Studio | `studio` | StudioPhoto with its measurements and reviews, Background, Composition, the logo | Built, without recognising the view by AI |
+| Studio | `studio` | StudioPhoto with its measurements and reviews, Background, Composition, the logo, Scene, Photoshoot with its shots | Built, without recognising the view by AI |
+| Sounds | `sounds` | Category and its use for each type, Recording with its takes | Built |
 | Sales | `sales` | MarketplaceListing with its history, the setup for ZapLister | Built, publishing stays in ZapLister |
 | Pricing | `pricing` | Expense, MarketRules, MarketPrice, PriceDraft, PriceSuggestion and PriceDecision | Built, with research for Mexico only |
 | Showroom | `showroom` | Nothing. Puts together what visitors may see | Built |
@@ -66,7 +68,7 @@ see [ADR 0012](adr/0012-deployment.md).
 - A module uses another one only through its `api` package, without cycles.
 
 In the database each context owns a schema (`collection`, `identity`, `storage`, `media`,
-`acquisition`, `currency`, `aiingestion`, `valuation`, `studio`, `sales`, `gifts`), the outbox lives in `messaging` and sessions in
+`acquisition`, `currency`, `aiingestion`, `valuation`, `studio`, `sounds`, `sales`, `gifts`), the outbox lives in `messaging` and sessions in
 `access`. Foreign keys never cross schemas; other contexts keep the plain UUID.
 
 ## The collection model

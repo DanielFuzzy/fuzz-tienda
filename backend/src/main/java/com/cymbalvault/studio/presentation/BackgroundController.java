@@ -116,7 +116,7 @@ class BackgroundController {
     backgrounds.replaceLogo(read(body));
   }
 
-  private static byte[] read(InputStream body) throws IOException {
+  static byte[] read(InputStream body) throws IOException {
     int limit = LARGEST_MEGABYTES * 1_000_000;
     byte[] picture = body.readNBytes(limit + 1);
     if (picture.length > limit) {

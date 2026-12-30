@@ -86,6 +86,12 @@ public class AiServiceStub {
   public volatile String newPrices;
   public volatile int searchStatus;
 
+  /** What painters were asked for, and the picture they return. Null returns none. */
+  public final List<String> paintings = new CopyOnWriteArrayList<>();
+
+  public volatile byte[] painted;
+  public volatile int paintStatus;
+
   /** What was said, for speech. */
   public volatile String speech;
 
@@ -117,6 +123,9 @@ public class AiServiceStub {
     errorCode = "some_error";
     answer = "{\"findings\":[]}";
     grouping = null;
+    paintings.clear();
+    painted = null;
+    paintStatus = 200;
     speech = "Todos son de los setenta";
   }
 
@@ -131,6 +140,21 @@ public class AiServiceStub {
   private void reply(HttpExchange exchange) throws IOException {
     authorization = exchange.getRequestHeaders().getFirst("Authorization");
     String request = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+    if (exchange.getRequestURI().getPath().endsWith("/images/generations")) {
+      paintings.add(request);
+      exchange.getResponseHeaders().add("x-request-id", "req_1");
+      send(
+          exchange,
+          paintStatus,
+          paintStatus != 200
+              ? "{\"error\":{\"type\":\"some_error\",\"code\":\"%s\",\"message\":\"Stub\"}}"
+                  .formatted(errorCode)
+              : painted == null
+                  ? "{\"created\":1,\"data\":[]}"
+                  : "{\"created\":1,\"data\":[{\"b64_json\":\"%s\"}],\"usage\":{\"total_tokens\":7,\"input_tokens\":3,\"output_tokens\":4}}"
+                      .formatted(Base64.getEncoder().encodeToString(painted)));
+      return;
+    }
     boolean openAi = exchange.getRequestURI().getPath().endsWith("/responses");
     if (openAi && request.contains("Which of these two pictures")) {
       orientations.add(request);

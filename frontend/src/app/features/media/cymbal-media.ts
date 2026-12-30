@@ -27,7 +27,7 @@ import {
   text,
 } from '../../shared/i18n/i18n';
 
-const SOUNDS = 'audio/*,.wav,.flac,.aif,.aiff,.mp3,.m4a,.ogg,.opus';
+const SOUNDS = 'audio/*,.wav,.flac,.aif,.aiff,.mp3,.m4a,.ogg,.opus,.webm';
 const SECTIONS: {
   kind: MediaKind;
   title: Phrase;

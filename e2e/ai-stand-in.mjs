@@ -1,5 +1,6 @@
 // Answers like OpenAI's Responses API, always with the same findings, and hears always the same. For tests only.
 import { createServer } from "node:http";
+import { greyPng } from "./png.mjs";
 
 const finding = (field, value, confidence, file, evidence) => ({
   field,
@@ -56,6 +57,14 @@ createServer((request, response) => {
       // Whether a real recording arrived: WebM files begin with this name of their kind.
       const text = sent.includes("webm") ? "All from the seventies" : "";
       response.end(JSON.stringify({ text }));
+      return;
+    }
+    if (request.url.endsWith("/images/generations")) {
+      // An empty room that nobody would take for a real picture: brighter from left to right.
+      const room = greyPng(1024, 1536, (x) => 30 + (x / 1024) * 60);
+      response.end(
+        JSON.stringify({ created: 1, data: [{ b64_json: room.toString("base64") }] }),
+      );
       return;
     }
     if (request.method !== "POST" || !request.url.endsWith("/responses")) {

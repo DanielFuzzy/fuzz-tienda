@@ -1,0 +1,134 @@
+@if (profile(); as all) {
+  <section class="panel" id="sounds" aria-labelledby="sounds-heading">
+    <div class="head">
+      <h2 id="sounds-heading">{{ 'How it sounds' | t }}</h2>
+      <span class="state" [class]="all.readiness">{{ readiness[all.readiness] }}</span>
+    </div>
+    <p class="muted">
+      {{
+        'Recordings of exactly this cymbal. Your originals are kept. Visitors only hear what you approve.'
+          | t
+      }}
+      <a class="text-link" routerLink="/sounds/setup">{{ 'What to record' | t }}</a>
+    </p>
+    @if (error(); as message) {
+      <p class="notice error" role="alert">{{ message }}</p>
+    }
+    <datalist id="known-microphones">
+      <option value="RØDE NT1 Signature Series"></option>
+    </datalist>
+    <datalist id="known-interfaces">
+      <option value="Behringer U-Phoria UMC404HD"></option>
+    </datalist>
+
+    @if (all.unassigned.length && all.slots.length && !readOnly()) {
+      <div class="waiting">
+        <h3>{{ 'Uploaded, but not sorted yet' | t }}</h3>
+        @for (file of all.unassigned; track file.mediaId) {
+          <div class="file">
+            <span>{{ file.fileName }}</span>
+            <audio
+              controls
+              preload="none"
+              [src]="file.link"
+              [attr.aria-label]="'Play {0}' | t: file.fileName"
+              (error)="refreshLinks()"
+            ></audio>
+            <select #what [attr.aria-label]="'What {0} is' | t: file.fileName">
+              @for (slot of all.slots; track slot.categoryId) {
+                <option [value]="slot.categoryId">{{ soundName(slot) }}</option>
+              }
+            </select>
+            <button
+              type="button"
+              class="button"
+              [disabled]="busy()"
+              (click)="sort(file.mediaId, what.value)"
+            >
+              {{ 'Sort it in' | t }}
+            </button>
+          </div>
+        }
+      </div>
+    }
+
+    @for (slot of all.slots; track slot.categoryId) {
+      <div class="slot">
+        <h3>
+          {{ soundName(slot) }}
+          @if (!slot.required) {
+            <span class="muted">{{ 'optional' | t }}</span>
+          }
+        </h3>
+        @if (slot.recordings.at(0); as latest) {
+          <cv-recording-card
+            [recording]="latest"
+            [name]="soundName(slot)"
+            [slots]="all.slots"
+            [readOnly]="readOnly()"
+            [disabled]="busy()"
+            (approve)="approve(latest, $event)"
+            (reject)="reject(latest)"
+            (again)="again(latest, $event)"
+            (describe)="describe(latest, $event.categoryId, $event.said)"
+            (expired)="refreshLinks()"
+          />
+        }
+        @if (!readOnly()) {
+          <cv-sound-capture
+            [cymbalId]="cymbalId()"
+            [categoryId]="slot.categoryId"
+            [name]="soundName(slot)"
+            [mostSeconds]="all.mostSeconds"
+            [mostMegabytes]="all.mostMegabytes"
+            (added)="load(); recorded.emit()"
+          />
+        }
+        @if (slot.recordings.length > 1) {
+          <details>
+            <summary>{{ 'Earlier recordings ({0})' | t: slot.recordings.length - 1 }}</summary>
+            @for (old of slot.recordings.slice(1); track old.id) {
+              <cv-recording-card
+                [recording]="old"
+                [name]="soundName(slot)"
+                [slots]="all.slots"
+                [readOnly]="readOnly()"
+                [disabled]="busy()"
+                (approve)="approve(old, $event)"
+                (reject)="reject(old)"
+                (again)="again(old, $event)"
+                (describe)="describe(old, $event.categoryId, $event.said)"
+                (expired)="refreshLinks()"
+              />
+            }
+          </details>
+        }
+      </div>
+    } @empty {
+      <p>{{ 'Nothing is set up for this type of cymbal yet.' | t }}</p>
+      <a class="button" routerLink="/sounds/setup">{{ 'Choose what to record' | t }}</a>
+    }
+
+    @if (all.others.length) {
+      <details>
+        <summary>{{ 'Recordings that are no longer used ({0})' | t: all.others.length }}</summary>
+        @for (old of all.others; track old.id) {
+          <cv-recording-card
+            [recording]="old"
+            [name]="old.fileName"
+            [slots]="all.slots"
+            [readOnly]="readOnly()"
+            [disabled]="busy()"
+            (approve)="approve(old, $event)"
+            (reject)="reject(old)"
+            (again)="again(old, $event)"
+            (describe)="describe(old, $event.categoryId, $event.said)"
+            (expired)="refreshLinks()"
+          />
+        }
+      </details>
+    }
+  </section>
+} @else if (error()) {
+  <p class="notice error" role="alert">{{ error() }}</p>
+}

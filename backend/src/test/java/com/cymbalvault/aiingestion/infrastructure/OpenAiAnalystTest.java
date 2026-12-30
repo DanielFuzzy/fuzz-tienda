@@ -53,7 +53,7 @@ class OpenAiAnalystTest {
     service = new AiServiceStub();
     analyst =
         new OpenAiAnalyst(
-            new AiProperties(Provider.OPENAI, "key", null, URI.create(service.address())));
+            new AiProperties(Provider.OPENAI, "key", null, null, URI.create(service.address())));
   }
 
   @AfterEach
@@ -66,7 +66,8 @@ class OpenAiAnalystTest {
   @NullSource
   @ValueSource(strings = {"", " ", "change-me"})
   void isNotAvailableWithoutARealKey(String key) {
-    OpenAiAnalyst unset = new OpenAiAnalyst(new AiProperties(Provider.OPENAI, key, null, null));
+    OpenAiAnalyst unset =
+        new OpenAiAnalyst(new AiProperties(Provider.OPENAI, key, null, null, null));
     assertThat(unset.available()).isFalse();
     assertThatThrownBy(() -> unset.analyze(MATERIAL))
         .isInstanceOf(AnalysisImpossibleException.class);

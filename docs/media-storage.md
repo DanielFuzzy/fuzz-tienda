@@ -9,9 +9,10 @@ cymbals/{cymbalId}/images/{mediaId}/original.{ext}    never changed or deleted
 cymbals/{cymbalId}/images/{mediaId}/thumbnail.webp    up to 400 px, quality 75
 cymbals/{cymbalId}/images/{mediaId}/standard.webp     up to 1600 px, quality 82
 cymbals/{cymbalId}/images/{mediaId}/detail.webp       up to 2560 px, quality 90
-cymbals/{cymbalId}/images/{mediaId}/studio/{id}/…     mask, preview and every finished picture; for hi-hats together also which pixels belong to which
+cymbals/{cymbalId}/images/{mediaId}/studio/{id}/…     mask, preview, every finished picture and those of photoshoots; for hi-hats together also which pixels belong to which
 cymbals/studio/{id}.png                               backgrounds and logo for studio pictures
 cymbals/{cymbalId}/audio/{mediaId}/original.{ext}     never changed or deleted
+cymbals/{cymbalId}/audio/{mediaId}/studio/{id}/…       the prepared MP3 files, one for each version
 acquisitions/{acquisitionId}/evidence/{mediaId}/…     receipts and screenshots, same file names
 intake/{draftId}/{mediaId}/…                          uploaded before the cymbal was registered
 ```
@@ -19,7 +20,8 @@ intake/{draftId}/{mediaId}/…                          uploaded before the cymb
 ## Local development
 
 `docker compose up` starts [Versity S3 Gateway](https://github.com/versity/versitygw) as a stand-in
-for S3, and a container with libvips. Nothing here needs an AWS account.
+for S3, and a container with libvips and FFmpeg. Nothing here needs an AWS account. After an update that changes
+`backend/imaging`, run `docker compose build imaging` once.
 
 ## On Railway
 
@@ -50,7 +52,7 @@ aws s3api put-bucket-lifecycle-configuration --bucket BUCKET \
 - Turn on versioning, which protects against accidents outside the application:
   `aws s3api put-bucket-versioning --bucket BUCKET --versioning-configuration Status=Enabled`
 - Set `CYMBAL_MEDIA_BUCKET`, `CYMBAL_MEDIA_REGION` and the AWS credentials, see `.env.example`.
-- The production image contains libvips with HEIC support. `backend/imaging/Dockerfile` has the same
+- The production image contains libvips with HEIC support, and FFmpeg for sounds. `backend/imaging/Dockerfile` has the same
   packages for development.
 - The browser may load files only from the bucket's own address, which follows from the bucket and region.
   For services other than AWS it follows from `CYMBAL_MEDIA_ENDPOINT`. For yet another address, such as a CDN, set `CYMBAL_VAULT_FILE_ORIGINS`.

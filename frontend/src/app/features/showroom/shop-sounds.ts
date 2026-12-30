@@ -45,6 +45,8 @@ export class ShopSounds {
   private playing: { source: AudioBufferSourceNode; gain: GainNode } | null = null;
   /** Whether the case is open, in the shop. */
   private wantsBeat = false;
+  /** Whether a real recording is being listened to. */
+  private hushed = false;
   private held: { id: string; inches: number } | null = null;
 
   /** Belongs to the frame of the public pages. It is silent anywhere else. */
@@ -90,6 +92,16 @@ export class ShopSounds {
       void this.start();
     } else {
       this.stop();
+    }
+  }
+
+  /** Nothing plays under the recording of a cymbal. */
+  hush(quiet: boolean): void {
+    this.hushed = quiet;
+    if (quiet) {
+      this.stop();
+    } else if (this.wantsBeat) {
+      void this.start();
     }
   }
 
@@ -176,12 +188,12 @@ export class ShopSounds {
 
   private async start(): Promise<void> {
     const { context } = this;
-    if (!context || !this.on() || this.playing) {
+    if (!context || !this.on() || this.hushed || this.playing) {
       return;
     }
     const buffer = await this.recording('beat');
     // Meanwhile the case may be closed again, or somebody else was faster.
-    if (!buffer || !this.wantsBeat || !this.on() || this.playing) {
+    if (!buffer || !this.wantsBeat || !this.on() || this.hushed || this.playing) {
       return;
     }
     const source = context.createBufferSource();

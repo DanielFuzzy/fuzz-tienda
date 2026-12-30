@@ -1,0 +1,107 @@
+:host {
+  display: grid;
+  gap: 0.6rem;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+p {
+  margin: 0;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  align-items: baseline;
+  overflow-wrap: anywhere;
+}
+
+.APPROVED,
+.live {
+  color: var(--good);
+}
+
+.NEEDS_REVIEW {
+  color: var(--violet-bright);
+}
+
+.FAILED,
+.problem {
+  color: var(--danger);
+}
+
+.concern {
+  padding-left: 0.75rem;
+  border-left: 3px solid var(--bronze-bright);
+}
+
+.small {
+  font-size: 0.875rem;
+}
+
+.listen {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 0.75rem;
+}
+
+figure {
+  min-width: 0;
+  margin: 0;
+}
+
+figcaption {
+  margin-bottom: 0.25rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+audio {
+  display: block;
+  width: 100%;
+}
+
+summary {
+  min-height: 2.75rem;
+  padding: 0.6rem 0;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+details > label {
+  display: block;
+  margin-top: 0.6rem;
+
+  input {
+    display: block;
+    width: 100%;
+    min-height: 2.5rem;
+    accent-color: var(--violet-bright);
+  }
+}
+
+dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.2rem 1rem;
+  margin: 0 0 1rem;
+  font-size: 0.9rem;
+}
+
+dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+form .button {
+  margin-top: 0.75rem;
+}
+
+.old {
+  display: grid;
+  gap: 0.35rem;
+  margin-bottom: 0.75rem;
+  justify-items: start;
+}

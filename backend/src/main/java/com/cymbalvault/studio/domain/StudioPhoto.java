@@ -209,16 +209,22 @@ public final class StudioPhoto {
     status = StudioStatus.REJECTED;
   }
 
-  /** Whether the owner has confirmed that it shows the front or the back of one whole cymbal. */
-  public boolean showsASide() {
-    return profile == Profile.SINGLE_CYMBAL
-        && (view == StudioView.FRONT || view == StudioView.BACK)
+  /** Whether the outline and what the photo shows have been confirmed. */
+  public boolean accepted() {
+    return view != null
         && List.of(
                 StudioStatus.ACCEPTED,
                 StudioStatus.COMPOSING,
                 StudioStatus.COMPOSED,
                 StudioStatus.READY)
             .contains(status);
+  }
+
+  /** Whether the owner has confirmed that it shows the front or the back of one whole cymbal. */
+  public boolean showsASide() {
+    return profile == Profile.SINGLE_CYMBAL
+        && (view == StudioView.FRONT || view == StudioView.BACK)
+        && accepted();
   }
 
   public boolean showsTheFront() {

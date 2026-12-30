@@ -53,7 +53,7 @@ class ClaudeAnalystTest {
     service = new AiServiceStub();
     analyst =
         new ClaudeAnalyst(
-            new AiProperties(Provider.CLAUDE, "key", null, URI.create(service.address())));
+            new AiProperties(Provider.CLAUDE, "key", null, null, URI.create(service.address())));
   }
 
   @AfterEach
@@ -66,7 +66,8 @@ class ClaudeAnalystTest {
   @NullSource
   @ValueSource(strings = {"", " ", "change-me"})
   void isNotAvailableWithoutARealKey(String key) {
-    ClaudeAnalyst unset = new ClaudeAnalyst(new AiProperties(Provider.CLAUDE, key, null, null));
+    ClaudeAnalyst unset =
+        new ClaudeAnalyst(new AiProperties(Provider.CLAUDE, key, null, null, null));
     assertThat(unset.available()).isFalse();
     assertThatThrownBy(() -> unset.analyze(MATERIAL))
         .isInstanceOf(AnalysisImpossibleException.class);

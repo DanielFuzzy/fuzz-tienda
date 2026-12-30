@@ -1,0 +1,145 @@
+<p>
+  <a routerLink="/sounds">← {{ 'Sound library' | t }}</a>
+</p>
+<header class="page-head">
+  <div>
+    <h1>{{ 'What to record' | t }}</h1>
+    <p class="muted">
+      {{
+        'For each type of cymbal. Recordings stay when you switch something off here, but visitors no longer hear them.'
+          | t
+      }}
+    </p>
+  </div>
+</header>
+@if (error(); as message) {
+  <p class="notice error" role="alert">{{ message }}</p>
+}
+@if (all.error(); as problem) {
+  <p class="notice error" role="alert">{{ describeError(problem) }}</p>
+} @else if (all.hasValue()) {
+  <section class="panel">
+    <div class="field type">
+      <label for="sound-type">{{ 'Type of cymbal' | t }}</label>
+      <select id="sound-type" (change)="choose($any($event.target).value)">
+        @for (each of all.value().uses; track each.type) {
+          <option [value]="each.type" [selected]="each.type === type()">
+            {{ types[each.type] }}
+          </option>
+        }
+      </select>
+    </div>
+    <ol>
+      @for (use of uses(); track use.categoryId; let i = $index) {
+        <li [class.off]="!use.active">
+          <h2>{{ nameOf(use.categoryId) }}</h2>
+          <div class="marks">
+            <label>
+              <input
+                type="checkbox"
+                [checked]="use.active"
+                (change)="change(i, { active: $any($event.target).checked })"
+              />
+              {{ 'In use' | t }}
+            </label>
+            <label>
+              <input
+                type="checkbox"
+                [checked]="use.required"
+                (change)="change(i, { required: $any($event.target).checked })"
+              />
+              {{ 'Required' | t }}
+            </label>
+            <label>
+              <input
+                type="checkbox"
+                [checked]="use.x !== null"
+                (change)="strikes(i, $any($event.target).checked)"
+              />
+              {{ 'Struck with a stick' | t }}
+            </label>
+          </div>
+          @if (use.x !== null) {
+            <div class="place">
+              <div class="face" aria-hidden="true">
+                <i [style.left.%]="100 * use.x" [style.top.%]="100 * use.y!"></i>
+              </div>
+              <label>
+                {{ 'From the left, %' | t }}
+                <input
+                  type="number"
+                  min="0"
+                  max="100"
+                  [value]="percent(use.x)"
+                  (change)="point(i, 'x', $any($event.target).value)"
+                />
+              </label>
+              <label>
+                {{ 'From the top, %' | t }}
+                <input
+                  type="number"
+                  min="0"
+                  max="100"
+                  [value]="percent(use.y!)"
+                  (change)="point(i, 'y', $any($event.target).value)"
+                />
+              </label>
+            </div>
+          }
+          <div class="actions">
+            <button
+              type="button"
+              class="text-button"
+              [disabled]="i === 0"
+              [attr.aria-label]="'Move {0} up' | t: nameOf(use.categoryId)"
+              (click)="move(i, -1)"
+            >
+              {{ 'Up' | t }}
+            </button>
+            <button
+              type="button"
+              class="text-button"
+              [disabled]="i === uses().length - 1"
+              [attr.aria-label]="'Move {0} down' | t: nameOf(use.categoryId)"
+              (click)="move(i, 1)"
+            >
+              {{ 'Down' | t }}
+            </button>
+          </div>
+        </li>
+      } @empty {
+        <li class="muted">{{ 'Nothing is set up for this type of cymbal yet.' | t }}</li>
+      }
+    </ol>
+    @if (unused().length) {
+      <div class="actions add">
+        <select #more [attr.aria-label]="'Another sound' | t">
+          @for (each of unused(); track each.id) {
+            <option [value]="each.id">{{ soundName(each) }}</option>
+          }
+        </select>
+        <button type="button" class="button" (click)="add(more.value)">{{ 'Add' | t }}</button>
+      </div>
+    }
+    <form class="actions add" (submit)="$event.preventDefault(); create(own)">
+      <input
+        #own
+        required
+        maxlength="80"
+        [attr.aria-label]="'Name of a new sound' | t"
+        [placeholder]="'Name of a new sound' | t"
+      />
+      <button class="button" [disabled]="busy()">{{ 'Create' | t }}</button>
+    </form>
+    <div class="actions">
+      <button type="button" class="button primary" [disabled]="busy()" (click)="save()">
+        {{ 'Save' | t }}
+      </button>
+      @if (saved()) {
+        <span role="status">{{ 'Saved.' | t }}</span>
+      }
+    </div>
+  </section>
+} @else {
+  <p class="muted" role="status">{{ 'Loading…' | t }}</p>
+}

@@ -237,7 +237,7 @@ public final class MediaAsset extends AggregateRoot {
           "media_type_unsupported",
           switch (kind) {
             case PHOTO, INSPECTION -> "Use a JPEG, PNG, HEIC or WebP picture";
-            case RECORDING -> "Use a WAV, FLAC, AIFF, MP3, M4A or Ogg recording";
+            case RECORDING -> "Use a WAV, FLAC, AIFF, MP3, M4A, Ogg or WebM recording";
             case EVIDENCE -> "Use a PDF, or a JPEG, PNG, HEIC or WebP picture";
             case STUDIO -> "Studio pictures are made from photos and can't be uploaded";
           });

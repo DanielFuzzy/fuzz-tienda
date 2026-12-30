@@ -8,6 +8,7 @@ services:
     profiles: [app]
     volumes:
       - ./e2e/ai-stand-in.mjs:/ai-stand-in.mjs:ro
+      - ./e2e/png.mjs:/png.mjs:ro
     healthcheck:
       test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:9911/']
       interval: 2s

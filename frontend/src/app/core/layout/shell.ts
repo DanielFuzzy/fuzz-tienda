@@ -117,6 +117,11 @@ export class Shell {
       icon: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h3v3h-3zM18 18h2v2h-2z',
     },
     {
+      path: '/sounds',
+      label: text('Sound library'),
+      icon: 'M4 14v-4M8 17V7M12 20V4M16 17V7M20 14v-4',
+    },
+    {
       path: '/sales',
       label: text('Sales'),
       icon: 'M4 4h8l8 8-8 8-8-8zM8.5 8.5v.01',

@@ -262,4 +262,18 @@ describe('CymbalStudio', () => {
     vi.advanceTimersByTime(9000);
     http.expectNone(STUDIO);
   });
+
+  it('tells the page of photos that were accepted without a click', async () => {
+    const accepted = vi.fn();
+    fixture.componentInstance.accepted.subscribe(accepted);
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    await open([item('m1')], [photo({ status: 'ANALYZING' })]);
+    expect(accepted).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(3000);
+    await answer([photo({ status: 'ACCEPTED', view: 'FRONT', automatic: true, version: 2 })]);
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(accepted).toHaveBeenCalledOnce();
+    });
+  });
 });

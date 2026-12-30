@@ -79,10 +79,24 @@ cymbal-vault:
     provider: ${CYMBAL_AI_PROVIDER:openai}
     api-key: ${CYMBAL_AI_API_KEY:}
     model: ${CYMBAL_AI_MODEL:}
+    # Paints empty rooms for photoshoots, when the owner asks for one. OpenAI only
+    image-model: ${CYMBAL_AI_IMAGE_MODEL:}
   # Optional. The service in the folder cutout, which separates cymbals from their surroundings.
   cut-out:
     url: ${CYMBAL_CUTOUT_URL:}
     token: ${CYMBAL_CUTOUT_TOKEN:}
+  # Recordings of cymbals. They are only cut and made evenly loud, never changed in character.
+  sounds:
+    # FFmpeg runs in the same place as the tool for pictures
+    tool: ${cymbal-vault.media.image-tool:}
+    most-seconds: ${CYMBAL_SOUND_MOST_SECONDS:120}
+    most-megabytes: ${CYMBAL_SOUND_MOST_MEGABYTES:100}
+    # Seconds that stay before the first and after the last sound
+    lead-seconds: ${CYMBAL_SOUND_LEAD_SECONDS:0.05}
+    tail-seconds: ${CYMBAL_SOUND_TAIL_SECONDS:1}
+    # No peak is louder (dBTP), and nothing is raised by more (dB)
+    ceiling-db: ${CYMBAL_SOUND_CEILING_DB:-1}
+    most-gain-db: ${CYMBAL_SOUND_MOST_GAIN_DB:6}
   # Optional and public. How visitors reach the shop. Without them, the buttons stay away.
   contact:
     whatsapp: ${CYMBAL_CONTACT_WHATSAPP:}

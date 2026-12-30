@@ -22,6 +22,11 @@ when two of them are the same model. The repository is called `fuzz-tienda` for 
 - Photos, inspection pictures and recordings, uploaded straight to private S3 storage. Pictures get
   three WebP versions in the background; originals stay untouched. Photos that are upside down are turned by the
   writing on the cymbal, and the vault asks when it is not certain.
+- **Photoshoots**: the real cymbal of your photos in a studio room, on a stand. Only the empty room can be painted by
+  an AI. You approve every picture, and visitors see it once you publish it.
+- **How it sounds**: record each cymbal in the browser or upload a file. Silence is cut and the volume evened out in a
+  copy, and visitors hear what you approve, with a stick that strikes the cymbal. The sound library shows what is
+  still missing.
 - Acquisitions with the original currency, receipts and screenshots, and totals in a currency you choose,
   converted at the rate of the day of purchase.
 - **Home**: the two flight cases with what is in them, and the buttons **Scan cymbals** and **Scan QR**. The menu has
@@ -54,7 +59,7 @@ The app has **not been deployed** yet. It is ready for Railway, with a
 You need JDK 25 or newer, Node 24 and Docker.
 
 ```sh
-docker compose up -d --wait                                            # PostgreSQL, S3 stand-in, libvips
+docker compose up -d --wait                                            # PostgreSQL, S3 stand-in, libvips, FFmpeg
 
 cd backend && ./mvnw spring-boot:run -Dspring-boot.run.profiles=dev    # http://localhost:8080
 cd frontend && npm ci && npm start                                     # http://localhost:4200

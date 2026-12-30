@@ -8,11 +8,16 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  * The account with the AI provider. Everything is optional.
  *
  * @param model empty for the usual one of the provider
+ * @param imageModel paints empty rooms for photoshoots. Only OpenAI has one
  * @param url only for tests, which talk to a stand-in
  */
 @ConfigurationProperties("cymbal-vault.ai")
 record AiProperties(
-    @DefaultValue("openai") Provider provider, String apiKey, String model, URI url) {
+    @DefaultValue("openai") Provider provider,
+    String apiKey,
+    String model,
+    String imageModel,
+    URI url) {
 
   enum Provider {
     OPENAI("gpt-6.3-astra"),
@@ -28,8 +33,12 @@ record AiProperties(
   /** What .env.example contains until somebody puts a real key there. */
   private static final String PLACEHOLDER = "change-me";
 
+  private static final String USUAL_IMAGE_MODEL = "gpt-image-2.6-sunburst";
+
   AiProperties {
     model = model == null || model.isBlank() ? provider.usualModel : model.strip();
+    imageModel =
+        imageModel == null || imageModel.isBlank() ? USUAL_IMAGE_MODEL : imageModel.strip();
   }
 
   boolean hasKey() {
