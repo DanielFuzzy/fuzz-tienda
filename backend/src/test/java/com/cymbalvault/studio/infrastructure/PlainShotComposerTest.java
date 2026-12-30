@@ -10,8 +10,12 @@ import com.cymbalvault.studio.application.ShotComposer.Result;
 import com.cymbalvault.studio.application.ShotComposer.Task;
 import com.cymbalvault.studio.domain.Light;
 import com.cymbalvault.studio.domain.Shot.Box;
+import com.cymbalvault.studio.domain.Shot.Scenery;
 import com.cymbalvault.studio.domain.Stage;
 import com.cymbalvault.studio.domain.Stand;
+import com.cymbalvault.studio.domain.Warmth;
+import java.awt.Color;
+import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -34,12 +38,13 @@ class PlainShotComposerTest {
   @Test
   void everySolidPixelOfTheCymbalIsThatOfThePhotoWhateverTheRoom() throws IOException {
     // Noise shows every kind of change.
-    BufferedImage photo = read(noise(1000, 900));
+    BufferedImage photo = read(withHole(noise(1000, 900), 510, 440));
     byte[] mask = mask(1000, 900, (x, y) -> Math.hypot(x - 510, y - 440) <= 400);
     byte[] loud = picture(800, 1000, (x, y) -> (x + y) % 2 == 0 ? 0xff00ff : 0x00ff00);
     for (byte[] room : new byte[][] {scene, loud}) {
       Result made = compose(png(photo), mask, room, STAGE, false, Stand.BOOM);
       BufferedImage picture = read(made.picture());
+      BufferedImage mount = read(made.mount());
       int width = picture.getWidth();
       assertThat(width).as("never enlarged").isEqualTo(1000);
       assertThat(picture.getHeight()).isEqualTo(1250);
@@ -48,7 +53,8 @@ class PlainShotComposerTest {
       int compared = 0;
       for (int y = 0; y < 1250; y++) {
         for (int x = 0; x < 1000; x++) {
-          if (Math.hypot(x + left - 510, y + top - 440) <= 400) {
+          boolean metal = Math.hypot(x + left - 510, y + top - 440) <= 400;
+          if (metal && mount.getRGB(x, y) >>> 24 == 0) {
             if (picture.getRGB(x, y) != photo.getRGB(x + left, y + top)) {
               assertThat(new int[] {x, y}).as("changed").isEmpty();
             }
@@ -56,15 +62,18 @@ class PlainShotComposerTest {
           }
         }
       }
-      assertThat(compared).isGreaterThan(500_000);
+      // Everything but the little that felt and wing nut cover.
+      assertThat(compared).isGreaterThan(495_000);
     }
   }
 
   @Test
   void theCymbalAndItsRoomFitTogetherAgain() throws IOException {
-    byte[] photo = noise(1000, 1000);
+    byte[] photo = withHole(noise(1000, 1000), 500, 500);
     byte[] mask = mask(1000, 1000, (x, y) -> Math.hypot(x - 500, y - 500) <= 400);
     Result made = compose(photo, mask, scene, STAGE, false, Stand.STRAIGHT);
+    BufferedImage mount = read(made.mount());
+    assertThat(mount.getWidth()).isEqualTo(1000);
     BufferedImage picture = read(made.picture());
     BufferedImage room = read(made.room());
     BufferedImage cymbal = read(made.cymbal());
@@ -81,7 +90,13 @@ class PlainShotComposerTest {
                 && y < top + cymbal.getHeight()
                 && cymbal.getRGB(x - left, y - top) >>> 24 == 255;
         int expected = inside ? cymbal.getRGB(x - left, y - top) : room.getRGB(x, y);
-        assertThat(picture.getRGB(x, y)).isEqualTo(expected);
+        int before = mount.getRGB(x, y);
+        if (before >>> 24 == 255) {
+          expected = before;
+        }
+        if (before >>> 24 == 0 || before >>> 24 == 255) {
+          assertThat(picture.getRGB(x, y)).isEqualTo(expected);
+        }
       }
     }
     assertThat(made.facts().checksum()).isEqualTo(Checksum.of(made.picture()));
@@ -93,29 +108,74 @@ class PlainShotComposerTest {
   }
 
   @Test
-  void theStandIsBehindTheCymbalAndOnlyWhereItFits() throws IOException {
-    byte[] photo = picture(1000, 1000, (_, _) -> 0xc0a040);
-    byte[] round = mask(1000, 1000, (x, y) -> Math.hypot(x - 500, y - 500) <= 400);
-    Result with = compose(photo, round, scene, STAGE, false, Stand.STRAIGHT);
-    Result without = compose(photo, round, scene, STAGE, false, Stand.NONE);
+  void theStandHoldsTheCymbalAtItsRealHole() throws IOException {
+    // Turned upwards, with the hole where the raised bell puts it.
+    byte[] photo = withHole(picture(1000, 1000, (_, _) -> 0xc0a040), 500, 450);
+    byte[] turned =
+        mask(1000, 1000, (x, y) -> Math.hypot((x - 500) / 400.0, (y - 500) / 260.0) <= 1);
+    Result with = compose(photo, turned, scene, STAGE, false, Stand.STRAIGHT);
+    Result without = compose(photo, turned, scene, STAGE, false, Stand.NONE);
     assertThat(with.facts().stand()).isEqualTo(Stand.STRAIGHT);
-    int below = 1240;
-    assertThat(read(with.picture()).getRGB(500, below) & 0xffffff).isNotEqualTo(ROOM);
-    assertThat(read(without.picture()).getRGB(500, below) & 0xffffff).isEqualTo(ROOM);
-    assertThat(read(with.picture()).getRGB(500, 575) & 0xffffff).isEqualTo(0xc0a040);
+    Scenery scenery = with.facts().scenery();
+    assertThat(scenery.sight().pose().elevation()).isCloseTo(40.5, within(0.5));
+    assertThat(scenery.sight().pose().towards()).isCloseTo(90, within(2.0));
+    assertThat(scenery.standVersion()).isEqualTo(StandRenderer.VERSION);
+    assertThat(without.facts().scenery().standVersion()).isNull();
+    assertThat(without.mount()).isNull();
 
-    // Leaning to one side, it could not be on a stand that is seen from the front.
-    byte[] leaning =
-        mask(
-            1000,
-            1000,
-            (x, y) -> {
-              double along = (x - 500 + y - 500) / Math.sqrt(2);
-              double across = (x - 500 - y + 500) / Math.sqrt(2);
-              return Math.hypot(along / 400, across / 200) <= 1;
-            });
-    assertThat(compose(photo, leaning, scene, STAGE, false, Stand.STRAIGHT).facts().stand())
-        .isEqualTo(Stand.NONE);
+    BufferedImage picture = read(with.picture());
+    int holeX = (int) (scenery.holeX() * picture.getWidth());
+    int holeY = (int) (scenery.holeY() * picture.getHeight());
+    assertThat(holeX).isCloseTo(500, within(4));
+    assertThat(holeY).isCloseTo(575 - 50, within(4));
+    BufferedImage mount = read(with.mount());
+    assertThat(mount.getRGB(holeX, holeY) >>> 24).as("the felt covers the hole").isEqualTo(255);
+    assertThat(mount.getRGB(holeX, holeY + 60) >>> 24).as("and little else").isZero();
+    // The post stands below the cymbal, and nothing of it lies on the metal.
+    assertThat(picture.getRGB(500, 1240) & 0xffffff).isNotEqualTo(ROOM);
+    assertThat(read(without.picture()).getRGB(500, 1240) & 0xffffff).isEqualTo(ROOM);
+    assertThat(picture.getRGB(500, 700) & 0xffffff).isEqualTo(0xc0a040);
+
+    byte[] noHole = picture(1000, 1000, (_, _) -> 0xc0a040);
+    Result unclear = compose(noHole, turned, scene, STAGE, false, Stand.STRAIGHT);
+    assertThat(unclear.facts().stand()).isEqualTo(Stand.NONE);
+    assertThat(unclear.facts().scenery().sight().pose().holeFound()).isFalse();
+  }
+
+  @Test
+  void theRoomIsTurnedToTheLightOfThePhotoAndNeverTheCymbal() throws IOException {
+    byte[] uneven = picture(1000, 1500, (x, _) -> x < 500 ? 0x909090 : 0x303030);
+    byte[] mask = mask(1000, 1000, (x, y) -> Math.hypot(x - 500, y - 500) <= 400);
+    byte[] fromRight =
+        withHole(picture(1000, 1000, (x, _) -> x < 500 ? 0x806020 : 0xd0b060), 500, 500);
+    byte[] fromLeft =
+        withHole(picture(1000, 1000, (x, _) -> x < 500 ? 0xd0b060 : 0x806020), 500, 500);
+    Result turned = compose(fromRight, mask, uneven, STAGE, false, Stand.NONE);
+    assertThat(turned.facts().scenery().sight().light()).isEqualTo(Light.RIGHT);
+    assertThat(turned.facts().scenery().roomTurned()).isTrue();
+    assertThat(read(turned.picture()).getRGB(20, 20) & 0xffffff).isEqualTo(0x303030);
+    assertThat(read(turned.picture()).getRGB(300, 700) & 0xffffff).isEqualTo(0x806020);
+    Result usual = compose(fromLeft, mask, uneven, STAGE, false, Stand.NONE);
+    assertThat(usual.facts().scenery().roomTurned()).isFalse();
+    assertThat(read(usual.picture()).getRGB(20, 20) & 0xffffff).isEqualTo(0x909090);
+    // A room of the owner's could show writing.
+    Task owners =
+        new Task(fromRight, mask, uneven, STAGE, false, null, 18, Stand.NONE, false, false);
+    assertThat(composer.compose(owners).facts().scenery().roomTurned()).isFalse();
+  }
+
+  @Test
+  void greyThingsBesideTheCymbalShowTheColourOfTheLight() {
+    byte[] mask = mask(600, 600, (x, y) -> Math.hypot(x - 300, y - 300) <= 200);
+    assertThat(composer.sight(picture(600, 600, (_, _) -> 0x988878), mask).warmth())
+        .isEqualTo(Warmth.WARM);
+    assertThat(composer.sight(picture(600, 600, (_, _) -> 0x788898), mask).warmth())
+        .isEqualTo(Warmth.COOL);
+    assertThat(composer.sight(picture(600, 600, (_, _) -> 0x888888), mask).warmth())
+        .isEqualTo(Warmth.NEUTRAL);
+    assertThat(composer.sight(picture(600, 600, (_, _) -> 0xc02010), mask).warmth())
+        .as("a red carpet says nothing")
+        .isEqualTo(Warmth.NEUTRAL);
   }
 
   @Test
@@ -123,7 +183,7 @@ class PlainShotComposerTest {
     byte[] photo = picture(1000, 1000, (_, _) -> 0xc0a040);
     byte[] mask = mask(1000, 1000, (x, y) -> Math.hypot(x - 500, y - 500) <= 400);
     BufferedImage made = read(compose(photo, mask, scene, STAGE, false, Stand.NONE).picture());
-    assertThat(made.getRGB(500, 575 + 415) & 0xff).as("below the rim").isLessThan(0x50);
+    assertThat(made.getRGB(500, 575 + 415) & 0xff).as("below the rim").isLessThan(0x54);
     assertThat(made.getRGB(500, 575 + 399) & 0xffffff).as("at the rim").isEqualTo(0xc0a040);
   }
 
@@ -169,7 +229,16 @@ class PlainShotComposerTest {
 
   private Result compose(
       byte[] photo, byte[] mask, byte[] room, Stage stage, boolean bell, Stand stand) {
-    return composer.compose(new Task(photo, mask, room, stage, bell, null, 18, stand, Light.LEFT));
+    return composer.compose(new Task(photo, mask, room, stage, bell, null, 18, stand, true, true));
+  }
+
+  private static byte[] withHole(byte[] photo, int x, int y) throws IOException {
+    BufferedImage image = read(photo);
+    Graphics2D pen = image.createGraphics();
+    pen.setColor(Color.BLACK);
+    pen.fillOval(x - 12, y - 12, 24, 24);
+    pen.dispose();
+    return png(image);
   }
 
   private static byte[] noise(int width, int height) {

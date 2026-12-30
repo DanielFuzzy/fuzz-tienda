@@ -41,7 +41,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 @WithMockUser(username = "owner")
 class ShootApiIT {
 
-  private static final String BUILT_IN = "5ce00000-0000-4000-8000-000000000001";
+  private static final String BUILT_IN = "5ce00000-0000-4000-8000-000000000002";
 
   @Autowired MockMvc mvc;
   @Autowired JdbcTemplate jdbc;
@@ -55,7 +55,7 @@ class ShootApiIT {
   @BeforeEach
   void setUpACymbal() throws Exception {
     jdbc.execute(
-        "truncate studio.shot, studio.shoot, studio.photo, studio.look, studio.background, studio.composition");
+        "truncate studio.shot, studio.shoot, studio.sight, studio.photo, studio.look, studio.background, studio.composition");
     jdbc.update("delete from studio.scene where origin <> 'BUILT_IN'");
     jdbc.execute("truncate media.asset cascade");
     jdbc.execute("truncate messaging.outbox");
@@ -86,7 +86,7 @@ class ShootApiIT {
         .andExpect(jsonPath("$.stand").value("BOOM"))
         .andExpect(jsonPath("$.shoots[0].status").value("DRAFT"))
         .andExpect(jsonPath("$.shoots[0].createdBy").value("owner"))
-        .andExpect(jsonPath("$.shoots[0].pictures.length()").value(5))
+        .andExpect(jsonPath("$.shoots[0].pictures.length()").value(6))
         .andExpect(jsonPath("$.shoots[0].pictures[0].status").value("PLANNED"))
         .andExpect(jsonPath("$.shoots[0].pictures[2].role").value("REVERSE"))
         .andExpect(jsonPath("$.shoots[0].pictures[2].status").value("NOT_AVAILABLE"));
@@ -153,7 +153,7 @@ class ShootApiIT {
     String view =
         body(
             shoots()
-                .andExpect(jsonPath("$.shoots[0].pictures.length()").value(6))
+                .andExpect(jsonPath("$.shoots[0].pictures.length()").value(7))
                 .andExpect(jsonPath("$.shoots[0].pictures[0].published").value(true))
                 .andExpect(jsonPath("$.shoots[0].pictures[1].number").value(2))
                 .andExpect(jsonPath("$.shoots[0].pictures[1].status").value("REVIEW")));
@@ -176,12 +176,12 @@ class ShootApiIT {
         .andExpect(jsonPath("$.shoots[0].status").value("REVIEW"));
     assertThat(ai.paintings).hasSize(1);
     assertThat(ai.paintings.getFirst())
-        .contains("vintage recording-studio", "Absolutely no cymbal")
+        .contains("vintage recording studio", "Absolutely no cymbal")
         .doesNotContain("Sabian", "B8", "Crash", "base64");
     String scenes =
         body(
             mvc.perform(get("/api/studio/scenes"))
-                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$.length()").value(4))
                 .andExpect(jsonPath("$[?(@.origin == 'GENERATED')].provider").value("OpenAI")));
     String room =
         JsonPath.<List<String>>read(scenes, "$[?(@.origin == 'GENERATED')].id").getFirst();
@@ -273,6 +273,52 @@ class ShootApiIT {
     act(shoot, "withdrawal", "");
     assertThat(JsonPath.<List<String>>read(body(visit("")), "$.photos")).containsExactly(plain);
     visit("/photos/" + hero).andExpect(status().isNotFound());
+  }
+
+  @Test
+  void recordingsArePlayedInASceneOfTheirOwn() throws Exception {
+    accepted(noise(600), "FRONT");
+    place(cymbal);
+    shoots()
+        .andExpect(jsonPath("$.suggested").value("CLEAN_STUDIO"))
+        .andExpect(jsonPath("$.photos[0].angle.fit").value("POOR"))
+        .andExpect(jsonPath("$.photos[0].angle.holeFound").value(true));
+    String shoot = published("DARK_PREMIUM");
+    String hero = shot("HERO");
+    String playing = shot("PLAYING");
+    visit("/photos/" + playing + "/mount").andExpect(status().isNotFound());
+    assertThat(JsonPath.<String>read(body(visit("")), "$.stage.photo")).isEqualTo(hero);
+
+    act(shoot, "pictures/" + playing + "/approval", "").andExpect(status().isNoContent());
+    act(shoot, "publication", "").andExpect(status().isNoContent());
+    String shown = body(visit(""));
+    assertThat(JsonPath.<String>read(shown, "$.stage.photo")).isEqualTo(playing);
+    assertThat(JsonPath.<Boolean>read(shown, "$.stage.rim.held")).isTrue();
+    assertThat(JsonPath.<Double>read(shown, "$.stage.rim.holeX")).isBetween(0.48, 0.52);
+    assertThat(JsonPath.<List<String>>read(shown, "$.photos"))
+        .as("not among the photos")
+        .containsExactly(hero);
+    assertThat(shown).doesNotContain("hecksum", "warmth", "sight");
+    for (String part : List.of("/stage", "/cymbal", "/mount")) {
+      visit("/photos/" + playing + part)
+          .andExpect(status().isOk())
+          .andExpect(content().contentType("image/webp"));
+    }
+    shoots()
+        .andExpect(jsonPath("$.shoots[0].pictures[5].role").value("PLAYING"))
+        .andExpect(jsonPath("$.shoots[0].pictures[5].angle.elevation").isNumber())
+        .andExpect(jsonPath("$.shoots[0].pictures[5].scenery.standVersion").isNumber());
+    assertThat(
+            jdbc.queryForObject(
+                "select count(*) from studio.shot where role = 'PLAYING'"
+                    + " and length(mask_checksum) = 64 and stand_version is not null",
+                Long.class))
+        .isOne();
+  }
+
+  private String shot(String role) {
+    return jdbc.queryForObject(
+        "select id::text from studio.shot where role = ?", String.class, role);
   }
 
   @Test
@@ -398,7 +444,9 @@ class ShootApiIT {
     Random random = new Random(side);
     BufferedImage image = new BufferedImage(side, side, BufferedImage.TYPE_INT_RGB);
     for (int i = 0; i < side * side; i++) {
-      image.setRGB(i % side, i / side, random.nextInt(0x1000000));
+      // With a hole in the middle, as every cymbal has one.
+      boolean hole = Math.hypot(i % side - side / 2.0, i / side - side / 2.0) < 0.013 * side;
+      image.setRGB(i % side, i / side, hole ? 0 : random.nextInt(0x1000000));
     }
     ByteArrayOutputStream png = new ByteArrayOutputStream();
     ImageIO.write(image, "png", png);

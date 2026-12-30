@@ -9,6 +9,7 @@ import com.cymbalvault.shared.domain.NotFoundException;
 import com.cymbalvault.shared.domain.RuleViolationException;
 import com.cymbalvault.studio.api.PublishedShoots;
 import com.cymbalvault.studio.api.ScenePainter;
+import com.cymbalvault.studio.application.ShootView.Angle;
 import com.cymbalvault.studio.application.ShootView.Painter;
 import com.cymbalvault.studio.application.ShootView.Photo;
 import com.cymbalvault.studio.application.ShootView.Picture;
@@ -18,9 +19,11 @@ import com.cymbalvault.studio.domain.PhotoshootRepository.PublishedShot;
 import com.cymbalvault.studio.domain.SceneRepository;
 import com.cymbalvault.studio.domain.ShootStyle;
 import com.cymbalvault.studio.domain.Shot.Made;
+import com.cymbalvault.studio.domain.Shot.Scenery;
 import com.cymbalvault.studio.domain.ShotPlan;
 import com.cymbalvault.studio.domain.ShotPlan.Candidate;
 import com.cymbalvault.studio.domain.ShotRole;
+import com.cymbalvault.studio.domain.Sight;
 import com.cymbalvault.studio.domain.Stand;
 import com.cymbalvault.studio.domain.StudioPhoto;
 import com.cymbalvault.studio.domain.StudioPhotoRepository;
@@ -75,7 +78,11 @@ public class ShootService implements PublishedShoots {
   public ShootView ofCymbal(UUID cymbalId) {
     PhysicalFacts facts = facts(cymbalId);
     List<StudioPhoto> usable = usable(cymbalId);
-    List<Candidate> candidates = usable.stream().map(ShootService::candidate).toList();
+    Map<UUID, Sight> sights = sights(usable);
+    List<Candidate> candidates =
+        usable.stream().map(photo -> candidate(photo, sights.get(photo.id()))).toList();
+    Map<ShotRole, UUID> plan = ShotPlan.of(candidates);
+    Stand stand = Stand.usualFor(facts.type());
     Map<UUID, StudioPhoto> known = new HashMap<>();
     usable.forEach(photo -> known.put(photo.id(), photo));
     return new ShootView(
@@ -87,11 +94,13 @@ public class ShootService implements PublishedShoots {
                     photo.view(),
                     pictures.linkToWorkFile(photo.sourceId(), photo.id(), CutOutJob.PREVIEW),
                     Arrays.stream(ShotRole.values())
-                        .filter(role -> ShotPlan.suits(role, candidate(photo)))
-                        .toList()))
+                        .filter(role -> ShotPlan.suits(role, candidate(photo, null)))
+                        .toList(),
+                    Angle.of(sights.get(photo.id()))))
             .toList(),
-        ShotPlan.of(candidates),
-        Stand.usualFor(facts.type()),
+        plan,
+        stand,
+        ShootStyle.suggestedFor(sights.get(plan.get(ShotRole.PLAYING)), stand),
         shoots.ofCymbal(cymbalId).stream().map(shoot -> view(shoot, known)).toList());
   }
 
@@ -104,7 +113,10 @@ public class ShootService implements PublishedShoots {
       throw new RuleViolationException(
           "cymbal_archived", "This cymbal is archived. Restore it before adding files");
     }
-    List<Candidate> candidates = usable(cymbalId).stream().map(ShootService::candidate).toList();
+    List<StudioPhoto> usable = usable(cymbalId);
+    Map<UUID, Sight> sights = sights(usable);
+    List<Candidate> candidates =
+        usable.stream().map(photo -> candidate(photo, sights.get(photo.id()))).toList();
     Photoshoot shoot =
         Photoshoot.plan(
             cymbalId,
@@ -214,10 +226,7 @@ public class ShootService implements PublishedShoots {
     Shown found =
         shown(List.of(cymbalId))
             .filter(each -> each.published().shot().id().equals(shotId))
-            .filter(each ->
-                file == File.LARGE
-                    || file == File.SMALL
-                    || each.published().shot().made().box() != null)
+            .filter(each -> has(each.published().shot().made(), file))
             .findFirst()
             .orElseThrow(() -> new NotFoundException("media_not_found", "File not found"));
     String name =
@@ -226,8 +235,17 @@ public class ShootService implements PublishedShoots {
           case SMALL -> ShotJob.small(shotId);
           case STAGE -> ShotJob.stage(shotId);
           case CYMBAL -> ShotJob.cymbal(shotId);
+          case MOUNT -> ShotJob.mount(shotId);
         };
     return pictures.readWorkFile(found.sourceId(), found.published().photoId(), name);
+  }
+
+  private static boolean has(Made made, File file) {
+    return switch (file) {
+      case LARGE, SMALL -> true;
+      case STAGE, CYMBAL -> made.box() != null;
+      case MOUNT -> made.scenery() != null && made.scenery().standVersion() != null;
+    };
   }
 
   private record Shown(PublishedShot published, UUID sourceId) {}
@@ -257,7 +275,23 @@ public class ShootService implements PublishedShoots {
         shot.id(),
         shot.role().name(),
         each.sourceId(),
-        box == null ? null : new PublishedShoots.Box(box.x(), box.y(), box.width(), box.height()));
+        box == null ? null : new PublishedShoots.Box(box.x(), box.y(), box.width(), box.height()),
+        rim(shot.made().scenery()));
+  }
+
+  private static PublishedShoots.Rim rim(Scenery scenery) {
+    if (scenery == null) {
+      return null;
+    }
+    return new PublishedShoots.Rim(
+        scenery.rimX(),
+        scenery.rimY(),
+        scenery.rimDiameter(),
+        scenery.sight().pose().roundness(),
+        scenery.sight().pose().towards(),
+        scenery.holeX(),
+        scenery.holeY(),
+        scenery.standVersion() != null);
   }
 
   private ShootView.Shoot view(Photoshoot shoot, Map<UUID, StudioPhoto> known) {
@@ -273,12 +307,14 @@ public class ShootService implements PublishedShoots {
         shoot.createdBy(),
         shoot.approvedAt(),
         shoot.approvedBy(),
-        shoot.shots().stream().map(shot -> view(shot, known)).toList(),
+        shoot.shots().stream().map(shot -> view(shoot.style(), shot, known)).toList(),
         shoot.version());
   }
 
-  private Picture view(com.cymbalvault.studio.domain.Shot shot, Map<UUID, StudioPhoto> known) {
+  private Picture view(
+      ShootStyle style, com.cymbalvault.studio.domain.Shot shot, Map<UUID, StudioPhoto> known) {
     Made made = shot.made();
+    Scenery scenery = made == null ? null : made.scenery();
     Function<String, String> link =
         name ->
             made == null
@@ -305,7 +341,10 @@ public class ShootService implements PublishedShoots {
         shot.published(),
         link.apply(ShotJob.large(shot.id())),
         link.apply(ShotJob.small(shot.id())),
-        made == null || made.box() == null ? null : link.apply(ShotJob.cymbal(shot.id())));
+        made == null || made.box() == null ? null : link.apply(ShotJob.cymbal(shot.id())),
+        scenery,
+        scenery == null ? null : Angle.of(scenery.sight()),
+        scenery == null || style.suits(scenery.sight().warmth()));
   }
 
   private void requireSuitable(UUID cymbalId, ShotRole role, UUID photoId) {
@@ -314,7 +353,7 @@ public class ShootService implements PublishedShoots {
             .filter(each -> each.id().equals(photoId))
             .findFirst()
             .orElseThrow(() -> new NotFoundException("studio_photo_not_found", "Photo not found"));
-    if (!ShotPlan.suits(role, candidate(photo))) {
+    if (!ShotPlan.suits(role, candidate(photo, null))) {
       throw new RuleViolationException(
           "shot_not_shown", "This photo doesn't show what the picture is for");
     }
@@ -327,13 +366,17 @@ public class ShootService implements PublishedShoots {
         .toList();
   }
 
-  private static Candidate candidate(StudioPhoto photo) {
+  private Map<UUID, Sight> sights(List<StudioPhoto> of) {
+    return photos.sights(of.stream().map(StudioPhoto::id).toList());
+  }
+
+  private static Candidate candidate(StudioPhoto photo, Sight sight) {
     var measured = photo.measurements();
     double pixels =
         measured.extent() == null
             ? Math.max(measured.width(), measured.height()) * measured.subjectShare()
             : Math.max(measured.extent().width(), measured.extent().height());
-    return new Candidate(photo.id(), photo.view(), measured.roundness(), pixels);
+    return new Candidate(photo.id(), photo.view(), measured.roundness(), pixels, sight);
   }
 
   private PhysicalFacts facts(UUID cymbalId) {

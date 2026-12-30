@@ -188,6 +188,9 @@ public class StudioService {
   private void follow(StudioPhoto photo) {
     Subject subject = subject(photo);
     outbox.add(FaceJob.TOPIC, photo.id());
+    if (photo.canBeMeasured()) {
+      outbox.add(SightJob.TOPIC, photo.id());
+    }
     if (backgrounds.all().stream().anyMatch(each -> each.holds(subject))) {
       photo.compose(composition(photo, null));
       outbox.add(ComposeJob.TOPIC, photo.id());

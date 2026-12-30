@@ -15,7 +15,8 @@ import {
 import { Disc } from '../../shared/disc';
 import { TranslatePipe } from '../../shared/i18n/i18n';
 import { soundName } from '../sounds/sound-names';
-import { Drumstick } from './drumstick';
+import { CONTACT, Drumstick } from './drumstick';
+import { Lie, hinge, pivot, toPicture } from './lie';
 import { ShopSounds } from './shop-sounds';
 import {
   ExhibitDetail,
@@ -30,13 +31,11 @@ import {
 export type Mode = 'PHOTOS' | 'SOUND';
 type State = 'IDLE' | 'LOADING' | 'PLAYING' | 'PAUSED' | 'FAILED';
 
-/** When the tip reaches the metal. A recording begins just before the sound does. */
-const CONTACT = 60;
-const SWING = 420;
-const WOBBLE = 2200;
-/** How far it tilts, in degrees. A real one on its stand moves about like this. */
-const TILT = 5;
-const SWINGS = 7;
+const WOBBLE = 2000;
+/** How far it tilts, in degrees. More would look like rubber. Hi-hats lie on each other. */
+const TILT = 2.4;
+const TILT_OF_HI_HATS = 0.9;
+const SWINGS = 8;
 const BARS = 80;
 
 /**
@@ -75,16 +74,34 @@ export class PresentationCard {
       return {
         room: layerOf(exhibit.id, stage.photo, 'stage'),
         cymbal: layerOf(exhibit.id, stage.photo, 'cymbal'),
+        mount: stage.rim?.held ? layerOf(exhibit.id, stage.photo, 'mount') : null,
         still: null,
         box: stage,
       };
     }
     if (exhibit.cutOut) {
-      const box = { x: 0.1, y: 0.15, width: 0.8, height: 0.64 };
-      return { room: null, cymbal: sideOf(exhibit.id, 'front'), still: null, box };
+      const box: Lie = { x: 0.1, y: 0.15, width: 0.8, height: 0.64, rim: null };
+      const cymbal = sideOf(exhibit.id, 'front');
+      return { room: null, cymbal, mount: null, still: null, box };
     }
     const photo = exhibit.photo && photoOf(exhibit.id, exhibit.photo);
-    return { room: null, cymbal: null, still: photo, box: null };
+    return { room: null, cymbal: null, mount: null, still: photo, box: null };
+  });
+  /** What a stick can strike, and where that is in the picture. */
+  protected readonly marks = computed(() => {
+    const { box } = this.scene();
+    return this.sounds().flatMap((sound) =>
+      box && sound.x !== null ? [{ sound, ...toPicture(box, { x: sound.x, y: sound.y! }) }] : [],
+    );
+  });
+  protected readonly target = computed(() =>
+    this.marks().find(({ sound }) => sound === this.chosen()),
+  );
+  /** It is held at its hole, so it moves around that. */
+  protected readonly held = computed(() => {
+    const { box } = this.scene();
+    const { x, y } = box ? pivot(box) : { x: 0.5, y: 0.5 };
+    return `${100 * x}% ${100 * y}%`;
   });
 
   protected readonly chosen = linkedSignal<ExhibitSound[], ExhibitSound | undefined>({
@@ -109,10 +126,17 @@ export class PresentationCard {
   });
 
   private readonly cymbal = viewChild<ElementRef<HTMLElement>>('cymbal');
-  private readonly stick = viewChild<ElementRef<HTMLElement>>('stick');
+  private readonly stick = viewChild(Drumstick);
+  /** Of the latest strike. They belong to the sound: it pauses, they pause. */
+  private moving: Animation[] = [];
   private player: HTMLAudioElement | null = null;
   /** For the present player only. Set together with it. */
   private failed: (() => void) | undefined;
+
+  /** To the right of its point a name hides less of the logo, where the picture is wide enough. */
+  protected fitsBeside(x: number, name: string): boolean {
+    return x < 0.92 - 0.0215 * name.length;
+  }
 
   constructor() {
     // Another cymbal or the photos: nothing goes on playing.
@@ -138,11 +162,13 @@ export class PresentationCard {
     switch (this.state()) {
       case 'PLAYING':
         this.player!.pause();
+        this.moving.forEach((each) => each.pause());
         this.state.set('PAUSED');
         break;
       case 'PAUSED':
         // It goes on ringing, so nothing is struck.
         this.state.set('PLAYING');
+        this.moving.filter((each) => each.playState === 'paused').forEach((each) => each.play());
         this.player!.play().catch(this.failed);
         break;
       case 'LOADING':
@@ -192,6 +218,8 @@ export class PresentationCard {
   private stop(): void {
     const { player } = this;
     this.player = null;
+    this.moving.forEach((each) => each.cancel());
+    this.moving = [];
     this.state.set('IDLE');
     this.elapsed.set(0);
     if (player) {
@@ -203,33 +231,29 @@ export class PresentationCard {
   }
 
   private strike(sound: ExhibitSound): void {
-    if (sound.x === null || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const { box } = this.scene();
+    if (!box || sound.x === null || matchMedia('(prefers-reduced-motion: reduce)').matches) {
       return;
     }
-    this.stick()?.nativeElement.animate?.(
-      [
-        { transform: 'rotate(16deg)', opacity: 0 },
-        { transform: 'rotate(10deg)', opacity: 1, offset: (0.4 * CONTACT) / SWING },
-        { transform: 'rotate(0deg)', opacity: 1, offset: CONTACT / SWING, easing: 'ease-out' },
-        { transform: 'rotate(9deg)', opacity: 1, offset: 0.6 },
-        { transform: 'rotate(14deg)', opacity: 0 },
-      ],
-      { duration: SWING },
-    );
+    const point = { x: sound.x, y: sound.y! };
+    const line = hinge(box, point)
+      .map((each) => each.toFixed(4))
+      .join();
+    // Near the rim it gives way, at the bell it hardly does.
+    const far = Math.min(1, 0.35 + 1.5 * Math.hypot(point.x - 0.5, point.y - 0.5));
+    const most = far * (this.one().type === 'HI_HAT' ? TILT_OF_HI_HATS : TILT);
     // It dips where it was hit, swings back, and comes to rest.
-    const across = (sound.x - 0.5) * 2;
-    const down = (sound.y! - 0.5) * 2;
     const frames = Array.from({ length: SWINGS + 2 }, (_, i) => {
-      const angle = i === 0 || i > SWINGS ? 0 : TILT * (-0.62) ** (i - 1);
+      const angle = i === 0 || i > SWINGS ? 0 : most * (-0.64) ** (i - 1);
       return {
-        transform: `perspective(60rem) rotateX(${-down * angle}deg) rotateY(${across * angle}deg)`,
+        transform: `perspective(60rem) rotate3d(${line}, ${angle.toFixed(3)}deg)`,
+        easing: 'ease-in-out',
       };
     });
-    this.cymbal()?.nativeElement.animate?.(frames, {
-      duration: WOBBLE,
-      delay: CONTACT,
-      easing: 'linear',
-    });
+    this.moving = [
+      this.stick()?.strike(),
+      this.cymbal()?.nativeElement.animate?.(frames, { duration: WOBBLE, delay: CONTACT }),
+    ].filter((each) => !!each);
   }
 
   protected clock(seconds: number): string {

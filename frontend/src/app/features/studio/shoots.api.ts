@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { labels } from '../../shared/i18n/i18n';
+import { Box, Lie } from '../showroom/lie';
 import { CymbalFace, StudioView } from './studio.api';
 
 export const SHOOT_STYLES = labels({
@@ -17,6 +18,7 @@ export const SHOT_ROLES = labels({
   REVERSE: 'role|Back',
   SIDE_PROFILE: 'From the side',
   DETAIL: 'Close-up',
+  PLAYING: 'Sound scene',
 });
 export type ShotRole = keyof typeof SHOT_ROLES;
 
@@ -50,6 +52,31 @@ export type ShotStatus =
   | 'FAILED'
   | 'NOT_AVAILABLE';
 
+/** How a photo was taken. The elevation is 90 straight above the cymbal, and 0 level with it. */
+export interface ShootAngle {
+  elevation: number;
+  fit: 'PLAYING' | 'CLOSE' | 'POOR';
+  holeFound: boolean;
+  light: 'LEFT' | 'ABOVE' | 'RIGHT';
+  warmth: 'COOL' | 'NEUTRAL' | 'WARM';
+}
+
+export interface Scenery {
+  sight: { pose: { roundness: number; towards: number } };
+  holeX: number;
+  holeY: number;
+  rimX: number;
+  rimY: number;
+  rimDiameter: number;
+  standVersion: number | null;
+}
+
+/** A picture of the cymbal without its room, and how it lies in there. */
+export interface CymbalAlone {
+  address: string;
+  lie: Lie | null;
+}
+
 /** Links stop working after a few minutes. */
 export interface ShootPicture {
   id: string;
@@ -65,6 +92,12 @@ export interface ShootPicture {
   small: string | null;
   /** The cymbal alone. Null for close-ups. */
   cymbal: string | null;
+  box: Box | null;
+  /** How the cymbal lies in it. Null for close-ups and those from before it was measured. */
+  scenery: Scenery | null;
+  angle: ShootAngle | null;
+  /** Whether the light of the photo could have come from this room. */
+  lightMatches: boolean;
 }
 
 export interface Shoot {
@@ -86,10 +119,14 @@ export interface ShootPhoto {
   view: StudioView;
   preview: string;
   roles: ShotRole[];
+  /** Null while it was not measured, and for pairs. */
+  angle: ShootAngle | null;
 }
 
 export interface CymbalShoots {
   painter: { available: boolean; provider: string };
+  /** The one whose light and view suit the photo that would be played. */
+  suggested: ShootStyle;
   photos: ShootPhoto[];
   /** The latest first. */
   shoots: Shoot[];
@@ -106,6 +143,19 @@ export interface Scene {
 
 export const sceneOf = (scene: Scene) => scene.picture ?? `/api/studio/scenes/${scene.id}/picture`;
 
+function lieOf({ box, scenery }: ShootPicture): Lie | null {
+  if (!box || !scenery) {
+    return null;
+  }
+  const { sight, rimX, rimY, rimDiameter, holeX, holeY, standVersion } = scenery;
+  const { roundness, towards } = sight.pose;
+  const held = standVersion !== null;
+  return {
+    ...box,
+    rim: { x: rimX, y: rimY, diameter: rimDiameter, roundness, towards, holeX, holeY, held },
+  };
+}
+
 @Injectable({ providedIn: 'root' })
 export class ShootsApi {
   private readonly http = inject(HttpClient);
@@ -115,19 +165,22 @@ export class ShootsApi {
   }
 
   /** As visitors see it, or else its accepted front. Null while there is neither. */
-  async cymbalAlone(cymbalId: string): Promise<string | null> {
+  async cymbalAlone(cymbalId: string): Promise<CymbalAlone | null> {
     const { shoots } = await this.load(cymbalId);
     const published = shoots
       .flatMap((shoot) => shoot.pictures)
       .filter((each) => each.published && each.cymbal);
-    const main = published.find((each) => each.role === 'HERO') ?? published.at(0);
+    const main =
+      published.find((each) => each.role === 'PLAYING') ??
+      published.find((each) => each.role === 'HERO') ??
+      published.at(0);
     if (main) {
-      return main.cymbal;
+      return { address: main.cymbal!, lie: lieOf(main) };
     }
     const [face] = await firstValueFrom(
       this.http.get<CymbalFace[]>('/api/studio/faces', { params: { cymbalIds: cymbalId } }),
     );
-    return face?.front ?? null;
+    return face?.front ? { address: face.front, lie: null } : null;
   }
 
   scenes(): Promise<Scene[]> {

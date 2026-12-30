@@ -1,18 +1,35 @@
 package com.cymbalvault.studio.domain;
 
-/** The rooms a photoshoot can take place in. The light only decides where the shadow falls. */
+import java.util.Set;
+
+/** The rooms a photoshoot can take place in. Their light comes from the upper left. */
 public enum ShootStyle {
-  DARK_PREMIUM(Light.LEFT),
-  VINTAGE_STUDIO(Light.LEFT),
-  CLEAN_STUDIO(Light.LEFT);
+  DARK_PREMIUM(Set.of(Warmth.NEUTRAL, Warmth.WARM)),
+  VINTAGE_STUDIO(Set.of(Warmth.WARM)),
+  CLEAN_STUDIO(Set.of(Warmth.values()));
 
-  private final Light light;
+  private final Set<Warmth> suitable;
 
-  ShootStyle(Light light) {
-    this.light = light;
+  ShootStyle(Set<Warmth> suitable) {
+    this.suitable = suitable;
   }
 
-  public Light light() {
-    return light;
+  /** Whether the light of a photo could have come from this room. The metal is never adapted. */
+  public boolean suits(Warmth warmth) {
+    return suitable.contains(warmth);
+  }
+
+  /** Where nothing else fits, a plain backdrop does. */
+  public static ShootStyle suggestedFor(Sight sight, Stand stand) {
+    if (sight == null
+        || sight.pose().fit() == Pose.Fit.POOR
+        || (stand != Stand.NONE && !sight.pose().holds(stand, false))) {
+      return CLEAN_STUDIO;
+    }
+    return switch (sight.warmth()) {
+      case COOL -> CLEAN_STUDIO;
+      case NEUTRAL -> DARK_PREMIUM;
+      case WARM -> VINTAGE_STUDIO;
+    };
   }
 }

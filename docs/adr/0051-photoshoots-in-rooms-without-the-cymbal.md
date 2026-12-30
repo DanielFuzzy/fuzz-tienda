@@ -1,7 +1,7 @@
 # 51. Photoshoots put the real cymbal into a room that never saw it
 
 Status: accepted, 2026-12-30. Builds on [ADR 0017](0017-cut-out-service.md) and
-[ADR 0031](0031-background-library.md)
+[ADR 0031](0031-background-library.md). Rooms, stands and light changed with [ADR 0054](0054-a-scene-for-playing.md)
 
 ## Context
 

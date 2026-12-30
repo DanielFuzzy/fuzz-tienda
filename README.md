@@ -22,8 +22,8 @@ when two of them are the same model. The repository is called `fuzz-tienda` for 
 - Photos, inspection pictures and recordings, uploaded straight to private S3 storage. Pictures get
   three WebP versions in the background; originals stay untouched. Photos that are upside down are turned by the
   writing on the cymbal, and the vault asks when it is not certain.
-- **Photoshoots**: the real cymbal of your photos in a studio room, on a stand. Only the empty room can be painted by
-  an AI. You approve every picture, and visitors see it once you publish it.
+- **Photoshoots**: the real cymbal of your photos in a studio room, on a stand drawn to fit the angle of the photo. Only the
+  empty room can be painted by an AI. The vault says when a better angle is missing. You approve every picture, and visitors see it once you publish it.
 - **How it sounds**: record each cymbal in the browser or upload a file. Silence is cut and the volume evened out in a
   copy, and visitors hear what you approve, with a stick that strikes the cymbal. The sound library shows what is
   still missing.

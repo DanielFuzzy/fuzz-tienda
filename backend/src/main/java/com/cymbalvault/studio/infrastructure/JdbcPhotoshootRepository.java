@@ -1,15 +1,20 @@
 package com.cymbalvault.studio.infrastructure;
 
+import com.cymbalvault.studio.domain.Light;
 import com.cymbalvault.studio.domain.Photoshoot;
 import com.cymbalvault.studio.domain.PhotoshootRepository;
+import com.cymbalvault.studio.domain.Pose;
 import com.cymbalvault.studio.domain.ShootStatus;
 import com.cymbalvault.studio.domain.ShootStyle;
 import com.cymbalvault.studio.domain.Shot;
 import com.cymbalvault.studio.domain.Shot.Box;
 import com.cymbalvault.studio.domain.Shot.Made;
+import com.cymbalvault.studio.domain.Shot.Scenery;
 import com.cymbalvault.studio.domain.ShotRole;
 import com.cymbalvault.studio.domain.ShotStatus;
+import com.cymbalvault.studio.domain.Sight;
 import com.cymbalvault.studio.domain.Stand;
+import com.cymbalvault.studio.domain.Warmth;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
@@ -84,14 +89,20 @@ class JdbcPhotoshootRepository implements PhotoshootRepository {
   private void put(Photoshoot shoot, Shot shot) {
     Made made = shot.made();
     Box box = made == null ? null : made.box();
+    Scenery scenery = made == null ? null : made.scenery();
+    Pose pose = scenery == null ? null : scenery.sight().pose();
     jdbc.sql(
             """
             insert into studio.shot (id, shoot_id, cymbal_id, role, number, photo_id, status,
                 failure, created_at, decided_at, decided_by, published, width, height, bytes,
-                checksum, source_checksum, stand, box_x, box_y, box_width, box_height, process)
+                checksum, source_checksum, stand, box_x, box_y, box_width, box_height, process,
+                mask_checksum, roundness, towards, off_x, off_y, hole_found, light, warmth,
+                hole_x, hole_y, rim_x, rim_y, rim_diameter, room_turned, stand_version)
             values (:id, :shoot, :cymbal, :role, :number, :photo, :status, :failure, :createdAt,
                 :decidedAt, :decidedBy, :published, :width, :height, :bytes, :checksum,
-                :sourceChecksum, :stand, :boxX, :boxY, :boxWidth, :boxHeight, :process)
+                :sourceChecksum, :stand, :boxX, :boxY, :boxWidth, :boxHeight, :process,
+                :maskChecksum, :roundness, :towards, :offX, :offY, :holeFound, :light, :warmth,
+                :holeX, :holeY, :rimX, :rimY, :rimDiameter, :roomTurned, :standVersion)
             on conflict (id) do update set photo_id = excluded.photo_id, status = excluded.status,
                 failure = excluded.failure, decided_at = excluded.decided_at,
                 decided_by = excluded.decided_by, published = excluded.published,
@@ -99,7 +110,22 @@ class JdbcPhotoshootRepository implements PhotoshootRepository {
                 checksum = excluded.checksum, source_checksum = excluded.source_checksum,
                 stand = excluded.stand, box_x = excluded.box_x, box_y = excluded.box_y,
                 box_width = excluded.box_width, box_height = excluded.box_height,
-                process = excluded.process
+                process = excluded.process,
+                mask_checksum = excluded.mask_checksum,
+                roundness = excluded.roundness,
+                towards = excluded.towards,
+                off_x = excluded.off_x,
+                off_y = excluded.off_y,
+                hole_found = excluded.hole_found,
+                light = excluded.light,
+                warmth = excluded.warmth,
+                hole_x = excluded.hole_x,
+                hole_y = excluded.hole_y,
+                rim_x = excluded.rim_x,
+                rim_y = excluded.rim_y,
+                rim_diameter = excluded.rim_diameter,
+                room_turned = excluded.room_turned,
+                stand_version = excluded.stand_version
             """)
         .param("id", shot.id())
         .param("shoot", shoot.id())
@@ -124,6 +150,21 @@ class JdbcPhotoshootRepository implements PhotoshootRepository {
         .param("boxWidth", box == null ? null : box.width())
         .param("boxHeight", box == null ? null : box.height())
         .param("process", made == null ? null : made.process())
+        .param("maskChecksum", made == null ? null : made.maskChecksum())
+        .param("roundness", pose == null ? null : pose.roundness())
+        .param("towards", pose == null ? null : pose.towards())
+        .param("offX", pose == null ? null : pose.holeX())
+        .param("offY", pose == null ? null : pose.holeY())
+        .param("holeFound", pose == null ? null : pose.holeFound())
+        .param("light", scenery == null ? null : scenery.sight().light().name())
+        .param("warmth", scenery == null ? null : scenery.sight().warmth().name())
+        .param("holeX", scenery == null ? null : scenery.holeX())
+        .param("holeY", scenery == null ? null : scenery.holeY())
+        .param("rimX", scenery == null ? null : scenery.rimX())
+        .param("rimY", scenery == null ? null : scenery.rimY())
+        .param("rimDiameter", scenery == null ? null : scenery.rimDiameter())
+        .param("roomTurned", scenery == null ? null : scenery.roomTurned())
+        .param("standVersion", scenery == null ? null : scenery.standVersion())
         .update();
   }
 
@@ -242,7 +283,9 @@ class JdbcPhotoshootRepository implements PhotoshootRepository {
                 rs.getString("source_checksum"),
                 Stand.valueOf(rs.getString("stand")),
                 box,
-                rs.getInt("process"));
+                rs.getInt("process"),
+                rs.getString("mask_checksum"),
+                scenery(rs));
     return new Shot(
         rs.getObject("id", UUID.class),
         ShotRole.valueOf(rs.getString("role")),
@@ -255,6 +298,29 @@ class JdbcPhotoshootRepository implements PhotoshootRepository {
         instant(rs, "decided_at"),
         rs.getString("decided_by"),
         rs.getBoolean("published"));
+  }
+
+  private static Scenery scenery(ResultSet rs) throws SQLException {
+    if (rs.getObject("roundness") == null) {
+      return null;
+    }
+    return new Scenery(
+        new Sight(
+            new Pose(
+                rs.getDouble("roundness"),
+                rs.getDouble("towards"),
+                rs.getDouble("off_x"),
+                rs.getDouble("off_y"),
+                rs.getBoolean("hole_found")),
+            Light.valueOf(rs.getString("light")),
+            Warmth.valueOf(rs.getString("warmth"))),
+        rs.getDouble("hole_x"),
+        rs.getDouble("hole_y"),
+        rs.getDouble("rim_x"),
+        rs.getDouble("rim_y"),
+        rs.getDouble("rim_diameter"),
+        rs.getBoolean("room_turned"),
+        rs.getObject("stand_version", Integer.class));
   }
 
   private static OffsetDateTime at(Instant instant) {

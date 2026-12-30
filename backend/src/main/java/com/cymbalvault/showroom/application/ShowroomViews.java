@@ -1,5 +1,6 @@
 package com.cymbalvault.showroom.application;
 
+import com.cymbalvault.studio.api.PublishedShoots;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
@@ -64,8 +65,10 @@ public final class ShowroomViews {
    *
    * @param photo the id of the picture
    * @param x left edge of the cymbal as a share of the picture. The others are shares too
+   * @param rim how the cymbal lies in it, or null when nobody measured
    */
-  public record Stage(UUID photo, double x, double y, double width, double height) {}
+  public record Stage(
+      UUID photo, double x, double y, double width, double height, PublishedShoots.Rim rim) {}
 
   /**
    * A recording of this very cymbal that the owner has approved.

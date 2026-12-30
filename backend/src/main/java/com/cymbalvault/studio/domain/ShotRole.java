@@ -6,5 +6,7 @@ public enum ShotRole {
   ALTERNATE,
   REVERSE,
   SIDE_PROFILE,
-  DETAIL
+  DETAIL,
+  /** Where the cymbal is struck when a recording is played. Not among the photos. */
+  PLAYING
 }

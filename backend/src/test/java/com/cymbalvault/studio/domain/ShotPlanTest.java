@@ -26,18 +26,53 @@ class ShotPlanTest {
                 ShotRole.ALTERNATE, angled.photoId(),
                 ShotRole.REVERSE, back.photoId(),
                 ShotRole.SIDE_PROFILE, flat.photoId(),
-                ShotRole.DETAIL, logo.photoId()));
+                ShotRole.DETAIL, logo.photoId(),
+                ShotRole.PLAYING, angled.photoId()));
   }
 
   @Test
   void whatNoPhotoShowsIsLeftOut() {
     // One photo from the front is enough for the hero and the area around its bell, never more.
     assertThat(ShotPlan.of(List.of(front)))
-        .isEqualTo(Map.of(ShotRole.HERO, front.photoId(), ShotRole.DETAIL, front.photoId()));
+        .isEqualTo(
+            Map.of(
+                ShotRole.HERO, front.photoId(),
+                ShotRole.DETAIL, front.photoId(),
+                ShotRole.PLAYING, front.photoId()));
     assertThat(ShotPlan.of(List.of(back))).containsOnlyKeys(ShotRole.REVERSE);
-    assertThat(ShotPlan.of(List.of(angled))).containsOnlyKeys(ShotRole.HERO);
-    assertThat(ShotPlan.of(List.of(flat))).containsOnlyKeys(ShotRole.SIDE_PROFILE);
+    assertThat(ShotPlan.of(List.of(angled))).containsOnlyKeys(ShotRole.HERO, ShotRole.PLAYING);
+    assertThat(ShotPlan.of(List.of(flat)))
+        .containsOnlyKeys(ShotRole.SIDE_PROFILE, ShotRole.PLAYING);
     assertThat(ShotPlan.of(List.of())).isEmpty();
+  }
+
+  @Test
+  void aCymbalIsPlayedInThePhotoTakenMostLikeADrummerSeesIt() {
+    Candidate steep = photo(StudioView.ISOMETRIC, 0.92, 3000);
+    Candidate drummer = photo(StudioView.ISOMETRIC, 0.65, 1500);
+    assertThat(ShotPlan.of(List.of(sharperFront, steep, flat, back, drummer)))
+        .containsEntry(ShotRole.PLAYING, drummer.photoId())
+        .containsEntry(ShotRole.HERO, sharperFront.photoId());
+    assertThat(ShotPlan.of(List.of(sharperFront, steep, flat)))
+        .as("nothing better, so the closest one")
+        .containsEntry(ShotRole.PLAYING, steep.photoId());
+    assertThat(ShotPlan.of(List.of(back, logo))).doesNotContainKey(ShotRole.PLAYING);
+    assertThat(ShotPlan.suits(ShotRole.PLAYING, back)).isFalse();
+  }
+
+  @Test
+  void aCymbalThatFacesTheFloorCouldNotBeOnAStand() {
+    Candidate down = seen(0.7, 270, true);
+    Candidate up = seen(0.8, 90, true);
+    Candidate unclear = seen(0.75, 90, false);
+    assertThat(ShotPlan.of(List.of(down, unclear, up)))
+        .containsEntry(ShotRole.PLAYING, up.photoId());
+  }
+
+  private static Candidate seen(double roundness, double towards, boolean holeFound) {
+    Sight sight =
+        new Sight(new Pose(roundness, towards, 0, 0, holeFound), Light.LEFT, Warmth.NEUTRAL);
+    return new Candidate(UUID.randomUUID(), StudioView.ISOMETRIC, roundness, 1500, sight);
   }
 
   @Test
@@ -50,6 +85,6 @@ class ShotPlanTest {
   }
 
   private static Candidate photo(StudioView view, Double roundness, double pixels) {
-    return new Candidate(UUID.randomUUID(), view, roundness, pixels);
+    return new Candidate(UUID.randomUUID(), view, roundness, pixels, null);
   }
 }

@@ -12,6 +12,7 @@ import com.cymbalvault.studio.domain.Measurements.Extent;
 import com.cymbalvault.studio.domain.Photoshoot;
 import com.cymbalvault.studio.domain.PhotoshootRepository;
 import com.cymbalvault.studio.domain.Profile;
+import com.cymbalvault.studio.domain.ShootStyle;
 import com.cymbalvault.studio.domain.Shot;
 import com.cymbalvault.studio.domain.ShotRole;
 import com.cymbalvault.studio.domain.ShotStatus;
@@ -80,6 +81,10 @@ class ShotJob implements OutboxHandler {
     return "shoot-" + shotId + "-cymbal.webp";
   }
 
+  static String mount(UUID shotId) {
+    return "shoot-" + shotId + "-mount.webp";
+  }
+
   @Override
   public String topic() {
     return TOPIC;
@@ -115,6 +120,9 @@ class ShotJob implements OutboxHandler {
         keep(source, photo.id(), stage(shotId), made.room());
         keep(source, photo.id(), cymbal(shotId), made.cymbal());
       }
+      if (made.mount() != null) {
+        keep(source, photo.id(), mount(shotId), made.mount());
+      }
       finish(shotId, done -> done.finished(shotId, made.facts()));
     } catch (ComposingImpossibleException exception) {
       finish(shotId, failed -> failed.failed(shotId, exception.getMessage()));
@@ -140,12 +148,15 @@ class ShotJob implements OutboxHandler {
         pictures.workingPicture(photo.sourceId(), CutOutJob.WORKING_SIZE),
         pictures.readWorkFile(photo.sourceId(), photo.id(), CutOutJob.MASK),
         scenes.read(shoot.sceneId()),
-        closeUp ? null : Stage.of(subject),
+        closeUp
+            ? null
+            : shot.role() == ShotRole.PLAYING ? Stage.forPlaying(subject) : Stage.of(subject),
         closeUp && photo.view().whole(),
         extent == null ? null : extent.rimDiameter(),
         Stage.inches(subject),
         stands(shot, photo) ? shoot.stand() : Stand.NONE,
-        shoot.style().light());
+        shoot.style() == ShootStyle.CLEAN_STUDIO,
+        scenes.mayBeTurned(shoot.sceneId()));
   }
 
   /** Nobody mounts a cymbal upside down, and two that lie on each other hang on nothing. */

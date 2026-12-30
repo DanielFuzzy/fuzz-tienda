@@ -7,15 +7,20 @@ package com.cymbalvault.studio.domain;
 public final class ScenePrompt {
 
   /** Raise it with every change of the words. */
-  public static final int VERSION = 1;
+  public static final int VERSION = 2;
 
   private static final String ALWAYS =
       """
-       Portrait 4:5 composition with clean edges, an unobstructed center and ample negative space. \
-      The light must suit a foreground layer that is photographed separately and lit softly from \
-      the upper left. Background plate only. Absolutely no cymbal, no circular metal disc, no \
-      circular object in the center, no drum kit, no musical instrument, no stand, no mounting \
-      hardware, no people, no text, no logo, no watermark, no label, no product.\
+       Seen from a drummer's eyes, a little above and looking slightly down, at three quarters, \
+      with a natural 50 to 70 mm lens. The camera is focused on empty air in the middle, so the \
+      room behind it is softly out of focus. Portrait 4:5 composition with an unobstructed center \
+      and ample negative space. One broad soft key light from the upper left, gentle fill, a \
+      restrained rim light, believable falloff and shadows, neutral white balance. Practical \
+      lights are dim, small and out of focus: no bare bulbs, no glare, no bloom, no HDR halos, no \
+      neon spill, no orange color wash. Background plate only. Absolutely no cymbal, no circular \
+      metal disc, no circular object in the center, no drum kit, no musical instrument, no stand, \
+      no microphone, no mounting hardware, no people, no text, no logo, no watermark, no label, no \
+      product.\
       """;
 
   private ScenePrompt() {}
@@ -24,29 +29,21 @@ public final class ScenePrompt {
     return switch (style) {
           case DARK_PREMIUM ->
               """
-              Photorealistic empty premium recording-studio product-photography background plate, \
-              deep charcoal and near-black acoustic panels, restrained warm tungsten practical \
-              light at one side, subtle violet and purple rim ambience at the opposite side, \
-              sophisticated dark floor with very soft reflections, cinematic but realistic studio \
-              lighting, center kept uncluttered and dark enough for a separately composited \
-              bronze-colored subject, premium boutique catalog aesthetic, realistic materials and \
-              depth.\
+              Photorealistic empty premium recording studio, background plate: charcoal acoustic \
+              panels, a little dark walnut, a worn patterned rug on a dark floor, the edge of a \
+              road case in the distance, one restrained violet accent far away.\
               """;
           case VINTAGE_STUDIO ->
               """
-              Photorealistic empty vintage recording-studio product-photography background plate, \
-              warm walnut wood acoustic diffusion, dark brown and charcoal tones, tasteful analog \
-              studio atmosphere, soft tungsten practical lights, subtle film-like warmth, \
-              controlled soft shadows, clean open center with negative space for a separately \
-              composited subject, refined heritage studio feeling without clutter.\
+              Photorealistic empty vintage recording studio, background plate: walnut acoustic \
+              diffusers and slats, dark brown and charcoal tones, a worn patterned rug on old \
+              floorboards, realistic textures without clutter.\
               """;
           case CLEAN_STUDIO ->
               """
-              Photorealistic empty professional product-photography cyclorama background plate, \
-              refined neutral graphite-to-soft-grey seamless backdrop, smooth matte floor, large \
-              softbox lighting from upper left and gentle fill from right, subtle realistic ground \
-              falloff, accurate neutral white balance, uncluttered open center with ample negative \
-              space for a separately composited subject, premium catalog aesthetic.\
+              Photorealistic empty product photography studio, background plate: seamless \
+              graphite to soft grey backdrop that bends into a matte floor, subtle natural \
+              falloff, nothing else in the room.\
               """;
         }
         + ALWAYS;

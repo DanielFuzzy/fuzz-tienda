@@ -19,6 +19,9 @@
         @for (style of styleCodes; track style) {
           <button type="button" class="button" [disabled]="busy()" (click)="plan(style)">
             {{ styles[style] }}
+            @if (style === all.suggested) {
+              <small>{{ 'suits the photos best' | t }}</small>
+            }
           </button>
         }
         @if (planning()) {
@@ -69,6 +72,11 @@
                       </option>
                     }
                   </select>
+                  @if (role === 'PLAYING') {
+                    @for (doubt of doubts(angleOf(chosenPhoto(shoot, role))); track doubt) {
+                      <small class="concern">{{ doubt }}</small>
+                    }
+                  }
                 } @else {
                   <small>{{ 'No accepted photo shows this, and nothing is made up.' | t }}</small>
                 }
@@ -182,6 +190,11 @@
                 @if (picture.failure) {
                   <span class="problem">{{ picture.failure | fromServer }}</span>
                 }
+                @if (picture.role === 'PLAYING' && picture.angle) {
+                  @for (doubt of doubts(picture.angle, picture); track doubt) {
+                    <span class="concern">{{ doubt }}</span>
+                  }
+                }
                 @switch (picture.status) {
                   @case ('APPROVED') {
                     <span class="live">{{
@@ -232,7 +245,7 @@
                       class="text-button"
                       [disabled]="busy()"
                       [attr.aria-label]="'Make {0} again' | t: roles[picture.role]"
-                      (click)="again(shoot, picture, photo.value || null)"
+                      (click)="again(shoot, picture.role, photo.value || null)"
                     >
                       {{ 'Make it again' | t }}
                     </button>
@@ -265,6 +278,31 @@
               </li>
             }
           </ul>
+          @if (!readOnly() && !working(shoot) && shoot.sceneId) {
+            @for (role of missing(shoot); track role) {
+              @if (role === 'PLAYING' && photosFor(role).length) {
+                <div class="field">
+                  <label for="add-playing">{{ roles[role] }}</label>
+                  <select #scenePhoto id="add-playing">
+                    @for (photo of photosFor(role); track photo.id; let i = $index) {
+                      <option [value]="photo.id">
+                        {{ views[photo.view] }} {{ i + 1 }}
+                        {{ photo.angle ? '(' + photo.angle.elevation + '°)' : '' }}
+                      </option>
+                    }
+                  </select>
+                  <button
+                    type="button"
+                    class="button"
+                    [disabled]="busy()"
+                    (click)="again(shoot, role, scenePhoto.value)"
+                  >
+                    {{ 'Make the sound scene' | t }}
+                  </button>
+                </div>
+              }
+            }
+          }
           @if (missing(shoot).length) {
             <p class="muted">
               {{ 'Not made, because no photo was chosen for it:' | t }}

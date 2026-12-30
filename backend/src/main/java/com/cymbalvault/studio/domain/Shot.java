@@ -32,6 +32,8 @@ public record Shot(
    * @param stand what is really in the picture, which is none where it would look wrong
    * @param box where the whole cymbal is, or null for close-ups
    * @param process version of the arithmetic
+   * @param maskChecksum SHA-256 of the outline, or null for older pictures
+   * @param scenery null for close-ups and older pictures
    */
   public record Made(
       int width,
@@ -41,7 +43,29 @@ public record Shot(
       String sourceChecksum,
       Stand stand,
       Box box,
-      int process) {}
+      int process,
+      String maskChecksum,
+      Scenery scenery) {}
+
+  /**
+   * How the room and the stand were matched to the photo.
+   *
+   * @param sight null for pictures from before it was measured
+   * @param holeX where the mounting hole is, as a share of the picture
+   * @param rimX the same for the middle of the rim
+   * @param rimDiameter its long axis, as a share of the width
+   * @param roomTurned whether left and right of the room were swapped
+   * @param standVersion version of the drawn stand, or null when there is none
+   */
+  public record Scenery(
+      Sight sight,
+      double holeX,
+      double holeY,
+      double rimX,
+      double rimY,
+      double rimDiameter,
+      boolean roomTurned,
+      Integer standVersion) {}
 
   /** Shares of the picture, from its upper left corner. */
   public record Box(double x, double y, double width, double height) {}
