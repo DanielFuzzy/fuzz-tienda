@@ -128,8 +128,9 @@
   }
 }
 
-/* It is where the finger is, not on its way there. */
-:host(.moving) {
+/* It is where the finger is, not on its way there. Nor does it glide into place when it first shows. */
+:host(.moving),
+:host(.settling) {
   .cymbal,
   .disc {
     transition: none;

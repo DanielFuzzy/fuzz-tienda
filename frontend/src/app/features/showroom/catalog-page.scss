@@ -96,9 +96,10 @@
   container-type: inline-size;
 }
 
+/* Taller than wide on phones, as in the storage, so that large cymbals show whole. */
 cv-cymbal-row {
-  height: clamp(24rem, 44vw, 36rem);
-  max-height: 72dvh;
+  height: clamp(26rem, 135cqw, 40rem);
+  max-height: 78svh;
 }
 
 .where {

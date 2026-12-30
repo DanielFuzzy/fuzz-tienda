@@ -35,6 +35,44 @@ describe('the places in a row', () => {
   });
 });
 
+describe('the places in a tall picture', () => {
+  const shapes = [0.6, 1, 1.12, 1.35, 1.6];
+
+  it('never cuts off the lower rim of the chosen one, however large and however many behind it', () => {
+    for (const shape of shapes) {
+      for (const front of [10, 14, 16, 18, 20, 22, 24, 30]) {
+        for (let behind = 0; behind <= 12; behind++) {
+          const row = [front, ...Array(behind).fill(20)];
+          const [chosen] = standInRow(row, 0, shape);
+          expect(chosen.y + chosen.size / 2).toBeLessThanOrEqual(96.0001);
+          expect(chosen.y - chosen.size / 2).toBeGreaterThan(0);
+        }
+      }
+    }
+  });
+
+  it('keeps the largest cymbal inside the width, and the others to scale with it', () => {
+    for (const shape of shapes) {
+      const [largest] = standInRow([24], 0, shape);
+      expect(largest.size * shape).toBeLessThanOrEqual(90.0001);
+      expect(standInRow([12], 0, shape)[0].size * 2).toBeCloseTo(largest.size);
+    }
+    // Where the picture is wider than tall, nothing changes.
+    expect(standInRow([24], 0, 0.6)[0].size).toBe(standInRow([24], 0)[0].size);
+  });
+
+  it('still shows something of each one behind a 20″ at the front', () => {
+    const row = standInRow([20, 16, 18, 14, 16, 18], 0, 1.35);
+    const tops = row.map(
+      (each) => each.y - (each.size * Math.cos((each.lean * Math.PI) / 180)) / 2,
+    );
+    for (let i = 1; i < tops.length; i++) {
+      expect(tops[i]).toBeLessThan(tops[i - 1] - 3);
+    }
+    expect(tops.at(-1)).toBeGreaterThan(0);
+  });
+});
+
 describe('the places between two places', () => {
   const inches = Array(12).fill(16);
 
