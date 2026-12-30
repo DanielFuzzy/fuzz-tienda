@@ -821,6 +821,52 @@ test.describe('for a new visitor', () => {
   });
 });
 
+/** The bar over the shop never grows into a second line, on any screen and in either language. */
+async function expectOneLineBar(page: Page): Promise<void> {
+  for (const width of [320, 360, 375, 390, 430, 600, 641, 768, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    const bar = page.locator('cv-showroom-frame header');
+    await expect(bar).toBeVisible();
+    const shape = await bar.evaluate((header) => {
+      const box = header.getBoundingClientRect();
+      const parts = [...header.children].map((each) => each.getBoundingClientRect());
+      return {
+        height: box.height,
+        inside: parts.every((part) => part.top >= box.top && part.bottom <= box.bottom),
+        right: Math.max(...parts.map((part) => part.right)),
+        page: document.documentElement.scrollWidth,
+      };
+    });
+    expect(shape.height, `height at ${width} px`).toBe(68);
+    expect(shape.inside, `one line at ${width} px`).toBe(true);
+    expect(shape.right, `fits at ${width} px`).toBeLessThanOrEqual(width);
+    expect(shape.page, `nothing sideways at ${width} px`).toBe(width);
+  }
+}
+
+test.describe('the bar over the shop', () => {
+  test.use(NEW_HERE);
+
+  test('stays one line for visitors and for the owner', async ({ page }) => {
+    await page.goto('/catalogo');
+    await expect(page.getByRole('link', { name: 'Entrar' })).toBeVisible();
+    await expectOneLineBar(page);
+    await page.getByRole('button', { name: 'USD · English' }).click();
+    await expect(page.getByRole('link', { name: 'Sign in' })).toBeVisible();
+    await expectOneLineBar(page);
+
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await signIn(page);
+    await expect(page).not.toHaveURL(/\/login/);
+    await page.goto('/catalogo');
+    await expect(page.getByRole('link', { name: 'My application' })).toBeVisible();
+    await expectOneLineBar(page);
+    await page.getByRole('button', { name: 'MXN · Español' }).click();
+    await expect(page.getByRole('link', { name: 'Mi aplicación' })).toBeVisible();
+    await expectOneLineBar(page);
+  });
+});
+
 test('a visitor finds a gift in a case, and the owner hands it over', async ({ page, browser }) => {
   await signIn(page, '/collection');
   // The page to sign in has a heading too, so any heading would not be enough.

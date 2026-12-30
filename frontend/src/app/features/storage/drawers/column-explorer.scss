@@ -4,11 +4,16 @@
 
 .scene {
   position: relative;
+  container-type: inline-size;
 }
 
+/*
+ * Taller than wide on phones, so that a 20″ or 24″ cymbal at the front shows whole and the row
+ * behind it still has room. Always the same shape, whatever stands in the column.
+ */
 cv-cymbal-row {
-  height: clamp(24rem, 62vw, 40rem);
-  max-height: 78dvh;
+  height: clamp(26rem, 135cqw, 44rem);
+  max-height: 80svh;
 }
 
 .where {

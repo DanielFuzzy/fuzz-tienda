@@ -21,7 +21,7 @@ import { Language, TranslatePipe, language, rememberLanguage, useLanguage } from
           (click)="choose(each)"
         >
           <cv-flag [of]="each.flag" />
-          {{ each.code }}
+          <span class="code">{{ each.code }}</span>
         </button>
       }
     </div>
@@ -56,6 +56,17 @@ import { Language, TranslatePipe, language, rememberLanguage, useLanguage } from
 
       &[aria-pressed='false'] cv-flag {
         opacity: 0.55;
+      }
+    }
+    /* Where room is short, the flags alone. Each button still says its name. */
+    @media (max-width: 30rem) {
+      :host(.tight) button {
+        justify-content: center;
+        width: 2.5rem;
+        padding: 0;
+      }
+      :host(.tight) .code {
+        display: none;
       }
     }
   `,

@@ -21,19 +21,30 @@ export interface Standing {
 
 const LARGEST_INCHES = 24;
 const LARGEST_SIZE = 76;
+/** The largest cymbal is never wider than this share of the width of the picture. */
+const WIDEST = 0.9;
+/** What is left below the chosen one, so that its rim is never cut off. */
+const BOTTOM = 4;
 /** More of them would leave each only a few pixels. The rail reaches the others. */
 export const VISIBLE_BEHIND = 8;
 const LEAN = 34;
 const TOP = 5;
 const SMALLER_PER_STEP = 0.055;
 
-export function standInRow(inches: readonly number[], current: number): Standing[] {
+/**
+ * `shape` is the height of the picture divided by its width. In a tall picture the cymbals are
+ * smaller shares of its height, so that they still fit across it, and more of the row behind shows.
+ */
+export function standInRow(inches: readonly number[], current: number, shape = 1): Standing[] {
+  const largest = Math.min(LARGEST_SIZE, (WIDEST * 100) / Math.max(shape, 0.01));
   const sizeOf = (diameter: number) =>
-    (Math.min(diameter, LARGEST_INCHES) / LARGEST_INCHES) * LARGEST_SIZE;
+    (Math.min(diameter, LARGEST_INCHES) / LARGEST_INCHES) * largest;
   const behind = Math.min(VISIBLE_BEHIND, Math.max(0, inches.length - 1 - current));
+  const chosenSize = sizeOf(inches[current] ?? LARGEST_INCHES);
   // The more stand behind it, the lower the chosen one, so that something of each can be seen.
-  const middle = 52 + Math.min(behind, 5) * 4;
-  const chosenTop = middle - sizeOf(inches[current] ?? LARGEST_INCHES) / 2;
+  // But never so low that its lower rim leaves the picture.
+  const middle = Math.min(52 + Math.min(behind, 5) * 4, 100 - BOTTOM - chosenSize / 2);
+  const chosenTop = middle - chosenSize / 2;
   const strip = Math.min(13, (chosenTop - TOP) / Math.max(1, behind));
 
   return inches.map((diameter, index) => {
@@ -62,14 +73,14 @@ export function standInRow(inches: readonly number[], current: number): Standing
 }
 
 /** The same while a finger moves the row: 1.5 is halfway from the second cymbal to the third. */
-export function standBetween(inches: readonly number[], position: number): Standing[] {
+export function standBetween(inches: readonly number[], position: number, shape = 1): Standing[] {
   const from = Math.floor(position);
   const way = position - from;
-  const before = standInRow(inches, from);
+  const before = standInRow(inches, from, shape);
   if (!way) {
     return before;
   }
-  const after = standInRow(inches, from + 1);
+  const after = standInRow(inches, from + 1, shape);
   const between = (a: number, b: number) => a + (b - a) * way;
   return before.map((a, index) => {
     const b = after[index];

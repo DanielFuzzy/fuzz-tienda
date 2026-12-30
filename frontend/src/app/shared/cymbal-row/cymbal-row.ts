@@ -64,6 +64,7 @@ let learned = false;
     '(touchend)': 'letGo()',
     '(touchcancel)': 'letGo()',
     '[class.moving]': 'position() !== null',
+    '[class.settling]': '!settled()',
   },
 })
 export class CymbalRow {
@@ -96,11 +97,16 @@ export class CymbalRow {
     this.position() === null ? null : (this.items()[this.front()] ?? null),
   );
   protected readonly hint = signal(!learned);
+  /** Its height divided by its width. Null until it has been measured. */
+  protected readonly shape = signal<number | null>(null);
+  /** Only once its first places have been drawn do the cymbals glide to new ones. */
+  protected readonly settled = signal(false);
   protected readonly standing = computed(() => {
     const items = this.items();
     const places = standBetween(
       items.map((each) => each.diameterInches),
       this.place(),
+      this.shape() ?? 1,
     );
     return items.map((item, i) => ({ item, at: places[i] }));
   });
@@ -123,7 +129,21 @@ export class CymbalRow {
   private frame = 0;
 
   constructor() {
-    inject(DestroyRef).onDestroy(() => cancelAnimationFrame(this.frame));
+    const destroyed = inject(DestroyRef);
+    destroyed.onDestroy(() => cancelAnimationFrame(this.frame));
+    if (typeof ResizeObserver !== 'undefined') {
+      const measure = new ResizeObserver(([entry]) => {
+        const { width, height } = entry.contentRect;
+        if (width && height) {
+          this.shape.set(height / width);
+          if (!this.settled()) {
+            requestAnimationFrame(() => requestAnimationFrame(() => this.settled.set(true)));
+          }
+        }
+      });
+      measure.observe(this.host.nativeElement);
+      destroyed.onDestroy(() => measure.disconnect());
+    }
   }
 
   /** Returns whether there was anything to go to. */

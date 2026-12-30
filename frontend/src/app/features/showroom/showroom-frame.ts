@@ -36,49 +36,61 @@ import { ShowroomVisit } from './wishes';
             }
           </svg>
         </button>
-        <cv-currency-switch [code]="currency.code()" />
+        <cv-currency-switch class="tight" [code]="currency.code()" />
       </div>
       @if (owner()) {
-        <a routerLink="/storage">{{ 'My application' | t }}</a>
+        <a class="account" routerLink="/storage" [attr.aria-label]="'My application' | t">
+          <span class="long">{{ 'My application' | t }}</span>
+          <span class="short" aria-hidden="true">{{ 'My app' | t }}</span>
+        </a>
       } @else {
-        <a routerLink="/login">{{ 'Sign in' | t }}</a>
+        <a class="account" routerLink="/login">{{ 'Sign in' | t }}</a>
       }
     </header>
     <main id="main" tabindex="-1"><router-outlet /></main>
   `,
   styles: `
+    /* Always one line of the same height. Where room is short, things get smaller instead. */
     header {
       display: flex;
+      flex-wrap: nowrap;
       align-items: center;
-      gap: 1rem;
-      min-height: 4.25rem;
-      padding: 0 clamp(1rem, 4vw, 3rem);
+      gap: clamp(0.5rem, 2.5vw, 1rem);
+      height: 4.25rem;
+      padding: 0 clamp(0.75rem, 4vw, 3rem);
       border-bottom: 1px solid var(--line);
       background: var(--vault);
+      white-space: nowrap;
     }
     .brand {
+      flex: none;
       display: flex;
       margin-right: auto;
     }
     .controls {
+      flex: none;
       display: flex;
       align-items: center;
-      gap: 0.75rem;
+      gap: clamp(0.25rem, 1.5vw, 0.75rem);
     }
-    @media (max-width: 40rem) {
-      header {
-        flex-wrap: wrap;
-        gap: 0 1rem;
-        padding-top: 0.7rem;
+    /* Only if a very long translation would not fit. */
+    .account {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .short {
+      display: none;
+    }
+    @media (max-width: 30rem) {
+      .long {
+        display: none;
       }
-      .controls {
-        order: 1;
-        justify-content: space-between;
-        width: 100%;
-        padding: 0.35rem 0;
+      .short {
+        display: inline;
       }
-      .sound {
-        margin-left: -0.6rem;
+      header .sound {
+        width: 2.5rem;
       }
     }
     .sound {

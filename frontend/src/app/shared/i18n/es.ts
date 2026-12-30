@@ -1419,6 +1419,7 @@ export const INTERFACE = {
   'Public collection': 'Colección pública',
   'See the collection without signing in': 'Ver la colección sin iniciar sesión',
   'My application': 'Mi aplicación',
+  'My app': 'Mi app',
   'Available to buy': 'Disponible para compra',
   'In the collection · Not for sale': 'En colección · No disponible',
   'Explore our cymbal collection': 'Explora nuestra colección de platillos',
