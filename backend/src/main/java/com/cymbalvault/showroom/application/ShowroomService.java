@@ -13,15 +13,25 @@ import com.cymbalvault.showroom.application.ShowroomViews.Defect;
 import com.cymbalvault.showroom.application.ShowroomViews.Exhibit;
 import com.cymbalvault.showroom.application.ShowroomViews.ExhibitDetail;
 import com.cymbalvault.showroom.application.ShowroomViews.Price;
+import com.cymbalvault.showroom.application.ShowroomViews.Sound;
+import com.cymbalvault.showroom.application.ShowroomViews.Stage;
+import com.cymbalvault.sounds.api.ApprovedSounds;
 import com.cymbalvault.storage.api.StoredCymbalPresence;
 import com.cymbalvault.studio.api.CymbalFaces;
 import com.cymbalvault.studio.api.CymbalFaces.Side;
+import com.cymbalvault.studio.api.PublishedShoots;
+import com.cymbalvault.studio.api.PublishedShoots.File;
+import com.cymbalvault.studio.api.PublishedShoots.Shot;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.springframework.stereotype.Service;
 
 /**
@@ -32,12 +42,17 @@ import org.springframework.stereotype.Service;
 @Service
 public class ShowroomService {
 
+  /** A stick strikes the front. */
+  private static final Set<String> STAGES = Set.of("HERO", "ALTERNATE");
+
   private final StoredCymbalPresence presence;
   private final CymbalShowcase cymbals;
   private final SaleOffers offers;
   private final ApprovedPrices approved;
   private final ShowroomPhotos photos;
   private final CymbalFaces faces;
+  private final PublishedShoots shoots;
+  private final ApprovedSounds sounds;
   private final ShopContact contact;
   private final ShopRates rates;
 
@@ -48,6 +63,8 @@ public class ShowroomService {
       ApprovedPrices approved,
       ShowroomPhotos photos,
       CymbalFaces faces,
+      PublishedShoots shoots,
+      ApprovedSounds sounds,
       ShopContact contact,
       ShopRates rates) {
     this.presence = presence;
@@ -56,6 +73,8 @@ public class ShowroomService {
     this.approved = approved;
     this.photos = photos;
     this.faces = faces;
+    this.shoots = shoots;
+    this.sounds = sounds;
     this.contact = contact;
     this.rates = rates;
   }
@@ -75,7 +94,7 @@ public class ShowroomService {
             .toList();
     Map<UUID, Offer> offered = offers.current();
     Map<UUID, Money> prices = approved.inMexico(ids);
-    Map<UUID, List<UUID>> pictures = photos.of(ids);
+    Map<UUID, List<UUID>> pictures = pictures(ids, shoots.of(ids));
     Map<UUID, Map<Side, UUID>> sides = faces.of(ids);
     return shown.stream()
         .map(cymbal ->
@@ -93,7 +112,8 @@ public class ShowroomService {
     CymbalShowcase.Exhibit cymbal = require(id);
     Offer offer = offers.current().get(id);
     Money price = approved.inMexico(List.of(id)).get(id);
-    List<UUID> pictures = photos.of(List.of(id)).getOrDefault(id, List.of());
+    Map<UUID, List<Shot>> shots = shoots.of(List.of(id));
+    List<UUID> pictures = pictures(List.of(id), shots).getOrDefault(id, List.of());
     Map<Side, UUID> sides = faces.of(List.of(id)).getOrDefault(id, Map.of());
     return new ExhibitDetail(
         exhibit(cymbal, null, offer, price, sides.containsKey(Side.FRONT), pictures),
@@ -103,6 +123,18 @@ public class ShowroomService {
         cymbal.finish(),
         sides.containsKey(Side.BACK),
         pictures,
+        stage(shots.getOrDefault(id, List.of())),
+        sounds.of(id).stream()
+            .map(each ->
+                new Sound(
+                    each.id(),
+                    each.key(),
+                    each.label(),
+                    each.x(),
+                    each.y(),
+                    each.seconds(),
+                    each.peaks()))
+            .toList(),
         offer == null ? null : offer.description(),
         offer == null ? null : offer.url(),
         cymbals.defectsOf(id).stream()
@@ -118,10 +150,63 @@ public class ShowroomService {
   /** Only pictures that the exhibit itself shows, so guessing other ids leads nowhere. */
   public byte[] photo(UUID id, UUID mediaId, Size size) {
     require(id);
+    if (shot(id, mediaId).isPresent()) {
+      return shoots.file(id, mediaId, size == Size.SMALL ? File.SMALL : File.LARGE);
+    }
     if (!photos.of(List.of(id)).getOrDefault(id, List.of()).contains(mediaId)) {
       throw missing().get();
     }
     return photos.picture(mediaId, size);
+  }
+
+  /** The room of a picture without the cymbal, or the cymbal without the room. */
+  public byte[] layer(UUID id, UUID shotId, File layer) {
+    require(id);
+    if (shot(id, shotId).filter(shot -> shot.box() != null).isEmpty()) {
+      throw missing().get();
+    }
+    return shoots.file(id, shotId, layer);
+  }
+
+  /** An MP3 of an approved recording. */
+  public byte[] sound(UUID id, UUID soundId) {
+    require(id);
+    if (sounds.of(id).stream().noneMatch(each -> each.id().equals(soundId))) {
+      throw missing().get();
+    }
+    return sounds.file(id, soundId);
+  }
+
+  private Optional<Shot> shot(UUID id, UUID shotId) {
+    return shoots.of(List.of(id)).getOrDefault(id, List.of()).stream()
+        .filter(shot -> shot.id().equals(shotId))
+        .findFirst();
+  }
+
+  /** The photoshoot first. A photo that one of its pictures was made from is replaced by it. */
+  private Map<UUID, List<UUID>> pictures(List<UUID> ids, Map<UUID, List<Shot>> shots) {
+    Map<UUID, List<UUID>> all = new HashMap<>(photos.of(ids));
+    shots.forEach((cymbal, own) -> {
+      Set<UUID> improved = own.stream().map(Shot::mediaId).collect(Collectors.toSet());
+      all.merge(
+          cymbal,
+          own.stream().map(Shot::id).toList(),
+          (plain, made) ->
+              Stream.concat(
+                      made.stream(), plain.stream().filter(photo -> !improved.contains(photo)))
+                  .toList());
+    });
+    return all;
+  }
+
+  private static Stage stage(List<Shot> shots) {
+    return shots.stream()
+        .filter(shot -> STAGES.contains(shot.role()) && shot.box() != null)
+        .findFirst()
+        .map(shot ->
+            new Stage(
+                shot.id(), shot.box().x(), shot.box().y(), shot.box().width(), shot.box().height()))
+        .orElse(null);
   }
 
   private CymbalShowcase.Exhibit require(UUID id) {

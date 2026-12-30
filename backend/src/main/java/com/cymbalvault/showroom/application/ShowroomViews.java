@@ -59,9 +59,30 @@ public final class ShowroomViews {
       UUID photo) {}
 
   /**
+   * Where a whole cymbal is in one of its pictures, which can be shown without it and beside it
+   * alone. So only the cymbal moves when it is played.
+   *
+   * @param photo the id of the picture
+   * @param x left edge of the cymbal as a share of the picture. The others are shares too
+   */
+  public record Stage(UUID photo, double x, double y, double width, double height) {}
+
+  /**
+   * A recording of this very cymbal that the owner has approved.
+   *
+   * @param key what is played, the same for all cymbals
+   * @param x where the stick strikes, as a share of the cymbal, or null when nothing strikes it
+   * @param peaks for drawing it, from 0 to 100
+   */
+  public record Sound(
+      UUID id, String key, String label, Double x, Double y, double seconds, List<Integer> peaks) {}
+
+  /**
    * @param backCutOut false also when the back was never photographed
    * @param description the text approved for buyers, or null
    * @param offerUrl where it can be bought, or null
+   * @param stage null when no approved picture has one
+   * @param sounds empty when none is approved
    * @param defects of the latest assessment, empty when there are none
    */
   public record ExhibitDetail(
@@ -72,6 +93,8 @@ public final class ShowroomViews {
       String finish,
       boolean backCutOut,
       List<UUID> photos,
+      Stage stage,
+      List<Sound> sounds,
       String description,
       String offerUrl,
       List<Defect> defects) {}

@@ -6,6 +6,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -58,6 +59,7 @@ class ShootApiIT {
     jdbc.update("delete from studio.scene where origin <> 'BUILT_IN'");
     jdbc.execute("truncate media.asset cascade");
     jdbc.execute("truncate messaging.outbox");
+    jdbc.execute("truncate storage.placement, storage.movement");
     jdbc.execute("truncate collection.manufacturer cascade");
     cutter.reset();
     ai.reset();
@@ -236,6 +238,44 @@ class ShootApiIT {
   }
 
   @Test
+  void visitorsSeeOnlyWhatWasPublished() throws Exception {
+    accepted(noise(600), "FRONT");
+    place(cymbal);
+    String before = body(visit(""));
+    String plain = JsonPath.read(before, "$.photos[0]");
+    assertThat(JsonPath.<Object>read(before, "$.stage")).isNull();
+
+    String shoot = plan("DARK_PREMIUM");
+    act(shoot, "start", ",'sceneId':'" + BUILT_IN + "'");
+    worker.drain();
+    approveHero(shoot);
+    String hero =
+        jdbc.queryForObject("select id::text from studio.shot where role = 'HERO'", String.class);
+    assertThat(body(visit(""))).as("approved but not published").isEqualTo(before);
+    for (String part : List.of("", "/small", "/stage", "/cymbal")) {
+      visit("/photos/" + hero + part).andExpect(status().isNotFound());
+    }
+
+    act(shoot, "publication", "").andExpect(status().isNoContent());
+    String after = body(visit(""));
+    // The photo that it shows is no second picture beside it.
+    assertThat(JsonPath.<List<String>>read(after, "$.photos")).containsExactly(hero);
+    assertThat(JsonPath.<String>read(after, "$.exhibit.photo")).isEqualTo(hero);
+    assertThat(JsonPath.<String>read(after, "$.stage.photo")).isEqualTo(hero);
+    assertThat(JsonPath.<Double>read(after, "$.stage.width")).isBetween(0.6, 0.8);
+    assertThat(after).doesNotContain(shoot, "OpenAI", "DARK_PREMIUM", "checksum");
+    for (String part : List.of("", "/small", "/stage", "/cymbal")) {
+      visit("/photos/" + hero + part)
+          .andExpect(status().isOk())
+          .andExpect(content().contentType("image/webp"));
+    }
+
+    act(shoot, "withdrawal", "");
+    assertThat(JsonPath.<List<String>>read(body(visit("")), "$.photos")).containsExactly(plain);
+    visit("/photos/" + hero).andExpect(status().isNotFound());
+  }
+
+  @Test
   void withoutAnAcceptedPhotoThereIsNoPhotoshoot() throws Exception {
     assertCode(
         send(post("/api/cymbals/" + cymbal + "/shoots"), "{'style':'DARK_PREMIUM'}"),
@@ -284,6 +324,23 @@ class ShootApiIT {
         .andExpect(status().isNoContent());
     worker.drain();
     return id;
+  }
+
+  /** Only what stands in a case is shown to visitors. */
+  private void place(String id) throws Exception {
+    String drawer = "d0000000-0000-4000-8000-000000000001";
+    Long version =
+        jdbc.queryForObject(
+            "select version from storage.drawer where id = ?::uuid", Long.class, drawer);
+    send(
+            post("/api/cymbals/" + id + "/drawer/placement"),
+            "{'drawerId':'%s','drawerVersion':%d,'compartment':1,'frontToBack':0}"
+                .formatted(drawer, version))
+        .andExpect(status().is2xxSuccessful());
+  }
+
+  private ResultActions visit(String path) throws Exception {
+    return mvc.perform(get("/api/showroom/cymbals/" + cymbal + path).with(anonymous()));
   }
 
   private String plan(String style) throws Exception {

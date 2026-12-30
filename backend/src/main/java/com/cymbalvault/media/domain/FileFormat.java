@@ -18,6 +18,8 @@ public enum FileFormat {
   MP3("mp3", "audio/mpeg", "audio/mp3"),
   M4A("m4a", "audio/mp4", "audio/x-m4a", "audio/m4a"),
   OGG("ogg", "audio/ogg", "audio/opus"),
+  /** What most browsers record. */
+  WEBM("webm", "audio/webm", "video/webm"),
   PDF("pdf", "application/pdf");
 
   /** Enough of the start of a file for {@link #detect}. */
@@ -26,7 +28,7 @@ public enum FileFormat {
   private static final Set<String> HEIC_BRANDS =
       Set.of("heic", "heix", "heim", "heis", "mif1", "msf1");
   private static final Set<String> M4A_BRANDS =
-      Set.of("M4A ", "M4B ", "mp42", "mp41", "isom", "iso2");
+      Set.of("M4A ", "M4B ", "mp42", "mp41", "isom", "iso2", "iso5", "iso6");
 
   private final String extension;
   private final String[] contentTypes;
@@ -85,6 +87,9 @@ public enum FileFormat {
       format = PDF;
     } else if (head.startsWith("OggS")) {
       format = OGG;
+    } else if (head.startsWith("\u001aE\u00df\u00a3")) {
+      // Matroska looks the same from outside. Whoever plays it finds out.
+      format = WEBM;
     } else if (head.startsWith("ID3") || isMpegAudioFrame(start)) {
       format = MP3;
     }

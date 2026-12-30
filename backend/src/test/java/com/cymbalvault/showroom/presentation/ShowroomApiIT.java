@@ -219,6 +219,8 @@ class ShowroomApiIT {
             "finish",
             "backCutOut",
             "photos",
+            "stage",
+            "sounds",
             "description",
             "offerUrl",
             "defects");
