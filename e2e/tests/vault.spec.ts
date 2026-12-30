@@ -76,6 +76,10 @@ test('cymbals are approved one by one while others are still being read', async 
   await expect(approve).toBeVisible({ timeout: 40_000 });
   await expect(count).toHaveText('1 / 4');
   await expect(page.getByText('to approve: 1 · still being read: 3')).toBeVisible();
+  // The others are still on their way.
+  await page.getByRole('button', { name: /^Cymbal 2:/ }).click();
+  await expect(page.getByText(/is reading the photos of this cymbal/)).toBeVisible();
+  await page.getByRole('button', { name: /^Cymbal 1:/ }).click();
   const line = page.locator('.row', { hasText: 'Product line' }).locator('strong');
   await expect(line).toHaveText(/^Scan \d+$/);
   const name = await line.innerText();
@@ -95,9 +99,8 @@ test('cymbals are approved one by one while others are still being read', async 
   await priceAt(page, '2500');
   await approve.click();
 
-  // The others are still on their way, and the first of them comes by itself.
+  // The next one comes by itself.
   await expect(title).toHaveText('Cymbal 2');
-  await expect(page.getByText(/is reading the photos of this cymbal/)).toBeVisible();
   await expect(approve).toBeVisible({ timeout: 20_000 });
   await page.getByRole('button', { name: 'Adjust with a note' }).click();
   await page.getByLabel('What is wrong or missing?').fill('It has 20 inches');
