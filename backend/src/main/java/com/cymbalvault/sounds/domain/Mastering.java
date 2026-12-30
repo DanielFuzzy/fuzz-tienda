@@ -1,7 +1,9 @@
 package com.cymbalvault.sounds.domain;
 
 import com.cymbalvault.shared.domain.RuleViolationException;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
@@ -9,13 +11,14 @@ import java.util.stream.IntStream;
 
 /**
  * Cuts silence away and changes the volume of the whole, and nothing else. No equalizer, no
- * compressor, no limiter and no noise removal: a cymbal must sound like itself. Where measuring
- * leaves a doubt, more of the recording stays.
+ * compressor, no limiter and no noise removal: a cymbal must sound like itself. How loud the room
+ * is gets measured first, and what rises out of it is the cymbal. Where that leaves a doubt, more
+ * of the recording stays.
  */
 public final class Mastering {
 
   /** Raise it when the arithmetic changes. */
-  public static final int PROCESS = 1;
+  public static final int PROCESS = 2;
 
   /**
    * @param leadSeconds what stays before the first sound
@@ -52,12 +55,20 @@ public final class Mastering {
 
   private static final double WINDOW = 0.02;
 
-  /**
-   * A cymbal strike comes suddenly, so everything quieter than this before it is not the strike.
-   */
+  /** What is quieter than this before a loud strike is a hand on the stand, not the strike. */
   private static final double STRIKE = 35;
 
-  /** The end is only sure when it stays this even for this long. */
+  /** By how much a strike is louder than the room, and by how much its last ringing. */
+  private static final double RISES = 6;
+
+  private static final double RINGS = 4;
+
+  /** Another strike is about as loud as the main one and not much shorter. A click is neither. */
+  private static final double AS_LOUD = 10;
+
+  private static final double AS_LONG = 0.3;
+
+  /** The end is sure when it is as quiet as before the strike, or stays even for this long. */
   private static final double EVEN = 3;
 
   private static final double EVEN_SECONDS = 1.5;
@@ -89,37 +100,102 @@ public final class Mastering {
     }
     double[] levels = levels(sound);
     double loudest = Arrays.stream(levels).max().orElse(SILENCE);
-
-    int first = 0;
-    while (levels[first] < loudest - STRIKE) {
-      first++;
+    double room = Math.max(INAUDIBLE, quietest(levels));
+    List<Part> strikes = strikes(levels, room, loudest);
+    if (strikes.isEmpty()) {
+      // Nothing rises out of the room, so there is nothing to go by.
+      flags.add(Flag.NOISY);
+      flags.add(Flag.END_UNSURE);
+      return new Analysis(0, sound.seconds(), truePeak, room, flags);
     }
+    int first = strikes.getFirst().from();
+    int end = strikes.getLast().to();
+    while (end < levels.length && power(levels, end, end + span(0.2)) > room + RINGS) {
+      end++;
+    }
+
     double from = Math.max(0, first * WINDOW - settings.leadSeconds());
-    Double before = first * WINDOW >= 0.2 ? median(levels, 0, first - 1) : null;
-
-    // From the end back to where it is clearly louder than the end itself.
-    double rest = median(levels, levels.length - span(0.3), levels.length);
-    double end = Math.max(INAUDIBLE, rest);
-    int last = levels.length - 1;
-    while (last > first && smooth(levels, last) <= end + EVEN) {
-      last--;
-    }
-    double even = (levels.length - 1 - last) * WINDOW;
-    boolean sure = even >= EVEN_SECONDS;
     double to = sound.seconds();
+    Double before = first >= span(0.2) ? median(levels, 0, first) : null;
+    double rest = median(levels, levels.length - span(0.3), levels.length);
+    double quiet = (levels.length - end) * WINDOW;
+    boolean sure =
+        quiet >= EVEN_SECONDS && even(levels, end)
+            || quiet > 0 && before != null && rest <= Math.max(INAUDIBLE, before) + EVEN;
     Double noise = before;
     if (sure) {
-      to = Math.min(to, (last + 1) * WINDOW + settings.tailSeconds());
-      noise = rest;
-    } else if (end > INAUDIBLE && (before == null || end > before + 2 * EVEN)) {
-      flags.add(end > loudest - 2 * STRIKE ? Flag.DECAY_CUT_OFF : Flag.END_UNSURE);
+      to = Math.min(to, end * WINDOW + settings.tailSeconds());
+      noise = median(levels, end, levels.length);
     } else {
-      flags.add(Flag.END_UNSURE);
+      boolean ringing = before != null || rest > loudest - 2 * STRIKE;
+      flags.add(ringing && rest > INAUDIBLE ? Flag.DECAY_CUT_OFF : Flag.END_UNSURE);
     }
     if (noise != null && loudest - noise < LITTLE_NOISE) {
       flags.add(Flag.NOISY);
     }
     return new Analysis(from, to, truePeak, noise, flags);
+  }
+
+  /** Windows from the first to before the last. */
+  private record Part(int from, int to, double peak, double weight) {}
+
+  /** Everything that rises out of the room, without clicks and what is much quieter. */
+  private static List<Part> strikes(double[] levels, double room, double loudest) {
+    double threshold = Math.max(room + RISES, loudest - STRIKE);
+    List<Part> parts = new ArrayList<>();
+    int from = -1;
+    int last = -1;
+    for (int i = 0; i <= levels.length; i++) {
+      if (i < levels.length && levels[i] > threshold) {
+        if (from < 0) {
+          from = i;
+        }
+        last = i;
+      } else if (from >= 0 && (i == levels.length || i - last > span(0.1))) {
+        parts.add(part(levels, from, last + 1, room));
+        from = -1;
+      }
+    }
+    Part main = parts.stream().max(Comparator.comparingDouble(Part::weight)).orElse(null);
+    return parts.stream()
+        .filter(each -> each.peak() >= main.peak() - AS_LOUD)
+        .filter(each -> each.weight() >= main.weight() * AS_LONG)
+        .toList();
+  }
+
+  /** Loud and long weighs most, so that a click cannot be the main strike. */
+  private static Part part(double[] levels, int from, int to, double room) {
+    double[] part = Arrays.copyOfRange(levels, from, to);
+    return new Part(
+        from,
+        to,
+        Arrays.stream(part).max().orElse(SILENCE),
+        Arrays.stream(part).map(level -> Math.max(0, level - room)).sum());
+  }
+
+  /** The level of the quietest moment that lasts. */
+  private static double quietest(double[] levels) {
+    int length = Math.min(levels.length, span(0.4));
+    double least = 0;
+    for (int i = 0; i + length <= levels.length; i += Math.max(1, length / 4)) {
+      least = Math.min(least, median(levels, i, i + length));
+    }
+    return least;
+  }
+
+  /** A cymbal that still fades gets quieter, a room doesn't. */
+  private static boolean even(double[] levels, int from) {
+    int middle = (from + levels.length) / 2;
+    return median(levels, from, middle) - median(levels, middle, levels.length) < EVEN / 2;
+  }
+
+  private static double power(double[] levels, int from, int to) {
+    double sum = 0;
+    int end = Math.min(to, levels.length);
+    for (int i = from; i < end; i++) {
+      sum += Math.pow(10, levels[i] / 10);
+    }
+    return 10 * Math.log10(Math.max(sum / (end - from), 1e-12));
   }
 
   /** The whole is raised or lowered by the same amount, so that nothing has to be limited. */
@@ -131,13 +207,17 @@ public final class Mastering {
     return truePeakDb + gainDb < settings.ceilingDb() - QUIET;
   }
 
-  public static Sound render(Sound sound, double from, double to, double gainDb) {
+  /**
+   * @param fadeSeconds how long the end takes to fade away. A cut always takes a moment
+   */
+  public static Sound render(
+      Sound sound, double from, double to, double gainDb, double fadeSeconds) {
     int start = Math.clamp(Math.round(from * sound.rate()), 0, sound.length());
     int end = Math.clamp(Math.round(to * sound.rate()), start, sound.length());
     float factor = (float) Math.pow(10, gainDb / 20);
     // Only so that a cut doesn't click.
     int in = start == 0 ? 0 : (int) (FADE_IN * sound.rate());
-    int out = end == sound.length() ? 0 : (int) (FADE_OUT * sound.rate());
+    int out = end == sound.length() ? 0 : (int) (Math.max(FADE_OUT, fadeSeconds) * sound.rate());
     float[][] result = new float[sound.channels().length][];
     for (int c = 0; c < result.length; c++) {
       float[] part = Arrays.copyOfRange(sound.channels()[c], start, end);
@@ -249,15 +329,6 @@ public final class Mastering {
       levels[w] = decibels(Math.sqrt(loudest));
     }
     return levels;
-  }
-
-  /** The loudest of a few windows, so that a slow beating in the decay is no end. */
-  private static double smooth(double[] levels, int at) {
-    double most = SILENCE;
-    for (int i = Math.max(0, at - span(0.1)); i <= at; i++) {
-      most = Math.max(most, levels[i]);
-    }
-    return most;
   }
 
   private static int span(double seconds) {

@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
 class MasteringTest {
 
   private static final int RATE = 48_000;
-  private static final Settings USUAL = new Settings(0.05, 1, -1, 6);
+  private static final Settings USUAL = new Settings(0.05, 0.3, -1, 6);
 
   @Test
   void silenceGoesAndTheWholeDecayStays() {
@@ -21,8 +21,8 @@ class MasteringTest {
     Sound sound = strike(1, 6, 4, 0.5, 10, -80);
     Analysis found = Mastering.analyse(sound, USUAL);
     assertThat(found.from()).isCloseTo(0.95, within(0.03));
-    // It reaches the noise of the room about 6 seconds after the strike. One more second stays.
-    assertThat(found.to()).isBetween(7.0, 9.5);
+    // It reaches the noise of the room about 7 seconds after the strike.
+    assertThat(found.to()).isBetween(6.3, 8.4);
     assertThat(found.flags()).isEmpty();
     assertThat(found.noiseDb()).isCloseTo(-80, within(3.0));
   }
@@ -37,11 +37,49 @@ class MasteringTest {
 
   @Test
   void whatIsUnclearStaysAndIsSaid() {
-    // Only a short moment of quiet at the end.
-    Sound sound = strike(0.5, 6, 0.5, 0.5, 12, -70);
+    // Nothing before the strike to compare with, and only a short moment of quiet at the end.
+    Sound sound = strike(0, 6, 0.5, 0.5, 12, -80);
     Analysis found = Mastering.analyse(sound, USUAL);
     assertThat(found.to()).isEqualTo(sound.seconds());
     assertThat(found.flags()).containsExactly(Flag.END_UNSURE);
+  }
+
+  /** As recorded at home: quiet, in a room that can be heard, with the click of the mouse. */
+  @Test
+  void aQuietStrikeIsFoundInTheNoiseOfARoom() {
+    Sound sound = strike(1.5, 0.6, 1, 0.01, 12, -64);
+    float[] wave = sound.channels()[0];
+    for (int i = 0; i < RATE / 50; i++) {
+      wave[RATE / 10 + i] += (float) (0.02 * Math.sin(0.4 * i));
+      wave[wave.length - RATE / 5 + i] += (float) (0.02 * Math.sin(0.4 * i));
+    }
+    Analysis found = Mastering.analyse(sound, USUAL);
+    assertThat(found.from()).isCloseTo(1.45, within(0.05));
+    assertThat(found.to()).isBetween(2.2, 2.6);
+    assertThat(found.flags()).contains(Flag.NOISY).doesNotContain(Flag.END_UNSURE);
+  }
+
+  @Test
+  void severalStrikesStayTogether() {
+    float[] all = new float[6 * RATE];
+    for (double at : new double[] {1, 2, 3}) {
+      float[] one = strike(at, 0.5, 5.5 - at, 0.3, 40, -75).channels()[0];
+      for (int i = 0; i < all.length; i++) {
+        all[i] += one[i];
+      }
+    }
+    Analysis found = Mastering.analyse(new Sound(new float[][] {all}, RATE), USUAL);
+    assertThat(found.from()).isCloseTo(0.95, within(0.03));
+    assertThat(found.to()).isBetween(3.4, 4.1);
+  }
+
+  @Test
+  void withoutAnyStrikeNothingIsCut() {
+    Sound room = strike(0, 0, 3, 0, 0, -40);
+    Analysis found = Mastering.analyse(room, USUAL);
+    assertThat(found.from()).isZero();
+    assertThat(found.to()).isEqualTo(room.seconds());
+    assertThat(found.flags()).contains(Flag.END_UNSURE);
   }
 
   @Test
@@ -77,7 +115,7 @@ class MasteringTest {
     assertThat(Mastering.stillQuiet(-10, 6, USUAL)).isFalse();
 
     Sound sound = strike(0, 1, 0, 0.25, 10, -90);
-    Sound made = Mastering.render(sound, 0, 1, 6);
+    Sound made = Mastering.render(sound, 0, 1, 6, 0);
     float factor = (float) Math.pow(10, 0.3);
     for (int i = 0; i < sound.length(); i += 97) {
       // Every sample by the same factor means that nothing was compressed, limited or filtered.
@@ -92,8 +130,8 @@ class MasteringTest {
     float[] ones = new float[RATE];
     java.util.Arrays.fill(ones, 0.5f);
     Sound sound = new Sound(new float[][] {ones}, RATE);
-    assertThat(Mastering.render(sound, 0, 1, 0).channels()[0]).containsOnly(0.5f);
-    float[] cut = Mastering.render(sound, 0.25, 0.75, 0).channels()[0];
+    assertThat(Mastering.render(sound, 0, 1, 0, 0).channels()[0]).containsOnly(0.5f);
+    float[] cut = Mastering.render(sound, 0.25, 0.75, 0, 0).channels()[0];
     assertThat(cut).hasSize(RATE / 2);
     assertThat(cut[0]).isZero();
     assertThat(cut[cut.length - 1]).isZero();

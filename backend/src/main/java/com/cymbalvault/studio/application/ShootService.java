@@ -304,7 +304,8 @@ public class ShootService implements PublishedShoots {
         shot.decidedBy(),
         shot.published(),
         link.apply(ShotJob.large(shot.id())),
-        link.apply(ShotJob.small(shot.id())));
+        link.apply(ShotJob.small(shot.id())),
+        made == null || made.box() == null ? null : link.apply(ShotJob.cymbal(shot.id())));
   }
 
   private void requireSuitable(UUID cymbalId, ShotRole role, UUID photoId) {

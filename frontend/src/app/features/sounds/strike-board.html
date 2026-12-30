@@ -1,0 +1,21 @@
+<div #face class="face" [class.drawn]="!picture()">
+  @if (picture(); as address) {
+    <img [src]="address" alt="" draggable="false" (error)="failed.emit()" />
+  }
+  @for (point of points(); track point.id) {
+    <button
+      type="button"
+      [class.left]="point.x > 0.6"
+      [class.held]="held() === point.id"
+      [style.left.%]="100 * point.x"
+      [style.top.%]="100 * point.y"
+      [attr.aria-label]="'Hit point {0}. Drag it, or use the arrow keys' | t: point.name"
+      (pointerdown)="take($event, point)"
+      (pointermove)="drag($event, point)"
+      (lostpointercapture)="held.set(null)"
+      (keydown)="nudge($event, point)"
+    >
+      <span>{{ point.name }}</span>
+    </button>
+  }
+</div>

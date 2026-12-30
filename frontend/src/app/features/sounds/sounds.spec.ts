@@ -6,6 +6,7 @@ import { CategoriesPage } from './categories-page';
 import { CymbalSounds } from './cymbal-sounds';
 import { LibraryRow, Recording, SoundProfile, Take } from './sounds.api';
 import { SoundsPage } from './sounds-page';
+import { onCymbal } from './strike-board';
 
 const take = (id: string, more: Partial<Take> = {}): Take => ({
   id,
@@ -55,7 +56,18 @@ const profile = (recordings: Recording[], more: Partial<SoundProfile> = {}): Sou
   cymbalId: 'c1',
   type: 'CRASH',
   readiness: 'NEEDS_REVIEW',
-  slots: [{ categoryId: 'k1', key: 'CRASH_STRIKE', label: 'Crash', required: true, recordings }],
+  slots: [
+    {
+      categoryId: 'k1',
+      key: 'CRASH_STRIKE',
+      label: 'Crash',
+      required: true,
+      x: 0.77,
+      y: 0.69,
+      placed: false,
+      recordings,
+    },
+  ],
   others: [],
   unassigned: [],
   mostSeconds: 120,
@@ -112,6 +124,71 @@ describe('the sounds of the owner', () => {
       made.detectChanges();
       await answer(SOUNDS, state);
     }
+
+    it('has a recording cut again by itself with one press', async () => {
+      await open(profile([recording()]));
+      await press('Cut Crash automatically');
+      expect(await answer('/api/sounds/r1/takes', null, 'POST')).toEqual({
+        from: null,
+        to: null,
+        version: 3,
+      });
+      await answer(SOUNDS, profile([recording({ status: 'APPROVED' })]));
+    });
+
+    it('lets the owner drag the hit points on the picture of the cymbal', async () => {
+      const [crash] = profile([]).slots;
+      const slots = [
+        crash,
+        { ...crash, categoryId: 'k2', key: 'RIDE_BELL', label: 'Bell', x: 0.5, y: 0.43 },
+        { ...crash, categoryId: 'k3', key: 'HIHAT_FOOT_CHICK', label: 'Foot', x: null, y: null },
+      ];
+      await open(profile([], { slots }));
+      await press('Set the hit points');
+      const shot = { published: true, role: 'HERO', cymbal: '/alone' };
+      await answer('/api/cymbals/c1/shoots', { shoots: [{ pictures: [shot] }] });
+      expect(page.querySelector('cv-strike-board img')!.getAttribute('src')).toBe('/alone');
+      // Nothing strikes the foot sound.
+      const points = page.querySelectorAll<HTMLElement>('cv-strike-board button');
+      expect(points).toHaveLength(2);
+      expect(button('Save the hit points')!.disabled).toBe(true);
+
+      page.querySelector('.face')!.getBoundingClientRect = () => new DOMRect(100, 200, 400, 400);
+      points[0].setPointerCapture = () => undefined;
+      const pointer = (type: string, clientX: number, clientY: number) =>
+        points[0].dispatchEvent(new MouseEvent(type, { clientX, clientY, button: 0 }));
+      pointer('pointermove', 200, 300);
+      // Taken a little beside its middle, it must not jump.
+      pointer('pointerdown', 412, 480);
+      pointer('pointermove', 204, 364);
+      pointer('lostpointercapture', 204, 364);
+      pointer('pointermove', 300, 300);
+      points[1].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
+      await settle();
+      expect(points[0].style.left).toBe('25%');
+      await press('Save the hit points');
+      expect(await answer('/api/cymbals/c1/strike-points', null, 'PUT')).toEqual({
+        points: [
+          { categoryId: 'k1', x: 0.25, y: 0.4 },
+          { categoryId: 'k2', x: 0.51, y: 0.43 },
+        ],
+      });
+      const placed = [{ ...slots[0], x: 0.25, y: 0.4, placed: true }, slots[1], slots[2]];
+      await answer(SOUNDS, profile([], { slots: placed }));
+      expect(button('Save the hit points')!.disabled).toBe(true);
+      await press('Back to the usual points');
+      expect(await answer('/api/cymbals/c1/strike-points', null, 'PUT')).toEqual({ points: [] });
+      await answer(SOUNDS, profile([], { slots }));
+      expect(points[0].style.left).toBe('77%');
+      expect(button('Back to the usual points')).toBeUndefined();
+    });
+
+    it('keeps a point on the round cymbal', () => {
+      expect(onCymbal(0.3, 0.6)).toEqual({ x: 0.3, y: 0.6 });
+      expect(onCymbal(5, 0.5)).toEqual({ x: 0.99, y: 0.5 });
+      const { x, y } = onCymbal(-1, -1);
+      expect(Math.hypot(x - 0.5, y - 0.5)).toBeCloseTo(0.49, 2);
+    });
 
     it('lets the owner compare and approve a prepared recording', async () => {
       await open(profile([recording()]));

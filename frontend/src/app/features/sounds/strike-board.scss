@@ -1,0 +1,75 @@
+:host {
+  display: block;
+  max-width: 24rem;
+  /* The points near the rim may reach over it. */
+  padding: 0.75rem;
+}
+
+.face {
+  position: relative;
+
+  &.drawn {
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: radial-gradient(circle, #8a6a35 0 6%, #c79a4d 7% 16%, #a97f3c 17% 70%, #8f6a31);
+  }
+}
+
+img {
+  display: block;
+  width: 100%;
+  user-select: none;
+}
+
+button {
+  position: absolute;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin: -1.375rem 0 0 -1.375rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: grab;
+  /* A finger moves the point and not the page. */
+  touch-action: none;
+
+  &::before {
+    position: absolute;
+    inset: calc(50% - 0.5rem);
+    border: 2px solid #fff;
+    border-radius: 50%;
+    background: var(--violet);
+    box-shadow: 0 0 0 2px rgb(5 7 10 / 60%);
+    content: '';
+  }
+
+  &.held {
+    z-index: 1;
+    cursor: grabbing;
+
+    &::before {
+      outline: 8px solid rgb(165 139 255 / 45%);
+    }
+  }
+}
+
+span {
+  position: absolute;
+  top: 50%;
+  left: calc(50% + 0.85rem);
+  padding: 0.1rem 0.55rem;
+  border: 1px solid var(--violet-bright);
+  border-radius: 99px;
+  background: rgb(13 17 24 / 88%);
+  color: #fff;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transform: translateY(-50%);
+  pointer-events: none;
+
+  .left & {
+    right: calc(50% + 0.85rem);
+    left: auto;
+  }
+}

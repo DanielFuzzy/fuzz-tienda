@@ -66,22 +66,8 @@ h2 {
   background: var(--surface);
 }
 
-.face {
-  position: relative;
-  width: 5rem;
-  height: 5rem;
-  border-radius: 50%;
-  background: radial-gradient(circle, #8a6a35 0 12%, #c79a4d 13% 30%, #a97f3c 31%);
-
-  i {
-    position: absolute;
-    width: 0.8rem;
-    height: 0.8rem;
-    margin: -0.4rem 0 0 -0.4rem;
-    border: 2px solid #fff;
-    border-radius: 50%;
-    background: var(--violet);
-  }
+.where {
+  margin-top: 1.25rem;
 }
 
 .add {

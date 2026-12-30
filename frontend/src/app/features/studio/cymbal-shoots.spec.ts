@@ -15,6 +15,7 @@ const picture = (id: string, more: Partial<ShootPicture> = {}): ShootPicture => 
   published: false,
   large: `/large-${id}`,
   small: `/small-${id}`,
+  cymbal: `/cymbal-${id}`,
   ...more,
 });
 const shoot = (more: Partial<Shoot> = {}): Shoot => ({

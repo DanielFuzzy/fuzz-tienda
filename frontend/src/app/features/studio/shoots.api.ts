@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { labels } from '../../shared/i18n/i18n';
-import { StudioView } from './studio.api';
+import { CymbalFace, StudioView } from './studio.api';
 
 export const SHOOT_STYLES = labels({
   DARK_PREMIUM: 'Dark premium studio',
@@ -63,6 +63,8 @@ export interface ShootPicture {
   published: boolean;
   large: string | null;
   small: string | null;
+  /** The cymbal alone. Null for close-ups. */
+  cymbal: string | null;
 }
 
 export interface Shoot {
@@ -110,6 +112,22 @@ export class ShootsApi {
 
   load(cymbalId: string): Promise<CymbalShoots> {
     return firstValueFrom(this.http.get<CymbalShoots>(`/api/cymbals/${cymbalId}/shoots`));
+  }
+
+  /** As visitors see it, or else its accepted front. Null while there is neither. */
+  async cymbalAlone(cymbalId: string): Promise<string | null> {
+    const { shoots } = await this.load(cymbalId);
+    const published = shoots
+      .flatMap((shoot) => shoot.pictures)
+      .filter((each) => each.published && each.cymbal);
+    const main = published.find((each) => each.role === 'HERO') ?? published.at(0);
+    if (main) {
+      return main.cymbal;
+    }
+    const [face] = await firstValueFrom(
+      this.http.get<CymbalFace[]>('/api/studio/faces', { params: { cymbalIds: cymbalId } }),
+    );
+    return face?.front ?? null;
   }
 
   scenes(): Promise<Scene[]> {

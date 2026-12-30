@@ -93,6 +93,11 @@ export interface Slot {
   key: string;
   label: string;
   required: boolean;
+  /** Where the stick strikes this cymbal. Null when nothing strikes it. */
+  x: number | null;
+  y: number | null;
+  /** Whether the owner has set this point for this cymbal. */
+  placed: boolean;
   recordings: Recording[];
 }
 
@@ -185,6 +190,11 @@ export class SoundsApi {
   reject(recording: Recording): Promise<unknown> {
     const { version } = recording;
     return firstValueFrom(this.http.post(`/api/sounds/${recording.id}/rejection`, { version }));
+  }
+
+  /** Those that are left out go back to the usual points. */
+  strike(cymbalId: string, points: { categoryId: string; x: number; y: number }[]) {
+    return firstValueFrom(this.http.put(`/api/cymbals/${cymbalId}/strike-points`, { points }));
   }
 
   addCategory(label: string): Promise<{ id: string }> {

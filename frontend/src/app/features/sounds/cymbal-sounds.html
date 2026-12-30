@@ -21,6 +21,15 @@
       <option value="Behringer U-Phoria UMC404HD"></option>
     </datalist>
 
+    @if (!readOnly()) {
+      <cv-hit-points
+        [cymbalId]="cymbalId()"
+        [slots]="all.slots"
+        [disabled]="busy()"
+        (save)="strike($event)"
+      />
+    }
+
     @if (all.unassigned.length && all.slots.length && !readOnly()) {
       <div class="waiting">
         <h3>{{ 'Uploaded, but not sorted yet' | t }}</h3>

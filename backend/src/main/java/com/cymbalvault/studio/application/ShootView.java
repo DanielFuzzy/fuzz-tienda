@@ -67,6 +67,7 @@ public record ShootView(
    * @param stand what is really in the picture
    * @param large a secret, short-lived link, or null while there is no picture
    * @param small the same, for lists
+   * @param cymbal the cymbal alone, cut out, or null for close-ups
    */
   public record Picture(
       UUID id,
@@ -83,7 +84,8 @@ public record ShootView(
       String decidedBy,
       boolean published,
       String large,
-      String small) {
+      String small,
+      String cymbal) {
     @Override
     public String toString() {
       return "Picture[id=" + id + "]";

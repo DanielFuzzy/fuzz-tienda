@@ -1916,7 +1916,6 @@ export const INTERFACE = {
   'Start: {0} s': 'Inicio: {0} s',
   'End: {0} s': 'Fin: {0} s',
   'Prepare it like this': 'Prepararla así',
-  'Let the app find both': 'Dejar que la app los encuentre',
   'How it was recorded': 'Cómo se grabó',
   Source: 'Origen',
   'Uploaded file': 'Archivo subido',
@@ -1963,6 +1962,18 @@ export const INTERFACE = {
   'Previous photo': 'Foto anterior',
   'Next photo': 'Foto siguiente',
   'Full screen': 'Pantalla completa',
+  'Set the hit points': 'Colocar los puntos de golpe',
+  'Hit points': 'Puntos de golpe',
+  'Drag each point to where the stick strikes. Visitors see it like this as soon as you save.':
+    'Arrastra cada punto a donde golpea la baqueta. Los visitantes lo verán así en cuanto guardes.',
+  'Save the hit points': 'Guardar los puntos',
+  'Back to the usual points': 'Volver a los puntos habituales',
+  'Hit point {0}. Drag it, or use the arrow keys':
+    'Punto de golpe {0}. Arrástralo o usa las flechas del teclado',
+  'Drag each point to where the stick usually strikes. Single cymbals can have their own, on the page of the cymbal.':
+    'Arrastra cada punto a donde suele golpear la baqueta. Cada platillo puede tener los suyos, en su propia página.',
+  'Cut it automatically': 'Recortar automáticamente',
+  'Cut {0} automatically': 'Recortar {0} automáticamente',
   'Leave full screen': 'Salir de pantalla completa',
   "This sound can't be played right now.": 'Ahora mismo no se puede reproducir este sonido.',
   Photoshoot: 'Sesión de fotos',
