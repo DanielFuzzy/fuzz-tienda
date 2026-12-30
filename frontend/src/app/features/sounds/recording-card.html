@@ -1,0 +1,253 @@
+@let one = recording();
+<div class="head">
+  <strong [class]="one.status">{{ statuses[one.status] }}</strong>
+  @if (one.live) {
+    <span class="live">{{ 'Visitors hear it' | t }}</span>
+  }
+  <span class="muted small">{{ one.fileName }} · {{ one.createdAt | date: 'medium' }}</span>
+</div>
+@if (one.failure) {
+  <p class="problem">{{ one.failure | fromServer }}</p>
+}
+@if (take(); as made) {
+  <cv-waveform [peaks]="made.sourcePeaks" [from]="start() / length()" [to]="end() / length()" />
+  <p class="muted small">
+    {{
+      'Used from {0} s to {1} s of {2} s. Volume {3} dB, highest peak {4} dBTP.'
+        | t
+          : (made.from | number: '1.0-2')
+          : (made.to | number: '1.0-2')
+          : (length() | number: '1.0-1')
+          : signed(made.gainDb)
+          : (made.peakAfter | number: '1.1-1')
+    }}
+  </p>
+  @for (flag of made.flags; track flag) {
+    <p class="concern">{{ flags[flag] }}</p>
+  }
+  <div class="listen">
+    <figure>
+      <figcaption>{{ 'Prepared' | t }}</figcaption>
+      <audio
+        controls
+        preload="none"
+        [src]="made.link"
+        [attr.aria-label]="'Prepared recording of {0}' | t: name()"
+        (error)="expired.emit()"
+      ></audio>
+    </figure>
+    <figure>
+      <figcaption>{{ 'Original, never changed' | t }}</figcaption>
+      <audio
+        controls
+        preload="none"
+        [src]="one.original"
+        [attr.aria-label]="'Original recording of {0}' | t: name()"
+        (error)="expired.emit()"
+      ></audio>
+    </figure>
+  </div>
+} @else if (!busy()) {
+  <audio
+    controls
+    preload="none"
+    [src]="one.original"
+    [attr.aria-label]="'Original recording of {0}' | t: name()"
+    (error)="expired.emit()"
+  ></audio>
+}
+
+@if (!readOnly() && !busy()) {
+  <div class="actions">
+    @if (take(); as made) {
+      @if (!made.live) {
+        <button
+          type="button"
+          class="button primary"
+          [disabled]="disabled()"
+          [attr.aria-label]="'Approve {0}' | t: name()"
+          (click)="approve.emit(made.id)"
+        >
+          {{ 'Approve' | t }}
+        </button>
+      }
+    }
+    @if (one.status === 'FAILED') {
+      <button
+        type="button"
+        class="button"
+        [disabled]="disabled()"
+        (click)="again.emit([null, null])"
+      >
+        {{ 'Try again' | t }}
+      </button>
+    }
+    @if (one.status === 'NEEDS_REVIEW' || one.live) {
+      <button
+        type="button"
+        class="text-button"
+        [disabled]="disabled()"
+        [attr.aria-label]="'Reject {0}' | t: name()"
+        (click)="reject.emit()"
+      >
+        {{
+          (one.live
+            ? one.status === 'APPROVED'
+              ? 'Take it off the page'
+              : 'Keep the earlier version'
+            : 'Reject'
+          ) | t
+        }}
+      </button>
+    }
+  </div>
+  @if (take(); as made) {
+    <details>
+      <summary>{{ 'Cut it yourself' | t }}</summary>
+      <p class="muted small">
+        {{ 'This makes another version. What visitors hear stays until you approve it.' | t }}
+      </p>
+      <label>
+        {{ 'Start: {0} s' | t: (start() | number: '1.2-2') }}
+        <input
+          type="range"
+          min="0"
+          step="0.01"
+          [max]="length()"
+          [value]="start()"
+          (input)="start.set(+$any($event.target).value)"
+        />
+      </label>
+      <label>
+        {{ 'End: {0} s' | t: (end() | number: '1.2-2') }}
+        <input
+          type="range"
+          min="0"
+          step="0.01"
+          [max]="length()"
+          [value]="end()"
+          (input)="end.set(+$any($event.target).value)"
+        />
+      </label>
+      <div class="actions">
+        <button
+          type="button"
+          class="button"
+          [disabled]="disabled() || end() - start() < 0.1"
+          (click)="again.emit([start(), end()])"
+        >
+          {{ 'Prepare it like this' | t }}
+        </button>
+        <button
+          type="button"
+          class="text-button"
+          [disabled]="disabled()"
+          (click)="again.emit([null, null])"
+        >
+          {{ 'Let the app find both' | t }}
+        </button>
+      </div>
+    </details>
+  }
+}
+<details>
+  <summary>{{ 'How it was recorded' | t }}</summary>
+  <dl>
+    <dt>{{ 'Source' | t }}</dt>
+    <dd>{{ (one.captureMethod === 'UPLOAD' ? 'Uploaded file' : 'Microphone of this app') | t }}</dd>
+    <dt>{{ 'Input, as the browser calls it' | t }}</dt>
+    <dd>{{ one.deviceLabel ?? ('Unknown' | t) }}</dd>
+    <dt>{{ 'Format' | t }}</dt>
+    <dd>{{ one.codec ?? ('Unknown' | t) }}</dd>
+    <dt>{{ 'Sample rate' | t }}</dt>
+    <dd>{{ one.sampleRate ? (one.sampleRate | number) + ' Hz' : ('Unknown' | t) }}</dd>
+    <dt>{{ 'Bit depth' | t }}</dt>
+    <dd>{{ one.bitDepth ? one.bitDepth + ' bit' : ('Unknown' | t) }}</dd>
+    <dt>{{ 'Channels' | t }}</dt>
+    <dd>{{ one.channels ?? ('Unknown' | t) }}</dd>
+  </dl>
+  <form (submit)="$event.preventDefault(); save()">
+    <div class="fields">
+      <div class="field">
+        <label [for]="'mic-' + one.id">{{ 'Microphone' | t }}</label>
+        <input
+          [id]="'mic-' + one.id"
+          #mic
+          maxlength="120"
+          list="known-microphones"
+          [value]="one.microphone ?? ''"
+          [readOnly]="readOnly()"
+        />
+      </div>
+      <div class="field">
+        <label [for]="'face-' + one.id">{{ 'Audio interface' | t }}</label>
+        <input
+          [id]="'face-' + one.id"
+          #face
+          maxlength="120"
+          list="known-interfaces"
+          [value]="one.audioInterface ?? ''"
+          [readOnly]="readOnly()"
+        />
+      </div>
+      <div class="field">
+        <label [for]="'cat-' + one.id">{{ 'What it is' | t }}</label>
+        <select [id]="'cat-' + one.id" #category [disabled]="readOnly() || one.live">
+          @if (!belongs()) {
+            <option [value]="one.categoryId" selected>{{ 'No longer used' | t }}</option>
+          }
+          @for (slot of slots(); track slot.categoryId) {
+            <option [value]="slot.categoryId" [selected]="slot.categoryId === one.categoryId">
+              {{ soundName(slot) }}
+            </option>
+          }
+        </select>
+      </div>
+      <div class="field wide">
+        <label [for]="'notes-' + one.id">{{ 'Notes' | t }}</label>
+        <textarea
+          [id]="'notes-' + one.id"
+          #notes
+          maxlength="2000"
+          [value]="one.notes ?? ''"
+          [readOnly]="readOnly()"
+        ></textarea>
+      </div>
+    </div>
+    @if (!readOnly()) {
+      <button class="button" [disabled]="disabled() || busy()">{{ 'Save' | t }}</button>
+    }
+  </form>
+</details>
+@if (one.takes.length > 1) {
+  <details>
+    <summary>{{ 'Earlier versions ({0})' | t: one.takes.length - 1 }}</summary>
+    @for (old of one.takes.slice(1); track old.id) {
+      <div class="old">
+        <span>
+          {{ 'Version {0}' | t: old.number }}
+          @if (old.live) {
+            <span class="live">{{ 'Visitors hear it' | t }}</span>
+          }
+        </span>
+        <audio
+          controls
+          preload="none"
+          [src]="old.link"
+          [attr.aria-label]="'Version {0}' | t: old.number"
+          (error)="expired.emit()"
+        ></audio>
+        @if (!old.live && !readOnly() && !busy()) {
+          <button
+            type="button"
+            class="text-button"
+            [disabled]="disabled()"
+            (click)="approve.emit(old.id)"
+          >
+            {{ 'Use this one' | t }}
+          </button>
+        }
+      </div>
+    }
+  </details>
+}

@@ -655,6 +655,8 @@ describe('ExhibitPage', () => {
       finish: null,
       backCutOut: false,
       photos: [],
+      stage: null,
+      sounds: [],
       description: null,
       offerUrl: null,
       defects: [],
@@ -677,6 +679,24 @@ describe('ExhibitPage', () => {
     const kept = await open(COLLECTION[0]);
     expect(kept.querySelector('a[target=_blank]')).toBeNull();
     expect(kept.textContent).toContain('Not for sale');
+  });
+
+  it('begins with the picture from the studio, and not twice with the same front', async () => {
+    const pictures = (page: HTMLElement) =>
+      [...page.querySelectorAll('button[aria-pressed] > img')].map((each) =>
+        each.getAttribute('src')!.replace(/^.*cymbals\/a\//, ''),
+      );
+    const stage = { photo: 'h1', x: 0.1, y: 0.1, width: 0.8, height: 0.6 };
+    const more = { photos: ['h1', 'p2'], backCutOut: true };
+    const [plain, studio] = [
+      await open(COLLECTION[0], more),
+      await open(COLLECTION[0], { ...more, stage }),
+    ];
+    expect(pictures(plain)).toHaveLength(4);
+    expect(pictures(plain)[0]).toContain('front');
+    expect(pictures(studio)).toHaveLength(3);
+    expect(pictures(studio)[0]).toContain('h1');
+    expect(pictures(studio).at(-1)).toContain('back');
   });
 
   it('writes to the shop about exactly this cymbal', async () => {

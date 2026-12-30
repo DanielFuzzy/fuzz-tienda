@@ -15,6 +15,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
+import java.util.regex.Pattern;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -78,6 +79,13 @@ class FfmpegSoundTool implements SoundTool {
           -map_metadata -1 -c:a libmp3lame -b:a 256k -f mp3 "$o" < /dev/null\
           """);
 
+  /**
+   * Said once about the empty end of every file that Chrome records, of which nothing is missing.
+   * Real damage has more to say.
+   */
+  private static final Pattern HARMLESS =
+      Pattern.compile("\\s*\\[opus @ \\w+] Error parsing Opus packet header\\.\\s*");
+
   private final List<String> prefix;
 
   FfmpegSoundTool(SoundProperties properties) {
@@ -137,7 +145,8 @@ class FfmpegSoundTool implements SoundTool {
               depth(stream),
               channels,
               sound.seconds());
-      return new Decoded(sound, facts, !complaints.isBlank());
+      boolean damaged = !complaints.isBlank() && !HARMLESS.matcher(complaints).matches();
+      return new Decoded(sound, facts, damaged);
     });
   }
 

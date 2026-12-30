@@ -2,12 +2,12 @@ import { httpResource } from '@angular/common/http';
 import { Component, computed, effect, inject, input, linkedSignal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { describeError } from '../../core/api/problem';
-import { Disc } from '../../shared/disc';
 import { LocalDatePipe, LocalNumberPipe, TranslatePipe, t } from '../../shared/i18n/i18n';
 import { formatMoney } from '../../shared/money';
 import { CYMBAL_TYPES, DEFECTS, GRADES } from '../collection/collection.api';
 import { AvailabilityBadge } from './availability-badge';
 import { ContactButtons } from './contact-buttons';
+import { Mode, PresentationCard } from './presentation-card';
 import { ExhibitDetail, captionOf, nameOf, photoOf, priceOf, sideOf } from './showroom.api';
 import { ShopCurrency, pricedIn } from './shop-currency';
 import { ShopSounds } from './shop-sounds';
@@ -19,9 +19,9 @@ import { ShowroomVisit } from './wishes';
   imports: [
     AvailabilityBadge,
     ContactButtons,
-    Disc,
     LocalDatePipe,
     LocalNumberPipe,
+    PresentationCard,
     RouterLink,
     TranslatePipe,
   ],
@@ -53,23 +53,28 @@ export class ExhibitPage {
     if (!this.detail.hasValue()) {
       return [];
     }
-    const { exhibit, photos, backCutOut } = this.detail.value();
+    const { exhibit, photos, backCutOut, stage } = this.detail.value();
     const side = (which: 'front' | 'back', label: string) => {
       const address = sideOf(exhibit.id, which);
       return { large: address, small: address, label };
     };
-    return [
-      ...(exhibit.cutOut ? [side('front', t('Front'))] : []),
-      ...(backCutOut ? [side('back', t('place|Back'))] : []),
-      ...photos.map((photo, i) => ({
-        large: photoOf(exhibit.id, photo),
-        small: photoOf(exhibit.id, photo, true),
-        label: t('Photo {0}', i + 1),
-      })),
-    ];
+    const back = backCutOut ? [side('back', t('place|Back'))] : [];
+    const others = photos.map((photo, i) => ({
+      large: photoOf(exhibit.id, photo),
+      small: photoOf(exhibit.id, photo, true),
+      label: t('Photo {0}', i + 1),
+    }));
+    // The front in a studio comes first and says more than the same front without one.
+    return stage
+      ? [...others, ...back]
+      : [...(exhibit.cutOut ? [side('front', t('Front'))] : []), ...back, ...others];
   });
   protected readonly index = linkedSignal({ source: this.id, computation: () => 0 });
-  protected readonly picture = computed(() => this.pictures().at(this.index()));
+  /** Another cymbal starts with its photos. */
+  protected readonly mode = linkedSignal<string, Mode>({
+    source: this.id,
+    computation: () => 'PHOTOS',
+  });
 
   constructor() {
     effect(() => {

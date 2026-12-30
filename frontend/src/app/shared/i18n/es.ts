@@ -1831,6 +1831,181 @@ export const INTERFACE = {
   'No gift has this code.': 'Ningún regalo tiene este código.',
   'Nobody has found one yet.': 'Todavía nadie ha encontrado uno.',
   'One gift for each purchase of a cymbal.': 'Un regalo por cada compra de un platillo.',
+
+  // Photoshoots and sounds
+  'Sound library': 'Biblioteca de sonidos',
+  'What to record': 'Qué grabar',
+  'Every cymbal and what can be heard of it.': 'Cada platillo y lo que se puede escuchar de él.',
+  'Show only': 'Mostrar solo',
+  '{0} of {1} approved': '{0} de {1} aprobados',
+  '{0} to review': '{0} por revisar',
+  'No cymbal fits.': 'Ningún platillo coincide.',
+  'No recordings': 'Sin grabaciones',
+  Incomplete: 'Incompleto',
+  'Needs review': 'Por revisar',
+  Ready: 'Listo',
+  'Waiting to be prepared…': 'Esperando su preparación…',
+  'Being prepared…': 'Preparándose…',
+  'Waits for your approval': 'Espera tu aprobación',
+  Failed: 'Falló',
+  'Replaced by another one': 'Sustituida por otra',
+  'The loudest moments seem to be cut off. Record it again with less gain if you can.':
+    'Parece que los momentos más fuertes están recortados. Si puedes, grábalo otra vez con menos ganancia.',
+  'Still quiet. It was raised only as far as allowed.':
+    'Sigue sonando bajo. Solo se subió hasta donde está permitido.',
+  'There seems to be a lot of background noise.': 'Parece que hay mucho ruido de fondo.',
+  'The cymbal still seems to ring when the recording ends.':
+    'Parece que el platillo todavía suena cuando termina la grabación.',
+  'The end was not clear, so nothing was cut there. Set it yourself if you like.':
+    'El final no estaba claro, así que ahí no se cortó nada. Si quieres, márcalo tú.',
+  'Some parts of the file could not be read. Listen to all of it.':
+    'Algunas partes del archivo no se pudieron leer. Escúchalo completo.',
+  'sound|Closed': 'Cerrado',
+  'sound|Partially open': 'Semiabierto',
+  'sound|Open': 'Abierto',
+  'sound|Foot chick': 'Pedal',
+  'sound|Bow': 'Cuerpo',
+  'sound|Bell': 'Campana',
+  'sound|Edge / crash': 'Borde / crash',
+  'sound|Crash': 'Crash',
+  'sound|Splash': 'Splash',
+  'sound|China': 'China',
+  'The browser may not use the microphone. Allow it in the settings of this page, or upload a file.':
+    'El navegador no puede usar el micrófono. Permítelo en los ajustes de esta página o sube un archivo.',
+  'No microphone was found. Connect one, or upload a file.':
+    'No se encontró ningún micrófono. Conecta uno o sube un archivo.',
+  'This microphone is gone. Choose another one.': 'Este micrófono ya no está. Elige otro.',
+  'Another program is using the microphone. Close it and try again.':
+    'Otro programa está usando el micrófono. Ciérralo e inténtalo de nuevo.',
+  'The microphone did not start. Try again, or upload a file.':
+    'El micrófono no arrancó. Inténtalo de nuevo o sube un archivo.',
+  recording: 'grabacion',
+  'The microphone was disconnected. Listen to what is there, or record again.':
+    'El micrófono se desconectó. Escucha lo que hay o graba de nuevo.',
+  'Nothing was recorded. Try again.': 'No se grabó nada. Inténtalo de nuevo.',
+  'The file can be at most {0} MB': 'El archivo puede pesar como máximo {0} MB',
+  'Listen before you send it': 'Escúchala antes de enviarla',
+  'Sending… {0} %': 'Enviando… {0} %',
+  'Send it again': 'Enviar otra vez',
+  'Use this recording': 'Usar esta grabación',
+  'Record again': 'Grabar de nuevo',
+  'of {0} s at most': 'de {0} s como máximo',
+  'Wait until the cymbal is completely silent, then stop.':
+    'Espera a que el platillo quede en silencio total y entonces detén.',
+  'Too loud: the sound is being cut off.': 'Demasiado fuerte: el sonido se está recortando.',
+  Record: 'Grabar',
+  'Record {0}': 'Grabar {0}',
+  'Upload a file': 'Subir un archivo',
+  'Upload a file for {0}': 'Subir un archivo para {0}',
+  'Microphone input': 'Entrada de micrófono',
+  'Visitors hear it': 'Los visitantes la escuchan',
+  'Used from {0} s to {1} s of {2} s. Volume {3} dB, highest peak {4} dBTP.':
+    'Se usa de {0} s a {1} s de {2} s. Volumen {3} dB, pico máximo {4} dBTP.',
+  Prepared: 'Preparada',
+  'Original, never changed': 'Original, nunca se cambia',
+  'Prepared recording of {0}': 'Grabación preparada de {0}',
+  'Original recording of {0}': 'Grabación original de {0}',
+  'Approve {0}': 'Aprobar {0}',
+  'Reject {0}': 'Rechazar {0}',
+  Reject: 'Rechazar',
+  'Take it off the page': 'Quitar de la página',
+  'Keep the earlier version': 'Conservar la versión anterior',
+  'Cut it yourself': 'Cortarla tú',
+  'This makes another version. What visitors hear stays until you approve it.':
+    'Esto crea otra versión. Lo que escuchan los visitantes sigue igual hasta que la apruebes.',
+  'Start: {0} s': 'Inicio: {0} s',
+  'End: {0} s': 'Fin: {0} s',
+  'Prepare it like this': 'Prepararla así',
+  'Let the app find both': 'Dejar que la app los encuentre',
+  'How it was recorded': 'Cómo se grabó',
+  Source: 'Origen',
+  'Uploaded file': 'Archivo subido',
+  'Microphone of this app': 'Micrófono de esta app',
+  'Input, as the browser calls it': 'Entrada, como la llama el navegador',
+  Format: 'Formato',
+  'Sample rate': 'Frecuencia de muestreo',
+  'Bit depth': 'Profundidad de bits',
+  Channels: 'Canales',
+  'Audio interface': 'Interfaz de audio',
+  'What it is': 'Qué es',
+  'No longer used': 'Ya no se usa',
+  'Earlier versions ({0})': 'Versiones anteriores ({0})',
+  'Version {0}': 'Versión {0}',
+  'How it sounds': 'Cómo suena',
+  'Recordings of exactly this cymbal. Your originals are kept. Visitors only hear what you approve.':
+    'Grabaciones de este platillo exacto. Tus originales se conservan. Los visitantes solo escuchan lo que apruebas.',
+  'Uploaded, but not sorted yet': 'Subidas, pero aún sin clasificar',
+  'What {0} is': 'Qué es {0}',
+  'Sort it in': 'Clasificar',
+  optional: 'opcional',
+  'Earlier recordings ({0})': 'Grabaciones anteriores ({0})',
+  'Nothing is set up for this type of cymbal yet.':
+    'Todavía no hay nada configurado para este tipo de platillo.',
+  'Choose what to record': 'Elegir qué grabar',
+  'Recordings that are no longer used ({0})': 'Grabaciones que ya no se usan ({0})',
+  'For each type of cymbal. Recordings stay when you switch something off here, but visitors no longer hear them.':
+    'Para cada tipo de platillo. Si desactivas algo aquí, las grabaciones se conservan, pero los visitantes ya no las escuchan.',
+  'Type of cymbal': 'Tipo de platillo',
+  Required: 'Obligatorio',
+  'Struck with a stick': 'Se golpea con baqueta',
+  'From the left, %': 'Desde la izquierda, %',
+  'From the top, %': 'Desde arriba, %',
+  Up: 'Subir',
+  Down: 'Bajar',
+  'Another sound': 'Otro sonido',
+  'Name of a new sound': 'Nombre de un sonido nuevo',
+  Create: 'Crear',
+  'Photos or sound': 'Fotos o sonido',
+  Sound: 'Sonido',
+  'What to hear': 'Qué escuchar',
+  'Strike: {0}': 'Golpear: {0}',
+  Stop: 'Detener',
+  'Previous photo': 'Foto anterior',
+  'Next photo': 'Foto siguiente',
+  'Full screen': 'Pantalla completa',
+  'Leave full screen': 'Salir de pantalla completa',
+  "This sound can't be played right now.": 'Ahora mismo no se puede reproducir este sonido.',
+  Photoshoot: 'Sesión de fotos',
+  'Puts the real cymbal of your photos into a studio. The room and the stand are not real, the cymbal is never redrawn. Visitors only see what you publish.':
+    'Coloca el platillo real de tus fotos en un estudio. El cuarto y el soporte no son reales; el platillo nunca se redibuja. Los visitantes solo ven lo que publicas.',
+  'Cut out and accept at least one photo above. Then you can start here.':
+    'Recorta y acepta al menos una foto arriba. Después puedes empezar aquí.',
+  'Choose a studio': 'Elige un estudio',
+  'Visitors see it': 'Los visitantes la ven',
+  "Don't make it": 'No hacerla',
+  'No accepted photo shows this, and nothing is made up.':
+    'Ninguna foto aceptada muestra esto, y no se inventa nada.',
+  Stand: 'Soporte',
+  'Room {0}': 'Cuarto {0}',
+  'Have a new one painted by AI. This costs money.':
+    'Pedir uno nuevo pintado por IA. Esto cuesta dinero.',
+  'New rooms can’t be painted yet: no OpenAI key is set up. Choose a room, or upload a picture of an empty one.':
+    'Todavía no se pueden pintar cuartos nuevos: no hay clave de OpenAI configurada. Elige un cuarto o sube una imagen de uno vacío.',
+  'Upload a room': 'Subir un cuarto',
+  'Make the pictures': 'Hacer las fotos',
+  'Being made…': 'Haciéndose…',
+  'Photo for {0}': 'Foto para {0}',
+  'Make {0} again': 'Hacer otra vez: {0}',
+  'Not made, because no photo was chosen for it:': 'No se hizo, porque no se eligió ninguna foto:',
+  'Show the approved ones to visitors': 'Mostrar las aprobadas a los visitantes',
+  'New photoshoot': 'Nueva sesión',
+  'Earlier photoshoots ({0})': 'Sesiones anteriores ({0})',
+  'Show this one instead': 'Mostrar esta en su lugar',
+  'Dark premium studio': 'Estudio oscuro premium',
+  'Vintage recording studio': 'Estudio de grabación vintage',
+  'Clean professional studio': 'Estudio profesional limpio',
+  'Another angle': 'Otro ángulo',
+  'role|Back': 'Reverso',
+  'From the side': 'De lado',
+  'Close-up': 'Detalle',
+  'Straight stand': 'Soporte recto',
+  'Boom stand': 'Soporte jirafa',
+  'Hi-hat stand': 'Soporte de hi-hat',
+  'No stand': 'Sin soporte',
+  'Preparing the room…': 'Preparando el cuarto…',
+  'Making the pictures…': 'Haciendo las fotos…',
+  'Approved pictures that visitors don’t see yet': 'Fotos aprobadas que los visitantes aún no ven',
+  Cancelled: 'Cancelada',
 } as const;
 
 /**
@@ -1985,8 +2160,6 @@ export const SERVER: Readonly<Record<string, string>> = {
   'This file is empty': 'Este archivo está vacío',
   'The file can be at most {0} MB': 'El archivo puede ocupar como máximo {0} MB',
   'Use a JPEG, PNG, HEIC or WebP picture': 'Usa una imagen JPEG, PNG, HEIC o WebP',
-  'Use a WAV, FLAC, AIFF, MP3, M4A or Ogg recording':
-    'Usa una grabación WAV, FLAC, AIFF, MP3, M4A u Ogg',
   'Use a PDF, or a JPEG, PNG, HEIC or WebP picture':
     'Usa un PDF o una imagen JPEG, PNG, HEIC o WebP',
   'Only recordings have a microphone, distance, room and technique':
@@ -2326,4 +2499,52 @@ export const SERVER: Readonly<Record<string, string>> = {
   "This gift doesn't exist": 'Este regalo no existe',
   'Many visitors are here right now. Try again in a minute':
     'Hay muchos visitantes ahora mismo. Inténtalo de nuevo en un minuto',
+
+  // Photoshoots and sounds
+  'Approve at least one picture first': 'Primero aprueba al menos una foto',
+  'Choose the photo to make it from': 'Elige la foto con la que se hará',
+  'Cut out and accept at least one photo of this cymbal first':
+    'Primero recorta y acepta al menos una foto de este platillo',
+  'New rooms cannot be painted until an OpenAI key is set up. Choose an existing one':
+    'No se pueden pintar cuartos nuevos hasta configurar una clave de OpenAI. Elige uno existente',
+  'OpenAI returned no picture. Try again': 'OpenAI no devolvió ninguna imagen. Inténtalo de nuevo',
+  'Painting rooms is not set up': 'Pintar cuartos no está configurado',
+  'Photoshoot not found': 'Sesión de fotos no encontrada',
+  'Picture not found': 'Imagen no encontrada',
+  'Some pictures are still being made': 'Algunas fotos todavía se están haciendo',
+  'The painted room could not be used. Try again':
+    'El cuarto pintado no se pudo usar. Inténtalo de nuevo',
+  'The photo or its outline is not there any more': 'La foto o su recorte ya no están',
+  'The room could not be painted. Try again later':
+    'El cuarto no se pudo pintar. Inténtalo más tarde',
+  "This photo doesn't show what the picture is for":
+    'Esta foto no muestra lo que la imagen necesita',
+  'This photoshoot was changed in the meantime. Reload it':
+    'Esta sesión ha cambiado mientras tanto. Vuelve a cargarla',
+  "This room doesn't exist": 'Este cuarto no existe',
+  'Use a WAV, FLAC, AIFF, MP3, M4A, Ogg or WebM recording':
+    'Usa una grabación WAV, FLAC, AIFF, MP3, M4A, Ogg o WebM',
+  'Nothing can be heard in this recording': 'En esta grabación no se escucha nada',
+  'The strike point must be on the cymbal': 'El punto de golpe debe estar sobre el platillo',
+  'This recording is still being prepared': 'Esta grabación todavía se está preparando',
+  'The end must come after the start, and both inside the recording':
+    'El final debe ir después del inicio, y ambos dentro de la grabación',
+  'Reject this recording before moving it to another category':
+    'Rechaza esta grabación antes de cambiarla de categoría',
+  'This recording was changed in the meantime. Reload it':
+    'Esta grabación ha cambiado mientras tanto. Vuelve a cargarla',
+  'The file of this recording was removed': 'El archivo de esta grabación fue eliminado',
+  'The recording could not be prepared. Try again later':
+    'La grabación no se pudo preparar. Inténtalo más tarde',
+  'There already is a category with this name': 'Ya existe una categoría con este nombre',
+  "This type of cymbal doesn't exist": 'Este tipo de platillo no existe',
+  'Choose each category once, and only those that exist':
+    'Elige cada categoría una sola vez, y solo de las que existen',
+  "This category doesn't belong to this type of cymbal":
+    'Esta categoría no corresponde a este tipo de platillo',
+  'Recording not found': 'Grabación no encontrada',
+  "Recordings of this format can't be used": 'No se pueden usar grabaciones de este formato',
+  'There is no sound in this file': 'Este archivo no tiene sonido',
+  'The recording is longer than allowed': 'La grabación dura más de lo permitido',
+  "The recording is damaged or can't be read": 'La grabación está dañada o no se puede leer',
 };

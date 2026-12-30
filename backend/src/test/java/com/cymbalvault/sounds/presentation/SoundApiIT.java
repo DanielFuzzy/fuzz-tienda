@@ -15,14 +15,21 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.cymbalvault.IntegrationTest;
 import com.cymbalvault.shared.infrastructure.OutboxWorker;
 import com.jayway.jsonpath.JsonPath;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpRequest.BodyPublishers;
 import java.net.http.HttpResponse.BodyHandlers;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import javax.sound.sampled.AudioFileFormat;
+import javax.sound.sampled.AudioFormat;
+import javax.sound.sampled.AudioInputStream;
+import javax.sound.sampled.AudioSystem;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -158,6 +165,50 @@ class SoundApiIT {
     assertThat(JsonPath.<Double>read(view, at + "seconds")).isBetween(4.9, 5.2);
     assertThat(JsonPath.<Double>read(view, at + "takes[0].seconds")).isBetween(2.0, 4.6);
     assertThat(JsonPath.<Double>read(view, at + "takes[0].peakAfter")).isLessThanOrEqualTo(-0.98);
+  }
+
+  /** The file comes from the pretended microphone of Chrome, which beeps once in a while. */
+  @Test
+  void aRecordingOfChromeIsNotCalledDamagedUnlessItIs() throws Exception {
+    byte[] whole = file("browser.webm");
+    prepared(cymbal, "browser.webm", "audio/webm;codecs=opus", CRASH);
+    String flags = "$.slots[0].recordings[0].takes[0].flags";
+    assertThat(JsonPath.<List<String>>read(body(profile(cymbal)), flags)).doesNotContain("DAMAGED");
+
+    Arrays.fill(whole, 40_000, 46_000, (byte) 0xff);
+    add(cymbal, upload(cymbal, whole, "audio/webm"), CRASH).andExpect(status().isCreated());
+    worker.drain();
+    assertThat(JsonPath.<List<String>>read(body(profile(cymbal)), "$..flags[*]"))
+        .contains("DAMAGED");
+  }
+
+  @Test
+  void aWavFileTellsItsTrueDepth() throws Exception {
+    // A second of silence, then a strike that rings for two.
+    byte[] samples = new byte[2 * 3 * 44_100];
+    for (int i = 44_100; i < samples.length / 2; i++) {
+      double time = (i - 44_100) / 44_100.0;
+      short value = (short) (12_000 * Math.exp(-4 * time) * Math.sin(2 * Math.PI * 700 * time));
+      samples[2 * i] = (byte) value;
+      samples[2 * i + 1] = (byte) (value >> 8);
+    }
+    var sound =
+        new AudioInputStream(
+            new ByteArrayInputStream(samples),
+            new AudioFormat(44_100, 16, 1, true, false),
+            samples.length / 2);
+    var wav = new ByteArrayOutputStream();
+    AudioSystem.write(sound, AudioFileFormat.Type.WAVE, wav);
+    String media = upload(cymbal, wav.toByteArray(), "audio/wav");
+    add(cymbal, media, CRASH).andExpect(status().isCreated());
+    worker.drain();
+    String view = body(profile(cymbal));
+    String at = "$.slots[0].recordings[0].";
+    assertThat(JsonPath.<String>read(view, at + "status")).isEqualTo("NEEDS_REVIEW");
+    assertThat(JsonPath.<Integer>read(view, at + "bitDepth")).isEqualTo(16);
+    assertThat(JsonPath.<Integer>read(view, at + "sampleRate")).isEqualTo(44_100);
+    assertThat(JsonPath.<Double>read(view, at + "takes[0].from")).isBetween(0.9, 1.0);
+    assertThat(download(JsonPath.read(view, at + "original"))).isEqualTo(wav.toByteArray());
   }
 
   @Test

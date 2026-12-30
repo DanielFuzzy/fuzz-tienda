@@ -148,6 +148,17 @@ export const routes: Routes = [
           import('./features/studio/backgrounds-page').then((m) => m.BackgroundsPage),
       },
       {
+        path: 'sounds',
+        title: text('Sound library'),
+        loadComponent: () => import('./features/sounds/sounds-page').then((m) => m.SoundsPage),
+      },
+      {
+        path: 'sounds/setup',
+        title: text('What to record'),
+        loadComponent: () =>
+          import('./features/sounds/categories-page').then((m) => m.CategoriesPage),
+      },
+      {
         path: 'sales',
         title: text('Sales'),
         loadComponent: () => import('./features/sales/sales-page').then((m) => m.SalesPage),

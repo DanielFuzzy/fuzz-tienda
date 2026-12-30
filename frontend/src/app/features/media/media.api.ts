@@ -68,6 +68,7 @@ const TYPES_BY_EXTENSION: Record<string, string> = {
   m4a: 'audio/mp4',
   ogg: 'audio/ogg',
   opus: 'audio/ogg',
+  webm: 'audio/webm',
   pdf: 'application/pdf',
 };
 
@@ -88,6 +89,18 @@ export class MediaApi {
     progress: (percent: number) => void,
   ): Promise<void> {
     return this.send(`/api/cymbals/${cymbalId}/media`, { kind }, file, progress);
+  }
+
+  /** Returns its id, because more is said about it right afterwards. */
+  async uploadRecording(
+    cymbalId: string,
+    file: File,
+    progress: (percent: number) => void,
+  ): Promise<string> {
+    const kind = 'RECORDING';
+    const id = await this.store(`/api/cymbals/${cymbalId}/media`, { kind }, file, progress);
+    await firstValueFrom(this.http.post(`/api/media/${id}/completion`, null));
+    return id;
   }
 
   uploadEvidence(

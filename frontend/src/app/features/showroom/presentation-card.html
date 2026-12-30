@@ -1,0 +1,166 @@
+<div class="card">
+  <div class="view">
+    @if (listening()) {
+      @let place = scene();
+      @if (place.room) {
+        <img class="room" [src]="place.room" alt="" />
+      } @else if (place.still) {
+        <img class="still" [src]="place.still" [alt]="name()" />
+      }
+      @if (place.box; as box) {
+        <!-- Shares of a picture that is four parts wide and five parts high. -->
+        <div class="portrait">
+          <div
+            class="box"
+            [style.left.%]="100 * box.x"
+            [style.top.%]="100 * box.y"
+            [style.width.%]="100 * box.width"
+            [style.height.%]="100 * box.height"
+          >
+            <img #cymbal [src]="place.cymbal" [alt]="name()" />
+            @for (sound of sounds(); track sound.id) {
+              @if (sound.x !== null) {
+                <button
+                  type="button"
+                  class="strike"
+                  [class.left]="sound.x > 0.6"
+                  [class.chosen]="sound === chosen()"
+                  [class.sounding]="sound === chosen() && state() === 'PLAYING'"
+                  [style.left.%]="100 * sound.x"
+                  [style.top.%]="100 * sound.y!"
+                  [attr.aria-label]="'Strike: {0}' | t: soundName(sound)"
+                  (click)="choose(sound)"
+                >
+                  <span>{{ soundName(sound) }}</span>
+                </button>
+              }
+            }
+            @if (chosen()?.x; as x) {
+              <div class="tip" [style.left.%]="100 * x" [style.top.%]="100 * chosen()!.y!">
+                <div #stick class="stick"><cv-drumstick /></div>
+              </div>
+            }
+          </div>
+        </div>
+      } @else if (!place.still) {
+        <cv-disc [inches]="one().diameterInches" />
+      }
+    } @else {
+      @if (picture(); as shown) {
+        <img class="still" [src]="shown.large" [alt]="shown.label + ': ' + name()" />
+      } @else {
+        <cv-disc [inches]="one().diameterInches" />
+        <p>{{ 'No photo of this cymbal yet.' | t }}</p>
+      }
+      @if (pictures().length > 1) {
+        <button
+          type="button"
+          class="icon before"
+          [attr.aria-label]="'Previous photo' | t"
+          (click)="step(-1)"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+        </button>
+        <button
+          type="button"
+          class="icon after"
+          [attr.aria-label]="'Next photo' | t"
+          (click)="step(1)"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+        </button>
+        <span class="count">{{ index() + 1 }} / {{ pictures().length }}</span>
+      }
+    }
+
+    @if (sounds().length) {
+      <div class="modes" role="group" [attr.aria-label]="'Photos or sound' | t">
+        <button type="button" [attr.aria-pressed]="!listening()" (click)="mode.set('PHOTOS')">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 8h4l1.5-2.5h5L16 8h4v11H4zM12 10a3.2 3.2 0 1 0 0 6.4a3.2 3.2 0 1 0 0-6.4" />
+          </svg>
+          {{ 'Photos' | t }}
+        </button>
+        <button type="button" [attr.aria-pressed]="listening()" (click)="mode.set('SOUND')">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M4 15v-2a8 8 0 0 1 16 0v2M4 14h3v6H5.5a1.5 1.5 0 0 1-1.5-1.5zM20 14h-3v6h1.5a1.5 1.5 0 0 0 1.5-1.5z"
+            />
+          </svg>
+          {{ 'Sound' | t }}
+        </button>
+      </div>
+    }
+    @if (listening() || picture()) {
+      <button
+        type="button"
+        class="icon corner"
+        [attr.aria-label]="(full() ? 'Leave full screen' : 'Full screen') | t"
+        (click)="full.set(!full())"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          @if (full()) {
+            <path d="M6 6l12 12M18 6L6 18" />
+          } @else {
+            <path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" />
+          }
+        </svg>
+      </button>
+    }
+  </div>
+
+  @if (listening()) {
+    <div class="sounds">
+      <div class="choices" role="group" [attr.aria-label]="'What to hear' | t">
+        @for (sound of sounds(); track sound.id) {
+          <button type="button" [attr.aria-pressed]="sound === chosen()" (click)="choose(sound)">
+            {{ soundName(sound) }}
+          </button>
+        }
+      </div>
+      <div class="player">
+        <button
+          type="button"
+          class="play"
+          [attr.aria-label]="
+            (state() === 'PLAYING' ? 'Pause' : state() === 'LOADING' ? 'Stop' : 'Play {0}')
+              | t: soundName(chosen()!)
+          "
+          [attr.aria-busy]="state() === 'LOADING'"
+          (click)="toggle()"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            @if (state() === 'PLAYING') {
+              <path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" />
+            } @else if (state() === 'LOADING') {
+              <path class="wait" d="M12 4a8 8 0 1 0 8 8" />
+            } @else {
+              <path d="M8 5l11 7-11 7z" />
+            }
+          </svg>
+        </button>
+        <div class="wave" aria-hidden="true">
+          @for (half of ['all', 'heard']; track half) {
+            <div
+              [class]="half"
+              [style.clip-path]="
+                half === 'heard' ? 'inset(0 ' + 100 * (1 - progress()) + '% 0 0)' : null
+              "
+            >
+              @for (bar of bars(); track $index) {
+                <i [style.height.%]="bar"></i>
+              }
+            </div>
+          }
+        </div>
+        <span class="time">{{ clock(elapsed()) }} / {{ clock(chosen()!.seconds) }}</span>
+      </div>
+      @if (state() === 'FAILED') {
+        <p class="failed" role="alert">
+          {{ "This sound can't be played right now." | t }}
+          <button type="button" class="text-button" (click)="play()">{{ 'Try again' | t }}</button>
+        </p>
+      }
+    </div>
+  }
+</div>

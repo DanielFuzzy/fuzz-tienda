@@ -43,7 +43,7 @@ services:
       timeout: 3s
       retries: 30
 
-  # The backend runs libvips in here, so nobody has to install it.
+  # The backend runs libvips and FFmpeg in here, so nobody has to install them.
   imaging:
     build: backend/imaging
     init: true
@@ -67,6 +67,7 @@ services:
       CYMBAL_AI_API_KEY: ${CYMBAL_AI_API_KEY:-}
       CYMBAL_AI_PROVIDER: ${CYMBAL_AI_PROVIDER:-openai}
       CYMBAL_AI_MODEL: ${CYMBAL_AI_MODEL:-}
+      CYMBAL_AI_IMAGE_MODEL: ${CYMBAL_AI_IMAGE_MODEL:-}
       # The service in the folder cutout, see docs/deployment.md. Without it, nothing is cut out.
       CYMBAL_CUTOUT_URL: ${CYMBAL_CUTOUT_URL:-}
       CYMBAL_CUTOUT_TOKEN: ${CYMBAL_CUTOUT_TOKEN:-}

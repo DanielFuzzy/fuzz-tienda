@@ -675,6 +675,127 @@ test('a cymbal is stored, found, taken out and returned in the drawers', async (
   expect(complaints).toEqual([]);
 });
 
+test('a cymbal is photographed in a studio, recorded, and heard by a visitor', async ({
+  page,
+  browser,
+  context,
+}) => {
+  test.setTimeout(120_000);
+  await context.grantPermissions(['microphone']);
+  const line = `Loud ${Date.now()}`;
+  await signIn(page);
+  await expect(page.getByRole('heading', { name: 'Your cases' })).toBeVisible();
+  await page.goto('/scan');
+  // Large enough for a studio, unlike the usual test photo.
+  const shade = (x: number, y: number) => {
+    const distance = Math.hypot(x - 1000, y - 750);
+    return distance < 600 ? 110 + 40 * Math.sin(distance / 6) : 235;
+  };
+  await page
+    .locator('cv-scan-button input')
+    .first()
+    .setInputFiles({
+      name: 'large.png',
+      mimeType: 'image/png',
+      buffer: greyPng(2000, 1500, shade),
+    });
+  await expect(page).toHaveURL(/\/scan\/[0-9a-f-]+$/);
+  await page.getByRole('link', { name: 'Open the complete form' }).click();
+  await page.locator('#model-line').fill(line);
+  await page.locator('#model-diameter').fill('16');
+  await page.getByRole('button', { name: 'Add model' }).click();
+  await priceAt(page, '2000');
+  await page.getByRole('button', { name: 'Register cymbal' }).click();
+  await expect(page.getByRole('heading', { name: 'The cymbal is registered' })).toBeVisible();
+  await page.getByRole('link', { name: line }).first().click();
+  await expect(page).toHaveURL(/\/cymbals\/[0-9a-f-]+$/);
+  const address = page.url();
+  const id = address.split('/').at(-1)!;
+  await page.goto(`/storage/place/${id}`);
+  await page.getByRole('button', { name: "It's there now" }).click();
+  await expect(page.getByRole('heading', { name: /^Stored in drawer/ })).toBeVisible();
+  await page.goto(address);
+  await expect(page.locator('cv-cymbal-studio').getByText('Cut out by itself')).toBeVisible();
+  await page.reload();
+
+  // The room is painted by the stand-in. The cymbal is the one of the photo.
+  const shoot = page.locator('cv-cymbal-shoots');
+  await shoot.getByRole('button', { name: 'Dark premium studio' }).click();
+  await expect(shoot.getByLabel('Main picture')).toHaveValue(/.+/);
+  await expect(shoot.getByText('No accepted photo shows this').first()).toBeVisible();
+  await shoot.getByText('Have a new one painted by AI').click();
+  await shoot.getByRole('button', { name: 'Make the pictures' }).click();
+  await shoot.getByRole('button', { name: 'Approve Main picture' }).click({ timeout: 60_000 });
+
+  // Exactly what belongs to a crash. The microphone of the browser beeps.
+  const sounds = page.locator('cv-cymbal-sounds');
+  await expect(sounds.locator('.slot')).toHaveCount(1);
+  await expect(sounds.getByText('No recordings')).toBeVisible();
+  await sounds.getByRole('button', { name: 'Record Crash' }).click();
+  await expect(sounds.getByRole('timer')).toHaveText('3 s');
+  await sounds.getByRole('button', { name: 'Stop recording' }).click();
+  await expect(sounds.getByText('No recordings')).toBeVisible();
+  await sounds.getByRole('button', { name: 'Use this recording' }).click();
+  await expect(sounds.getByText('Waits for your approval')).toBeVisible({ timeout: 40_000 });
+  await sounds.getByText('How it was recorded').click();
+  await expect(sounds.getByLabel('Microphone', { exact: true })).toHaveValue('');
+
+  // Approved, but the picture is not published and the sound not approved: visitors see neither.
+  const visitor = await browser.newPage({
+    ...NEW_HERE,
+    viewport: { width: 390, height: 844 },
+  });
+  const told = async () => (await visitor.request.get(`/api/showroom/cymbals/${id}`)).json();
+  expect(await told()).toMatchObject({ stage: null, sounds: [] });
+  await visitor.goto(`/catalogo/${id}`);
+  await expect(visitor.getByRole('heading', { level: 1 })).toContainText(line);
+  await expect(visitor.getByRole('button', { name: 'Sonido', exact: true })).toHaveCount(0);
+
+  await shoot.getByRole('button', { name: 'Show the approved ones to visitors' }).click();
+  await expect(shoot.getByText('Visitors see it').first()).toBeVisible();
+  await sounds.getByRole('button', { name: 'Approve Crash' }).click();
+  await expect(sounds.getByText('Visitors hear it').first()).toBeVisible();
+  await expect(sounds.getByText('Ready', { exact: true })).toBeVisible();
+
+  await visitor.reload();
+  await visitor.getByRole('button', { name: 'Sonido', exact: true }).click();
+  const card = visitor.locator('cv-presentation-card');
+  await expect(card.locator('.choices button')).toHaveText(['Crash']);
+  for (const layer of ['.room', '.box > img']) {
+    await expect
+      .poll(() => card.locator(layer).evaluate((img: HTMLImageElement) => img.naturalWidth))
+      .toBeGreaterThan(0);
+  }
+  await card.getByRole('button', { name: 'Golpear: Crash' }).click();
+  await expect(card.locator('.sounding')).toBeVisible();
+  await expect(card.locator('.time')).toHaveText(/^0:0[1-9] \//);
+  // Nothing sticks out, also on the smallest phones.
+  for (const width of [390, 360]) {
+    await visitor.setViewportSize({ width, height: 844 });
+    expect(
+      await visitor.evaluate(() => document.documentElement.scrollWidth - innerWidth),
+    ).toBeLessThanOrEqual(0);
+  }
+  const { sounds: heard } = await told();
+  const file = `/api/showroom/cymbals/${id}/sounds/${heard[0].id}`;
+  const part = await visitor.request.get(file, { headers: { range: 'bytes=0-9' } });
+  expect([part.status(), (await part.body()).length]).toEqual([206, 10]);
+  for (const secret of [`/api/cymbals/${id}/sounds`, `/api/cymbals/${id}/shoots`, '/api/sounds']) {
+    expect((await visitor.request.get(secret)).status()).toBe(401);
+  }
+
+  await sounds.getByRole('button', { name: 'Reject Crash' }).click();
+  await expect(sounds.getByText('Rejected', { exact: true })).toBeVisible();
+  expect((await visitor.request.get(file)).status()).toBe(404);
+
+  await page.goto('/sounds');
+  await page.getByLabel('Search').fill(line);
+  await expect(page.locator('main li')).toHaveCount(1);
+  await expect(page.locator('main li')).toContainText('Incomplete');
+  await visitor.close();
+  expect(complaints).toEqual([]);
+});
+
 test('a note is spoken before the scan and reaches the cymbals', async ({ page, context }) => {
   await context.grantPermissions(['microphone']);
   await signIn(page);

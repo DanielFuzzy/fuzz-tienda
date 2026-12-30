@@ -37,6 +37,28 @@ export interface Exhibit {
   photo: string | null;
 }
 
+/** Where the cymbal is in a picture that exists without it, as shares of that picture. */
+export interface ExhibitStage {
+  photo: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/** A recording of this very cymbal that the owner has approved. */
+export interface ExhibitSound {
+  id: string;
+  key: string;
+  label: string;
+  /** Where the stick strikes, as shares of the cymbal. Null when nothing strikes it. */
+  x: number | null;
+  y: number | null;
+  seconds: number;
+  /** From 0 to 100. */
+  peaks: number[];
+}
+
 /** Damage that the owner approved, so that buyers know it before they ask. */
 export interface ShowroomDefect {
   type: DefectType;
@@ -52,6 +74,9 @@ export interface ExhibitDetail {
   finish: string | null;
   backCutOut: boolean;
   photos: string[];
+  stage: ExhibitStage | null;
+  /** Empty when none is approved. */
+  sounds: ExhibitSound[];
   description: string | null;
   offerUrl: string | null;
   /** Of the latest assessment, empty when there is none. */
@@ -87,6 +112,12 @@ export const photoOf = (id: string, photo: string, small = false) =>
   `/api/showroom/cymbals/${id}/photos/${photo}${small ? '/small' : ''}`;
 
 export const sideOf = (id: string, side: 'front' | 'back') => `/api/showroom/cymbals/${id}/${side}`;
+
+/** One layer of a picture: the room without the cymbal, or the cymbal without the room. */
+export const layerOf = (id: string, photo: string, layer: 'stage' | 'cymbal') =>
+  `${photoOf(id, photo)}/${layer}`;
+
+export const soundOf = (id: string, sound: string) => `/api/showroom/cymbals/${id}/sounds/${sound}`;
 
 /** The cymbal alone if possible, otherwise its photo. Never that of another one. */
 export function pictureOf(one: Exhibit): string | null {

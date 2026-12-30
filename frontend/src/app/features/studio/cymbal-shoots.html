@@ -1,0 +1,363 @@
+@if (state(); as all) {
+  <section class="panel" aria-labelledby="shoots-heading">
+    <h2 id="shoots-heading">{{ 'Photoshoot' | t }}</h2>
+    <p class="muted">
+      {{
+        'Puts the real cymbal of your photos into a studio. The room and the stand are not real, the cymbal is never redrawn. Visitors only see what you publish.'
+          | t
+      }}
+    </p>
+    @if (error(); as message) {
+      <p class="notice error" role="alert">{{ message }}</p>
+    }
+
+    @if (!all.photos.length) {
+      <p>{{ 'Cut out and accept at least one photo above. Then you can start here.' | t }}</p>
+    } @else if (!readOnly() && (!current() || planning())) {
+      <h3>{{ 'Choose a studio' | t }}</h3>
+      <div class="styles">
+        @for (style of styleCodes; track style) {
+          <button type="button" class="button" [disabled]="busy()" (click)="plan(style)">
+            {{ styles[style] }}
+          </button>
+        }
+        @if (planning()) {
+          <button type="button" class="text-button" (click)="planning.set(false)">
+            {{ 'Cancel' | t }}
+          </button>
+        }
+      </div>
+    }
+
+    @if (current(); as shoot) {
+      <div class="shoot">
+        <div class="head">
+          <h3>{{ styles[shoot.style] }}</h3>
+          <span [class]="shoot.status">{{ statuses[shoot.status] }}</span>
+          @if (shoot.live) {
+            <span class="live">{{ 'Visitors see it' | t }}</span>
+          }
+        </div>
+        @if (shoot.failure) {
+          <p class="problem">{{ shoot.failure | fromServer }}</p>
+        }
+        @if (shoot.status === 'FAILED') {
+          @for (picture of latest(shoot); track picture.id) {
+            @if (picture.failure) {
+              <p class="problem">{{ roles[picture.role] }}: {{ picture.failure | fromServer }}</p>
+            }
+          }
+        }
+
+        @if (shoot.status === 'DRAFT' && !readOnly()) {
+          <div class="fields">
+            @for (role of roleCodes; track role) {
+              <div class="field">
+                <label [for]="'role-' + role">{{ roles[role] }}</label>
+                @if (photosFor(role).length) {
+                  <select
+                    [id]="'role-' + role"
+                    [disabled]="busy()"
+                    (change)="choosePhoto(shoot, role, $any($event.target).value)"
+                  >
+                    <option value="" [selected]="!chosenPhoto(shoot, role)">
+                      {{ "Don't make it" | t }}
+                    </option>
+                    @for (photo of photosFor(role); track photo.id; let i = $index) {
+                      <option [value]="photo.id" [selected]="chosenPhoto(shoot, role) === photo.id">
+                        {{ views[photo.view] }} {{ photosFor(role).length > 1 ? i + 1 : '' }}
+                      </option>
+                    }
+                  </select>
+                } @else {
+                  <small>{{ 'No accepted photo shows this, and nothing is made up.' | t }}</small>
+                }
+              </div>
+            }
+            <div class="field">
+              <label for="shoot-stand">{{ 'Stand' | t }}</label>
+              <select
+                id="shoot-stand"
+                [disabled]="busy()"
+                (change)="chooseStand(shoot, $any($event.target).value)"
+              >
+                @for (stand of standCodes; track stand) {
+                  <option [value]="stand" [selected]="stand === shoot.stand">
+                    {{ stands[stand] }}
+                  </option>
+                }
+              </select>
+            </div>
+          </div>
+        }
+
+        @if ((shoot.status === 'DRAFT' || shoot.status === 'FAILED') && !readOnly()) {
+          <fieldset>
+            <legend>{{ 'Room' | t }}</legend>
+            <div class="rooms">
+              @for (scene of rooms(); track scene.id; let i = $index) {
+                <label [class.picked]="room() === scene.id">
+                  <input
+                    type="radio"
+                    name="shoot-room"
+                    [checked]="room() === scene.id"
+                    (change)="room.set(scene.id)"
+                  />
+                  <img
+                    [src]="sceneOf(scene)"
+                    [alt]="'Room {0}' | t: i + 1"
+                    (error)="refreshLinks()"
+                  />
+                </label>
+              }
+              <label class="new" [class.picked]="room() === paint">
+                <input
+                  type="radio"
+                  name="shoot-room"
+                  [disabled]="!all.painter.available"
+                  [checked]="room() === paint"
+                  (change)="room.set(paint)"
+                />
+                <span>{{ 'Have a new one painted by AI. This costs money.' | t }}</span>
+              </label>
+            </div>
+            @if (!all.painter.available) {
+              <p class="concern">
+                {{
+                  'New rooms can’t be painted yet: no OpenAI key is set up. Choose a room, or upload a picture of an empty one.'
+                    | t
+                }}
+              </p>
+            }
+            <label class="text-button upload">
+              {{ 'Upload a room' | t }}
+              <input
+                type="file"
+                class="visually-hidden"
+                accept="image/jpeg,image/png,image/webp"
+                [disabled]="busy()"
+                (change)="upload(shoot, $any($event.target))"
+              />
+            </label>
+          </fieldset>
+          <div class="actions">
+            <button
+              type="button"
+              class="button primary"
+              [disabled]="busy() || !room()"
+              (click)="start(shoot)"
+            >
+              {{ 'Make the pictures' | t }}
+            </button>
+            <button
+              type="button"
+              class="text-button"
+              [disabled]="busy()"
+              (click)="act(shoot, 'cancellation')"
+            >
+              {{ 'Discard' | t }}
+            </button>
+          </div>
+        } @else {
+          @if (working(shoot)) {
+            <p role="status">{{ statuses[shoot.status] }}</p>
+          }
+          <ul>
+            @for (picture of latest(shoot); track picture.id) {
+              <li>
+                @if (picture.small) {
+                  <a [href]="picture.large" target="_blank" rel="noopener">
+                    <img
+                      [src]="picture.small"
+                      [alt]="roles[picture.role]"
+                      (error)="refreshLinks()"
+                    />
+                  </a>
+                } @else {
+                  <div class="empty">
+                    {{ (picture.status === 'FAILED' ? 'Failed' : 'Being made…') | t }}
+                  </div>
+                }
+                <strong>{{ roles[picture.role] }}</strong>
+                @if (picture.failure) {
+                  <span class="problem">{{ picture.failure | fromServer }}</span>
+                }
+                @switch (picture.status) {
+                  @case ('APPROVED') {
+                    <span class="live">{{
+                      (picture.published ? 'Visitors see it' : 'Approved') | t
+                    }}</span>
+                  }
+                  @case ('REJECTED') {
+                    <span class="muted">{{ 'Rejected' | t }}</span>
+                  }
+                }
+                @if (!readOnly() && picture.status !== 'GENERATING') {
+                  <div class="actions">
+                    @if (picture.large && picture.status !== 'APPROVED') {
+                      <button
+                        type="button"
+                        class="button"
+                        [disabled]="busy()"
+                        [attr.aria-label]="'Approve {0}' | t: roles[picture.role]"
+                        (click)="decide(shoot, picture, 'approval')"
+                      >
+                        {{ 'Approve' | t }}
+                      </button>
+                    }
+                    @if (picture.large && picture.status !== 'REJECTED') {
+                      <button
+                        type="button"
+                        class="text-button"
+                        [disabled]="busy()"
+                        [attr.aria-label]="'Reject {0}' | t: roles[picture.role]"
+                        (click)="decide(shoot, picture, 'rejection')"
+                      >
+                        {{ 'Reject' | t }}
+                      </button>
+                    }
+                    <select
+                      #photo
+                      [attr.aria-label]="'Photo for {0}' | t: roles[picture.role]"
+                      [hidden]="photosFor(picture.role).length < 2"
+                    >
+                      @for (each of photosFor(picture.role); track each.id; let i = $index) {
+                        <option [value]="each.id" [selected]="each.id === picture.photoId">
+                          {{ views[each.view] }} {{ i + 1 }}
+                        </option>
+                      }
+                    </select>
+                    <button
+                      type="button"
+                      class="text-button"
+                      [disabled]="busy()"
+                      [attr.aria-label]="'Make {0} again' | t: roles[picture.role]"
+                      (click)="again(shoot, picture, photo.value || null)"
+                    >
+                      {{ 'Make it again' | t }}
+                    </button>
+                  </div>
+                }
+                @if (before(shoot, picture); as old) {
+                  @if (old.length) {
+                    <details>
+                      <summary>{{ 'Earlier versions ({0})' | t: old.length }}</summary>
+                      @for (each of old; track each.id) {
+                        <img
+                          [src]="each.small"
+                          [alt]="'Version {0}' | t: each.number"
+                          loading="lazy"
+                        />
+                        @if (!readOnly()) {
+                          <button
+                            type="button"
+                            class="text-button"
+                            [disabled]="busy() || each.status === 'APPROVED'"
+                            (click)="decide(shoot, each, 'approval')"
+                          >
+                            {{ (each.status === 'APPROVED' ? 'Approved' : 'Use this one') | t }}
+                          </button>
+                        }
+                      }
+                    </details>
+                  }
+                }
+              </li>
+            }
+          </ul>
+          @if (missing(shoot).length) {
+            <p class="muted">
+              {{ 'Not made, because no photo was chosen for it:' | t }}
+              @for (role of missing(shoot); track role) {
+                {{ roles[role] }}{{ $last ? '.' : ', ' }}
+              }
+            </p>
+          }
+          @if (!readOnly()) {
+            <div class="actions">
+              @if (hasApproved(shoot) && !working(shoot) && shoot.status !== 'APPROVED') {
+                <button
+                  type="button"
+                  class="button primary"
+                  [disabled]="busy()"
+                  (click)="act(shoot, 'publication')"
+                >
+                  {{ 'Show the approved ones to visitors' | t }}
+                </button>
+              }
+              @if (shoot.live) {
+                <button
+                  type="button"
+                  class="button"
+                  [disabled]="busy()"
+                  (click)="act(shoot, 'withdrawal')"
+                >
+                  {{ 'Take it off the page' | t }}
+                </button>
+              }
+              @if (working(shoot)) {
+                <button
+                  type="button"
+                  class="text-button"
+                  [disabled]="busy()"
+                  (click)="act(shoot, 'cancellation')"
+                >
+                  {{ 'Cancel' | t }}
+                </button>
+              } @else if (!planning() && all.photos.length) {
+                <button type="button" class="button" (click)="planning.set(true)">
+                  {{ 'New photoshoot' | t }}
+                </button>
+              }
+            </div>
+          }
+        }
+      </div>
+    }
+
+    @if (earlier().length) {
+      <details>
+        <summary>{{ 'Earlier photoshoots ({0})' | t: earlier().length }}</summary>
+        @for (shoot of earlier(); track shoot.id) {
+          <div class="old">
+            <div class="head">
+              <strong>{{ styles[shoot.style] }}</strong>
+              <span class="muted">{{ shoot.createdAt | date: 'mediumDate' }}</span>
+              @if (shoot.live) {
+                <span class="live">{{ 'Visitors see it' | t }}</span>
+              }
+            </div>
+            <div class="strip">
+              @for (picture of latest(shoot); track picture.id) {
+                @if (picture.small) {
+                  <img [src]="picture.small" [alt]="roles[picture.role]" loading="lazy" />
+                }
+              }
+            </div>
+            @if (!readOnly() && shoot.status !== 'CANCELLED') {
+              @if (shoot.live) {
+                <button
+                  type="button"
+                  class="text-button"
+                  [disabled]="busy()"
+                  (click)="act(shoot, 'withdrawal')"
+                >
+                  {{ 'Take it off the page' | t }}
+                </button>
+              } @else if (hasApproved(shoot)) {
+                <button
+                  type="button"
+                  class="text-button"
+                  [disabled]="busy()"
+                  (click)="act(shoot, 'publication')"
+                >
+                  {{ 'Show this one instead' | t }}
+                </button>
+              }
+            }
+          </div>
+        }
+      </details>
+    }
+  </section>
+}

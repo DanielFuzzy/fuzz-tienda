@@ -87,6 +87,8 @@ originals.
 | `CYMBAL_CONTACT_WHATSAPP`, `CYMBAL_CONTACT_MESSENGER` | Optional and **public**: how visitors reach the shop. An international number such as `+52` and ten digits, and the name of the Facebook page or its m.me link. Without one, its button is hidden |
 | `CYMBAL_CUTOUT_URL`, `CYMBAL_CUTOUT_TOKEN` | Optional: the cut-out service, see below |
 | `CYMBAL_AI_PROVIDER`, `CYMBAL_AI_MODEL` | Optional: `openai` (the default) or `claude`, and a model other than the usual one |
+| `CYMBAL_AI_IMAGE_MODEL` | Optional: another model of OpenAI that paints empty rooms for photoshoots. It uses `CYMBAL_AI_API_KEY`, and only after a click |
+| `CYMBAL_SOUND_MOST_SECONDS`, `_MOST_MEGABYTES`, `_LEAD_SECONDS`, `_TAIL_SECONDS`, `_CEILING_DB`, `_MOST_GAIN_DB` | Optional: how recordings are prepared. `.env.example` has the usual values |
 
 Never set `SPRING_PROFILES_ACTIVE=dev` on a reachable host. That profile has a public password.
 

@@ -101,6 +101,19 @@
       [readOnly]="archived"
       [media]="files"
       (approved)="pictures.reload()"
+      (accepted)="cutOuts.set(cutOuts() + 1)"
+    />
+    <cv-cymbal-shoots
+      [cymbalId]="item.id"
+      [readOnly]="archived"
+      [media]="files"
+      [cutOuts]="cutOuts()"
+    />
+    <cv-cymbal-sounds
+      [cymbalId]="item.id"
+      [readOnly]="archived"
+      [media]="files"
+      (recorded)="pictures.reload()"
     />
   }
 

@@ -39,8 +39,10 @@
 11. **Gifts to find in the cases**, see [ADR 0027](adr/0027-gifts-to-find-in-the-cases.md) and
     [issue 65](https://github.com/DanielFuzzy/fuzz-tienda/issues/65). Built. Still missing: a test on a real phone.
 
-Left out of media so far: duration, codec, sample rate and channels of recordings, resumable uploads,
-and a library page across all cymbals.
+Left out of media so far: resumable uploads.
+
+Left out of photoshoots and sounds so far: comparing the sounds of two cymbals (issue 53), more than one built-in room,
+and strike points measured on each cymbal.
 
 Left out of acquisitions so far: splitting one purchase over several cymbals, and mixed currencies in one
 purchase.
@@ -81,4 +83,4 @@ only links to.
 
 ## Later ideas
 
-Collection audit by scanning, kit configurations, condition comparison, sound library, analytics.
+Collection audit by scanning, kit configurations, condition comparison, analytics.

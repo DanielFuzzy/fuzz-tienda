@@ -8,6 +8,8 @@ import { DeliveryCard } from '../deliveries/delivery-card';
 import { Disc } from '../../shared/disc';
 import { CymbalAcquisition } from '../acquisitions/cymbal-acquisition';
 import { CymbalMedia } from '../media/cymbal-media';
+import { CymbalSounds } from '../sounds/cymbal-sounds';
+import { CymbalPhotoshoots } from '../studio/cymbal-shoots';
 import { CymbalStudio } from '../studio/cymbal-studio';
 import { MediaItem } from '../media/media.api';
 import { CymbalLabel } from '../qr/cymbal-label';
@@ -50,6 +52,8 @@ import { LocalDatePipe, LocalNumberPipe, TranslatePipe, t } from '../../shared/i
     CymbalLabel,
     CymbalMedia,
     CymbalPlace,
+    CymbalPhotoshoots,
+    CymbalSounds,
     CymbalStudio,
     CymbalStorage,
     CymbalPrice,
@@ -103,6 +107,8 @@ export class CymbalPage {
   protected readonly archiving = signal(false);
   protected readonly cover = signal<MediaItem | null>(null);
   protected readonly media = signal<MediaItem[] | null>(null);
+  /** How many cut-outs were accepted since the page was opened. */
+  protected readonly cutOuts = signal(0);
   protected readonly reason = new FormControl<ArchiveReason>('SOLD', { nonNullable: true });
   protected readonly error = signal<string | null>(null);
   protected readonly busy = signal(false);

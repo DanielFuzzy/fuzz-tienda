@@ -27,6 +27,7 @@ const POLL_MILLISECONDS = 3000;
 /** The main photo of a new cymbal is started by itself, a moment after the page was opened. */
 const POLLS_FOR_THE_FIRST = 20;
 const LARGEST_BATCH = 20;
+const NOT_ACCEPTED = ['ANALYZING', 'NEEDS_REVIEW', 'FAILED'];
 const working = (photo: StudioPhoto) =>
   photo.status === 'ANALYZING' || photo.status === 'COMPOSING';
 
@@ -49,6 +50,8 @@ export class CymbalStudio {
 
   /** A finished picture has joined those of the cymbal. */
   readonly approved = output<void>();
+  /** Another photo can be used for a photoshoot, or one less. */
+  readonly accepted = output<void>();
 
   protected readonly viewNames = VIEW_NAMES;
   protected readonly profileNames = PROFILE_NAMES;
@@ -82,6 +85,18 @@ export class CymbalStudio {
       this.cymbalId();
       this.media();
       untracked(() => this.load());
+    });
+    // The main photo is accepted without a click, so every new state counts.
+    let before: string | undefined;
+    effect(() => {
+      const now = this.studio()
+        ?.photos.filter((photo) => !NOT_ACCEPTED.includes(photo.status))
+        .map((photo) => photo.id + photo.view)
+        .join();
+      if (before !== undefined && now !== undefined && now !== before) {
+        this.accepted.emit();
+      }
+      before = now ?? before;
     });
     effect((onCleanup) => {
       const studio = this.studio();

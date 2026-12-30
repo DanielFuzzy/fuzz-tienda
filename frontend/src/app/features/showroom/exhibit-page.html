@@ -10,23 +10,21 @@
   @let one = shown()!;
   <article>
     <div class="pictures">
-      <div class="large">
-        @if (picture(); as shown) {
-          <img [src]="shown.large" [alt]="shown.label + ': ' + nameOf(one)" />
-        } @else {
-          <cv-disc [inches]="one.diameterInches" />
-          <p>{{ 'No photo of this cymbal yet.' | t }}</p>
-        }
-      </div>
+      <cv-presentation-card
+        [detail]="about"
+        [pictures]="pictures()"
+        [(index)]="index"
+        [(mode)]="mode"
+      />
       @if (pictures().length > 1) {
         <ul>
           @for (each of pictures(); track each.large; let i = $index) {
             <li>
               <button
                 type="button"
-                [attr.aria-pressed]="i === index()"
+                [attr.aria-pressed]="mode() === 'PHOTOS' && i === index()"
                 [attr.aria-label]="each.label"
-                (click)="index.set(i)"
+                (click)="index.set(i); mode.set('PHOTOS')"
               >
                 <img [src]="each.small" alt="" loading="lazy" />
               </button>

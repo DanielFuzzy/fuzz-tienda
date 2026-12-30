@@ -5,31 +5,6 @@ article {
   gap: clamp(1.25rem, 4vw, 3rem);
 }
 
-.large {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  aspect-ratio: 1;
-  max-height: 80dvh;
-  width: 100%;
-  border-radius: 12px;
-  background: #05070a;
-  overflow: hidden;
-
-  img {
-    width: 100%;
-    height: 100%;
-    min-height: 0;
-    object-fit: contain;
-  }
-
-  cv-disc {
-    width: 18rem;
-    opacity: 0.5;
-  }
-}
-
 ul {
   display: flex;
   flex-wrap: wrap;

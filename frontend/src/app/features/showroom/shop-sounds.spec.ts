@@ -162,4 +162,16 @@ describe('ShopSounds', () => {
     expect(fetch).toHaveBeenCalledTimes(5);
     expect(Speaker.made[0].sources).toHaveLength(0);
   });
+
+  it('is quiet while a cymbal is listened to, and goes on afterwards', async () => {
+    sounds.play(true);
+    await click();
+    expect(running()).toHaveLength(1);
+    sounds.hush(true);
+    await click();
+    expect(running()).toHaveLength(0);
+    sounds.hush(false);
+    await settle();
+    expect(running()).toHaveLength(1);
+  });
 });
