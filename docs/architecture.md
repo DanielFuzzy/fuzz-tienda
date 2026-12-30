@@ -161,7 +161,8 @@ See [ADR 0016](adr/0016-studio-pictures.md), [ADR 0017](adr/0017-cut-out-service
 - `gifts` answers below `/api/showroom/gifts` as well. Finding one is the only thing visitors can change. Whoever gives a
   piece away locks the campaign first and counts the claims, see [ADR 0027](adr/0027-gifts-to-find-in-the-cases.md).
 - `showroom` answers `GET /api/showroom/**`. With the gifts, that is the only data that needs no sign-in. It reads through `StoredCymbalPresence`,
-  `CymbalShowcase`, `SaleOffers`, `CymbalFaces` and `ShowroomPhotos`, which leave out everything private.
+  `CymbalShowcase`, `SaleOffers`, `ApprovedPrices`, `CymbalFaces` and `ShowroomPhotos`, which leave out everything private.
+  The approved price and the damage of the latest assessment are public, see [ADR 0050](adr/0050-approved-price-and-damage-in-the-shop.md).
 - Pictures are passed on by the application, so no signed link or key of the bucket gets out.
 - A **face** is the cymbal alone, cut out of the owner's photo with the accepted mask. The storage page shows the
   same faces when the owner looks into a column.

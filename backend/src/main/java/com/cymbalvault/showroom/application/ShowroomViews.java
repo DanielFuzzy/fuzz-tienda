@@ -29,8 +29,17 @@ public final class ShowroomViews {
   public record Converted(BigDecimal amount, String currency, LocalDate rateDate) {}
 
   /**
+   * Damage that the owner approved, so that buyers needn't look for it in the photos.
+   *
+   * @param type one of the kinds of damage
+   * @param description where it is and how it looks, or null
+   */
+  public record Defect(String type, String description) {}
+
+  /**
    * @param grade null when it was never assessed
-   * @param price only for what can be bought
+   * @param price that of the listing, or else the one the owner approved for Mexico. Never for what
+   *     is reserved or sold
    * @param recency 1 for the one that joined the collection last. Null where only one is asked for
    * @param cutOut whether there is a picture of the cymbal alone
    * @param photo the id of its best picture, or null
@@ -53,6 +62,7 @@ public final class ShowroomViews {
    * @param backCutOut false also when the back was never photographed
    * @param description the text approved for buyers, or null
    * @param offerUrl where it can be bought, or null
+   * @param defects of the latest assessment, empty when there are none
    */
   public record ExhibitDetail(
       Exhibit exhibit,
@@ -63,7 +73,8 @@ public final class ShowroomViews {
       boolean backCutOut,
       List<UUID> photos,
       String description,
-      String offerUrl) {}
+      String offerUrl,
+      List<Defect> defects) {}
 
   private ShowroomViews() {}
 }

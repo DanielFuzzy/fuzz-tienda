@@ -657,6 +657,7 @@ describe('ExhibitPage', () => {
       photos: [],
       description: null,
       offerUrl: null,
+      defects: [],
       ...more,
     });
     // The contact is only asked for once the cymbal is shown.
@@ -712,6 +713,25 @@ describe('ExhibitPage', () => {
     expect(sold.querySelector('cv-contact-buttons a')).toBeNull();
     const whatsapp = await open(COLLECTION[0], {}, { ...both, messenger: null });
     expect(whatsapp.querySelectorAll('cv-contact-buttons a')).toHaveLength(1);
+  });
+
+  it('lists the damage that the owner recorded', async () => {
+    const page = await open(COLLECTION[0], {
+      defects: [
+        { type: 'LOGO_WEAR', description: 'Scratches across the logo' },
+        { type: 'DENT', description: null },
+      ],
+    });
+    const items = [...page.querySelectorAll('.defects li')].map((each) =>
+      [...each.children].map((part) => part.textContent!.trim()),
+    );
+    expect(items).toEqual([['Logo wear', 'Scratches across the logo'], ['Dent']]);
+    expect(page.querySelector('.defects h2')!.textContent).toContain('Wear and damage');
+  });
+
+  it('says nothing about damage where none was recorded', async () => {
+    const page = await open(COLLECTION[0]);
+    expect(page.querySelector('.defects')).toBeNull();
   });
 
   it('shows only sides that were photographed', async () => {

@@ -104,8 +104,10 @@ class ShowroomApiIT {
     assertThat(availability(shown, drafted)).isEqualTo("IN_COLLECTION_NOT_FOR_SALE");
     assertThat(availability(shown, reserved)).isEqualTo("RESERVED");
     assertThat(availability(shown, forSale)).isEqualTo("AVAILABLE_FOR_PURCHASE");
+    // Every cymbal gets an approved price before it is registered. What is reserved or sold has
+    // none.
     assertThat(JsonPath.<List<Object>>read(shown, "$[?(@.price != null)].id"))
-        .containsExactly(forSale);
+        .containsExactlyInAnyOrder(forSale, cymbal, drafted);
 
     visit("/cymbals/" + forSale)
         .andExpect(jsonPath("$.exhibit.price.amount").value(2500))
@@ -114,14 +116,66 @@ class ShowroomApiIT {
         .andExpect(jsonPath("$.exhibit.price.converted").isEmpty())
         .andExpect(jsonPath("$.description").value("For buyers"))
         .andExpect(jsonPath("$.offerUrl").value("https://facebook.com/item/1"));
+    // Without a listing, the price that the owner approved, never that of the draft listing.
     visit("/cymbals/" + drafted)
-        .andExpect(jsonPath("$.exhibit.price").doesNotExist())
+        .andExpect(jsonPath("$.exhibit.price.amount").value(2000))
+        .andExpect(jsonPath("$.exhibit.price.currency").value("MXN"))
         .andExpect(jsonPath("$.description").doesNotExist());
+    visit("/cymbals/" + reserved).andExpect(jsonPath("$.exhibit.price").doesNotExist());
     visit("/cymbals/" + archived).andExpect(status().isNotFound());
     visit("/cymbals/" + elsewhere).andExpect(status().isNotFound());
     visit("/cymbals/" + sold)
         .andExpect(jsonPath("$.exhibit.price").doesNotExist())
         .andExpect(jsonPath("$.offerUrl").doesNotExist());
+  }
+
+  @Test
+  void showsTheApprovedPriceAndTheDamageOfTheLatestAssessment() throws Exception {
+    send(
+        post("/api/cymbals/" + cymbal + "/condition-assessments"),
+        "{'assessedOn':'2026-01-02','grade':'VERY_GOOD','defects':[{'type':'CRACK','description':'old-crack'}],'notes':'secret-assessment'}");
+    send(
+        post("/api/cymbals/" + cymbal + "/condition-assessments"),
+        "{'assessedOn':'2026-02-03','grade':'GOOD','defects':[{'type':'LOGO_WEAR','description':'Scratches across the logo'},{'type':'DENT'}],'notes':'secret-later'}");
+
+    String one =
+        body(
+            visit("/cymbals/" + cymbal)
+                .andExpect(jsonPath("$.exhibit.price.amount").value(2000))
+                .andExpect(jsonPath("$.exhibit.price.currency").value("MXN"))
+                .andExpect(jsonPath("$.exhibit.grade").value("GOOD"))
+                .andExpect(jsonPath("$.defects.length()").value(2))
+                .andExpect(jsonPath("$.defects[0].type").value("LOGO_WEAR"))
+                .andExpect(jsonPath("$.defects[0].description").value("Scratches across the logo"))
+                .andExpect(jsonPath("$.defects[1].type").value("DENT"))
+                .andExpect(jsonPath("$.defects[1].description").doesNotExist()));
+    assertThat(one).doesNotContain("old-crack", "secret");
+    // The list stays short. The damage is on the page of each cymbal.
+    assertThat(body(visit("/cymbals"))).doesNotContain("Scratches", "defects");
+
+    // A newer price that waits for the owner hides the one approved before.
+    jdbc.update(
+        """
+        insert into pricing.suggestion (id, cymbal_id, market, suggested_at, method_version,
+            inputs, evidence, reasons)
+        values (gen_random_uuid(), ?::uuid, 'MEXICO', now() + interval '1 day', 1, '{}', '[]', '[]')
+        """,
+        cymbal);
+    visit("/cymbals/" + cymbal).andExpect(jsonPath("$.exhibit.price").doesNotExist());
+    visit("/cymbals").andExpect(jsonPath("$[0].price").doesNotExist());
+  }
+
+  @Test
+  void showsNoDamageWhereNoneWasRecorded() throws Exception {
+    visit("/cymbals/" + cymbal).andExpect(jsonPath("$.defects").isEmpty());
+    send(
+        post("/api/cymbals/" + cymbal + "/condition-assessments"),
+        "{'assessedOn':'2026-01-02','grade':'FAIR','defects':[{'type':'CRACK','description':'A crack'}]}");
+    send(
+        post("/api/cymbals/" + cymbal + "/condition-assessments"),
+        "{'assessedOn':'2026-03-04','grade':'EXCELLENT','defects':[]}");
+    // Repaired: only the latest assessment counts.
+    visit("/cymbals/" + cymbal).andExpect(jsonPath("$.defects").isEmpty());
   }
 
   @Test
@@ -131,7 +185,7 @@ class ShowroomApiIT {
         "{'source':'EBAY','currency':'USD','price':77123,'seller':'secret-seller','notes':'secret-deal'}");
     send(
         post("/api/cymbals/" + cymbal + "/condition-assessments"),
-        "{'assessedOn':'2026-01-02','grade':'GOOD','defects':[{'type':'CRACK','description':'secret-crack'}],'notes':'secret-assessment'}");
+        "{'assessedOn':'2026-01-02','grade':'GOOD','defects':[{'type':'CRACK','description':'At the edge'}],'notes':'secret-assessment'}");
     listing(cymbal, "DRAFT");
 
     String all = body(visit("/cymbals"));
@@ -165,7 +219,8 @@ class ShowroomApiIT {
             "backCutOut",
             "photos",
             "description",
-            "offerUrl");
+            "offerUrl",
+            "defects");
     // The weight in the test data is only an estimate.
     visit("/cymbals/" + cymbal).andExpect(jsonPath("$.weightGrams").doesNotExist());
   }

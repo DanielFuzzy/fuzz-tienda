@@ -5,7 +5,7 @@ import { describeError } from '../../core/api/problem';
 import { Disc } from '../../shared/disc';
 import { LocalDatePipe, LocalNumberPipe, TranslatePipe, t } from '../../shared/i18n/i18n';
 import { formatMoney } from '../../shared/money';
-import { CYMBAL_TYPES, GRADES } from '../collection/collection.api';
+import { CYMBAL_TYPES, DEFECTS, GRADES } from '../collection/collection.api';
 import { AvailabilityBadge } from './availability-badge';
 import { ContactButtons } from './contact-buttons';
 import { ExhibitDetail, captionOf, nameOf, photoOf, priceOf, sideOf } from './showroom.api';
@@ -40,6 +40,7 @@ export class ExhibitPage {
   protected readonly captionOf = captionOf;
   protected readonly types = CYMBAL_TYPES;
   protected readonly grades = GRADES;
+  protected readonly defects = DEFECTS;
 
   protected readonly detail = httpResource<ExhibitDetail>(
     () => `/api/showroom/cymbals/${this.id()}`,
