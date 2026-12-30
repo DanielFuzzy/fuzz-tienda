@@ -1,6 +1,6 @@
 import { labels, localNumber, t } from '../../shared/i18n/i18n';
 import { Money, formatMoney } from '../../shared/money';
-import { CYMBAL_TYPES, CymbalType, Grade } from '../collection/collection.api';
+import { CYMBAL_TYPES, CymbalType, DefectType, Grade } from '../collection/collection.api';
 
 export const AVAILABILITIES = labels({
   AVAILABLE_FOR_PURCHASE: 'Available to buy',
@@ -28,13 +28,20 @@ export interface Exhibit {
   diameterInches: number;
   grade: Grade | null;
   availability: Availability;
-  /** The asking price that the owner has approved. */
+  /** The price of the listing, or else the selling price that the owner approved. */
   price: ShopPrice | null;
   /** 1 for the one that joined last. Only in the list. */
   recency: number | null;
   /** Whether there is a picture of the cymbal alone. */
   cutOut: boolean;
   photo: string | null;
+}
+
+/** Damage that the owner approved, so that buyers know it before they ask. */
+export interface ShowroomDefect {
+  type: DefectType;
+  /** Where it is and how it looks. */
+  description: string | null;
 }
 
 export interface ExhibitDetail {
@@ -47,6 +54,8 @@ export interface ExhibitDetail {
   photos: string[];
   description: string | null;
   offerUrl: string | null;
+  /** Of the latest assessment, empty when there is none. */
+  defects: ShowroomDefect[];
 }
 
 /** Null where the owner has not set it. */

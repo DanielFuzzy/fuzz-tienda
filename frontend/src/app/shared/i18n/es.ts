@@ -1444,6 +1444,9 @@ export const INTERFACE = {
   'Lowest price first': 'Precio: de menor a mayor',
   'Highest price first': 'Precio: de mayor a menor',
   'Ask for the price': 'Pregunta por el precio',
+  'Wear and damage you should know about': 'Desgaste y detalles que debes conocer',
+  'Checked by the shop before it was put on show.':
+    'Revisado por la tienda antes de ponerlo en exhibición.',
   'Find your next cymbal.': 'Encuentra tu próximo platillo.',
   'Explore our collection and discover real cymbals by brand, model, size and sound.':
     'Explora nuestra colección y descubre platillos reales por marca, modelo, tamaño y sonido.',

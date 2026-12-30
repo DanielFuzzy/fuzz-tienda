@@ -106,6 +106,22 @@
           <dd>{{ one.grade ? grades[one.grade] : ('Condition not assessed' | t) }}</dd>
         </div>
       </dl>
+      @if (about.defects.length) {
+        <section class="defects" aria-labelledby="defects-title">
+          <h2 id="defects-title">{{ 'Wear and damage you should know about' | t }}</h2>
+          <ul>
+            @for (each of about.defects; track $index) {
+              <li>
+                <strong>{{ defects[each.type] }}</strong>
+                @if (each.description) {
+                  <span>{{ each.description }}</span>
+                }
+              </li>
+            }
+          </ul>
+          <p class="muted small">{{ 'Checked by the shop before it was put on show.' | t }}</p>
+        </section>
+      }
       @if (about.description) {
         <p class="description">{{ about.description }}</p>
       }

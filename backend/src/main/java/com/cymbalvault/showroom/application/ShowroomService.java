@@ -3,10 +3,13 @@ package com.cymbalvault.showroom.application;
 import com.cymbalvault.collection.api.CymbalShowcase;
 import com.cymbalvault.media.api.ShowroomPhotos;
 import com.cymbalvault.media.api.ShowroomPhotos.Size;
+import com.cymbalvault.pricing.api.ApprovedPrices;
 import com.cymbalvault.sales.api.SaleOffers;
 import com.cymbalvault.sales.api.SaleOffers.Offer;
+import com.cymbalvault.shared.domain.Money;
 import com.cymbalvault.shared.domain.NotFoundException;
 import com.cymbalvault.showroom.application.ShowroomViews.Availability;
+import com.cymbalvault.showroom.application.ShowroomViews.Defect;
 import com.cymbalvault.showroom.application.ShowroomViews.Exhibit;
 import com.cymbalvault.showroom.application.ShowroomViews.ExhibitDetail;
 import com.cymbalvault.showroom.application.ShowroomViews.Price;
@@ -32,6 +35,7 @@ public class ShowroomService {
   private final StoredCymbalPresence presence;
   private final CymbalShowcase cymbals;
   private final SaleOffers offers;
+  private final ApprovedPrices approved;
   private final ShowroomPhotos photos;
   private final CymbalFaces faces;
   private final ShopContact contact;
@@ -41,6 +45,7 @@ public class ShowroomService {
       StoredCymbalPresence presence,
       CymbalShowcase cymbals,
       SaleOffers offers,
+      ApprovedPrices approved,
       ShowroomPhotos photos,
       CymbalFaces faces,
       ShopContact contact,
@@ -48,6 +53,7 @@ public class ShowroomService {
     this.presence = presence;
     this.cymbals = cymbals;
     this.offers = offers;
+    this.approved = approved;
     this.photos = photos;
     this.faces = faces;
     this.contact = contact;
@@ -68,6 +74,7 @@ public class ShowroomService {
             .map(CymbalShowcase.Exhibit::id)
             .toList();
     Map<UUID, Offer> offered = offers.current();
+    Map<UUID, Money> prices = approved.inMexico(ids);
     Map<UUID, List<UUID>> pictures = photos.of(ids);
     Map<UUID, Map<Side, UUID>> sides = faces.of(ids);
     return shown.stream()
@@ -76,6 +83,7 @@ public class ShowroomService {
                 cymbal,
                 newestFirst.indexOf(cymbal.id()) + 1,
                 offered.get(cymbal.id()),
+                prices.get(cymbal.id()),
                 sides.getOrDefault(cymbal.id(), Map.of()).containsKey(Side.FRONT),
                 pictures.getOrDefault(cymbal.id(), List.of())))
         .toList();
@@ -84,10 +92,11 @@ public class ShowroomService {
   public ExhibitDetail exhibit(UUID id) {
     CymbalShowcase.Exhibit cymbal = require(id);
     Offer offer = offers.current().get(id);
+    Money price = approved.inMexico(List.of(id)).get(id);
     List<UUID> pictures = photos.of(List.of(id)).getOrDefault(id, List.of());
     Map<Side, UUID> sides = faces.of(List.of(id)).getOrDefault(id, Map.of());
     return new ExhibitDetail(
-        exhibit(cymbal, null, offer, sides.containsKey(Side.FRONT), pictures),
+        exhibit(cymbal, null, offer, price, sides.containsKey(Side.FRONT), pictures),
         cymbal.alloy(),
         cymbal.weightGrams(),
         cymbal.productionYear(),
@@ -95,7 +104,10 @@ public class ShowroomService {
         sides.containsKey(Side.BACK),
         pictures,
         offer == null ? null : offer.description(),
-        offer == null ? null : offer.url());
+        offer == null ? null : offer.url(),
+        cymbals.defectsOf(id).stream()
+            .map(each -> new Defect(each.type(), each.description()))
+            .toList());
   }
 
   public byte[] face(UUID id, Side side) {
@@ -128,8 +140,10 @@ public class ShowroomService {
       CymbalShowcase.Exhibit cymbal,
       Integer recency,
       Offer offer,
+      Money approvedPrice,
       boolean cutOut,
       List<UUID> pictures) {
+    Money price = priceOf(offer, approvedPrice);
     return new Exhibit(
         cymbal.id(),
         cymbal.manufacturer(),
@@ -139,13 +153,21 @@ public class ShowroomService {
         cymbal.diameterInches(),
         cymbal.grade(),
         availability(offer),
-        offer == null || offer.price() == null
-            ? null
-            : new Price(
-                offer.price().amount(), offer.price().currency(), rates.convert(offer.price())),
+        price == null ? null : new Price(price.amount(), price.currency(), rates.convert(price)),
         recency,
         cutOut,
         pictures.isEmpty() ? null : pictures.getFirst());
+  }
+
+  /**
+   * The price of the listing wins, because it is what buyers pay. Without one, the price that the
+   * owner approved is shown. Whatever is reserved or sold has none.
+   */
+  private static Money priceOf(Offer offer, Money approvedPrice) {
+    if (offer != null && offer.price() != null) {
+      return offer.price();
+    }
+    return offer == null || offer.state() == SaleOffers.State.AVAILABLE ? approvedPrice : null;
   }
 
   private static Availability availability(Offer offer) {

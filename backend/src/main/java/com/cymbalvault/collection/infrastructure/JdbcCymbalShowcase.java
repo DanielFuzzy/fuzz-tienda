@@ -2,6 +2,7 @@ package com.cymbalvault.collection.infrastructure;
 
 import com.cymbalvault.collection.api.CymbalShowcase;
 import java.util.List;
+import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -32,6 +33,22 @@ class JdbcCymbalShowcase implements CymbalShowcase {
             order by f.name, m.product_line, m.name, m.diameter_inches, c.id
             """)
         .query(Exhibit.class)
+        .list();
+  }
+
+  @Override
+  public List<Defect> defectsOf(UUID cymbalId) {
+    return jdbc.sql(
+            """
+            select d.type, d.description
+            from collection.condition_defect d
+            where d.assessment_id = (
+                select a.id from collection.condition_assessment a where a.cymbal_id = :cymbal
+                order by a.assessed_on desc, a.recorded_at desc limit 1)
+            order by d.position
+            """)
+        .param("cymbal", cymbalId)
+        .query(Defect.class)
         .list();
   }
 }
