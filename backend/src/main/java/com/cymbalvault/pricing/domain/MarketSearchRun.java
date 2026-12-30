@@ -11,6 +11,7 @@ import java.util.UUID;
  * @param asked whether the owner asked for it
  * @param finishedAt null while it is going on
  * @param found how many prices it brought
+ * @param newOnesToo false for one from before new cymbals were looked for as well
  */
 public record MarketSearchRun(
     UUID id,
@@ -21,11 +22,13 @@ public record MarketSearchRun(
     Instant requestedAt,
     Instant finishedAt,
     boolean failed,
-    int found) {
+    int found,
+    boolean newOnesToo) {
 
   /** Searches cost money, and offers don't change every day. */
   private static final Duration GOOD_FOR = Duration.ofDays(30);
 
+  /** Also after finding nothing, because every cymbal needs a price. */
   private static final Duration AFTER_FAILURE = Duration.ofDays(1);
 
   public boolean running() {
@@ -34,6 +37,8 @@ public record MarketSearchRun(
 
   /** Whether another one without being asked would be too early. */
   public boolean recent(Instant now) {
-    return running() || finishedAt.plus(failed ? AFTER_FAILURE : GOOD_FOR).isAfter(now);
+    return running()
+        || newOnesToo
+            && finishedAt.plus(failed || found == 0 ? AFTER_FAILURE : GOOD_FOR).isAfter(now);
   }
 }

@@ -15,7 +15,6 @@ import com.cymbalvault.pricing.domain.PriceDecision;
 import com.cymbalvault.pricing.domain.PriceDecision.Kind;
 import com.cymbalvault.pricing.domain.PriceDraft;
 import com.cymbalvault.pricing.domain.PriceDraftRepository;
-import com.cymbalvault.pricing.domain.PriceMethod;
 import com.cymbalvault.pricing.domain.PriceSuggestion;
 import com.cymbalvault.pricing.domain.PriceSuggestion.Inputs;
 import com.cymbalvault.pricing.domain.Profit;
@@ -185,22 +184,22 @@ public class DraftPriceService implements OutboxHandler, SellingPrices {
     List<CymbalReference> others =
         evidence.owned(draft.model()).stream().filter(each -> !each.archived()).toList();
     MarketView figures = pricing.ofDraft(draft.paid(), MARKET);
-    return new PriceMethod(descriptions.grades())
-        .suggest(
-            draft.id(),
-            MARKET,
-            evidence.of(draft.model(), MARKET),
-            new Inputs(
-                draft.model().key(),
-                draft.grade(),
-                draft.defects(),
-                others.size(),
-                evidence.forSale(others),
-                null,
-                null,
-                amount(figures.cost().total()),
-                amount(figures.lowestPrice())),
-            clock.instant());
+    return evidence.suggest(
+        draft.id(),
+        draft.model(),
+        MARKET,
+        new Inputs(
+            draft.model().key(),
+            draft.grade(),
+            draft.defects(),
+            others.size(),
+            evidence.forSale(others),
+            null,
+            null,
+            amount(figures.cost().total()),
+            amount(figures.lowestPrice()),
+            pricing.usedPercent(MARKET)),
+        clock.instant());
   }
 
   /** Not read-only, because the rate of a day is kept when it is needed for the first time. */

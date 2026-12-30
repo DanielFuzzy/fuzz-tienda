@@ -12,6 +12,7 @@ import com.cymbalvault.shared.domain.ConflictException;
 import com.cymbalvault.shared.domain.NotFoundException;
 import com.cymbalvault.shared.domain.Text;
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
@@ -101,6 +102,22 @@ public class CatalogService implements CatalogEntries {
     return makerOf(model)
         .flatMap(maker -> models.findEquivalent(modelOf(maker, model)))
         .map(CymbalModel::id);
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public List<RelatedModel> related(ModelDescription model) {
+    UUID maker = makerOf(model).orElse(null);
+    UUID itself = find(model).orElse(null);
+    return models
+        .findByType(
+            CymbalType.valueOf(model.type()),
+            model.diameterInches().subtract(BigDecimal.ONE),
+            model.diameterInches().add(BigDecimal.ONE))
+        .stream()
+        .filter(each -> !each.id().equals(itself))
+        .map(each -> new RelatedModel(each.id(), each.manufacturerId().equals(maker)))
+        .toList();
   }
 
   private Optional<UUID> makerOf(ModelDescription model) {

@@ -17,6 +17,8 @@ export interface MarketRules {
   otherCosts: number | null;
   minimumProfit: number | null;
   minimumMarginPercent: number | null;
+  /** What a used cymbal is worth, as a part of the price of a new one. */
+  usedPercent: number | null;
 }
 
 /** Margin is a part of the price, markup a part of the cost. */
@@ -111,13 +113,20 @@ export const CONFIDENCES = labels({
 
 export const REASONS = labels({
   TOO_LITTLE_EVIDENCE:
-    'Not enough evidence for a price. It takes two sales, or three prices in total.',
+    'Not a single price was found, used or new, so there is nothing to estimate from.',
+  FEW_PRICES: 'Only one or two prices are known, so look at them before you decide.',
+  PART_OF_NEW_PRICE:
+    'There are no used prices that fit, so it is calculated from what a new one costs, less the usual loss of value.',
+  OTHER_CONDITION_COUNTED:
+    'The only prices are for cymbals in a very different condition. Adjust the price to this one.',
+  FROM_RELATED_SALES:
+    'Nothing was found for this model, so it follows your sales of other cymbals of this type and about this size.',
   FROM_SALES: 'Based only on what buyers paid.',
   OLDER_SALES_COUNTED:
     'There are too few recent sales, so sales from more than two years ago count too. Prices may have changed since then.',
   ASKING_PRICES_COUNTED: 'Asking prices are in it. Buyers often pay less than that.',
   SIMILAR_COUNTED:
-    'There are too few prices of this model, so similar cymbals count too. Look at them before you decide.',
+    'There are too few prices of this model, so similar cymbals count. Look at them before you decide.',
   NOT_ASSESSED: 'The condition of this cymbal is not assessed, so prices of every condition count.',
   DAMAGE_NOT_PRICED:
     'It has damage. Nothing shows how much that takes off, so nothing was taken off.',
@@ -140,6 +149,7 @@ export const USES = labels({
   ONLY_ASKED: 'Not counted, there are enough sales. It only keeps the price from being too high.',
   OTHER_MODEL: 'Not counted: another model',
   NEW_PRICE: 'Only for comparison',
+  PART_OF_NEW: 'Counted, less the usual loss of value',
 });
 
 export const EVIDENCE_SOURCES = labels({
@@ -148,6 +158,7 @@ export const EVIDENCE_SOURCES = labels({
   VALUATION: 'From a valuation',
   WEB: 'Found on the web',
   WEB_SIMILAR: 'Similar cymbal, found on the web',
+  RELATED_SALE: 'Your sale of a related cymbal',
 });
 
 export interface PriceEvidenceItem {
@@ -174,6 +185,8 @@ export interface PriceSuggestion {
   highest: number | null;
   confidence: keyof typeof CONFIDENCES | null;
   evidence: PriceEvidenceItem[];
+  /** Suggestions from before it was kept don't have the percentage. */
+  inputs?: { usedPercent: number | null };
   reasons: (keyof typeof REASONS)[];
 }
 

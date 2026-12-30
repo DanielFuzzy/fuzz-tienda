@@ -13,7 +13,6 @@ import com.cymbalvault.pricing.domain.MarketPrice.Origin;
 import com.cymbalvault.pricing.domain.ModelIdentity;
 import com.cymbalvault.pricing.domain.PriceDecision;
 import com.cymbalvault.pricing.domain.PriceKind;
-import com.cymbalvault.pricing.domain.PriceMethod;
 import com.cymbalvault.pricing.domain.PriceSuggestion;
 import com.cymbalvault.pricing.domain.PriceSuggestion.Inputs;
 import com.cymbalvault.pricing.domain.SuggestionRepository;
@@ -164,7 +163,7 @@ public class SuggestionService {
       throw new ConflictException("cymbal_archived", "This cymbal is archived");
     }
     PriceSuggestion suggestion = workOut(cymbalId, market);
-    searchWithoutPrice(suggestion);
+    searchForBetter(suggestion);
     suggestions.add(suggestion);
     return suggestion.id();
   }
@@ -177,9 +176,9 @@ public class SuggestionService {
     research.search(cymbalId, modelOf(cymbalId));
   }
 
-  /** Before the suggestion is stored, so that nobody sees one without a price and no search. */
-  private void searchWithoutPrice(PriceSuggestion suggestion) {
-    if (!suggestion.hasPrice() && suggestion.market() == MarketResearch.MARKET) {
+  /** Before the suggestion is stored, so that nobody sees a poor one and no search. */
+  private void searchForBetter(PriceSuggestion suggestion) {
+    if (suggestion.isMakeshift() && suggestion.market() == MarketResearch.MARKET) {
       research.searchIfNew(suggestion.cymbalId(), modelOf(suggestion.cymbalId()));
     }
   }
@@ -203,7 +202,7 @@ public class SuggestionService {
         continue;
       }
       PriceSuggestion suggestion = workOut(cymbalId, market);
-      searchWithoutPrice(suggestion);
+      searchForBetter(suggestion);
       if (latest == null || !suggestion.repeats(latest)) {
         suggestions.add(suggestion);
       }
@@ -234,13 +233,8 @@ public class SuggestionService {
 
   /** Stores nothing. */
   PriceSuggestion workOut(UUID cymbalId, Market market) {
-    return new PriceMethod(descriptions.grades())
-        .suggest(
-            cymbalId,
-            market,
-            evidence.of(modelOf(cymbalId), market),
-            inputs(cymbalId, market),
-            clock.instant());
+    return evidence.suggest(
+        cymbalId, modelOf(cymbalId), market, inputs(cymbalId, market), clock.instant());
   }
 
   public void decide(UUID suggestionId, PriceDecision.Kind kind, BigDecimal price) {
@@ -280,7 +274,8 @@ public class SuggestionService {
         offer == null ? null : offer.price().amount(),
         offer == null ? null : offer.since(),
         amount(figures.cost().total()),
-        amount(figures.lowestPrice()));
+        amount(figures.lowestPrice()),
+        pricing.usedPercent(market));
   }
 
   /** After a search, for all of them. */

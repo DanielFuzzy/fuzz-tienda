@@ -44,7 +44,8 @@ class PricingController {
       BigDecimal shipping,
       BigDecimal otherCosts,
       BigDecimal minimumProfit,
-      BigDecimal minimumMarginPercent) {}
+      BigDecimal minimumMarginPercent,
+      BigDecimal usedPercent) {}
 
   private final PricingService pricing;
 
@@ -95,6 +96,7 @@ class PricingController {
             request.shipping(),
             request.otherCosts(),
             request.minimumProfit(),
-            request.minimumMarginPercent()));
+            request.minimumMarginPercent(),
+            request.usedPercent()));
   }
 }

@@ -14,6 +14,7 @@ const NONE = {
   otherCosts: null,
   minimumProfit: null,
   minimumMarginPercent: null,
+  usedPercent: 70,
 };
 const RULES: MarketRules[] = [
   { market: 'MEXICO', ...NONE },
@@ -184,7 +185,11 @@ describe('Profit', () => {
     fixture.detectChanges();
     await answer('/api/pricing/markets', RULES);
     await fixture.whenStable();
-    expect([...page.querySelectorAll('input')].every((input) => input.value === '')).toBe(true);
+    const filled = [...page.querySelectorAll('input')].filter((input) => input.value !== '');
+    expect(filled.map((input) => [input.id, input.value])).toEqual([
+      ['MEXICO-usedPercent', '70'],
+      ['UNITED_STATES-usedPercent', '70'],
+    ]);
     type('#MEXICO-feePercent', '10');
     type('#MEXICO-shipping', '0');
     submit('#MEXICO-feePercent');

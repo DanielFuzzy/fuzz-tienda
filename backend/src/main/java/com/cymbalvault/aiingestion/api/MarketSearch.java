@@ -4,7 +4,10 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 
-/** Searches the web for what used cymbals are offered for in Mexico. */
+/**
+ * Searches the web for what used cymbals are offered for in Mexico, and for what new ones cost when
+ * there are too few used ones.
+ */
 public interface MarketSearch {
 
   record Model(

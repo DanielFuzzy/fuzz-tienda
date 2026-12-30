@@ -257,6 +257,8 @@ Without enough prices the web is searched for used ones in Mexico, see
 [ADR 0047](adr/0047-used-prices-from-the-web.md).
 A **PriceDraft** gets its price before it is registered. `CymbalService` registers nothing without an approved one, which it
 asks for through the port `SellingPrices`, see [ADR 0048](adr/0048-an-approved-price-before-registration.md).
+With too little evidence, a price comes from the closest that is known, see
+[ADR 0049](adr/0049-always-a-price-to-start-from.md).
 
 ## Reads, writes and errors
 

@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.cymbalvault.AiServiceStub;
 import com.cymbalvault.IntegrationTest;
 import com.cymbalvault.shared.infrastructure.OutboxWorker;
 import com.jayway.jsonpath.JsonPath;
@@ -28,6 +29,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 class AutomaticSuggestionIT {
 
   @Autowired MockMvc mvc;
+  @Autowired AiServiceStub ai;
   @Autowired JdbcTemplate jdbc;
   @Autowired OutboxWorker worker;
 
@@ -35,6 +37,7 @@ class AutomaticSuggestionIT {
 
   @BeforeEach
   void setUp() throws Exception {
+    ai.reset();
     jdbc.execute("truncate pricing.expense, pricing.market_rules, pricing.comparable");
     jdbc.execute("truncate pricing.suggestion cascade");
     jdbc.execute("truncate sales.listing, sales.sale cascade");

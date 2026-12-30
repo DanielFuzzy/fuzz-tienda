@@ -80,7 +80,16 @@ public class MarketResearch {
   private void start(UUID cymbalId, ModelIdentity model, boolean asked) {
     MarketSearchRun search =
         new MarketSearchRun(
-            UUID.randomUUID(), cymbalId, model, MARKET, asked, clock.instant(), null, false, 0);
+            UUID.randomUUID(),
+            cymbalId,
+            model,
+            MARKET,
+            asked,
+            clock.instant(),
+            null,
+            false,
+            0,
+            true);
     if (searches.start(search)) {
       outbox.add(TOPIC, search.id());
     }

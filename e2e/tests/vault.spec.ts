@@ -76,6 +76,10 @@ test('cymbals are approved one by one while others are still being read', async 
   await expect(approve).toBeVisible({ timeout: 40_000 });
   await expect(count).toHaveText('1 / 4');
   await expect(page.getByText('to approve: 1 · still being read: 3')).toBeVisible();
+  // The others are still on their way.
+  await page.getByRole('button', { name: /^Cymbal 2:/ }).click();
+  await expect(page.getByText(/is reading the photos of this cymbal/)).toBeVisible();
+  await page.getByRole('button', { name: /^Cymbal 1:/ }).click();
   const line = page.locator('.row', { hasText: 'Product line' }).locator('strong');
   await expect(line).toHaveText(/^Scan \d+$/);
   const name = await line.innerText();
@@ -85,19 +89,17 @@ test('cymbals are approved one by one while others are still being read', async 
   await expect(approve).toBeDisabled();
   await page.locator('#fact-DIAMETER_INCHES').fill('18');
   await page.getByRole('button', { name: 'Leave out: Serial number' }).click();
-  // The web knows no price of this size. None is made up, and none can be left out.
+  // Nobody offers a used one of this size, so the price comes from that of a new one.
   const price = page.locator('cv-draft-price');
-  await expect(price.getByText('Not enough evidence for a price.')).toBeVisible({
-    timeout: 20_000,
-  });
+  await expect(price.getByLabel('Selling price in MXN')).toHaveValue('2800', { timeout: 20_000 });
+  await expect(price.getByText(/calculated from what a new one costs/)).toBeVisible();
   await expect(page.getByText('Approve a selling price first.')).toBeVisible();
   await expect(approve).toBeDisabled();
   await priceAt(page, '2500');
   await approve.click();
 
-  // The others are still on their way, and the first of them comes by itself.
+  // The next one comes by itself.
   await expect(title).toHaveText('Cymbal 2');
-  await expect(page.getByText(/is reading the photos of this cymbal/)).toBeVisible();
   await expect(approve).toBeVisible({ timeout: 20_000 });
   await page.getByRole('button', { name: 'Adjust with a note' }).click();
   await page.getByLabel('What is wrong or missing?').fill('It has 20 inches');
@@ -501,7 +503,7 @@ test('a cymbal goes from photo and receipt to label, value and archive', async (
   await expect(profit.getByText('Polishing: MX$43.21').last()).toBeVisible();
   expect((await visitor.request.get(`/api/cymbals/${id}/pricing`)).status()).toBe(401);
 
-  // One price is not enough evidence. With two sales there is a price, which the owner accepts.
+  // One price is little, and it says so. With two sales the owner accepts it.
   const mexico = page
     .getByRole('region', { name: 'Suggested price' })
     .getByRole('group', { name: 'Mexico' });
@@ -516,7 +518,7 @@ test('a cymbal goes from photo and receipt to label, value and archive', async (
     await expect(mexico.getByText(title)).toBeVisible();
     await mexico.getByRole('button', { name: /^Suggest/ }).click();
     if (title === 'Shop one') {
-      await expect(mexico.getByText('Not enough evidence for a price.')).toBeVisible();
+      await expect(mexico.getByText(/Only one or two prices are known/)).toBeVisible();
     }
   }
   await expect(mexico.getByText('MX$4,320.00', { exact: true })).toBeVisible();

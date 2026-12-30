@@ -99,6 +99,10 @@ public class PricingService {
         .map(known -> Profit.of(asked, known.amount(), rules.costsAt(asked.amount())));
   }
 
+  BigDecimal usedPercent(Market market) {
+    return rules(market).usedPercent();
+  }
+
   private static List<Purchase> purchases(Paid paid) {
     return paid == null
         ? List.of()

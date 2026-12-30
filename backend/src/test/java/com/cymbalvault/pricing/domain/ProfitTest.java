@@ -16,7 +16,8 @@ class ProfitTest {
 
   private static MarketRules rules(
       String fee, String shipping, String other, String profit, String margin) {
-    return new MarketRules(Market.MEXICO, n(fee), n(shipping), n(other), n(profit), n(margin));
+    return new MarketRules(
+        Market.MEXICO, n(fee), n(shipping), n(other), n(profit), n(margin), null);
   }
 
   private static Profit at(String price, String cost, MarketRules rules) {

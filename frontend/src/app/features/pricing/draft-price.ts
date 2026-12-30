@@ -87,7 +87,10 @@ export class DraftPrice {
     () => this.view()?.suggestion.price === Number(this.amount() || Number.NaN),
   );
   protected readonly counted = computed(
-    () => this.view()?.suggestion.evidence.filter((each) => each.use === 'COUNTED').length ?? 0,
+    () =>
+      this.view()?.suggestion.evidence.filter(
+        (each) => each.use === 'COUNTED' || each.use === 'PART_OF_NEW',
+      ).length ?? 0,
   );
   private readonly tried = signal<{ price: number; profit: Profit | null } | null>(null);
   /** Of the price in the field. */

@@ -13,6 +13,7 @@ const FIELDS: { key: Field; label: Phrase; percent: boolean }[] = [
   { key: 'otherCosts', label: text('Other costs of a sale'), percent: false },
   { key: 'minimumProfit', label: text('Smallest net profit'), percent: false },
   { key: 'minimumMarginPercent', label: text('Smallest net margin, %'), percent: true },
+  { key: 'usedPercent', label: text('Value of a used one, % of a new one'), percent: true },
 ];
 
 /** What selling usually costs in each market, and what a sale should leave. */
@@ -60,6 +61,10 @@ const FIELDS: { key: Field; label: Phrase; percent: boolean }[] = [
         <p class="muted">
           {{
             'The two targets are what is left after the costs of selling. With both, a price has to reach both.'
+              | t
+          }}
+          {{
+            'The value of a used one is only for models without used prices. If it is empty, 70% is used.'
               | t
           }}
         </p>

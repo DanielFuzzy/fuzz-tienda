@@ -38,7 +38,7 @@ class PriceMethodTest {
       String cost,
       String target) {
     return new Inputs(
-        "meinl", grade, defects, forSale, forSale, n(offered), since, n(cost), n(target));
+        "meinl", grade, defects, forSale, forSale, n(offered), since, n(cost), n(target), n("70"));
   }
 
   private static Evidence price(PriceKind kind, String price, String grade, LocalDate day) {
@@ -59,13 +59,81 @@ class PriceMethodTest {
   }
 
   @Test
-  void tooLittleEvidenceGivesNoPrice() {
-    PriceSuggestion suggestion = suggest(GOOD, sold("1000"), asked("1200"));
-    assertThat(suggestion.hasPrice()).isFalse();
-    assertThat(suggestion.confidence()).isNull();
-    assertThat(suggestion.reasons()).containsExactly(Reason.TOO_LITTLE_EVIDENCE);
-    assertThatThrownBy(() -> PriceDecision.on(suggestion, PriceDecision.Kind.ACCEPTED, null, NOW))
+  void onlyWithoutASinglePriceThereIsNone() {
+    PriceSuggestion nothing = suggest(GOOD);
+    assertThat(nothing.hasPrice()).isFalse();
+    assertThat(nothing.isMakeshift()).isTrue();
+    assertThat(nothing.confidence()).isNull();
+    assertThat(nothing.reasons()).containsExactly(Reason.TOO_LITTLE_EVIDENCE);
+    assertThatThrownBy(() -> PriceDecision.on(nothing, PriceDecision.Kind.ACCEPTED, null, NOW))
         .isInstanceOf(RuleViolationException.class);
+  }
+
+  @Test
+  void oneOrTwoPricesOfTheModelAreBetterThanNone() {
+    PriceSuggestion suggestion =
+        suggest(
+            GOOD,
+            sold("1000"),
+            asked("1200"),
+            web(Source.WEB, PriceKind.NEW, "4000", null),
+            web(Source.WEB_SIMILAR, PriceKind.NEW, "9000", null));
+    assertThat(suggestion.price()).isEqualByComparingTo("1100");
+    assertThat(suggestion.confidence()).isEqualTo(Confidence.LOW);
+    assertThat(suggestion.isMakeshift()).isTrue();
+    assertThat(suggestion.reasons())
+        .containsExactly(Reason.ASKING_PRICES_COUNTED, Reason.FEW_PRICES);
+  }
+
+  @Test
+  void withoutUsedOnesItIsAPartOfTheNewPrice() {
+    PriceSuggestion suggestion =
+        suggest(
+            GOOD,
+            web(Source.WEB, PriceKind.NEW, "4000", null),
+            web(Source.WEB_SIMILAR, PriceKind.ASKED, "900", null));
+    assertThat(suggestion.price()).isEqualByComparingTo("2800");
+    assertThat(suggestion.confidence()).isEqualTo(Confidence.LOW);
+    assertThat(suggestion.reasons()).containsExactly(Reason.PART_OF_NEW_PRICE);
+    assertThat(suggestion.evidence())
+        .extracting(Evidence::use)
+        .containsExactlyInAnyOrder(Use.PART_OF_NEW, Use.OTHER_MODEL);
+  }
+
+  @Test
+  void otherwiseTheClosestThatExistsStandsIn() {
+    Evidence similar = web(Source.WEB_SIMILAR, PriceKind.ASKED, "1500", null);
+    Evidence similarNew = web(Source.WEB_SIMILAR, PriceKind.NEW, "3000", null);
+    Evidence mint = web(Source.WEB, PriceKind.ASKED, "3500", "MINT");
+    Evidence related =
+        new Evidence(
+            Source.RELATED_SALE,
+            PriceKind.SOLD,
+            "Another ride",
+            null,
+            n("800"),
+            null,
+            LocalDate.of(2020, 1, 1),
+            Use.COUNTED);
+
+    PriceSuggestion fromSimilar = suggest(GOOD, related, mint, similarNew, similar);
+    assertThat(fromSimilar.price()).isEqualByComparingTo("1500");
+    assertThat(fromSimilar.reasons()).contains(Reason.SIMILAR_COUNTED, Reason.FEW_PRICES);
+
+    PriceSuggestion fromSimilarNew = suggest(GOOD, related, mint, similarNew);
+    assertThat(fromSimilarNew.price()).isEqualByComparingTo("2100");
+    assertThat(fromSimilarNew.reasons())
+        .containsExactly(Reason.PART_OF_NEW_PRICE, Reason.SIMILAR_COUNTED);
+
+    PriceSuggestion fromMint = suggest(GOOD, related, mint);
+    assertThat(fromMint.price()).isEqualByComparingTo("3500");
+    assertThat(fromMint.reasons()).contains(Reason.OTHER_CONDITION_COUNTED);
+
+    PriceSuggestion fromRelated = suggest(GOOD, related, related, related);
+    assertThat(fromRelated.price()).isEqualByComparingTo("800");
+    assertThat(fromRelated.confidence()).isEqualTo(Confidence.LOW);
+    assertThat(fromRelated.reasons())
+        .containsExactly(Reason.FROM_RELATED_SALES, Reason.OLDER_SALES_COUNTED);
   }
 
   @Test
@@ -165,11 +233,12 @@ class PriceMethodTest {
   }
 
   @Test
-  void oneOlderSaleAloneGivesNoPrice() {
+  void oneOlderSaleAloneIsBetterThanNothing() {
     PriceSuggestion suggestion =
         suggest(GOOD, price(PriceKind.SOLD, "2300", "GOOD", LocalDate.of(2023, 4, 1)));
-    assertThat(suggestion.hasPrice()).isFalse();
-    assertThat(suggestion.evidence()).extracting(Evidence::use).containsExactly(Use.TOO_OLD);
+    assertThat(suggestion.price()).isEqualByComparingTo("2300");
+    assertThat(suggestion.confidence()).isEqualTo(Confidence.LOW);
+    assertThat(suggestion.reasons()).contains(Reason.FEW_PRICES, Reason.OLDER_SALES_COUNTED);
   }
 
   @Test
@@ -275,7 +344,9 @@ class PriceMethodTest {
     Evidence other = web(Source.WEB_SIMILAR, PriceKind.ASKED, "2600", null);
     Evidence brandNew = web(Source.WEB_SIMILAR, PriceKind.NEW, "10", null);
 
-    assertThat(suggest(GOOD, own, one, brandNew).hasPrice()).isFalse();
+    assertThat(suggest(GOOD, own, one, brandNew).reasons())
+        .contains(Reason.FEW_PRICES)
+        .doesNotContain(Reason.SIMILAR_COUNTED);
     PriceSuggestion suggestion = suggest(GOOD, own, one, other, brandNew);
     assertThat(suggestion.price()).isEqualByComparingTo("2000");
     assertThat(suggestion.confidence()).isEqualTo(Confidence.LOW);

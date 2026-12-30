@@ -1,6 +1,7 @@
 package com.cymbalvault.collection.api;
 
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -22,4 +23,9 @@ public interface CatalogEntries {
 
   /** Changes nothing. */
   Optional<UUID> find(ModelDescription model);
+
+  record RelatedModel(UUID id, boolean sameMaker) {}
+
+  /** Other models of the same type whose size differs by an inch at most. */
+  List<RelatedModel> related(ModelDescription model);
 }

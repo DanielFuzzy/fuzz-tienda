@@ -118,12 +118,21 @@ createServer((request, response) => {
           ]
         : [],
     };
+    // A new one of 18 inches is all that shops have.
+    const pricingNew = asked.includes("What does a new cymbal of this model cost");
+    const newPrices = {
+      prices: asked.includes(" 18 inches")
+        ? [{ ...offer("Platillo nuevo", 4000, true), used: false }]
+        : [],
+    };
     const upright = { marking: "", picture: "NEITHER", confidence: "LOW" };
     const text = JSON.stringify(
       weighing
         ? weights
         : pricing
           ? prices
+          : pricingNew
+          ? newPrices
           : orienting
           ? upright
           : sorting
@@ -150,7 +159,7 @@ createServer((request, response) => {
         temperature: null,
         top_p: null,
         output: [
-          ...(weighing || pricing
+          ...(weighing || pricing || pricingNew
             ? [
                 {
                   type: "web_search_call",
@@ -159,7 +168,7 @@ createServer((request, response) => {
                   action: {
                     type: "search",
                     query: "weight",
-                    sources: [{ type: "url", url: pricing ? market : page }],
+                    sources: [{ type: "url", url: weighing ? page : market }],
                   },
                 },
               ]

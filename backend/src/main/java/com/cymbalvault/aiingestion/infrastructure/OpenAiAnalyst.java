@@ -116,11 +116,20 @@ class OpenAiAnalyst implements CymbalAnalyst, DisposableBean {
 
   @Override
   public PriceFindings searchPrices(String model) {
+    return prices(Briefing.PRICE_INSTRUCTIONS, Briefing.priceRequest(model));
+  }
+
+  @Override
+  public PriceFindings searchNewPrices(String model) {
+    return prices(Briefing.NEW_PRICE_INSTRUCTIONS, Briefing.newPriceRequest(model));
+  }
+
+  private PriceFindings prices(String instructions, String request) {
     StructuredResponse<PriceFindings> response =
         search(
             PriceFindings.class,
-            Briefing.PRICE_INSTRUCTIONS,
-            Briefing.priceRequest(model),
+            instructions,
+            request,
             WebSearchTool.builder()
                 .type(WebSearchTool.Type.WEB_SEARCH)
                 .userLocation(

@@ -45,7 +45,9 @@ public record Evidence(
     /** A search on the web found it. */
     WEB,
     /** A search on the web found it, for a similar model. */
-    WEB_SIMILAR
+    WEB_SIMILAR,
+    /** The owner sold another model of the same type and about the same size. */
+    RELATED_SALE
   }
 
   public enum Use {
@@ -61,7 +63,9 @@ public record Evidence(
     /** It is for a similar model, and there are enough prices without it or not enough with it. */
     OTHER_MODEL,
     /** The price of a new one is only there for comparison. */
-    NEW_PRICE
+    NEW_PRICE,
+    /** The price of a new one counted, with the part of it that a used one is worth. */
+    PART_OF_NEW
   }
 
   Evidence as(Use other) {

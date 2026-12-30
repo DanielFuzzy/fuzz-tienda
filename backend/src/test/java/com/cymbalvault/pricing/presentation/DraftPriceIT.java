@@ -52,7 +52,8 @@ class DraftPriceIT {
   void setUp() {
     ai.reset();
     jdbc.execute("truncate pricing.market_search, pricing.draft");
-    jdbc.execute("truncate pricing.expense, pricing.market_rules, pricing.comparable");
+    jdbc.execute(
+        "truncate pricing.expense, pricing.market_rules, pricing.comparable, pricing.past_sale");
     jdbc.execute("truncate pricing.suggestion cascade");
     jdbc.execute("truncate aiingestion.batch, aiingestion.session cascade");
     jdbc.execute("truncate sales.listing, sales.sale cascade");
@@ -88,6 +89,77 @@ class DraftPriceIT {
     worker.drain();
     assertThat(ai.priceSearches).as("nothing new to search for").hasSize(1);
     assertThat(count("collection.manufacturer")).as("a price registers nothing").isZero();
+  }
+
+  @Test
+  void withoutUsedOnesTheNewPriceGivesOne() throws Exception {
+    ai.pages = List.of("https://shop.mx/list");
+    ai.newPrices =
+        "{'prices':[{'title':'Nuevo','url':'https://shop.mx/list','price':5000,'currency':'MXN','used':false,'condition':'UNKNOWN','sameModel':true,'offered':'','place':''}]}"
+            .replace('\'', '"');
+    String draft = draft(GOOD_CRASH);
+    assertThat(ai.newPriceSearches).hasSize(1);
+    describe(draft, GOOD_CRASH)
+        .andExpect(jsonPath("$.suggestion.price").value(3500))
+        .andExpect(jsonPath("$.suggestion.reasons[0]").value("PART_OF_NEW_PRICE"))
+        .andExpect(jsonPath("$.suggestion.evidence[0].use").value("PART_OF_NEW"));
+    worker.drain();
+    assertThat(ai.newPriceSearches).as("one search is enough").hasSize(1);
+
+    // The part is the owner's to set.
+    send(put("/api/pricing/markets/MEXICO"), "{'usedPercent':60}")
+        .andExpect(status().isNoContent());
+    describe(draft, GOOD_CRASH).andExpect(jsonPath("$.suggestion.price").value(3000));
+  }
+
+  @Test
+  void searchesFromBeforeNewOnesCountedAreRepeated() throws Exception {
+    offers(2000, 2200, 2400);
+    String draft = draft(GOOD_CRASH);
+    jdbc.update("update pricing.market_search set new_ones_too = false");
+    describe(draft, GOOD_CRASH).andExpect(jsonPath("$.research.searching").value(true));
+    worker.drain();
+    describe(draft, GOOD_CRASH).andExpect(jsonPath("$.research.searching").value(false));
+    assertThat(ai.priceSearches).hasSize(2);
+    assertThat(ai.newPriceSearches).as("there are enough used ones").isEmpty();
+  }
+
+  @Test
+  void asALastResortSalesOfRelatedCymbalsGiveOne() throws Exception {
+    model();
+    String other = related("Paiste", "Alpha", 17);
+    related("Paiste", "Far too big", 22);
+    String stranger = related("Meinl", "HCS", 18);
+    pastSale(stranger, 700);
+    String draft = draft(GOOD_CRASH);
+    describe(draft, GOOD_CRASH)
+        .andExpect(jsonPath("$.suggestion.price").value(700))
+        .andExpect(jsonPath("$.suggestion.reasons[0]").value("FROM_RELATED_SALES"));
+    // The same maker comes first.
+    pastSale(other, 1300);
+    describe(draft, GOOD_CRASH).andExpect(jsonPath("$.suggestion.price").value(1300));
+  }
+
+  private String related(String maker, String line, int inches) {
+    jdbc.update(
+        "insert into collection.manufacturer (id, name, version) values (gen_random_uuid(), ?, 0) on conflict do nothing",
+        maker);
+    return jdbc.queryForObject(
+        "insert into collection.cymbal_model (id, manufacturer_id, product_line, name, type, diameter_inches, version)"
+            + " select gen_random_uuid(), id, ?, 'Crash', 'CRASH', ?, 0 from collection.manufacturer where name = ? returning id::text",
+        String.class,
+        line,
+        inches,
+        maker);
+  }
+
+  private void pastSale(String model, int price) {
+    jdbc.update(
+        "insert into pricing.past_sale (id, model_id, title, source_row, market, sold_on, price, recorded_at)"
+            + " values (gen_random_uuid(), ?::uuid, 'Sold before', ?, 'MEXICO', '2021-01-02', ?, now())",
+        model,
+        "Row " + price,
+        price);
   }
 
   @Test

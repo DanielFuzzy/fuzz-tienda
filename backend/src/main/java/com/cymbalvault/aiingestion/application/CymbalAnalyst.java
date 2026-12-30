@@ -167,4 +167,12 @@ public interface CymbalAnalyst {
    * @param model its names, kind and size in words
    */
   PriceFindings searchPrices(String model);
+
+  /**
+   * Searches the web for what a new cymbal of a model costs in Mexico, or else one that comes
+   * close. Fails in the same ways as {@link #analyze}, but sooner.
+   *
+   * @param model its names, kind and size in words
+   */
+  PriceFindings searchNewPrices(String model);
 }
