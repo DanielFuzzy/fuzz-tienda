@@ -39,6 +39,7 @@ describe('PresentationCard', () => {
   let fixture: ComponentFixture<PresentationCard>;
   let page: HTMLElement;
   let moved: ReturnType<typeof vi.fn>;
+  let moving: Record<'pause' | 'play' | 'cancel', ReturnType<typeof vi.fn>> & { playState: string };
   let still: boolean;
   let hush: ReturnType<typeof vi.fn>;
 
@@ -46,10 +47,11 @@ describe('PresentationCard', () => {
     Player.made = [];
     Player.refuses = false;
     still = false;
-    moved = vi.fn();
+    moving = { pause: vi.fn(), play: vi.fn(), cancel: vi.fn(), playState: 'paused' };
+    moved = vi.fn(() => moving);
     vi.stubGlobal('Audio', Player);
     vi.stubGlobal('matchMedia', () => ({ matches: still }));
-    HTMLElement.prototype.animate = moved as never;
+    Element.prototype.animate = moved as never;
     hush = vi.fn();
     TestBed.configureTestingModule({ providers: [{ provide: ShopSounds, useValue: { hush } }] });
   });
@@ -68,7 +70,7 @@ describe('PresentationCard', () => {
         cutOut: false,
         photo: 'p1',
       },
-      stage: { photo: 'p1', x: 0.1, y: 0.1, width: 0.8, height: 0.6 },
+      stage: { photo: 'p1', x: 0.1, y: 0.1, width: 0.8, height: 0.6, rim: null },
       sounds,
       ...more,
     });
@@ -128,7 +130,7 @@ describe('PresentationCard', () => {
     await heard('onplaying');
     expect(moved).toHaveBeenCalledTimes(2);
     const [frames] = moved.mock.calls[1];
-    expect(frames.at(-1).transform).toContain('rotateX(0deg)');
+    expect(frames.at(-1).transform).toContain(' 0.000deg)');
     await heard('onended');
     expect(hush).toHaveBeenLastCalledWith(false);
     expect(page.querySelector('.time')!.textContent).toBe('0:08 / 0:08');
@@ -144,7 +146,10 @@ describe('PresentationCard', () => {
     await press('Pause');
     expect(Player.made[0].pause).toHaveBeenCalledOnce();
     expect(page.querySelector('.sounding')).toBeNull();
+    // The cymbal stops where it is, and moves on together with its sound.
+    expect(moving.pause).toHaveBeenCalledTimes(2);
     await press('Play Crash');
+    expect(moving.play).toHaveBeenCalledTimes(2);
     await heard('onplaying');
     expect(Player.made).toHaveLength(1);
     expect(Player.made[0].play).toHaveBeenCalledTimes(2);
@@ -165,10 +170,41 @@ describe('PresentationCard', () => {
   it('has no stick and no mark for a foot', async () => {
     await open([sound('f1', 'HIHAT_FOOT_CHICK', null, null)]);
     await press('Sound');
-    expect(page.querySelector('.strike, .tip')).toBeNull();
+    expect(page.querySelector('.strike, cv-drumstick')).toBeNull();
     await press('Play Foot chick');
     await heard('onplaying');
     expect(moved).not.toHaveBeenCalled();
+  });
+
+  it('strikes and holds the cymbal where they are in the picture', async () => {
+    const rim = {
+      x: 0.5,
+      y: 0.4,
+      diameter: 0.8,
+      roundness: 0.6,
+      towards: 90,
+      holeX: 0.5,
+      holeY: 0.36,
+      held: true,
+    };
+    const lie = { photo: 's1', x: 0.1, y: 0.2, width: 0.8, height: 0.4, rim };
+    await open([sound('r3', 'RIDE_EDGE_CRASH', 0.5, 0.99)], { stage: lie });
+    await press('Sound');
+    // Near the lower rim, which is 0.24 widths below the middle of the ellipse.
+    const mark = page.querySelector<HTMLElement>('.strike')!;
+    expect(parseFloat(mark.style.left)).toBeCloseTo(50);
+    expect(parseFloat(mark.style.top)).toBeCloseTo(58.8, 0);
+    expect(mark.classList).not.toContain('left');
+    const stick = page.querySelector<HTMLElement>('cv-drumstick')!;
+    expect(stick.style.top).toBe(mark.style.top);
+    const cymbal = page.querySelector<HTMLElement>('.cymbal')!;
+    expect(cymbal.style.transformOrigin).toMatch(/^50(\.\d+)?% 40(\.\d+)?%/);
+    expect(page.querySelector<HTMLImageElement>('.mount')!.src).toContain('/photos/s1/mount');
+    await press('Play Edge / crash');
+    await heard('onplaying');
+    const [frames] = moved.mock.calls[1] as unknown as [{ transform: string }[]];
+    const angles = frames.map((each) => Math.abs(parseFloat(each.transform.split(',').at(-1)!)));
+    expect(Math.max(...angles)).toBeLessThan(3);
   });
 
   it('marks nothing on a photo in which nobody knows where the cymbal is', async () => {

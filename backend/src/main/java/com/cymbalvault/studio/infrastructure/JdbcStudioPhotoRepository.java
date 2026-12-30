@@ -5,18 +5,23 @@ import com.cymbalvault.studio.domain.Composition.Layout;
 import com.cymbalvault.studio.domain.Light;
 import com.cymbalvault.studio.domain.Measurements;
 import com.cymbalvault.studio.domain.Measurements.Extent;
+import com.cymbalvault.studio.domain.Pose;
 import com.cymbalvault.studio.domain.Profile;
+import com.cymbalvault.studio.domain.Sight;
 import com.cymbalvault.studio.domain.StudioPhoto;
 import com.cymbalvault.studio.domain.StudioPhotoRepository;
 import com.cymbalvault.studio.domain.StudioStatus;
 import com.cymbalvault.studio.domain.StudioView;
+import com.cymbalvault.studio.domain.Warmth;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.dao.OptimisticLockingFailureException;
@@ -206,6 +211,53 @@ class JdbcStudioPhotoRepository implements StudioPhotoRepository {
         .param("at", at.atOffset(ZoneOffset.UTC))
         .param("id", photoId)
         .update();
+  }
+
+  @Override
+  public void keepSight(UUID photoId, Sight sight, Instant at) {
+    jdbc.sql(
+            """
+            insert into studio.sight (photo_id, roundness, towards, hole_x, hole_y, hole_found,
+                light, warmth, measured_at)
+            values (:photo, :roundness, :towards, :holeX, :holeY, :holeFound, :light, :warmth, :at)
+            on conflict (photo_id) do update set roundness = excluded.roundness,
+                towards = excluded.towards, hole_x = excluded.hole_x, hole_y = excluded.hole_y,
+                hole_found = excluded.hole_found, light = excluded.light,
+                warmth = excluded.warmth, measured_at = excluded.measured_at
+            """)
+        .param("photo", photoId)
+        .param("roundness", sight.pose().roundness())
+        .param("towards", sight.pose().towards())
+        .param("holeX", sight.pose().holeX())
+        .param("holeY", sight.pose().holeY())
+        .param("holeFound", sight.pose().holeFound())
+        .param("light", sight.light().name())
+        .param("warmth", sight.warmth().name())
+        .param("at", at.atOffset(ZoneOffset.UTC))
+        .update();
+  }
+
+  @Override
+  public Map<UUID, Sight> sights(Collection<UUID> photoIds) {
+    Map<UUID, Sight> found = new HashMap<>();
+    if (!photoIds.isEmpty()) {
+      jdbc.sql("select * from studio.sight where photo_id in (:photos)")
+          .param("photos", photoIds)
+          .query(rs -> {
+            found.put(
+                rs.getObject("photo_id", UUID.class),
+                new Sight(
+                    new Pose(
+                        rs.getDouble("roundness"),
+                        rs.getDouble("towards"),
+                        rs.getDouble("hole_x"),
+                        rs.getDouble("hole_y"),
+                        rs.getBoolean("hole_found")),
+                    Light.valueOf(rs.getString("light")),
+                    Warmth.valueOf(rs.getString("warmth"))));
+          });
+    }
+    return found;
   }
 
   @Override

@@ -2009,6 +2009,19 @@ export const INTERFACE = {
   'role|Back': 'Reverso',
   'From the side': 'De lado',
   'Close-up': 'Detalle',
+  'Sound scene': 'Escena de sonido',
+  'Make the sound scene': 'Hacer la escena de sonido',
+  'suits the photos best': 'es el que mejor va con las fotos',
+  'A better angle is missing: this photo was taken from almost straight above. Take one from the side, at about 40°, with the bell and the whole top in sight.':
+    'Falta un mejor ángulo: esta foto se tomó casi desde arriba. Toma una de lado, a unos 40°, en la que se vean la campana y toda la superficie.',
+  'This photo was taken from quite high above ({0}°). One from the side, at about 40°, would look more natural.':
+    'Esta foto se tomó desde bastante arriba ({0}°). Una de lado, a unos 40°, se vería más natural.',
+  'The hole in the middle was not found, so no stand can be shown.':
+    'No se encontró el agujero del centro, así que no se puede mostrar ningún soporte.',
+  'No stand is shown, because it would not fit this photo.':
+    'No se muestra ningún soporte, porque no encajaría con esta foto.',
+  'The light of this photo does not suit this studio. Compare it with another.':
+    'La luz de esta foto no va con este estudio. Compáralo con otro.',
   'Straight stand': 'Soporte recto',
   'Boom stand': 'Soporte jirafa',
   'Hi-hat stand': 'Soporte de hi-hat',

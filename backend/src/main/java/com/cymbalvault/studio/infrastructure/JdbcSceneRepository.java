@@ -57,7 +57,7 @@ class JdbcSceneRepository implements SceneRepository {
 
   @Override
   public List<Scene> all() {
-    return jdbc.sql("select * from studio.scene order by created_at desc, id")
+    return jdbc.sql("select * from studio.scene where not retired order by created_at desc, id")
         .query((rs, _) -> scene(rs))
         .list();
   }

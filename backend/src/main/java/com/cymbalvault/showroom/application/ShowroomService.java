@@ -43,7 +43,8 @@ import org.springframework.stereotype.Service;
 public class ShowroomService {
 
   /** A stick strikes the front. */
-  private static final Set<String> STAGES = Set.of("HERO", "ALTERNATE");
+  /** The first of these is where recordings are played. */
+  private static final List<String> STAGES = List.of("PLAYING", "HERO", "ALTERNATE");
 
   private final StoredCymbalPresence presence;
   private final CymbalShowcase cymbals;
@@ -186,7 +187,9 @@ public class ShowroomService {
   /** The photoshoot first. A photo that one of its pictures was made from is replaced by it. */
   private Map<UUID, List<UUID>> pictures(List<UUID> ids, Map<UUID, List<Shot>> shots) {
     Map<UUID, List<UUID>> all = new HashMap<>(photos.of(ids));
-    shots.forEach((cymbal, own) -> {
+    shots.forEach((cymbal, every) -> {
+      List<Shot> own =
+          every.stream().filter(shot -> !shot.role().equals(STAGES.getFirst())).toList();
       Set<UUID> improved = own.stream().map(Shot::mediaId).collect(Collectors.toSet());
       all.merge(
           cymbal,
@@ -202,10 +205,15 @@ public class ShowroomService {
   private static Stage stage(List<Shot> shots) {
     return shots.stream()
         .filter(shot -> STAGES.contains(shot.role()) && shot.box() != null)
-        .findFirst()
+        .min(Comparator.comparing(shot -> STAGES.indexOf(shot.role())))
         .map(shot ->
             new Stage(
-                shot.id(), shot.box().x(), shot.box().y(), shot.box().width(), shot.box().height()))
+                shot.id(),
+                shot.box().x(),
+                shot.box().y(),
+                shot.box().width(),
+                shot.box().height(),
+                shot.rim()))
         .orElse(null);
   }
 

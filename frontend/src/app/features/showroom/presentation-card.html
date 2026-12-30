@@ -10,37 +10,38 @@
       @if (place.box; as box) {
         <!-- Shares of a picture that is four parts wide and five parts high. -->
         <div class="portrait">
-          <div
-            class="box"
+          <img
+            #cymbal
+            class="cymbal"
+            [src]="place.cymbal"
+            [alt]="name()"
             [style.left.%]="100 * box.x"
             [style.top.%]="100 * box.y"
             [style.width.%]="100 * box.width"
             [style.height.%]="100 * box.height"
-          >
-            <img #cymbal [src]="place.cymbal" [alt]="name()" />
-            @for (sound of sounds(); track sound.id) {
-              @if (sound.x !== null) {
-                <button
-                  type="button"
-                  class="strike"
-                  [class.left]="sound.x > 0.6"
-                  [class.chosen]="sound === chosen()"
-                  [class.sounding]="sound === chosen() && state() === 'PLAYING'"
-                  [style.left.%]="100 * sound.x"
-                  [style.top.%]="100 * sound.y!"
-                  [attr.aria-label]="'Strike: {0}' | t: soundName(sound)"
-                  (click)="choose(sound)"
-                >
-                  <span>{{ soundName(sound) }}</span>
-                </button>
-              }
-            }
-            @if (chosen()?.x; as x) {
-              <div class="tip" [style.left.%]="100 * x" [style.top.%]="100 * chosen()!.y!">
-                <div #stick class="stick"><cv-drumstick /></div>
-              </div>
-            }
-          </div>
+            [style.transform-origin]="held()"
+          />
+          @if (place.mount) {
+            <img class="mount" [src]="place.mount" alt="" />
+          }
+          @for (mark of marks(); track mark.sound.id) {
+            <button
+              type="button"
+              class="strike"
+              [class.left]="!fitsBeside(mark.x, soundName(mark.sound))"
+              [class.chosen]="mark === target()"
+              [class.sounding]="mark === target() && state() === 'PLAYING'"
+              [style.left.%]="100 * mark.x"
+              [style.top.%]="100 * mark.y"
+              [attr.aria-label]="'Strike: {0}' | t: soundName(mark.sound)"
+              (click)="choose(mark.sound)"
+            >
+              <span>{{ soundName(mark.sound) }}</span>
+            </button>
+          }
+          @if (target(); as hit) {
+            <cv-drumstick [style.left.%]="100 * hit.x" [style.top.%]="100 * hit.y" />
+          }
         </div>
       } @else if (!place.still) {
         <cv-disc [inches]="one().diameterInches" />

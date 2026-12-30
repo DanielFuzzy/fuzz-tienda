@@ -15,14 +15,19 @@ public final class ShotPlan {
   /** Flatter than this, a cymbal is seen from its side. */
   private static final double FROM_THE_SIDE = 0.45;
 
+  private static final double FROM_THE_DRUMS = 40;
+  private static final double FEW_PIXELS = 1000;
+
   /** Straight enough for the area around the bell to be cut out of the middle. */
   private static final double STRAIGHT_ON = 0.9;
 
   /**
    * @param roundness null for close-ups
    * @param pixels how large the cymbal is in the photo
+   * @param sight null until it was measured, and for pairs
    */
-  public record Candidate(UUID photoId, StudioView view, Double roundness, double pixels) {}
+  public record Candidate(
+      UUID photoId, StudioView view, Double roundness, double pixels, Sight sight) {}
 
   private ShotPlan() {}
 
@@ -50,6 +55,11 @@ public final class ShotPlan {
         .or(() ->
             photos.stream().filter(ShotPlan::showsTheBell).findFirst().map(Candidate::photoId))
         .ifPresent(photo -> plan.put(ShotRole.DETAIL, photo));
+    // The same photo may also be another picture, because this one is not among the photos.
+    photos.stream()
+        .filter(photo -> suits(ShotRole.PLAYING, photo))
+        .min(Comparator.comparingDouble(ShotPlan::awayFromPlaying))
+        .ifPresent(photo -> plan.put(ShotRole.PLAYING, photo.photoId()));
     return plan;
   }
 
@@ -57,11 +67,25 @@ public final class ShotPlan {
   public static boolean suits(ShotRole role, Candidate photo) {
     return switch (role) {
       case HERO -> photo.view().whole();
-      case ALTERNATE -> photo.view() == StudioView.FRONT || photo.view() == StudioView.ISOMETRIC;
+      case ALTERNATE, PLAYING ->
+          photo.view() == StudioView.FRONT || photo.view() == StudioView.ISOMETRIC;
       case REVERSE -> photo.view() == StudioView.BACK;
       case SIDE_PROFILE -> photo.view() == StudioView.ISOMETRIC;
       case DETAIL -> !photo.view().whole() || showsTheBell(photo);
     };
+  }
+
+  /** Degrees from where a drummer looks, and what else speaks against a photo in degrees too. */
+  private static double awayFromPlaying(Candidate photo) {
+    double elevation = photo.roundness() == null ? 90 : Pose.elevation(photo.roundness());
+    double away = Math.abs(elevation - FROM_THE_DRUMS);
+    if (photo.sight() == null || !photo.sight().pose().holeFound()) {
+      away += 12;
+    }
+    if (photo.sight() != null && !photo.sight().pose().canStand()) {
+      away += 25;
+    }
+    return away + Math.clamp((FEW_PIXELS - photo.pixels()) / 20, 0, 40);
   }
 
   private static boolean showsTheBell(Candidate photo) {

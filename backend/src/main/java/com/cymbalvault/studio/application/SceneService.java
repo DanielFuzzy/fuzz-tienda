@@ -12,6 +12,7 @@ import java.io.UncheckedIOException;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 
@@ -20,7 +21,12 @@ import org.springframework.stereotype.Service;
 public class SceneService {
 
   private static final int LARGEST = 2400;
-  private static final String BUILT_IN = "/studio/scene-dark-premium.jpg";
+  private static final Map<UUID, String> BUILT_IN =
+      Map.of(
+          UUID.fromString("5ce00000-0000-4000-8000-000000000001"), "scene-dark-premium.jpg",
+          UUID.fromString("5ce00000-0000-4000-8000-000000000002"), "room-dark-premium.jpg",
+          UUID.fromString("5ce00000-0000-4000-8000-000000000003"), "room-vintage.jpg",
+          UUID.fromString("5ce00000-0000-4000-8000-000000000004"), "room-clean.jpg");
 
   /**
    * @param picture a secret, short-lived link, or null for one that comes with the application
@@ -90,19 +96,24 @@ public class SceneService {
     if (scene.origin() != Origin.BUILT_IN) {
       throw missing();
     }
-    return builtIn();
+    return file(id);
   }
 
   byte[] read(UUID id) {
-    return require(id).origin() == Origin.BUILT_IN ? builtIn() : pictures.readSharedFile(id);
+    return require(id).origin() == Origin.BUILT_IN ? file(id) : pictures.readSharedFile(id);
   }
 
-  private static byte[] builtIn() {
-    try (InputStream file = SceneService.class.getResourceAsStream(BUILT_IN)) {
+  private static byte[] file(UUID id) {
+    try (InputStream file = SceneService.class.getResourceAsStream("/studio/" + BUILT_IN.get(id))) {
       return file.readAllBytes();
     } catch (IOException exception) {
       throw new UncheckedIOException(exception);
     }
+  }
+
+  /** Only rooms made for it. One of the owner's could show writing. */
+  boolean mayBeTurned(UUID id) {
+    return require(id).origin() != Origin.UPLOADED;
   }
 
   private Scene require(UUID id) {

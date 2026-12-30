@@ -2,7 +2,7 @@ import { provideHttpClient, withXhr } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { CymbalPhotoshoots } from './cymbal-shoots';
-import { CymbalShoots, Shoot, ShootPicture } from './shoots.api';
+import { CymbalShoots, Shoot, ShootAngle, ShootPicture } from './shoots.api';
 
 const picture = (id: string, more: Partial<ShootPicture> = {}): ShootPicture => ({
   id,
@@ -16,6 +16,10 @@ const picture = (id: string, more: Partial<ShootPicture> = {}): ShootPicture => 
   large: `/large-${id}`,
   small: `/small-${id}`,
   cymbal: `/cymbal-${id}`,
+  box: null,
+  scenery: null,
+  angle: null,
+  lightMatches: true,
   ...more,
 });
 const shoot = (more: Partial<Shoot> = {}): Shoot => ({
@@ -31,9 +35,25 @@ const shoot = (more: Partial<Shoot> = {}): Shoot => ({
   version: 2,
   ...more,
 });
+const STEEP: ShootAngle = {
+  elevation: 82,
+  fit: 'POOR',
+  holeFound: true,
+  light: 'LEFT',
+  warmth: 'NEUTRAL',
+};
 const state = (shoots: Shoot[], painter = false): CymbalShoots => ({
   painter: { available: painter, provider: 'OpenAI' },
-  photos: [{ id: 'p1', view: 'FRONT', preview: '/p1', roles: ['HERO', 'ALTERNATE', 'DETAIL'] }],
+  suggested: 'CLEAN_STUDIO',
+  photos: [
+    {
+      id: 'p1',
+      view: 'FRONT',
+      preview: '/p1',
+      roles: ['HERO', 'ALTERNATE', 'DETAIL', 'PLAYING'],
+      angle: STEEP,
+    },
+  ],
   shoots,
 });
 const ROOM = {
@@ -168,5 +188,37 @@ describe('CymbalPhotoshoots', () => {
     });
     await settle();
     await loaded(state([]));
+  });
+
+  it('says openly when the photos lack a good angle for the sound scene', async () => {
+    const scene = picture('x1', {
+      role: 'PLAYING',
+      angle: { ...STEEP, elevation: 64, fit: 'CLOSE' },
+      stand: 'NONE',
+      lightMatches: false,
+    });
+    await open(state([shoot({ status: 'REVIEW', sceneId: 'room', pictures: [scene] })]));
+    expect(page.textContent).toContain('from quite high above (64°)');
+    expect(page.textContent).toContain('No stand is shown');
+    expect(page.textContent).toContain('does not suit this studio');
+  });
+
+  it('adds a sound scene to a photoshoot from before there were any', async () => {
+    const pictures = [
+      picture('h1', { status: 'APPROVED' }),
+      picture('x0', { role: 'PLAYING', status: 'NOT_AVAILABLE', photoId: null }),
+    ];
+    await open(state([shoot({ status: 'APPROVED', sceneId: 'room', pictures })]));
+    const add = [...page.querySelectorAll('button')].find((each) =>
+      each.textContent!.includes('Make the sound scene'),
+    )!;
+    add.click();
+    expect(sent('/api/studio/shoots/s1/pictures')).toEqual({
+      role: 'PLAYING',
+      photoId: 'p1',
+      version: 2,
+    });
+    await settle();
+    await loaded(state([shoot()]));
   });
 });

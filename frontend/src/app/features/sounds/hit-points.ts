@@ -1,6 +1,6 @@
 import { Component, computed, inject, input, linkedSignal, output, signal } from '@angular/core';
 import { TranslatePipe } from '../../shared/i18n/i18n';
-import { ShootsApi } from '../studio/shoots.api';
+import { CymbalAlone, ShootsApi } from '../studio/shoots.api';
 import { soundName } from './sound-names';
 import { Slot } from './sounds.api';
 import { StrikeBoard, StrikePoint } from './strike-board';
@@ -24,7 +24,8 @@ import { StrikeBoard, StrikePoint } from './strike-board';
           }}
         </p>
         <cv-strike-board
-          [picture]="picture()"
+          [picture]="picture()?.address ?? null"
+          [lie]="picture()?.lie ?? null"
           [points]="points()"
           (moved)="move($event)"
           (failed)="picture.set(null)"
@@ -76,7 +77,7 @@ export class HitPoints {
   readonly save = output<{ categoryId: string; x: number; y: number }[]>();
 
   protected readonly open = signal(false);
-  protected readonly picture = signal<string | null>(null);
+  protected readonly picture = signal<CymbalAlone | null>(null);
   private readonly before = computed(() =>
     this.slots()
       .filter((slot) => slot.x !== null)

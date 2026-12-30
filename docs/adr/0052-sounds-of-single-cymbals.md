@@ -1,7 +1,8 @@
 # 52. Every cymbal has its own sound
 
 Status: accepted, 2026-12-30. How recordings are cut and where a cymbal is struck changed with
-[ADR 0053](0053-closer-cuts-and-own-hit-points.md)
+[ADR 0053](0053-closer-cuts-and-own-hit-points.md), and the picture in which it is struck with
+[ADR 0054](0054-a-scene-for-playing.md)
 
 ## Context
 

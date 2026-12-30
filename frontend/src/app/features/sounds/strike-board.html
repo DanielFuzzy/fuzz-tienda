@@ -2,13 +2,14 @@
   @if (picture(); as address) {
     <img [src]="address" alt="" draggable="false" (error)="failed.emit()" />
   }
-  @for (point of points(); track point.id) {
+  @for (mark of shown(); track mark.point.id) {
+    @let point = mark.point;
     <button
       type="button"
-      [class.left]="point.x > 0.6"
+      [class.left]="mark.x > 0.6"
       [class.held]="held() === point.id"
-      [style.left.%]="100 * point.x"
-      [style.top.%]="100 * point.y"
+      [style.left.%]="100 * mark.x"
+      [style.top.%]="100 * mark.y"
       [attr.aria-label]="'Hit point {0}. Drag it, or use the arrow keys' | t: point.name"
       (pointerdown)="take($event, point)"
       (pointermove)="drag($event, point)"

@@ -1,12 +1,17 @@
 package com.cymbalvault.studio.application;
 
+import com.cymbalvault.studio.domain.Light;
+import com.cymbalvault.studio.domain.Pose;
 import com.cymbalvault.studio.domain.ShootStatus;
 import com.cymbalvault.studio.domain.ShootStyle;
 import com.cymbalvault.studio.domain.Shot.Box;
+import com.cymbalvault.studio.domain.Shot.Scenery;
 import com.cymbalvault.studio.domain.ShotRole;
 import com.cymbalvault.studio.domain.ShotStatus;
+import com.cymbalvault.studio.domain.Sight;
 import com.cymbalvault.studio.domain.Stand;
 import com.cymbalvault.studio.domain.StudioView;
+import com.cymbalvault.studio.domain.Warmth;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -19,6 +24,7 @@ import java.util.UUID;
  * @param photos what pictures can be made from. Only photos that were cut out and accepted
  * @param plan what a new photoshoot would make of them
  * @param stand what a new one would use
+ * @param suggested the room whose light and view fit the photo that would be played
  * @param shoots the latest first
  */
 public record ShootView(
@@ -26,6 +32,7 @@ public record ShootView(
     List<Photo> photos,
     Map<ShotRole, UUID> plan,
     Stand stand,
+    ShootStyle suggested,
     List<Shoot> shoots) {
 
   /**
@@ -34,10 +41,29 @@ public record ShootView(
   public record Painter(boolean available, String provider) {}
 
   /**
+   * How a photo was taken.
+   *
+   * @param elevation from 90, straight above the cymbal, down to 0, level with it
+   */
+  public record Angle(int elevation, Pose.Fit fit, boolean holeFound, Light light, Warmth warmth) {
+    static Angle of(Sight sight) {
+      return sight == null
+          ? null
+          : new Angle(
+              (int) Math.round(sight.pose().elevation()),
+              sight.pose().fit(),
+              sight.pose().holeFound(),
+              sight.light(),
+              sight.warmth());
+    }
+  }
+
+  /**
    * @param preview a secret, short-lived link to the cymbal alone
    * @param roles what it can be used for
+   * @param angle null while it was not measured, and for pairs
    */
-  public record Photo(UUID id, StudioView view, String preview, List<ShotRole> roles) {
+  public record Photo(UUID id, StudioView view, String preview, List<ShotRole> roles, Angle angle) {
     @Override
     public String toString() {
       return "Photo[id=" + id + "]";
@@ -68,6 +94,9 @@ public record ShootView(
    * @param large a secret, short-lived link, or null while there is no picture
    * @param small the same, for lists
    * @param cymbal the cymbal alone, cut out, or null for close-ups
+   * @param scenery how room and stand were matched to it, or null for close-ups and older ones
+   * @param angle the same photo in words
+   * @param lightMatches whether the light of the photo could have come from this room
    */
   public record Picture(
       UUID id,
@@ -85,7 +114,10 @@ public record ShootView(
       boolean published,
       String large,
       String small,
-      String cymbal) {
+      String cymbal,
+      Scenery scenery,
+      Angle angle,
+      boolean lightMatches) {
     @Override
     public String toString() {
       return "Picture[id=" + id + "]";

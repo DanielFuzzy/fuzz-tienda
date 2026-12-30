@@ -19,7 +19,7 @@ class PhotoshootTest {
 
   private static final Instant NOW = Instant.parse("2026-12-30T10:00:00Z");
   private static final Made MADE =
-      new Made(1600, 2000, 1, "a", "b", Stand.BOOM, new Box(0.1, 0.1, 0.8, 0.6), 1);
+      new Made(1600, 2000, 1, "a", "b", Stand.BOOM, new Box(0.1, 0.1, 0.8, 0.6), 1, "c", null);
 
   private final UUID front = UUID.randomUUID();
   private final UUID back = UUID.randomUUID();
@@ -34,11 +34,12 @@ class PhotoshootTest {
 
   @Test
   void picturesWithoutAPhotoAreSaidToBeMissing() {
-    assertThat(shoot.shots()).hasSize(5);
+    assertThat(shoot.shots()).hasSize(6);
     assertThat(shoot.shots())
         .filteredOn(shot -> shot.status() == ShotStatus.NOT_AVAILABLE)
         .extracting(Shot::role)
-        .containsExactly(ShotRole.ALTERNATE, ShotRole.SIDE_PROFILE, ShotRole.DETAIL);
+        .containsExactly(
+            ShotRole.ALTERNATE, ShotRole.SIDE_PROFILE, ShotRole.DETAIL, ShotRole.PLAYING);
     Map<ShotRole, UUID> nothing = Map.of();
     UUID cymbal = UUID.randomUUID();
     assertThatThrownBy(() ->

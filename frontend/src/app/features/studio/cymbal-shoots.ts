@@ -9,7 +9,7 @@ import {
   untracked,
 } from '@angular/core';
 import { describeError } from '../../core/api/problem';
-import { FromServerPipe, LocalDatePipe, TranslatePipe } from '../../shared/i18n/i18n';
+import { FromServerPipe, LocalDatePipe, TranslatePipe, t } from '../../shared/i18n/i18n';
 import { MediaItem } from '../media/media.api';
 import {
   CymbalShoots,
@@ -19,6 +19,7 @@ import {
   STANDS,
   Scene,
   Shoot,
+  ShootAngle,
   ShootPicture,
   ShootStyle,
   ShootsApi,
@@ -135,6 +136,44 @@ export class CymbalPhotoshoots {
     );
   }
 
+  /** What the owner should know before a photo is shown as if it was being played. */
+  protected doubts(
+    angle: ShootAngle | null | undefined,
+    { stand, lightMatches }: { stand?: Stand | null; lightMatches?: boolean } = {},
+  ): string[] {
+    if (!angle) {
+      return [];
+    }
+    const found: string[] = [];
+    if (angle.fit === 'POOR') {
+      found.push(
+        t(
+          'A better angle is missing: this photo was taken from almost straight above. Take one from the side, at about 40°, with the bell and the whole top in sight.',
+        ),
+      );
+    } else if (angle.fit === 'CLOSE') {
+      found.push(
+        t(
+          'This photo was taken from quite high above ({0}°). One from the side, at about 40°, would look more natural.',
+          angle.elevation,
+        ),
+      );
+    }
+    if (!angle.holeFound) {
+      found.push(t('The hole in the middle was not found, so no stand can be shown.'));
+    } else if (stand === 'NONE') {
+      found.push(t('No stand is shown, because it would not fit this photo.'));
+    }
+    if (lightMatches === false) {
+      found.push(t('The light of this photo does not suit this studio. Compare it with another.'));
+    }
+    return found;
+  }
+
+  protected angleOf(photoId: string): ShootAngle | null {
+    return this.state()?.photos.find((photo) => photo.id === photoId)?.angle ?? null;
+  }
+
   protected hasApproved(shoot: Shoot): boolean {
     return shoot.pictures.some((each) => each.status === 'APPROVED');
   }
@@ -197,8 +236,8 @@ export class CymbalPhotoshoots {
     return this.run(() => this.api.decide(shoot, picture, decision));
   }
 
-  protected again(shoot: Shoot, picture: ShootPicture, photoId: string | null): Promise<void> {
-    return this.run(() => this.api.again(shoot, picture.role, photoId));
+  protected again(shoot: Shoot, role: ShotRole, photoId: string | null): Promise<void> {
+    return this.run(() => this.api.again(shoot, role, photoId));
   }
 
   protected act(shoot: Shoot, action: 'cancellation' | 'publication' | 'withdrawal') {

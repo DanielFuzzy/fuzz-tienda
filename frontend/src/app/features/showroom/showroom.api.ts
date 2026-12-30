@@ -1,3 +1,4 @@
+import { Lie } from './lie';
 import { labels, localNumber, t } from '../../shared/i18n/i18n';
 import { Money, formatMoney } from '../../shared/money';
 import { CYMBAL_TYPES, CymbalType, DefectType, Grade } from '../collection/collection.api';
@@ -38,12 +39,8 @@ export interface Exhibit {
 }
 
 /** Where the cymbal is in a picture that exists without it, as shares of that picture. */
-export interface ExhibitStage {
+export interface ExhibitStage extends Lie {
   photo: string;
-  x: number;
-  y: number;
-  width: number;
-  height: number;
 }
 
 /** A recording of this very cymbal that the owner has approved. */
@@ -113,8 +110,8 @@ export const photoOf = (id: string, photo: string, small = false) =>
 
 export const sideOf = (id: string, side: 'front' | 'back') => `/api/showroom/cymbals/${id}/${side}`;
 
-/** One layer of a picture: the room without the cymbal, or the cymbal without the room. */
-export const layerOf = (id: string, photo: string, layer: 'stage' | 'cymbal') =>
+/** One layer of a picture: the room, the cymbal, or what holds the cymbal from above. */
+export const layerOf = (id: string, photo: string, layer: 'stage' | 'cymbal' | 'mount') =>
   `${photoOf(id, photo)}/${layer}`;
 
 export const soundOf = (id: string, sound: string) => `/api/showroom/cymbals/${id}/sounds/${sound}`;

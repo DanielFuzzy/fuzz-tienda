@@ -11,6 +11,6 @@ public interface SceneRepository {
 
   Optional<Scene> find(UUID id);
 
-  /** The latest first. */
+  /** Those to choose from, the latest first. Retired ones can only be found by their id. */
   List<Scene> all();
 }

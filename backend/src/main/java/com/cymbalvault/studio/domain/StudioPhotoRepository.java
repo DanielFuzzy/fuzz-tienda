@@ -3,6 +3,7 @@ package com.cymbalvault.studio.domain;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -37,4 +38,10 @@ public interface StudioPhotoRepository {
 
   /** Accepted photos of a front or back whose cymbal was stored on its own, newest first. */
   List<StudioPhoto> findWithFace(Collection<UUID> cymbalIds);
+
+  /** Measuring again replaces what was measured before. */
+  void keepSight(UUID photoId, Sight sight, Instant at);
+
+  /** Photos that were not measured are absent. */
+  Map<UUID, Sight> sights(Collection<UUID> photoIds);
 }

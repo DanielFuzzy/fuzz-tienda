@@ -82,6 +82,11 @@ class ShowroomController {
     return picture(showroom.layer(id, photoId, File.CYMBAL));
   }
 
+  @GetMapping("/cymbals/{id}/photos/{photoId}/mount")
+  ResponseEntity<byte[]> mount(@PathVariable UUID id, @PathVariable UUID photoId) {
+    return picture(showroom.layer(id, photoId, File.MOUNT));
+  }
+
   /** As a resource, so that players can ask for parts of it. Some don't play anything else. */
   @GetMapping("/cymbals/{id}/sounds/{soundId}")
   ResponseEntity<Resource> sound(@PathVariable UUID id, @PathVariable UUID soundId) {

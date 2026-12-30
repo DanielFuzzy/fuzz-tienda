@@ -220,6 +220,12 @@ public final class StudioPhoto {
             .contains(status);
   }
 
+  /** Two cymbals have no single angle, and the back is never played. */
+  public boolean canBeMeasured() {
+    return profile == Profile.SINGLE_CYMBAL
+        && (view == StudioView.FRONT || view == StudioView.ISOMETRIC);
+  }
+
   /** Whether the owner has confirmed that it shows the front or the back of one whole cymbal. */
   public boolean showsASide() {
     return profile == Profile.SINGLE_CYMBAL

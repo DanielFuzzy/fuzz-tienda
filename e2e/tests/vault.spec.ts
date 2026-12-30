@@ -689,7 +689,8 @@ test('a cymbal is photographed in a studio, recorded, and heard by a visitor', a
   // Large enough for a studio, unlike the usual test photo.
   const shade = (x: number, y: number) => {
     const distance = Math.hypot(x - 1000, y - 750);
-    return distance < 600 ? 110 + 40 * Math.sin(distance / 6) : 235;
+    // The hole, the grooves, and a wall.
+    return distance < 16 ? 5 : distance < 600 ? 110 + 40 * Math.sin(distance / 6) : 235;
   };
   await page
     .locator('cv-scan-button input')
@@ -726,6 +727,9 @@ test('a cymbal is photographed in a studio, recorded, and heard by a visitor', a
   await shoot.getByText('Have a new one painted by AI').click();
   await shoot.getByRole('button', { name: 'Make the pictures' }).click();
   await shoot.getByRole('button', { name: 'Approve Main picture' }).click({ timeout: 60_000 });
+  // The test photo was taken from straight above, and the owner is told.
+  await expect(shoot.getByText('A better angle is missing').first()).toBeVisible();
+  await shoot.getByRole('button', { name: 'Approve Sound scene' }).click({ timeout: 60_000 });
 
   // Exactly what belongs to a crash. The microphone of the browser beeps.
   const sounds = page.locator('cv-cymbal-sounds');
@@ -761,7 +765,7 @@ test('a cymbal is photographed in a studio, recorded, and heard by a visitor', a
   await visitor.getByRole('button', { name: 'Sonido', exact: true }).click();
   const card = visitor.locator('cv-presentation-card');
   await expect(card.locator('.choices button')).toHaveText(['Crash']);
-  for (const layer of ['.room', '.box > img']) {
+  for (const layer of ['.room', '.cymbal', '.mount']) {
     await expect
       .poll(() => card.locator(layer).evaluate((img: HTMLImageElement) => img.naturalWidth))
       .toBeGreaterThan(0);

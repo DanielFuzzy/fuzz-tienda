@@ -29,6 +29,12 @@ public record Stage(double x, double y, double size) {
     return new Stage(0.5, 0.46, Math.clamp(size, SMALLEST, LARGEST));
   }
 
+  /** A little higher, so that more of the stand is seen. */
+  public static Stage forPlaying(Subject subject) {
+    Stage usual = of(subject);
+    return new Stage(usual.x(), 0.42, usual.size());
+  }
+
   public static double inches(Subject subject) {
     return subject.diameterInches() == null
         ? UNKNOWN_INCHES
