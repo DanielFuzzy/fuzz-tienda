@@ -12,8 +12,9 @@ spring:
   task:
     scheduling:
       pool:
-        # The quick and the heavy queue, four that wait for answers, and the hourly cleaning.
-        size: 7
+        # The quick and the heavy queue, four that wait for answers, three that
+        # research, and the hourly cleaning.
+        size: 10
   session:
     timeout: 7d
     jdbc:

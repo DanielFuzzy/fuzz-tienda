@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.cymbalvault.ApprovedPrice;
 import com.cymbalvault.IntegrationTest;
 import com.cymbalvault.shared.infrastructure.OutboxWorker;
 import com.jayway.jsonpath.JsonPath;
@@ -53,7 +54,12 @@ class PastSaleApiIT {
 
   @Test
   void approvedSalesOfAModelGiveItsCymbalsAPrice() throws Exception {
-    String cymbal = id(send(post("/api/cymbals"), "{'details':{'modelId':'%s'}}".formatted(model)));
+    String cymbal =
+        id(
+            send(
+                post("/api/cymbals"),
+                "{'details':{'modelId':'%s'},'sellingPrice':2000}".formatted(model)));
+    ApprovedPrice.forget(jdbc);
     worker.drain();
     // Written a little differently, it is still the same model.
     save("a|1", "meinl", "2023-05-01", "2300", null).andExpect(status().isCreated());

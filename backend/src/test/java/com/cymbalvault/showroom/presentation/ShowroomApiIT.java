@@ -365,7 +365,7 @@ class ShowroomApiIT {
     return id(
         send(
             post("/api/cymbals"),
-            "{'details':{'modelId':'%s','serialNumber':'secret-1','nickname':'secret-name','notes':'secret-notes','markings':'secret-marks','weightGrams':2100,'weightSource':'ESTIMATED'}}"
+            "{'details':{'modelId':'%s','serialNumber':'secret-1','nickname':'secret-name','notes':'secret-notes','markings':'secret-marks','weightGrams':2100,'weightSource':'ESTIMATED'},'sellingPrice':2000}"
                 .formatted(model)));
   }
 

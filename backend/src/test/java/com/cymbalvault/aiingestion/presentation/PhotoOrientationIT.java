@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.cymbalvault.AiServiceStub;
+import com.cymbalvault.ApprovedPrice;
 import com.cymbalvault.IntegrationTest;
 import com.cymbalvault.QrPictures;
 import com.cymbalvault.media.api.MediaIntake;
@@ -311,6 +312,10 @@ class PhotoOrientationIT {
     List<String> drafts = JsonPath.read(body(mvc.perform(get(path("")))), "$.drafts[*].id");
     assertThat(drafts).isNotEmpty();
     for (String draft : drafts) {
+      ApprovedPrice.approve(
+          mvc,
+          draft,
+          "'manufacturer':'Paiste','productLine':'2002','modelName':'Crash','type':'CRASH','diameterInches':18");
       List<String> proposals =
           JsonPath.read(body(mvc.perform(get("/api/ingestions/" + draft))), "$.proposals[*].id");
       send(

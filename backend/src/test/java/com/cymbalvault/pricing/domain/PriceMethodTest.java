@@ -37,7 +37,8 @@ class PriceMethodTest {
       LocalDate since,
       String cost,
       String target) {
-    return new Inputs(grade, defects, forSale, forSale, n(offered), since, n(cost), n(target));
+    return new Inputs(
+        "meinl", grade, defects, forSale, forSale, n(offered), since, n(cost), n(target));
   }
 
   private static Evidence price(PriceKind kind, String price, String grade, LocalDate day) {
@@ -75,10 +76,23 @@ class PriceMethodTest {
     assertThat(suggestion.lowest()).isEqualByComparingTo("1000");
     assertThat(suggestion.highest()).isEqualByComparingTo("1200");
     assertThat(suggestion.confidence()).isEqualTo(Confidence.MEDIUM);
-    assertThat(suggestion.reasons()).containsExactly(Reason.FROM_SALES);
+    assertThat(suggestion.reasons()).containsExactly(Reason.FROM_SALES, Reason.OTHERS_ASK_MORE);
     assertThat(suggestion.evidence())
         .filteredOn(each -> each.kind() == PriceKind.ASKED)
         .allMatch(each -> each.use() == Use.ONLY_ASKED);
+  }
+
+  @Test
+  void aPriceFromSalesIsNotAboveWhatOthersAskNow() {
+    PriceSuggestion capped =
+        suggest(GOOD, sold("2000"), sold("2400"), asked("1700"), asked("1800"), asked("2600"));
+    assertThat(capped.price()).isEqualByComparingTo("1800");
+    assertThat(capped.lowest()).isLessThanOrEqualTo(capped.price());
+    assertThat(capped.reasons()).contains(Reason.OTHERS_ASK_LESS);
+    // Two offers are too few to say what others ask.
+    PriceSuggestion kept = suggest(GOOD, sold("2000"), sold("2400"), asked("1700"), asked("1800"));
+    assertThat(kept.price()).isEqualByComparingTo("2200");
+    assertThat(kept.reasons()).doesNotContain(Reason.OTHERS_ASK_LESS, Reason.OTHERS_ASK_MORE);
   }
 
   @Test

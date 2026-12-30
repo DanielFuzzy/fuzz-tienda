@@ -55,6 +55,15 @@ async function correct(page: Page, field: string, label: string, value: string):
   await page.locator(`#fact-${field}`).fill(value);
 }
 
+/** Nothing is registered before the owner has approved what to ask for it. */
+async function priceAt(page: Page, amount: string): Promise<void> {
+  const price = page.locator('cv-draft-price');
+  // Asked for once the owner has stopped typing the size.
+  await price.getByLabel('Selling price in MXN').fill(amount, { timeout: 20_000 });
+  await price.getByRole('button', { name: 'Save my price' }).click();
+  await expect(price.getByText(/Selling price approved/)).toBeVisible();
+}
+
 test('cymbals are approved one by one while others are still being read', async ({ page }) => {
   await signIn(page);
   // Two photos of the first cymbal, and one of each of the others.
@@ -76,6 +85,14 @@ test('cymbals are approved one by one while others are still being read', async 
   await expect(approve).toBeDisabled();
   await page.locator('#fact-DIAMETER_INCHES').fill('18');
   await page.getByRole('button', { name: 'Leave out: Serial number' }).click();
+  // The web knows no price of this size. None is made up, and none can be left out.
+  const price = page.locator('cv-draft-price');
+  await expect(price.getByText('Not enough evidence for a price.')).toBeVisible({
+    timeout: 20_000,
+  });
+  await expect(page.getByText('Approve a selling price first.')).toBeVisible();
+  await expect(approve).toBeDisabled();
+  await priceAt(page, '2500');
   await approve.click();
 
   // The others are still on their way, and the first of them comes by itself.
@@ -88,6 +105,7 @@ test('cymbals are approved one by one while others are still being read', async 
   await expect(title).toHaveText('Cymbal 3');
   await page.getByRole('button', { name: 'Cymbal 2: waits for you' }).click();
   await expect(page.locator('.row', { hasText: 'Diameter' })).toContainText('20″');
+  await priceAt(page, '2600');
   await approve.click();
 
   // What was found is still there after the page was closed.
@@ -96,15 +114,19 @@ test('cymbals are approved one by one while others are still being read', async 
   for (const number of [3, 4]) {
     await expect(title).toHaveText(`Cymbal ${number}`);
     await page.locator('#fact-DIAMETER_INCHES').fill('14');
+    // This size is offered in Mexico. What was found is there before anything is registered.
+    await expect(price.getByLabel('Selling price in MXN')).toHaveValue('1600', { timeout: 20_000 });
+    await price.getByText('What it is based on').click();
+    await expect(price.getByText('Platillo parecido')).toBeVisible();
+    await expect(price.getByText(/Puebla/).first()).toBeVisible();
+    await expect(approve).toBeDisabled();
+    await price.getByRole('button', { name: 'Accept price' }).click();
     await approve.click();
   }
 
   await expect(page.getByRole('heading', { name: 'All 4 cymbals are registered' })).toBeVisible();
-  // A price is worked out for each without being asked. The web only knows prices of small ones.
-  const prices = page.getByRole('region', { name: 'Prices to approve' });
-  await expect(prices.getByRole('listitem')).toHaveCount(4);
-  await expect(prices.getByText('MX$1,600.00')).toHaveCount(2);
-  await expect(prices.getByText('Not enough evidence for a price.')).toHaveCount(2);
+  // Every price is settled, so nothing is left to do after the registration.
+  await expect(page.getByRole('button', { name: 'Accept price' })).toHaveCount(0);
   await page.getByRole('link', { name }).first().click();
   await expect(page.getByRole('heading', { level: 1 })).toContainText(name);
   await expect(page.getByText('831204')).toHaveCount(0);
@@ -113,6 +135,7 @@ test('cymbals are approved one by one while others are still being read', async 
     return (await fetch(`/api/cymbals/${id}/media`)).json();
   });
   expect(media).toHaveLength(2);
+  await expect(page.getByText('You want to ask MX$2,500.00.')).toBeVisible();
   expect(media.find((each: { cover: boolean }) => each.cover).fileName).toBe('whole.png');
   expect(complaints).toEqual([]);
 });
@@ -187,6 +210,7 @@ test('a purchase is for sale before it arrives, and its arrival is quick', async
   await page.locator('#acq-currency').selectOption('USD');
   await page.locator('#delivery-from').fill(inDays(3));
   await page.locator('#delivery-by').fill(inDays(7));
+  await priceAt(page, '3000');
   await page.getByRole('button', { name: 'Register cymbal' }).click();
 
   await expect(page).toHaveURL(/\/sales\/[0-9a-f-]+$/);
@@ -276,6 +300,7 @@ test('a cymbal goes from photo and receipt to label, value and archive', async (
   await expect(page.locator('#model')).toBeVisible();
   await page.locator('#acq-price').fill('150');
   await page.locator('#acq-currency').selectOption('EUR');
+  await priceAt(page, '3000');
   await page.getByRole('button', { name: 'Register cymbal' }).click();
   await expect(page.getByRole('heading', { name: 'The cymbal is registered' })).toBeVisible();
   await page.getByRole('link', { name: line }).first().click();
@@ -544,6 +569,7 @@ test('a cymbal is stored, found, taken out and returned in the drawers', async (
   await page.locator('#fact-DIAMETER_INCHES').fill('18');
   await page.locator('#fact-WEIGHT_GRAMS').fill('1500');
   await page.getByLabel('It was weighed, this is not an estimate').check();
+  await priceAt(page, '2000');
   await page.getByRole('button', { name: 'Approve', exact: true }).click();
   const registered = await page.getByRole('link', { name: line }).getAttribute('href');
   await page.goto(registered!.replace('/cymbals/', '/storage/place/'));
@@ -719,6 +745,7 @@ test('seven cymbals are scanned together, planned together and put away', async 
       await expect(page.locator('#fact-WEIGHT_GRAMS')).toHaveValue('300', { timeout: 20_000 });
       await expect(page.locator('cv-weight-reasons')).toContainText('maker.test');
     }
+    await priceAt(page, '2000');
     await page.getByRole('button', { name: 'Approve', exact: true }).click();
     await expect(page.locator('.dot.done')).toHaveCount(i < 6 ? i + 1 : 0);
   }
@@ -922,6 +949,7 @@ test('labels in the photos are assigned with the registration', async ({ page })
     await expect(label).toContainText('Will be assigned on registration');
     await expect(label).not.toContainText(labels[1 - index].payload);
     await page.locator('#fact-DIAMETER_INCHES').fill(String(14 + 2 * index));
+    await priceAt(page, '2000');
     await page.getByRole('button', { name: 'Approve', exact: true }).click();
   }
   await expect(page.getByRole('heading', { name: 'All 2 cymbals are registered' })).toBeVisible();
@@ -1018,6 +1046,7 @@ test('a scanned label opens its cymbal and tells where it is now', async ({ page
   await scan(page, 'cymbal.png');
   await correct(page, 'PRODUCT_LINE', 'Product line', line);
   await page.locator('#fact-DIAMETER_INCHES').fill('18');
+  await priceAt(page, '2000');
   await page.getByRole('button', { name: 'Approve', exact: true }).click();
   const profile = (await page.getByRole('link', { name: line }).getAttribute('href'))!;
 

@@ -971,7 +971,40 @@ export const INTERFACE = {
   'There are too few recent sales, so sales from more than two years ago count too. Prices may have changed since then.':
     'Hay muy pocas ventas recientes, así que también cuentan las de hace más de dos años. Los precios pueden haber cambiado desde entonces.',
   'Not counted: very different condition': 'No cuenta: su estado es muy distinto',
-  'Not counted: there are enough sales': 'No cuenta: ya hay suficientes ventas',
+  'Not counted, there are enough sales. It only keeps the price from being too high.':
+    'No cuenta, ya hay suficientes ventas. Solo evita que el precio sea demasiado alto.',
+  'Others ask less for this model now, so the price follows them and not the earlier sales.':
+    'Ahora otros piden menos por este modelo, así que el precio los sigue a ellos y no a las ventas anteriores.',
+  'Others ask more for this model now. What buyers really paid counts more.':
+    'Ahora otros piden más por este modelo. Cuenta más lo que los compradores pagaron de verdad.',
+  'Offered as: {0}': 'Ofrecido como: {0}',
+  'AI suggested selling price': 'Precio de venta sugerido por la IA',
+  'The price is researched as soon as the model, its type and its size are known.':
+    'El precio se investiga en cuanto se conocen el modelo, su tipo y su tamaño.',
+  Low: 'Bajo',
+  High: 'Alto',
+  'Comparable prices: {0}. Counted: {1}.': 'Precios comparables: {0}. Cuentan: {1}.',
+  'You can go on with the rest, or enter your own price now.':
+    'Puedes seguir con lo demás, o poner ya tu propio precio.',
+  'Searching the web is not set up, so nothing was researched.':
+    'La búsqueda en internet no está configurada, así que no se investigó nada.',
+  'The web could not be searched. Try it again, or enter your own price.':
+    'No se pudo buscar en internet. Inténtalo otra vez o pon tu propio precio.',
+  'Calculated by fixed rules from your sales, the prices you enter and offers found on the web. An asking price is not a sale.':
+    'Calculado con reglas fijas a partir de tus ventas, los precios que anotas y las ofertas encontradas en internet. Un precio pedido no es una venta.',
+  'Selling price': 'Precio de venta',
+  'Selling price approved: {0}': 'Precio de venta aprobado: {0}',
+  'Selling price in {0}': 'Precio de venta en {0}',
+  'Approve a selling price first.': 'Primero aprueba un precio de venta.',
+  'You approved {0} before. The cymbal has changed or you searched again, so approve a price once more.':
+    'Antes aprobaste {0}. El platillo cambió o volviste a buscar, así que aprueba un precio otra vez.',
+  'You rejected the suggested price. Enter your own.':
+    'Rechazaste el precio sugerido. Pon el tuyo.',
+  'Search the web again': 'Buscar otra vez en internet',
+  'It cost you {0}.': 'Te costó {0}.',
+  'What it cost is not known, so the profit is not known either.':
+    'No se sabe cuánto costó, así que tampoco se conoce la ganancia.',
+  'Working out the price…': 'Calculando el precio…',
   'Only for comparison': 'Solo para comparar',
   'Your sale': 'Tu venta',
   'Entered by you': 'Lo escribiste tú',
@@ -1038,7 +1071,6 @@ export const INTERFACE = {
     'No se conoce el envío o los impuestos de la compra, así que la ganancia puede ser menor.',
   Profit: 'Ganancia',
   'Costs and targets': 'Costos y metas',
-  'It cost you {0}.': 'Te costó {0}.',
   'What it cost is not known, so there is no profit to show.':
     'No se sabe cuánto costó, así que no hay ganancia que mostrar.',
   'Ask at least {0} to reach your target.': 'Pide al menos {0} para llegar a tu meta.',
@@ -1788,6 +1820,10 @@ export const INTERFACE = {
  * that is missing here is shown in English.
  */
 export const SERVER: Readonly<Record<string, string>> = {
+  'Approve a selling price first': 'Primero aprueba un precio de venta',
+  'The model or its condition has changed since you approved the price. Approve it again':
+    'El modelo o su estado cambió desde que aprobaste el precio. Apruébalo otra vez',
+  'Nothing is known about this draft yet': 'Todavía no se sabe nada de este borrador',
   'Searching the web is not set up': 'La búsqueda en internet no está configurada',
   // Any record
   'Something went wrong on the server': 'Algo ha fallado en el servidor',

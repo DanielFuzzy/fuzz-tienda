@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.cymbalvault.AiServiceStub;
+import com.cymbalvault.ApprovedPrice;
 import com.cymbalvault.IntegrationTest;
 import com.cymbalvault.aiingestion.api.IngestionConfirmed;
 import com.cymbalvault.collection.api.CymbalRegistered;
@@ -66,6 +67,7 @@ class IngestionApiIT {
                     .formatted(brand)),
             "$.id");
     draft = read(send(post("/api/ingestions"), ""), "$.id");
+    ApprovedPrice.forModel(mvc, jdbc, draft, model);
   }
 
   @Test

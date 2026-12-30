@@ -1,20 +1,17 @@
 import { httpResource } from '@angular/common/http';
-import { Component, computed, effect, inject, input, linkedSignal, signal } from '@angular/core';
+import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { describeError } from '../../core/api/problem';
 import { TranslatePipe } from '../../shared/i18n/i18n';
 import { formatMoney } from '../../shared/money';
 import { CONFIDENCES, PricingApi, REASONS, WaitingPrice } from './pricing.api';
 
-const LOOK_AGAIN_MILLISECONDS = 1500;
-const MOST_LOOKS = 6;
-
 /** Prices suggested without being asked. Nothing is asked for a cymbal until the owner says so. */
 @Component({
   selector: 'cv-waiting-prices',
   imports: [RouterLink, TranslatePipe],
   template: `
-    @if (priced().length || unpriced().length || error()) {
+    @if (priced().length || error()) {
       <section class="panel" aria-labelledby="waiting-heading">
         <h2 id="waiting-heading">{{ 'Prices to approve' | t }}</h2>
         @if (error(); as message) {
@@ -57,23 +54,6 @@ const MOST_LOOKS = 6;
               </div>
             </li>
           }
-          @for (each of unpriced(); track each.cymbalId) {
-            <li>
-              <div>
-                <a [routerLink]="['/cymbals', each.cymbalId]" fragment="price">{{
-                  each.cymbalName
-                }}</a>
-                <p class="muted">
-                  {{
-                    each.searching
-                      ? ('Searching the web for used prices in Mexico. This can take some minutes.'
-                        | t)
-                      : reasons.TOO_LITTLE_EVIDENCE
-                  }}
-                </p>
-              </div>
-            </li>
-          }
         </ul>
       </section>
     }
@@ -104,9 +84,6 @@ const MOST_LOOKS = 6;
 export class WaitingPrices {
   private readonly api = inject(PricingApi);
 
-  /** Only these, which were just registered. Without it, all that have a price. */
-  readonly cymbals = input<readonly string[]>();
-
   protected readonly confidences = CONFIDENCES;
   protected readonly reasons = REASONS;
   private readonly found = httpResource<WaitingPrice[]>(() => '/api/price-suggestions/waiting');
@@ -115,70 +92,22 @@ export class WaitingPrices {
     source: () => (this.found.hasValue() ? this.found.value() : undefined),
     computation: (now, before) => now ?? before?.value ?? [],
   });
-  private readonly shown = computed(() => {
-    const only = this.cymbals();
-    return only ? this.all().filter((each) => only.includes(each.cymbalId)) : this.all();
-  });
+  /** One without enough evidence has nothing to approve. */
   protected readonly priced = computed(() =>
-    this.shown().filter((each) => each.suggestion.price !== null),
+    this.all().filter((each) => each.suggestion.price !== null),
   );
-  /** New ones without a price in any market. Later they would only be noise. */
-  protected readonly unpriced = computed(() => {
-    if (!this.cymbals()) {
-      return [];
-    }
-    const priced = new Set(this.priced().map((each) => each.cymbalId));
-    // The market that is being searched says more than the other one.
-    const inOrder = [...this.shown()].sort((a, b) => Number(b.searching) - Number(a.searching));
-    const rest = inOrder.filter(
-      (each) => !priced.has(each.cymbalId) && !this.decided().has(each.cymbalId),
-    );
-    return rest.filter(
-      (each, at) => rest.findIndex((other) => other.cymbalId === each.cymbalId) === at,
-    );
-  });
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
-  private readonly decided = signal<ReadonlySet<string>>(new Set());
-  private looks = 0;
-  private waits = 0;
-
-  constructor() {
-    // Without a price, the market is searched, which takes up to some minutes.
-    effect((onCleanup) => {
-      const searching = this.shown().some((each) => each.searching);
-      if (this.cymbals() && searching && !this.found.isLoading() && this.waits < 100) {
-        const timer = setTimeout(() => {
-          this.waits++;
-          this.found.reload();
-        }, 4000);
-        onCleanup(() => clearTimeout(timer));
-      }
-    });
-    // The price of a new cymbal is worked out a moment after it was registered.
-    effect((onCleanup) => {
-      const known = new Set([...this.decided(), ...this.shown().map((each) => each.cymbalId)]);
-      const missing = (this.cymbals() ?? []).some((each) => !known.has(each));
-      if (missing && !this.found.isLoading() && this.looks < MOST_LOOKS) {
-        const timer = setTimeout(() => {
-          this.looks++;
-          this.found.reload();
-        }, LOOK_AGAIN_MILLISECONDS);
-        onCleanup(() => clearTimeout(timer));
-      }
-    });
-  }
 
   protected money(amount: number, currency: string): string {
     return formatMoney({ amount, currency });
   }
 
-  protected async accept({ cymbalId, suggestion }: WaitingPrice): Promise<void> {
+  protected async accept({ suggestion }: WaitingPrice): Promise<void> {
     this.busy.set(true);
     this.error.set(null);
     try {
       await this.api.decide(suggestion.id, 'ACCEPTED');
-      this.decided.update((all) => new Set(all).add(cymbalId));
     } catch (error) {
       this.error.set(describeError(error));
     } finally {

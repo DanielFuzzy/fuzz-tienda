@@ -1,6 +1,7 @@
 package com.cymbalvault.collection.api;
 
 import java.math.BigDecimal;
+import java.util.Optional;
 import java.util.UUID;
 
 /** Lets another module name a model that the owner has confirmed. */
@@ -18,4 +19,7 @@ public interface CatalogEntries {
    * The entry of the catalog with this name and size, or a new one. Joins the caller's transaction.
    */
   UUID findOrCreate(ModelDescription model);
+
+  /** Changes nothing. */
+  Optional<UUID> find(ModelDescription model);
 }

@@ -16,7 +16,9 @@ public interface OutboxHandler {
     /** Takes long and needs much of this computer, so there is one at a time. */
     HEAVY,
     /** Mostly waits for somebody else, so several can wait at once. */
-    WAITING
+    WAITING,
+    /** The same, but for some minutes, so that it never keeps a scan waiting. */
+    RESEARCH
   }
 
   default Queue queue() {

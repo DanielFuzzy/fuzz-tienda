@@ -223,6 +223,8 @@ describe('Profit', () => {
                 grade: 'GOOD',
                 day: '2026-01-02',
                 use: 'COUNTED',
+                offered: null,
+                place: null,
               },
             ],
             reasons: ['FROM_SALES', 'DAMAGE_NOT_PRICED'],
@@ -342,18 +344,16 @@ describe('Profit', () => {
     searching: false,
   });
 
-  it('offers the prices of new cymbals for approval, and says which have none', async () => {
+  it('offers the prices that can be approved', async () => {
     const created = TestBed.createComponent(WaitingPrices);
-    created.componentRef.setInput('cymbals', ['c1', 'c2']);
     page = created.nativeElement;
     created.detectChanges();
-    const all = [waiting('c1', 's1', 1200), waiting('c2', 's2', null), waiting('c9', 's9', 700)];
+    const all = [waiting('c1', 's1', 1200), waiting('c2', 's2', null)];
     await answer('/api/price-suggestions/waiting', all);
     await created.whenStable();
     expect(page.textContent).toContain('MX$1,200.00');
     expect(page.textContent).toContain('Little certainty');
-    expect(page.textContent).toContain('Not enough evidence for a price.');
-    expect(page.textContent).not.toContain('Cymbal c9');
+    expect(page.textContent).not.toContain('Cymbal c2');
     press('Accept price');
     const decided = http.expectOne('/api/price-suggestions/s1/decision');
     expect(decided.request.body).toEqual({ kind: 'ACCEPTED', price: null });
@@ -361,32 +361,7 @@ describe('Profit', () => {
     await answer('/api/price-suggestions/waiting', all.slice(1));
     await vi.waitFor(async () => {
       await created.whenStable();
-      expect(page.textContent).not.toContain('Cymbal c1');
+      expect(page.querySelector('section')).toBeNull();
     });
-    expect(page.textContent).toContain('Cymbal c2');
-  });
-
-  it('says that the market is being searched for a new cymbal', async () => {
-    const created = TestBed.createComponent(WaitingPrices);
-    created.componentRef.setInput('cymbals', ['c2']);
-    page = created.nativeElement;
-    created.detectChanges();
-    const dollars = { ...waiting('c2', 's3', null), currency: 'USD' };
-    await answer('/api/price-suggestions/waiting', [
-      dollars,
-      { ...waiting('c2', 's2', null), searching: true },
-    ]);
-    await created.whenStable();
-    expect(page.textContent).toContain('Searching the web for used prices in Mexico.');
-    expect(page.querySelectorAll('li').length).toBe(1);
-  });
-
-  it('shows only prices that can be approved when nothing was just registered', async () => {
-    const created = TestBed.createComponent(WaitingPrices);
-    page = created.nativeElement;
-    created.detectChanges();
-    await answer('/api/price-suggestions/waiting', [waiting('c2', 's2', null)]);
-    await created.whenStable();
-    expect(page.querySelector('section')).toBeNull();
   });
 });

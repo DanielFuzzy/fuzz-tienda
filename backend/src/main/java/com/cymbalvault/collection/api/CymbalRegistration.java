@@ -24,5 +24,6 @@ public interface CymbalRegistration {
       String notes,
       FirstAssessment assessment) {}
 
-  UUID register(NewCymbal cymbal);
+  /** Refused unless the owner has approved a selling price for the draft. */
+  UUID register(NewCymbal cymbal, UUID draftId);
 }

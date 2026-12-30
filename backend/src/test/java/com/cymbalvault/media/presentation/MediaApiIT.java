@@ -71,7 +71,11 @@ class MediaApiIT {
                 post("/api/cymbal-models"),
                 "{'manufacturerId':'%s','productLine':'2002','name':'Crash','type':'CRASH','diameterInches':18}"
                     .formatted(brand)));
-    cymbal = id(send(post("/api/cymbals"), "{'details':{'modelId':'%s'}}".formatted(model)));
+    cymbal =
+        id(
+            send(
+                post("/api/cymbals"),
+                "{'details':{'modelId':'%s'},'sellingPrice':2000}".formatted(model)));
   }
 
   @ParameterizedTest

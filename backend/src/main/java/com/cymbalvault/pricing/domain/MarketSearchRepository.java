@@ -11,7 +11,7 @@ public interface MarketSearchRepository {
 
   Optional<MarketSearchRun> find(UUID id);
 
-  Optional<MarketSearchRun> latest(UUID modelId, Market market);
+  Optional<MarketSearchRun> latest(String modelKey, Market market);
 
   void finish(UUID id, Instant now, boolean failed, int found);
 }

@@ -7,6 +7,7 @@ import { FoundCode, Proposal } from '../ingestion/ingestion.api';
 import { PendingScan } from '../ingestion/pending-scan';
 import { ScanNote } from '../ingestion/scan-note';
 import { MediaItem } from '../media/media.api';
+import { PricedCymbal } from '../pricing/pricing.api';
 import { Drawer, Load, StandingCymbal } from '../storage/drawers/drawers.api';
 import { FlightCase } from '../storage/drawers/flight-case';
 import { ChecklistPage } from '../storage/plans/checklist-page';
@@ -137,6 +138,23 @@ const batch = (more: Partial<Batch> = {}): Batch => ({
   groups: [],
   drafts: [],
   ...more,
+});
+
+const priceView = (approved: number | null) => ({
+  currency: 'MXN',
+  suggestion: {
+    price: 2000,
+    lowest: 1,
+    highest: 3000,
+    confidence: 'LOW',
+    evidence: [],
+    reasons: [],
+  },
+  decision: approved && { kind: 'ACCEPTED', approved, decidedAt: '2026-12-29T10:00:00Z' },
+  approvedBefore: null,
+  research: { available: true, searching: false, finishedAt: null, failed: false, found: 0 },
+  cost: { total: null, complete: true, lines: [] },
+  profit: null,
 });
 
 let http: HttpTestingController;
@@ -295,6 +313,18 @@ describe('ScanQueue', () => {
     await answer(fixture, `/api/ingestions/${id}/labels`, { searching: false, found: codes });
   }
 
+  /** The price is a part of its own, with tests of its own. */
+  async function price(id: string, approved: number | null = 2000): Promise<PricedCymbal> {
+    const request = await vi.waitFor(() => {
+      fixture.detectChanges();
+      return http.expectOne({ method: 'PUT', url: `/api/draft-prices/${id}` });
+    }, 3000);
+    request.flush(priceView(approved));
+    await new Promise((resolve) => setTimeout(resolve));
+    fixture.detectChanges();
+    return request.request.body;
+  }
+
   const heading = () => pageOf(fixture).querySelector('h2')!.textContent.trim();
   const row = (name: string) =>
     [...pageOf(fixture).querySelectorAll('.row')].find((each) =>
@@ -327,6 +357,9 @@ describe('ScanQueue', () => {
     fixture.detectChanges();
     expect(heading()).toBe('Cymbal 2');
 
+    expect(approve().disabled).toBe(true);
+    expect(pageOf(fixture).textContent).toContain('Approve a selling price first.');
+    expect(await price('y')).toMatchObject({ modelName: 'Crash', diameterInches: 18, paid: null });
     press(fixture, 'Approve');
     const request = http.expectOne('/api/batches/b1/drafts/y/approval');
     expect(request.request.body).toEqual({
@@ -377,7 +410,16 @@ describe('ScanQueue', () => {
     enter('WEIGHT_GRAMS', '2300');
     row('Weight').querySelector<HTMLInputElement>('[type=checkbox]')!.click();
     fixture.detectChanges();
-    expect(approve().disabled).toBe(false);
+    expect(await price('x', null)).toMatchObject({ modelName: 'Medium', defects: 0, grade: null });
+    expect(approve().disabled, 'a suggestion is no approval').toBe(true);
+    press(fixture, 'Accept price');
+    const decided = await vi.waitFor(() => http.expectOne('/api/draft-prices/x/decision'));
+    expect(decided.request.body.price).toBe(2000);
+    decided.flush(priceView(2000));
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(approve().disabled).toBe(false);
+    });
     press(fixture, 'Approve');
     expect(http.expectOne('/api/batches/b1/drafts/x/approval').request.body).toEqual({
       proposals: ['MANUFACTURER Paiste', 'PRODUCT_LINE 2002', 'MODEL_NAME Medium', 'TYPE CRASH'],
@@ -424,6 +466,7 @@ describe('ScanQueue', () => {
     expect(row('Weight').textContent).toContain('± 10 %');
     // Nobody can say by mistake that an estimate was weighed.
     expect(row('Weight').querySelector('[type=checkbox]')).toBeNull();
+    await price('x');
     press(fixture, 'Approve');
     expect(http.expectOne('/api/batches/b1/drafts/x/approval').request.body).toMatchObject({
       entered: { WEIGHT_GRAMS: '1480' },
@@ -462,6 +505,7 @@ describe('ScanQueue', () => {
     expect(approve().disabled).toBe(true);
     press(fixture, 'Yes, this QR belongs to this cymbal');
     expect(pageOf(fixture).textContent).toContain('Will be assigned on registration');
+    await price('x');
     press(fixture, 'Approve');
     const request = http.expectOne('/api/batches/b1/drafts/x/approval');
     expect(request.request.body.label).toEqual({

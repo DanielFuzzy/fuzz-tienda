@@ -4,6 +4,7 @@ import { describeError } from '../../core/api/problem';
 import { LocalDatePipe, TranslatePipe } from '../../shared/i18n/i18n';
 import { formatMoney } from '../../shared/money';
 import { GRADES, Grade, options } from '../collection/collection.api';
+import { PriceEvidence } from './price-evidence';
 import {
   CONFIDENCES,
   DECISIONS,
@@ -16,13 +17,12 @@ import {
   PriceKind,
   PricingApi,
   REASONS,
-  USES,
 } from './pricing.api';
 
 /** Suggests what to ask, with the evidence. The owner accepts, changes or rejects it. */
 @Component({
   selector: 'cv-cymbal-price',
-  imports: [LocalDatePipe, TranslatePipe],
+  imports: [LocalDatePipe, PriceEvidence, TranslatePipe],
   templateUrl: './cymbal-price.html',
   styleUrl: './cymbal-price.scss',
 })
@@ -37,12 +37,10 @@ export class CymbalPrice {
   protected readonly markets = MARKETS;
   protected readonly confidences = CONFIDENCES;
   protected readonly reasons = REASONS;
-  protected readonly uses = USES;
   protected readonly sources = EVIDENCE_SOURCES;
   protected readonly decisions = DECISIONS;
   protected readonly kindNames = PRICE_KINDS;
   protected readonly kinds = options(PRICE_KINDS);
-  protected readonly gradeNames = GRADES;
   protected readonly grades = options(GRADES);
   protected readonly today = new Date().toLocaleDateString('sv');
   protected readonly found = httpResource<MarketSuggestions[]>(

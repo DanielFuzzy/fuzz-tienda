@@ -41,4 +41,11 @@ class BackgroundWork {
   void drainWaitingOutbox() {
     worker.drain(Queue.WAITING);
   }
+
+  @Scheduled(fixedDelay = 1_000)
+  @Scheduled(fixedDelay = 1_000, initialDelay = 1)
+  @Scheduled(fixedDelay = 1_000, initialDelay = 2)
+  void drainResearchOutbox() {
+    worker.drain(Queue.RESEARCH);
+  }
 }

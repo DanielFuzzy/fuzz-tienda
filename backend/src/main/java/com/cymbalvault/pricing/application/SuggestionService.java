@@ -2,17 +2,15 @@ package com.cymbalvault.pricing.application;
 
 import com.cymbalvault.collection.api.CymbalDescriptions;
 import com.cymbalvault.collection.api.CymbalDescriptions.Condition;
+import com.cymbalvault.collection.api.CymbalDescriptions.Description;
 import com.cymbalvault.collection.api.CymbalDirectory;
 import com.cymbalvault.collection.api.CymbalDirectory.CymbalReference;
 import com.cymbalvault.pricing.application.MarketResearch.ResearchView;
 import com.cymbalvault.pricing.application.PricingViews.MarketView;
-import com.cymbalvault.pricing.domain.Evidence;
-import com.cymbalvault.pricing.domain.Evidence.Source;
-import com.cymbalvault.pricing.domain.Evidence.Use;
 import com.cymbalvault.pricing.domain.Market;
 import com.cymbalvault.pricing.domain.MarketPrice;
 import com.cymbalvault.pricing.domain.MarketPrice.Origin;
-import com.cymbalvault.pricing.domain.PastSaleRepository;
+import com.cymbalvault.pricing.domain.ModelIdentity;
 import com.cymbalvault.pricing.domain.PriceDecision;
 import com.cymbalvault.pricing.domain.PriceKind;
 import com.cymbalvault.pricing.domain.PriceMethod;
@@ -25,11 +23,9 @@ import com.cymbalvault.shared.domain.ConflictException;
 import com.cymbalvault.shared.domain.Money;
 import com.cymbalvault.shared.domain.NotFoundException;
 import com.cymbalvault.shared.domain.RuleViolationException;
-import com.cymbalvault.valuation.api.ListingEvidence;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -75,32 +71,29 @@ public class SuggestionService {
       boolean searching) {}
 
   private final SuggestionRepository suggestions;
-  private final PastSaleRepository pastSales;
+  private final MarketEvidence evidence;
   private final PricingService pricing;
   private final CymbalDirectory cymbals;
   private final CymbalDescriptions descriptions;
   private final SalePrices sales;
-  private final ListingEvidence valuations;
   private final MarketResearch research;
   private final Clock clock;
 
   SuggestionService(
       SuggestionRepository suggestions,
-      PastSaleRepository pastSales,
+      MarketEvidence evidence,
       PricingService pricing,
       CymbalDirectory cymbals,
       CymbalDescriptions descriptions,
       SalePrices sales,
-      ListingEvidence valuations,
       MarketResearch research,
       Clock clock) {
     this.suggestions = suggestions;
-    this.pastSales = pastSales;
+    this.evidence = evidence;
     this.pricing = pricing;
     this.cymbals = cymbals;
     this.descriptions = descriptions;
     this.sales = sales;
-    this.valuations = valuations;
     this.research = research;
     this.clock = clock;
   }
@@ -108,7 +101,8 @@ public class SuggestionService {
   @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
   public List<MarketSuggestions> ofCymbal(UUID cymbalId) {
     require(cymbalId);
-    List<MarketPrice> prices = suggestions.pricesFor(ids(cymbals.sameModel(cymbalId)));
+    ModelIdentity model = modelOf(cymbalId);
+    List<MarketPrice> prices = suggestions.pricesFor(ids(cymbals.sameModel(cymbalId)), model.key());
     List<PriceSuggestion> made = suggestions.suggestionsFor(cymbalId);
     Map<UUID, PriceDecision> decisions = suggestions.decisionsFor(cymbalId);
     return Stream.of(Market.values())
@@ -121,7 +115,7 @@ public class SuggestionService {
                     .filter(each -> each.market() == market)
                     .map(each -> new SuggestionView(each, decisions.get(each.id())))
                     .toList(),
-                market == MarketResearch.MARKET ? research.of(cymbalId) : null))
+                market == MarketResearch.MARKET ? research.of(model) : null))
         .toList();
   }
 
@@ -142,6 +136,7 @@ public class SuggestionService {
         new MarketPrice(
             UUID.randomUUID(),
             cymbalId,
+            null,
             Origin.ENTERED,
             market,
             kind,
@@ -149,6 +144,8 @@ public class SuggestionService {
             url,
             price,
             grade,
+            null,
+            null,
             seenOn,
             clock.instant());
     suggestions.add(entered);
@@ -177,13 +174,13 @@ public class SuggestionService {
     if (require(cymbalId).archived()) {
       throw new ConflictException("cymbal_archived", "This cymbal is archived");
     }
-    research.search(cymbalId);
+    research.search(cymbalId, modelOf(cymbalId));
   }
 
   /** Before the suggestion is stored, so that nobody sees one without a price and no search. */
   private void searchWithoutPrice(PriceSuggestion suggestion) {
     if (!suggestion.hasPrice() && suggestion.market() == MarketResearch.MARKET) {
-      research.searchIfNew(suggestion.cymbalId());
+      research.searchIfNew(suggestion.cymbalId(), modelOf(suggestion.cymbalId()));
     }
   }
 
@@ -201,7 +198,7 @@ public class SuggestionService {
       boolean askedAgain =
           decision != null
               && market == MarketResearch.MARKET
-              && research.askedAfter(cymbalId, decision.decidedAt());
+              && research.askedAfter(cymbalId, modelOf(cymbalId), decision.decidedAt());
       if (decision != null && !askedAgain) {
         continue;
       }
@@ -230,18 +227,19 @@ public class SuggestionService {
                 found.get(each.cymbalId()).displayName(),
                 each.market().currency(),
                 each,
-                each.market() == MarketResearch.MARKET && research.of(each.cymbalId()).searching()))
+                each.market() == MarketResearch.MARKET
+                    && research.of(modelOf(each.cymbalId())).searching()))
         .toList();
   }
 
-  private PriceSuggestion workOut(UUID cymbalId, Market market) {
-    List<CymbalReference> sameModel = cymbals.sameModel(cymbalId);
+  /** Stores nothing. */
+  PriceSuggestion workOut(UUID cymbalId, Market market) {
     return new PriceMethod(descriptions.grades())
         .suggest(
             cymbalId,
             market,
-            evidence(cymbalId, sameModel, market),
-            inputs(cymbalId, market, sameModel),
+            evidence.of(modelOf(cymbalId), market),
+            inputs(cymbalId, market),
             clock.instant());
   }
 
@@ -256,10 +254,13 @@ public class SuggestionService {
     }
   }
 
-  private Inputs inputs(UUID cymbalId, Market market, List<CymbalReference> sameModel) {
+  private Inputs inputs(UUID cymbalId, Market market) {
+    ModelIdentity model = modelOf(cymbalId);
     Condition condition = descriptions.condition(cymbalId).orElse(null);
     List<CymbalReference> others =
-        sameModel.stream().filter(each -> !each.archived() && !each.id().equals(cymbalId)).toList();
+        evidence.owned(model).stream()
+            .filter(each -> !each.archived() && !each.id().equals(cymbalId))
+            .toList();
     MarketView figures =
         pricing.ofCymbal(cymbalId).markets().stream()
             .filter(each -> each.market() == market)
@@ -271,84 +272,30 @@ public class SuggestionService {
             .filter(each -> each.price().currency().equals(market.currency()))
             .orElse(null);
     return new Inputs(
+        model.key(),
         condition == null ? null : condition.grade(),
         condition == null ? 0 : condition.damage().size(),
         others.size(),
-        (int) others.stream().filter(each -> sales.offer(each.id()).isPresent()).count(),
+        evidence.forSale(others),
         offer == null ? null : offer.price().amount(),
         offer == null ? null : offer.since(),
         amount(figures.cost().total()),
         amount(figures.lowestPrice()));
   }
 
-  /** Only prices in the currency of the market. None is ever converted. */
-  private List<Evidence> evidence(UUID cymbalId, List<CymbalReference> sameModel, Market market) {
-    List<Evidence> found = new ArrayList<>();
-    for (CymbalReference each : sameModel) {
-      String grade = descriptions.condition(each.id()).map(Condition::grade).orElse(null);
-      sales.sold(each.id()).stream()
-          .filter(sold -> sold.price().currency().equals(market.currency()))
-          .map(sold ->
-              new Evidence(
-                  Source.OWN_SALE,
-                  PriceKind.SOLD,
-                  each.displayName(),
-                  null,
-                  sold.price().amount(),
-                  grade,
-                  sold.soldOn(),
-                  Use.COUNTED))
-          .forEach(found::add);
-    }
-    cymbals.modelOf(cymbalId).map(pastSales::ofModel).orElse(List.of()).stream()
-        .filter(each -> each.market() == market)
-        .map(each ->
-            new Evidence(
-                Source.OWN_SALE,
-                PriceKind.SOLD,
-                each.title(),
-                null,
-                each.price(),
-                each.grade(),
-                each.soldOn(),
-                Use.COUNTED))
-        .forEach(found::add);
-    suggestions.pricesFor(ids(sameModel)).stream()
-        .filter(each -> each.market() == market)
-        .map(each ->
-            new Evidence(
-                source(each.origin()),
-                each.kind(),
-                each.title(),
-                each.url(),
-                each.price(),
-                each.grade(),
-                each.seenOn(),
-                Use.COUNTED))
-        .forEach(found::add);
-    valuations.listingsFor(ids(sameModel)).stream()
-        .filter(each ->
-            each.price().currency().equals(market.currency()) && each.price().amount().signum() > 0)
-        .map(each ->
-            new Evidence(
-                Source.VALUATION,
-                each.sold() ? PriceKind.SOLD : PriceKind.ASKED,
-                each.title(),
-                each.url(),
-                each.price().amount(),
-                null,
-                each.seenOn(),
-                Use.COUNTED))
-        .forEach(found::add);
-    return found;
+  /** After a search, for all of them. */
+  void suggestForModel(ModelIdentity model) {
+    evidence.owned(model).forEach(each -> suggestAutomatically(each.id()));
   }
 
-  private static Source source(Origin origin) {
-    return switch (origin) {
-      case ENTERED -> Source.ENTERED;
-      case WEB -> Source.WEB;
-      case WEB_SIMILAR -> Source.WEB_SIMILAR;
-    };
+  private ModelIdentity modelOf(UUID cymbalId) {
+    Description known = descriptions.describe(cymbalId).orElseThrow();
+    return new ModelIdentity(
+        known.manufacturer(),
+        known.productLine(),
+        known.model(),
+        known.type(),
+        known.diameterInches());
   }
 
   private CymbalReference require(UUID cymbalId) {

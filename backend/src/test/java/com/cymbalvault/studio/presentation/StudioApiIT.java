@@ -494,7 +494,10 @@ class StudioApiIT {
   }
 
   private String cymbal() throws Exception {
-    return id(send(post("/api/cymbals"), "{'details':{'modelId':'%s'}}".formatted(model)));
+    return id(
+        send(
+            post("/api/cymbals"),
+            "{'details':{'modelId':'%s'},'sellingPrice':2000}".formatted(model)));
   }
 
   private String photo(String owner) throws Exception {

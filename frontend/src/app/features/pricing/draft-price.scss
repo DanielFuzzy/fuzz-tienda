@@ -1,0 +1,67 @@
+section {
+  display: grid;
+  gap: 0.6rem;
+  justify-items: start;
+  margin: 1rem 0;
+  padding: 1rem 0;
+  border-block: 1px solid var(--line);
+}
+
+h3,
+p,
+dl,
+dd {
+  margin: 0;
+}
+
+.price {
+  font-size: 1.5rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+}
+
+dt {
+  font-weight: 400;
+  color: var(--ink-muted);
+}
+
+dd {
+  font-variant-numeric: tabular-nums;
+}
+
+.reasons {
+  margin: 0;
+  padding-left: 1.1rem;
+}
+
+.approved {
+  font-weight: 600;
+}
+
+form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+
+  input {
+    min-width: 0;
+    max-width: 10rem;
+  }
+}
+
+details,
+cv-profit-figures {
+  width: 100%;
+}
+
+summary {
+  padding: 0.5rem 0;
+  cursor: pointer;
+}

@@ -12,6 +12,7 @@ import com.cymbalvault.shared.domain.ConflictException;
 import com.cymbalvault.shared.domain.NotFoundException;
 import com.cymbalvault.shared.domain.Text;
 import java.math.BigDecimal;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -82,19 +83,9 @@ public class CatalogService implements CatalogEntries {
   @Override
   public UUID findOrCreate(ModelDescription model) {
     UUID maker =
-        manufacturers
-            .findByName(Text.required(model.manufacturer(), "Manufacturer", 120))
-            .map(Manufacturer::id)
+        makerOf(model)
             .orElseGet(() -> createManufacturer(new ManufacturerData(model.manufacturer(), null)));
-    CymbalModel wanted =
-        new CymbalModel(
-            UUID.randomUUID(),
-            maker,
-            model.productLine(),
-            model.name(),
-            CymbalType.valueOf(model.type()),
-            new Diameter(model.diameterInches()),
-            model.alloy());
+    CymbalModel wanted = modelOf(maker, model);
     return models
         .findEquivalent(wanted)
         .map(CymbalModel::id)
@@ -102,6 +93,31 @@ public class CatalogService implements CatalogEntries {
           models.save(wanted);
           return wanted.id();
         });
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public Optional<UUID> find(ModelDescription model) {
+    return makerOf(model)
+        .flatMap(maker -> models.findEquivalent(modelOf(maker, model)))
+        .map(CymbalModel::id);
+  }
+
+  private Optional<UUID> makerOf(ModelDescription model) {
+    return manufacturers
+        .findByName(Text.required(model.manufacturer(), "Manufacturer", 120))
+        .map(Manufacturer::id);
+  }
+
+  private static CymbalModel modelOf(UUID maker, ModelDescription model) {
+    return new CymbalModel(
+        UUID.randomUUID(),
+        maker,
+        model.productLine(),
+        model.name(),
+        CymbalType.valueOf(model.type()),
+        new Diameter(model.diameterInches()),
+        model.alloy());
   }
 
   private UUID saveManufacturer(UUID id, ManufacturerData data) {

@@ -22,7 +22,7 @@ import java.util.UUID;
  */
 public final class PriceMethod {
 
-  public static final int VERSION = 3;
+  public static final int VERSION = 4;
 
   static final int ENOUGH_SALES = 2;
   static final int ENOUGH_PRICES = 3;
@@ -80,6 +80,16 @@ public final class PriceMethod {
     BigDecimal highest = whole(prices.get(prices.size() - 1 - outer));
     BigDecimal price =
         whole(middle(prices.get((prices.size() - 1) / 2), prices.get(prices.size() / 2)));
+    if (sales == prices.size()) {
+      BigDecimal offered = middleOfOffers(evidence);
+      if (offered != null && offered.compareTo(price) < 0) {
+        price = offered;
+        lowest = lowest.min(offered);
+        reasons.add(Reason.OTHERS_ASK_LESS);
+      } else if (offered != null && offered.compareTo(highest) > 0) {
+        reasons.add(Reason.OTHERS_ASK_MORE);
+      }
+    }
     if (inputs.sameModelForSale() > 0) {
       price = whole(middle(lowest, price));
       reasons.add(Reason.OTHERS_FOR_SALE);
@@ -126,6 +136,19 @@ public final class PriceMethod {
         inputs,
         evidence,
         reasons);
+  }
+
+  /** What others ask for now. Null when there are too few of them to compare with. */
+  private static BigDecimal middleOfOffers(List<Evidence> evidence) {
+    List<BigDecimal> offers =
+        evidence.stream()
+            .filter(each -> each.use() == Use.ONLY_ASKED)
+            .map(Evidence::price)
+            .sorted()
+            .toList();
+    return offers.size() < ENOUGH_PRICES
+        ? null
+        : whole(middle(offers.get((offers.size() - 1) / 2), offers.get(offers.size() / 2)));
   }
 
   private List<Evidence> judge(List<Evidence> found, String grade, LocalDate today) {

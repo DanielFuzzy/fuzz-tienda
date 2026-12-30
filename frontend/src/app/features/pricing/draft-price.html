@@ -1,0 +1,146 @@
+<section aria-labelledby="draft-price-heading">
+  <h3 id="draft-price-heading">{{ 'AI suggested selling price' | t }}</h3>
+  @if (!cymbal()) {
+    <p class="muted">
+      {{ 'The price is researched as soon as the model, its type and its size are known.' | t }}
+    </p>
+  } @else if (view(); as shown) {
+    @let made = shown.suggestion;
+    @if (made.price !== null) {
+      <p class="price">{{ money(made.price) }}</p>
+      <dl>
+        <div>
+          <dt>{{ 'Low' | t }}</dt>
+          <dd>{{ money(made.lowest!) }}</dd>
+        </div>
+        <div>
+          <dt>{{ 'Recommended' | t }}</dt>
+          <dd>{{ money(made.price) }}</dd>
+        </div>
+        <div>
+          <dt>{{ 'High' | t }}</dt>
+          <dd>{{ money(made.highest!) }}</dd>
+        </div>
+      </dl>
+      <p>
+        {{ confidences[made.confidence!] }}.
+        {{ 'Comparable prices: {0}. Counted: {1}.' | t: made.evidence.length : counted() }}
+      </p>
+    }
+    @if (made.price !== null || !shown.research.searching) {
+      <ul class="reasons">
+        @for (reason of made.reasons; track reason) {
+          <li>{{ reasons[reason] }}</li>
+        }
+      </ul>
+    }
+    @if (shown.research.searching) {
+      <p role="status">
+        {{ 'Searching the web for used prices in Mexico. This can take some minutes.' | t }}
+        {{ 'You can go on with the rest, or enter your own price now.' | t }}
+      </p>
+    } @else if (!shown.research.available) {
+      <p class="muted">
+        {{ 'Searching the web is not set up, so nothing was researched.' | t }}
+      </p>
+    } @else if (shown.research.failed) {
+      <p class="notice error">
+        {{ 'The web could not be searched. Try it again, or enter your own price.' | t }}
+      </p>
+    } @else if (shown.research.finishedAt) {
+      <p class="muted">
+        {{
+          'Searched the web on {0}, prices found: {1}.'
+            | t: (shown.research.finishedAt | date: 'mediumDate') : shown.research.found
+        }}
+      </p>
+    }
+    @if (made.evidence.length) {
+      <details>
+        <summary>{{ 'What it is based on' | t }}</summary>
+        <p class="muted">
+          {{
+            'Calculated by fixed rules from your sales, the prices you enter and offers found on the web. An asking price is not a sale.'
+              | t
+          }}
+        </p>
+        <cv-price-evidence [evidence]="made.evidence" [currency]="shown.currency" />
+      </details>
+    }
+
+    @if (approved() !== null && !editing()) {
+      <p class="approved" role="status">
+        ✓ {{ 'Selling price approved: {0}' | t: money(approved()!) }}
+        <button type="button" class="text-button" (click)="change()">
+          {{ 'Change price' | t }}
+        </button>
+      </p>
+    } @else {
+      @if (shown.approvedBefore !== null) {
+        <p class="notice" role="status">
+          {{
+            'You approved {0} before. The cymbal has changed or you searched again, so approve a price once more.'
+              | t: money(shown.approvedBefore)
+          }}
+        </p>
+      }
+      @if (shown.decision?.kind === 'REJECTED') {
+        <p class="muted" role="status">
+          {{ 'You rejected the suggested price. Enter your own.' | t }}
+        </p>
+      }
+      <form (submit)="$event.preventDefault(); approve()">
+        <label [for]="'price-' + draft()">{{ 'Selling price in {0}' | t: shown.currency }}</label>
+        <input
+          #own
+          [id]="'price-' + draft()"
+          type="number"
+          inputmode="decimal"
+          min="0.01"
+          step="any"
+          required
+          [value]="amount()"
+          (input)="type(own.value)"
+        />
+        <button class="button" [disabled]="busy() || !amount()">
+          {{ (isSuggested() ? 'Accept price' : 'Save my price') | t }}
+        </button>
+        @if (editing()) {
+          <button type="button" class="text-button" (click)="cancel()">
+            {{ 'Cancel' | t }}
+          </button>
+        } @else if (made.price !== null && !shown.decision) {
+          <button type="button" class="text-button" [disabled]="busy()" (click)="reject()">
+            {{ 'Reject price' | t }}
+          </button>
+        }
+      </form>
+    }
+    @if (shown.research.available && !shown.research.searching) {
+      <button type="button" class="text-button" [disabled]="busy()" (click)="search()">
+        {{ 'Search the web again' | t }}
+      </button>
+    }
+
+    @if (shown.cost.total; as cost) {
+      <p>{{ 'It cost you {0}.' | t: money(cost.amount) }}</p>
+      @if (profit(); as left) {
+        <cv-profit-figures [profit]="left" [costComplete]="shown.cost.complete" />
+      }
+    } @else {
+      <p class="muted">
+        {{ 'What it cost is not known, so the profit is not known either.' | t }}
+      </p>
+    }
+  } @else if (!error()) {
+    <p class="muted" role="status">{{ 'Working out the price…' | t }}</p>
+  }
+  @if (error(); as message) {
+    <p class="notice error" role="alert">
+      {{ message }}
+      <button type="button" class="text-button" [disabled]="asking()" (click)="again()">
+        {{ 'Try again' | t }}
+      </button>
+    </p>
+  }
+</section>

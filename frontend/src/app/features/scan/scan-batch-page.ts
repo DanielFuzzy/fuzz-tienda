@@ -5,7 +5,6 @@ import { describeError } from '../../core/api/problem';
 import { FromServerPipe, TranslatePipe } from '../../shared/i18n/i18n';
 import { Batch, BatchApi, isRegistered } from '../ingestion/batch.api';
 import { ScanButton } from '../ingestion/scan-button';
-import { WaitingPrices } from '../pricing/waiting-prices';
 import { PhotoSorter } from './photo-sorter';
 import { ScanIntake } from './scan-intake';
 import { ScanQueue } from './scan-queue';
@@ -23,7 +22,6 @@ const POLL_MILLISECONDS = 1500;
     ScanIntake,
     ScanQueue,
     TranslatePipe,
-    WaitingPrices,
   ],
   template: `
     @if (shown(); as current) {
@@ -61,7 +59,6 @@ const POLL_MILLISECONDS = 1500;
               <cv-scan-button />
             </div>
           </section>
-          <cv-waiting-prices [cymbals]="registeredCymbals()" />
         }
         @case ('DISCARDED') {
           <p>{{ 'This scan was discarded.' | t }}</p>
@@ -138,9 +135,6 @@ export class ScanBatchPage {
   protected readonly error = signal<string | null>(null);
   protected readonly discarding = signal(false);
   protected readonly registered = computed(() => this.shown()?.drafts.filter(isRegistered) ?? []);
-  protected readonly registeredCymbals = computed(() =>
-    this.registered().flatMap((each) => each.cymbalId ?? []),
-  );
   /** What is still on its way has no planned place. */
   protected readonly hasPlaces = computed(
     () =>

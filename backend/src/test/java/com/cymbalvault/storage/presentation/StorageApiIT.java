@@ -218,7 +218,8 @@ class StorageApiIT {
                 post("/api/cymbal-models"),
                 "{'manufacturerId':'%s','productLine':'2002','name':'%s','type':'%s','diameterInches':%d}"
                     .formatted(brand, type, type, diameter)));
-    return id(send(post("/api/cymbals"), "{'details':{'modelId':'" + model + "'}}"));
+    return id(
+        send(post("/api/cymbals"), "{'details':{'modelId':'" + model + "'},'sellingPrice':2000}"));
   }
 
   private String createUnit(String name, int capacity) throws Exception {

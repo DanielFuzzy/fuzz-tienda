@@ -96,25 +96,7 @@
           @if (made.evidence.length) {
             <details>
               <summary>{{ 'What it is based on' | t }}</summary>
-              <ul>
-                @for (item of made.evidence; track $index) {
-                  <li [class.muted]="item.use !== 'COUNTED'">
-                    {{ money(item.price, each.currency) }} · {{ kindNames[item.kind] }} ·
-                    @if (item.url) {
-                      <a [href]="item.url" target="_blank" rel="noopener noreferrer">{{
-                        item.title
-                      }}</a>
-                    } @else {
-                      {{ item.title }}
-                    }
-                    <div class="muted">
-                      {{ sources[item.source] }}, {{ item.day | date: 'mediumDate' }},
-                      {{ item.grade ? gradeNames[item.grade] : ('condition unknown' | t) }}.
-                      {{ uses[item.use] }}
-                    </div>
-                  </li>
-                }
-              </ul>
+              <cv-price-evidence [evidence]="made.evidence" [currency]="each.currency" />
             </details>
           }
           @if (each.suggestions.length > 1) {

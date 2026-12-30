@@ -201,6 +201,12 @@
     </label>
   }
 
+  @if (draft()) {
+    <section class="panel" [attr.aria-label]="'Selling price' | t">
+      <cv-draft-price [draft]="draft()!" [cymbal]="priced()" />
+    </section>
+  }
+
   @if (error(); as message) {
     <p class="notice error" role="alert">{{ message }}</p>
   }

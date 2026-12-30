@@ -207,7 +207,8 @@ class ValuationApiIT {
   }
 
   private String cymbal() throws Exception {
-    return id(send(post("/api/cymbals"), "{'details':{'modelId':'" + model + "'}}"));
+    return id(
+        send(post("/api/cymbals"), "{'details':{'modelId':'" + model + "'},'sellingPrice':2000}"));
   }
 
   private void buy(String cymbalId, String details) throws Exception {

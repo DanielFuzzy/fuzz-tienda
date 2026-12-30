@@ -1,6 +1,7 @@
 package com.cymbalvault.aiingestion.domain;
 
 import com.cymbalvault.aiingestion.api.IngestionAnalysisCompleted;
+import com.cymbalvault.aiingestion.api.IngestionAnalysisCompleted.Likely;
 import com.cymbalvault.aiingestion.api.IngestionConfirmed;
 import com.cymbalvault.shared.domain.AggregateRoot;
 import com.cymbalvault.shared.domain.ConflictException;
@@ -121,7 +122,23 @@ public final class IngestionSession extends AggregateRoot {
     proposals = List.copyOf(found);
     analyzedBy = analyst;
     status = SessionStatus.ANALYZED;
-    raise(new IngestionAnalysisCompleted(UUID.randomUUID(), now, id, found.size()));
+    raise(new IngestionAnalysisCompleted(UUID.randomUUID(), now, id, found.size(), likely()));
+  }
+
+  private Likely likely() {
+    return new Likely(
+        proposed(ProposedField.MANUFACTURER),
+        proposed(ProposedField.PRODUCT_LINE),
+        proposed(ProposedField.MODEL_NAME),
+        proposed(ProposedField.TYPE),
+        proposed(ProposedField.DIAMETER_INCHES),
+        proposed(ProposedField.CONDITION_GRADE),
+        (int) proposals.stream().filter(each -> each.field() == ProposedField.DEFECT).count(),
+        proposed(ProposedField.ACQUIRED_ON),
+        proposed(ProposedField.CURRENCY),
+        proposed(ProposedField.PRICE),
+        proposed(ProposedField.SHIPPING),
+        proposed(ProposedField.FEES_AND_TAXES));
   }
 
   public void failAnalysis(String reason) {

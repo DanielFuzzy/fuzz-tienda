@@ -19,9 +19,18 @@ public interface MarketSearch {
    *
    * @param grade its condition as far as the page tells, or null
    * @param sameModel false for one that is only similar
+   * @param offered maker, model and size in the words of the page, or null
+   * @param place the city or state, or null
    */
   record Offer(
-      String title, String url, BigDecimal price, boolean used, String grade, boolean sameModel) {}
+      String title,
+      String url,
+      BigDecimal price,
+      boolean used,
+      String grade,
+      boolean sameModel,
+      String offered,
+      String place) {}
 
   /** False until the owner has set up an account with the provider. */
   boolean available();

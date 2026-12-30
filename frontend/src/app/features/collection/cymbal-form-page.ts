@@ -31,6 +31,8 @@ import {
   Proposal,
   ProposedField,
 } from '../ingestion/ingestion.api';
+import { DraftPrice } from '../pricing/draft-price';
+import { PricedCymbal } from '../pricing/pricing.api';
 import { AssessmentFields, assessmentGroup, assessmentInput, defectGroup } from './assessment-form';
 import {
   CYMBAL_TYPES,
@@ -96,6 +98,7 @@ interface Typed {
     DeliveryFields,
     LocalNumberPipe,
     DraftPanel,
+    DraftPrice,
     ModelEditor,
     ReactiveFormsModule,
     RouterLink,
@@ -134,6 +137,7 @@ export class CymbalFormPage {
   private readonly purchase = viewChild(AcquisitionForm);
   private readonly delivery = viewChild(DeliveryFields);
   private readonly modelEditor = viewChild(ModelEditor);
+  private readonly price = viewChild(DraftPrice);
 
   protected readonly models = httpResource<CymbalModel[]>(() => '/api/cymbal-models');
   protected readonly manufacturers = httpResource<Manufacturer[]>(() => '/api/manufacturers');
@@ -226,6 +230,14 @@ export class CymbalFormPage {
     () => this.filledWeight() !== null && this.filledWeight() === this.currentWeight(),
   );
 
+  // As text, because equal cymbals are different objects.
+  private readonly pricedAs = signal<string | null>(null);
+  /** What the price depends on, as it was typed a moment ago. */
+  protected readonly priced = computed(() => {
+    const cymbal = this.pricedAs();
+    return cymbal ? (JSON.parse(cymbal) as PricedCymbal) : null;
+  });
+
   constructor() {
     effect(() => {
       if (this.session.hasValue() && !this.restored) {
@@ -240,7 +252,10 @@ export class CymbalFormPage {
       }
     });
     const { modelId, weightGrams } = this.form.controls;
-    modelId.valueChanges.pipe(takeUntilDestroyed()).subscribe((id) => this.modelId.set(id));
+    modelId.valueChanges.pipe(takeUntilDestroyed()).subscribe((id) => {
+      this.modelId.set(id);
+      this.lookAtPrice();
+    });
     weightGrams.valueChanges
       .pipe(takeUntilDestroyed())
       .subscribe((grams) => this.currentWeight.set(grams));
@@ -249,7 +264,10 @@ export class CymbalFormPage {
       const searching = this.weight.searching();
       untracked(() => !searching && this.fillWeight(estimate?.likely ?? null));
     });
-    const timer = setInterval(() => void this.keep(), KEEP_MILLISECONDS);
+    const timer = setInterval(() => {
+      this.lookAtPrice();
+      void this.keep();
+    }, KEEP_MILLISECONDS);
     inject(DestroyRef).onDestroy(() => {
       clearInterval(timer);
       this.pauses = 0;
@@ -277,6 +295,40 @@ export class CymbalFormPage {
         });
       }
     });
+  }
+
+  private lookAtPrice(): void {
+    const model =
+      this.draft() && !this.id() && !this.addingModel() && this.models.hasValue()
+        ? this.models.value().find((each) => each.id === this.form.controls.modelId.value)
+        : undefined;
+    this.pricedAs.set(model ? JSON.stringify(this.pricedCymbal(model)) : null);
+  }
+
+  private pricedCymbal(model: CymbalModel): PricedCymbal {
+    const assessment = this.assessing() ? this.assessment.getRawValue() : null;
+    const purchase = this.purchasing() ? this.purchase()?.current() : null;
+    const { price, currency } = purchase ?? {};
+    const amount = (value: number | null | undefined) => (value && value > 0 ? value : null);
+    return {
+      manufacturer: model.manufacturerName,
+      productLine: model.productLine,
+      modelName: model.name,
+      type: model.type,
+      diameterInches: model.diameterInches,
+      grade: assessment?.grade || null,
+      defects: assessment?.defects.length ?? 0,
+      paid:
+        typeof price === 'number' && price >= 0 && currency
+          ? {
+              acquiredOn: purchase?.acquiredOn || null,
+              currency,
+              price,
+              shipping: purchase?.shipping === 0 ? 0 : amount(purchase?.shipping),
+              feesAndTaxes: purchase?.feesAndTaxes === 0 ? 0 : amount(purchase?.feesAndTaxes),
+            }
+          : null,
+    };
   }
 
   /** Only into an empty field, or in place of an earlier suggestion. */
@@ -609,6 +661,11 @@ export class CymbalFormPage {
       this.error.set(t(question));
       return;
     }
+    this.lookAtPrice();
+    if (!this.id() && !this.price()?.approved()) {
+      this.error.set(t('Approve a selling price first.'));
+      return;
+    }
     const purchase = this.purchasing() ? this.purchase()!.read() : null;
     if (this.purchasing() && !purchase) {
       this.error.set(t('Check the highlighted fields of the purchase.'));
@@ -630,7 +687,7 @@ export class CymbalFormPage {
       } else if (this.batch()) {
         const checked = this.confirmation(details, purchase, delivery);
         await this.registerScanned(this.batch()!, this.draft()!, checked);
-      } else if (this.draft()) {
+      } else {
         const confirmed = await this.ingestions.confirm(
           this.draft()!,
           this.confirmation(details, purchase, delivery),
@@ -642,12 +699,6 @@ export class CymbalFormPage {
         } else {
           await this.findPlace(confirmed.cymbalId);
         }
-      } else {
-        const created = await this.api.register(
-          details,
-          this.assessing() ? assessmentInput(this.assessment) : null,
-        );
-        await this.findPlace(created);
       }
     } catch (error) {
       this.error.set(describeError(error));

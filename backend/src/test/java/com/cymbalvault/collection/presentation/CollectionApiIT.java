@@ -65,10 +65,21 @@ class CollectionApiIT {
   }
 
   @Test
+  void noCymbalIsRegisteredWithoutASellingPrice() throws Exception {
+    String request = "{'details':{'modelId':'%s'}%s}";
+    send(post("/api/cymbals"), request.formatted(crash18, "")).andExpect(status().isBadRequest());
+    assertCode(
+        send(post("/api/cymbals"), request.formatted(crash18, ",'sellingPrice':0")),
+        422,
+        "price_zero");
+    mvc.perform(get("/api/cymbals")).andExpect(jsonPath("$.total").value(0));
+  }
+
+  @Test
   void registrationAndItsFirstAssessmentSucceedOrFailTogether() throws Exception {
     send(
             post("/api/cymbals"),
-            "{'details':{'modelId':'%s'},'initialAssessment':{'assessedOn':'2999-01-01','grade':'GOOD'}}"
+            "{'details':{'modelId':'%s'},'initialAssessment':{'assessedOn':'2999-01-01','grade':'GOOD'},'sellingPrice':2000}"
                 .formatted(crash18))
         .andExpect(status().isUnprocessableContent())
         .andExpect(jsonPath("$.code").value("assessment_in_future"));
@@ -268,7 +279,9 @@ class CollectionApiIT {
 
   private String register(String modelId, String extra) throws Exception {
     return createdId(
-        send(post("/api/cymbals"), "{'details':{'modelId':'%s',%s}}".formatted(modelId, extra)));
+        send(
+            post("/api/cymbals"),
+            "{'details':{'modelId':'%s',%s},'sellingPrice':2000}".formatted(modelId, extra)));
   }
 
   private void assess(String id, String date, String grade, String defects) throws Exception {

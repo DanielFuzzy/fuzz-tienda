@@ -44,12 +44,14 @@ class JdbcSuggestionRepository implements SuggestionRepository {
   public void add(MarketPrice price) {
     jdbc.sql(
             """
-            insert into pricing.comparable (id, cymbal_id, origin, market, kind, title, url, price, grade,
-                seen_on, recorded_at)
-            values (:id, :cymbal, :origin, :market, :kind, :title, :url, :price, :grade, :seenOn, :at)
+            insert into pricing.comparable (id, cymbal_id, model_key, origin, market, kind, title, url,
+                price, grade, offered, place, seen_on, recorded_at)
+            values (:id, :cymbal, :model, :origin, :market, :kind, :title, :url, :price, :grade,
+                :offered, :place, :seenOn, :at)
             """)
         .param("id", price.id())
         .param("cymbal", price.cymbalId())
+        .param("model", price.modelKey())
         .param("origin", price.origin().name())
         .param("market", price.market().name())
         .param("kind", price.kind().name())
@@ -57,29 +59,31 @@ class JdbcSuggestionRepository implements SuggestionRepository {
         .param("url", price.url())
         .param("price", price.price())
         .param("grade", price.grade())
+        .param("offered", price.offered())
+        .param("place", price.place())
         .param("seenOn", price.seenOn())
         .param("at", price.recordedAt().atOffset(ZoneOffset.UTC))
         .update();
   }
 
   @Override
-  public int replaceFound(Collection<UUID> cymbalIds, List<MarketPrice> found) {
+  public int replaceFound(String modelKey, List<MarketPrice> found) {
     // Suggestions keep a copy of what they were based on.
     jdbc.sql(
             """
             delete from pricing.comparable
-            where cymbal_id in (:cymbals) and origin <> 'ENTERED' and removed_at is null
+            where model_key = :model and origin <> 'ENTERED' and removed_at is null
             """)
-        .param("cymbals", cymbalIds)
+        .param("model", modelKey)
         .update();
     Set<String> removed =
         Set.copyOf(
             jdbc.sql(
                     """
                     select url || ' ' || title from pricing.comparable
-                    where cymbal_id in (:cymbals) and origin <> 'ENTERED'
+                    where model_key = :model and origin <> 'ENTERED'
                     """)
-                .param("cymbals", cymbalIds)
+                .param("model", modelKey)
                 .query(String.class)
                 .list());
     List<MarketPrice> kept =
@@ -102,20 +106,21 @@ class JdbcSuggestionRepository implements SuggestionRepository {
   }
 
   @Override
-  public List<MarketPrice> pricesFor(Collection<UUID> cymbalIds) {
-    if (cymbalIds.isEmpty()) {
-      return List.of();
-    }
+  public List<MarketPrice> pricesFor(Collection<UUID> cymbalIds, String modelKey) {
     return jdbc.sql(
             """
-            select * from pricing.comparable where cymbal_id in (:cymbals) and removed_at is null
+            select * from pricing.comparable
+            where removed_at is null
+                and (model_key = :model or origin = 'ENTERED' and cymbal_id = any(:cymbals))
             order by seen_on desc, recorded_at desc
             """)
-        .param("cymbals", cymbalIds)
+        .param("model", modelKey)
+        .param("cymbals", cymbalIds.toArray(UUID[]::new))
         .query((rs, _) ->
             new MarketPrice(
                 rs.getObject("id", UUID.class),
                 rs.getObject("cymbal_id", UUID.class),
+                rs.getString("model_key"),
                 MarketPrice.Origin.valueOf(rs.getString("origin")),
                 Market.valueOf(rs.getString("market")),
                 PriceKind.valueOf(rs.getString("kind")),
@@ -123,6 +128,8 @@ class JdbcSuggestionRepository implements SuggestionRepository {
                 rs.getString("url"),
                 rs.getBigDecimal("price"),
                 rs.getString("grade"),
+                rs.getString("offered"),
+                rs.getString("place"),
                 rs.getObject("seen_on", LocalDate.class),
                 instant(rs, "recorded_at")))
         .list();
@@ -198,6 +205,14 @@ class JdbcSuggestionRepository implements SuggestionRepository {
             .param("at", decision.decidedAt().atOffset(ZoneOffset.UTC))
             .update()
         > 0;
+  }
+
+  @Override
+  public void replace(PriceDecision decision) {
+    jdbc.sql("delete from pricing.decision where suggestion_id = :suggestion")
+        .param("suggestion", decision.suggestionId())
+        .update();
+    add(decision);
   }
 
   @Override
