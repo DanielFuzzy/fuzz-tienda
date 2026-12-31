@@ -36,7 +36,10 @@
     <div class="about">
       <div class="title">
         <h1>{{ nameOf(one) }}</h1>
-        <cv-favorite-button [cymbalId]="one.id" [name]="nameOf(one)" />
+        <div class="keep">
+          <cv-share-button [exhibit]="one" />
+          <cv-favorite-button [cymbalId]="one.id" [name]="nameOf(one)" />
+        </div>
       </div>
       <p>{{ captionOf(one) }}</p>
       <cv-availability-badge [availability]="one.availability" />
