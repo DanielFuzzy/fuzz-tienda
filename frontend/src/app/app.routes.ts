@@ -185,6 +185,11 @@ export const routes: Routes = [
         loadComponent: () => import('./features/sales/listing-page').then((m) => m.ListingPage),
       },
       {
+        path: 'scout',
+        title: text('Gear Scout'),
+        loadComponent: () => import('./features/scout/scout-page').then((m) => m.ScoutPage),
+      },
+      {
         path: 'gifts',
         title: text('Gifts'),
         loadComponent: () => import('./features/gifts/gifts-page').then((m) => m.GiftsPage),
