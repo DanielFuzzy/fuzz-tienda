@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.cymbalvault.shared.domain.ConflictException;
+import com.cymbalvault.shared.domain.RuleViolationException;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -62,6 +63,39 @@ class SubscriptionAndReviewTest {
     assertThatThrownBy(() -> review.decide(DecisionAction.DISMISS, NOW))
         .isInstanceOf(ConflictException.class);
     assertThat(review.decide(DecisionAction.RESTORE, NOW).state()).isEqualTo(ReviewState.NEW);
+  }
+
+  @Test
+  void savesAGoodDealAndDismissesTheRest() {
+    Review fresh = Review.fresh(UUID.randomUUID(), NOW);
+    Review good = fresh.judge(verdict(true, VerdictReason.GOOD_PRICE));
+    assertThat(good.state()).isEqualTo(ReviewState.SAVED);
+    Review bad = good.judge(verdict(false, VerdictReason.DAMAGED));
+    assertThat(bad.state()).isEqualTo(ReviewState.DISMISSED);
+    assertThat(bad.write("Seen", NOW).verdict()).isEqualTo(bad.verdict());
+    assertThat(bad.decide(DecisionAction.RESTORE, NOW).verdict()).isNull();
+    assertThat(good.decide(DecisionAction.PURCHASE, NOW).judge(verdict(false)).state())
+        .as("bought is bought, even if it was a bad deal")
+        .isEqualTo(ReviewState.PURCHASED);
+  }
+
+  @Test
+  void refusesReasonsOfTheOtherSideAndSenselessAmounts() {
+    assertThatThrownBy(() -> verdict(true, VerdictReason.TOO_EXPENSIVE))
+        .isInstanceOf(RuleViolationException.class);
+    assertThatThrownBy(() -> most("0", "USD")).isInstanceOf(RuleViolationException.class);
+    assertThatThrownBy(() -> most("10", null)).isInstanceOf(RuleViolationException.class);
+    assertThat(most("150", "usd").currency()).isEqualTo("USD");
+    assertThat(most(null, "USD").currency()).isNull();
+  }
+
+  private static Verdict verdict(boolean good, VerdictReason... reasons) {
+    return new Verdict(good, Set.of(reasons), null, null, null, NOW);
+  }
+
+  private static Verdict most(String amount, String currency) {
+    return new Verdict(
+        true, null, null, amount == null ? null : new BigDecimal(amount), currency, NOW);
   }
 
   @Test

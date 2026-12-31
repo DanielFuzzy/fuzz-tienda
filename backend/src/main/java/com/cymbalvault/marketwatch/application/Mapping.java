@@ -10,10 +10,12 @@ import com.cymbalvault.marketwatch.application.ScoutViews.CriteriaView;
 import com.cymbalvault.marketwatch.application.ScoutViews.OfferView;
 import com.cymbalvault.marketwatch.application.ScoutViews.PolicyView;
 import com.cymbalvault.marketwatch.application.ScoutViews.ScheduleView;
+import com.cymbalvault.marketwatch.application.ScoutViews.VerdictView;
 import com.cymbalvault.marketwatch.domain.DiscoveredOffer;
 import com.cymbalvault.marketwatch.domain.Listing;
 import com.cymbalvault.marketwatch.domain.Schedule;
 import com.cymbalvault.marketwatch.domain.SearchCriteria;
+import com.cymbalvault.marketwatch.domain.Verdict;
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
@@ -118,6 +120,18 @@ final class Mapping {
         canRefresh,
         row.state(),
         row.note(),
+        verdict(row.verdict()),
         row.reviewVersion());
+  }
+
+  private static VerdictView verdict(Verdict verdict) {
+    return verdict == null
+        ? null
+        : new VerdictView(
+            verdict.good(),
+            verdict.reasons(),
+            verdict.item(),
+            amount(verdict.most(), verdict.currency()),
+            verdict.judgedAt());
   }
 }

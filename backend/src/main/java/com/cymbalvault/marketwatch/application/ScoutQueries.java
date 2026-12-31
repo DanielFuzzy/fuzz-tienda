@@ -6,6 +6,8 @@ import com.cymbalvault.marketwatch.application.ScoutViews.SightingView;
 import com.cymbalvault.marketwatch.application.ScoutViews.SnapshotView;
 import com.cymbalvault.marketwatch.domain.DiscoveredOffer;
 import com.cymbalvault.marketwatch.domain.ReviewState;
+import com.cymbalvault.marketwatch.domain.Verdict;
+import com.cymbalvault.marketwatch.domain.VerdictReason;
 import com.cymbalvault.shared.application.PageResult;
 import java.time.Instant;
 import java.util.List;
@@ -16,10 +18,12 @@ import java.util.UUID;
 /** Reads for the pages, across the tables of Gear Scout. */
 public interface ScoutQueries {
 
-  record OfferRow(DiscoveredOffer offer, ReviewState state, String note, long reviewVersion) {}
+  record OfferRow(
+      DiscoveredOffer offer, ReviewState state, String note, Verdict verdict, long reviewVersion) {}
 
   /**
    * @param state only offers in this state, or null for all
+   * @param good only offers judged a good deal, or judged not to be one, or null for all
    * @param unavailable only offers that are no longer for sale
    * @param staleBefore only offers last checked before the time given for their provider; empty for
    *     no such limit
@@ -27,6 +31,7 @@ public interface ScoutQueries {
    */
   record OfferFilter(
       ReviewState state,
+      Boolean good,
       boolean unavailable,
       Map<String, Instant> staleBefore,
       String provider,
@@ -50,6 +55,11 @@ public interface ScoutQueries {
   Optional<ExecutionView> execution(UUID id);
 
   Map<ReviewState, Integer> offerCounts();
+
+  /** How many offers were judged a good deal (true) and not one (false). */
+  Map<Boolean, Integer> verdictCounts();
+
+  Map<VerdictReason, Integer> reasonCounts();
 
   /** New offers by the definition whose subscriptions found them. */
   Map<UUID, Integer> newOffersByDefinition();

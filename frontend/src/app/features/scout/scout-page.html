@@ -137,6 +137,21 @@
       </div>
     </div>
 
+    @if (verdicts.hasValue()) {
+      <p class="muted">
+        @if (verdicts.value().good + verdicts.value().notGood) {
+          {{
+            'You judged {0} as good deals and {1} as not.'
+              | t: verdicts.value().good : verdicts.value().notGood
+          }}
+        } @else {
+          {{
+            'Say which finds are good deals, so that Gear Scout can learn what you look for.' | t
+          }}
+        }
+      </p>
+    }
+
     @if (offers.error(); as problem) {
       <p class="notice error" role="alert">{{ describeError(problem) }}</p>
     } @else if (!offers.hasValue()) {
@@ -190,6 +205,19 @@
                 {{ 'First seen {0}' | t: (offer.firstSeenAt | date: 'd MMM, HH:mm') }} ·
                 {{ 'checked {0}' | t: (offer.lastCheckedAt | date: 'd MMM, HH:mm') }}
               </p>
+              @if (offer.verdict; as verdict) {
+                <p>
+                  <strong [class.good]="verdict.good" [class.bad]="!verdict.good">
+                    {{ (verdict.good ? 'Good deal' : 'Not a good deal') | t }}
+                  </strong>
+                  @if (verdict.item) {
+                    · {{ verdict.item }}
+                  }
+                  @if (verdict.most) {
+                    · {{ 'up to {0}' | t: formatMoney(verdict.most, true) }}
+                  }
+                </p>
+              }
             </div>
             <div class="actions">
               @if (safeLink(offer.url); as link) {
@@ -197,33 +225,46 @@
                   {{ 'Open on {0}' | t: offer.providerName }}
                 </a>
               }
-              @if (offer.state !== 'SAVED') {
+              @if (!offer.hidden || offer.verdict) {
+                <button
+                  type="button"
+                  class="button"
+                  [class.chosen]="offer.verdict?.good === true"
+                  [attr.aria-pressed]="offer.verdict?.good === true"
+                  [disabled]="busy()"
+                  (click)="judgeAs(offer, true)"
+                >
+                  {{ 'Good deal' | t }}
+                </button>
+                <button
+                  type="button"
+                  class="button"
+                  [class.chosen]="offer.verdict?.good === false"
+                  [attr.aria-pressed]="offer.verdict?.good === false"
+                  [disabled]="busy()"
+                  (click)="judgeAs(offer, false)"
+                >
+                  {{ 'Not a deal' | t }}
+                </button>
+              }
+              @if (offer.state === 'NEW') {
                 <button
                   type="button"
                   class="button"
                   [disabled]="busy()"
                   (click)="decide(offer, 'SAVE')"
                 >
-                  {{ 'Save' | t }}
+                  {{ 'Save for later' | t }}
                 </button>
               }
-              @if (offer.state !== 'DISMISSED') {
-                <button
-                  type="button"
-                  class="button"
-                  [disabled]="busy()"
-                  (click)="decide(offer, 'DISMISS')"
-                >
-                  {{ 'Dismiss' | t }}
-                </button>
-              } @else {
+              @if (offer.verdict || offer.state === 'DISMISSED') {
                 <button
                   type="button"
                   class="button"
                   [disabled]="busy()"
                   (click)="decide(offer, 'RESTORE')"
                 >
-                  {{ 'Bring back' | t }}
+                  {{ (offer.verdict ? 'Undo' : 'Bring back') | t }}
                 </button>
               }
               <button
@@ -235,6 +276,15 @@
                 {{ (opened() === offer.id ? 'Less' : 'More') | t }}
               </button>
             </div>
+
+            @if (offer.verdict && (judged() === offer.id || opened() === offer.id)) {
+              <cv-verdict-form
+                class="detail"
+                [offer]="offer"
+                [busy]="busy()"
+                (changed)="judge(offer, $event)"
+              />
+            }
 
             @if (
               opened() === offer.id && detail.hasValue() && detail.value().offer.id === offer.id
@@ -314,7 +364,7 @@
                       [disabled]="busy()"
                       (click)="decide(offer, 'DISMISS', reason.value)"
                     >
-                      {{ 'Dismiss with a reason' | t }}
+                      {{ 'Dismiss' | t }}
                     </button>
                   }
                 </div>
@@ -362,7 +412,7 @@
           </li>
         }
       </ul>
-      @if (pages() > 1) {
+      @if (pages() > 1 || decided()) {
         <div class="actions pager">
           <button
             type="button"
@@ -376,10 +426,10 @@
           <button
             type="button"
             class="button"
-            [disabled]="page() + 1 >= pages()"
-            (click)="page.set(page() + 1)"
+            [disabled]="page() + 1 >= pages() && !decided()"
+            (click)="next()"
           >
-            {{ 'Next' | t }}
+            {{ (decided() ? 'Show the next ones' : 'Next') | t }}
           </button>
         </div>
       }

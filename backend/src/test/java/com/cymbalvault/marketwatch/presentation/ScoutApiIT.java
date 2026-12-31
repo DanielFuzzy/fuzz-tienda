@@ -16,9 +16,11 @@ import com.cymbalvault.marketwatch.api.OpportunityPurchased;
 import com.cymbalvault.marketwatch.application.ProviderException;
 import com.cymbalvault.marketwatch.application.ProviderException.Kind;
 import com.cymbalvault.marketwatch.application.ScoutScheduler;
+import com.cymbalvault.marketwatch.domain.OfferRepository;
 import com.cymbalvault.shared.infrastructure.OutboxWorker;
 import com.jayway.jsonpath.JsonPath;
 import java.nio.charset.StandardCharsets;
+import java.time.Instant;
 import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutorService;
@@ -47,6 +49,7 @@ class ScoutApiIT {
   @Autowired ScoutProviderStub market;
   @Autowired ScoutScheduler scheduler;
   @Autowired OutboxWorker worker;
+  @Autowired OfferRepository repository;
   @Autowired ApplicationEvents events;
 
   @BeforeEach
@@ -160,6 +163,59 @@ class ScoutApiIT {
         .anySatisfy(event -> assertThat(event.category()).isEqualTo("CYMBALS"));
     assertThat(events.stream(OpportunityPurchased.class)).hasSize(1);
     assertThat(cymbals()).as("nothing is registered").isEqualTo(before);
+  }
+
+  @Test
+  void keepsTheOwnersVerdictWhenTheContentOfTheOfferIsGone() throws Exception {
+    market.pages.add(
+        List.of(listing("v1", "180.00"), listing("v2", "120.00"), listing("v3", "99.00")));
+    run(subscriptionOf(create(stub())));
+    worker.drain();
+    String good = offerId("v1");
+    String bad = offerId("v2");
+
+    judge(good, "{'version':0,'good':true}")
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.state").value("SAVED"))
+        .andExpect(jsonPath("$.reviewVersion").value(1));
+    judge(
+            good,
+            "{'version':1,'good':true,'reasons':['RARE','GOOD_PRICE'],'item':'18 dark crash',"
+                + "'most':200,'currency':'usd'}")
+        .andExpect(jsonPath("$.verdict.reasons[0]").value("GOOD_PRICE"))
+        .andExpect(jsonPath("$.verdict.most.currency").value("USD"));
+    judge(good, "{'version':1,'good':false}").andExpect(status().isConflict());
+    judge(bad, "{'version':0,'good':false,'reasons':['RARE']}")
+        .andExpect(status().isUnprocessableContent());
+    judge(bad, "{'version':0,'good':false,'reasons':['WRONG_ITEM']}").andExpect(status().isOk());
+    decide(offerId("v3"), 0, "GOOD_DEAL", null).andExpect(status().isUnprocessableContent());
+
+    owner(get(API + "/opportunities?shelf=NEW")).andExpect(jsonPath("$.total").value(1));
+    owner(get(API + "/opportunities?shelf=GOOD_DEALS"))
+        .andExpect(jsonPath("$.total").value(1))
+        .andExpect(jsonPath("$.items[0].id").value(good));
+    owner(get(API + "/opportunities?shelf=NOT_DEALS"))
+        .andExpect(jsonPath("$.items[0].state").value("DISMISSED"));
+    owner(get(API + "/verdicts"))
+        .andExpect(jsonPath("$.good").value(1))
+        .andExpect(jsonPath("$.notGood").value(1))
+        .andExpect(jsonPath("$.reasons.WRONG_ITEM").value(1));
+
+    repository.forget("stub", Instant.now().plusSeconds(60), Instant.now());
+    owner(get(API + "/opportunities/" + good))
+        .andExpect(jsonPath("$.offer.removed").value(true))
+        .andExpect(jsonPath("$.offer.title").doesNotExist())
+        .andExpect(jsonPath("$.offer.verdict.item").value("18 dark crash"))
+        .andExpect(jsonPath("$.offer.verdict.reasons.length()").value(2))
+        .andExpect(jsonPath("$.decisions.length()").value(1))
+        .andExpect(jsonPath("$.decisions[0].action").value("GOOD_DEAL"));
+
+    decide(good, 2, "RESTORE", null).andExpect(status().isNoContent());
+    owner(get(API + "/verdicts")).andExpect(jsonPath("$.good").value(0));
+  }
+
+  private ResultActions judge(String offer, String json) throws Exception {
+    return send(put(API + "/opportunities/" + offer + "/verdict"), json);
   }
 
   @Test

@@ -276,6 +276,8 @@ With too little evidence, a price comes from the closest that is known, see
   outbox. A unique index allows one open run per subscription. Each page of results is stored in its own transaction.
 - A **DiscoveredOffer** is identified by provider, marketplace and the provider's id. The owner's **Review** and
   **Decision**s are kept apart from it, so seeing an offer again never undoes a decision.
+- A **Verdict** says whether the owner finds an offer a good deal, and why. It holds only the owner's own choices and words,
+  so it stays after the content of the offer has to go, see [ADR 0057](adr/0057-what-is-a-good-deal.md).
 - Content older than its provider allows is hidden until it is checked again, and removed after its retention. Nothing
   is bought, bid or registered.
 

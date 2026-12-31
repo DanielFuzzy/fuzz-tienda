@@ -15,6 +15,7 @@ import com.cymbalvault.marketwatch.domain.Priority;
 import com.cymbalvault.marketwatch.domain.ReviewState;
 import com.cymbalvault.marketwatch.domain.Schedule;
 import com.cymbalvault.marketwatch.domain.SubscriptionState;
+import com.cymbalvault.marketwatch.domain.VerdictReason;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalTime;
@@ -162,7 +163,15 @@ public final class ScoutViews {
       boolean canRefresh,
       ReviewState state,
       String note,
+      VerdictView verdict,
       long reviewVersion) {}
+
+  /** What the owner decided about a deal. Nothing of it comes from the provider. */
+  public record VerdictView(
+      boolean good, Set<VerdictReason> reasons, String item, Amount most, Instant judgedAt) {}
+
+  /** How much the owner has judged so far. */
+  public record VerdictsView(int good, int notGood, Map<VerdictReason, Integer> reasons) {}
 
   public record SnapshotView(
       Instant observedAt, Amount price, Amount shipping, Availability availability) {}
