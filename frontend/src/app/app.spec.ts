@@ -78,6 +78,7 @@ describe('access to the application', () => {
       'QR labels',
       'Sound library',
       'Sales',
+      'Offers',
       'Gear Scout',
       'Gifts',
       'Public collection',

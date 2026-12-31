@@ -76,7 +76,8 @@ public class OfferService implements AgreedPrices {
 
   @Transactional(readOnly = true)
   public Openness openness(UUID cymbalId) {
-    return new Openness(takesOffers(cymbalId).isPresent());
+    boolean open = takesOffers(cymbalId).isPresent();
+    return new Openness(open, OfferRules.ANSWER_WITHIN.toDays());
   }
 
   // Clients

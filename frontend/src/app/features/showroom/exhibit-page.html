@@ -55,6 +55,9 @@
         <div class="buy">
           <cv-cart-button [cymbalId]="one.id" [availability]="one.availability" />
         </div>
+        @if (about.exhibit.price; as asked) {
+          <cv-offer-form [cymbalId]="one.id" [price]="asked" />
+        }
       }
       @if (one.availability === 'AVAILABLE_FOR_PURCHASE' && about.offerUrl) {
         <a class="button primary" [href]="about.offerUrl" target="_blank" rel="noopener">{{

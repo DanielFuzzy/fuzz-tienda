@@ -69,6 +69,12 @@ export const routes: Routes = [
         loadComponent: () => import('./features/showroom/cart-page').then((m) => m.CartPage),
       },
       {
+        path: 'ofertas',
+        title: text('My offers'),
+        loadComponent: () =>
+          import('./features/showroom/my-offers-page').then((m) => m.MyOffersPage),
+      },
+      {
         path: ':id',
         title: text('Our collection'),
         loadComponent: () => import('./features/showroom/exhibit-page').then((m) => m.ExhibitPage),
@@ -90,6 +96,11 @@ export const routes: Routes = [
     canActivate: [adminGuard],
     loadComponent: () => import('./core/layout/shell').then((m) => m.Shell),
     children: [
+      {
+        path: 'offers',
+        title: text('Offers'),
+        loadComponent: () => import('./features/offers/offers-page').then((m) => m.OffersPage),
+      },
       {
         path: 'emails',
         title: text('Emails'),

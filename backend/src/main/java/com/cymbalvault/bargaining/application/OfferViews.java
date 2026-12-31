@@ -110,8 +110,9 @@ public final class OfferViews {
    * Whether a cymbal takes offers now, for its page in the shop.
    *
    * @param open whether the button is shown
+   * @param answerDays how long the shop takes to answer at most
    */
-  public record Openness(boolean open) {}
+  public record Openness(boolean open, long answerDays) {}
 
   private OfferViews() {}
 }

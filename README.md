@@ -53,6 +53,9 @@ when two of them are the same model. The repository is called `fuzz-tienda` for 
   marketplaces, with the finds in one inbox and your decisions kept, also which
   finds are good deals and why. eBay is the first source, off until its keys are set,
   see [Deployment](docs/deployment.md#gear-scout). Nothing is bought or registered from a find.
+- **Offers on the price**: where the shop switches it on, signed-in clients propose their own price for a used cymbal
+  that can be bought. Admins accept it, decline it or name a price of their own on the page Offers, and clients see
+  the answer under My offers. Off at first. Paying for an agreed price waits for the checkout.
 - English and Spanish, switched at once with the flags at the top.
 - Search and filters, a cymbal profile, and a dashboard with counts and cost.
 

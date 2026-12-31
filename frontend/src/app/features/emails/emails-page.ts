@@ -9,8 +9,10 @@ interface Emails {
   previews: string[];
 }
 
+type About = 'account' | 'order' | 'offer';
+
 /** What each email is, by the name the backend gives its preview. */
-const NAMES: Readonly<Record<string, { label: Phrase; about: 'account' | 'order' }>> = {
+const NAMES: Readonly<Record<string, { label: Phrase; about: About }>> = {
   welcome: { label: text('Welcome, with the link to confirm the email'), about: 'account' },
   'welcome-google': { label: text('Welcome, for a Google account'), about: 'account' },
   'confirm-address': { label: text('A new link to confirm the email'), about: 'account' },
@@ -24,6 +26,11 @@ const NAMES: Readonly<Record<string, { label: Phrase; about: 'account' | 'order'
   'order-shipped': { label: text('Order shipped'), about: 'order' },
   'order-cancelled': { label: text('Order cancelled'), about: 'order' },
   'new-order': { label: text('New order, to the shop'), about: 'order' },
+  'offer-received': { label: text('New offer, to the shop'), about: 'offer' },
+  'offer-accepted': { label: text('Offer accepted'), about: 'offer' },
+  'offer-declined': { label: text('Offer declined'), about: 'offer' },
+  'offer-countered': { label: text('The shop proposes a price'), about: 'offer' },
+  'counter-taken': { label: text('The client took your price, to the shop'), about: 'offer' },
 };
 
 /**
@@ -87,6 +94,24 @@ const NAMES: Readonly<Record<string, { label: Phrase; about: 'account' | 'order'
           </li>
         }
       </ul>
+      <h2>{{ 'Offers' | t }}</h2>
+      <p class="muted">
+        {{ 'They go out when clients make offers, and when the shop answers them.' | t }}
+      </p>
+      <ul class="emails">
+        @for (name of about(emails.previews, 'offer'); track name) {
+          <li>
+            <span>{{ label(name) | t }}</span>
+            <span class="open">
+              <a [href]="address(name, 'es')" target="_blank" rel="noopener">Español</a>
+              <a [href]="address(name, 'en')" target="_blank" rel="noopener">English</a>
+              <a [href]="address(name, 'es', true)" target="_blank" rel="noopener">{{
+                'Text' | t
+              }}</a>
+            </span>
+          </li>
+        }
+      </ul>
     } @else {
       <p class="muted" role="status">{{ 'Loading…' | t }}</p>
     }
@@ -123,7 +148,7 @@ export class EmailsPage {
   protected readonly describeError = describeError;
   protected readonly emails = httpResource<Emails>(() => '/api/emails');
 
-  protected about(names: string[], about: 'account' | 'order'): string[] {
+  protected about(names: string[], about: About): string[] {
     return names.filter((name) => (NAMES[name]?.about ?? 'account') === about);
   }
 

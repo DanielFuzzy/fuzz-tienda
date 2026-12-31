@@ -74,11 +74,11 @@ class PriceOffersIT {
     try (Browser client = new Browser(port);
         Browser visitor = new Browser(port)) {
       client.signUp(email, PASSWORD);
-      assertThat(visitor.get(openness()).body()).isEqualTo("{\"open\":false}");
+      assertThat(visitor.get(openness()).body()).contains("\"open\":false");
       assertThat(offer(client, 2800).body()).as("off at first").contains("offers_off");
 
       switchOn(70);
-      assertThat(visitor.get(openness()).body()).isEqualTo("{\"open\":true}");
+      assertThat(visitor.get(openness()).body()).contains("\"open\":true");
       assertThat(visitor.json("POST", "/api/me/offers", body(2800)).statusCode()).isEqualTo(401);
       assertThat(offer(client, 2000).body()).contains("offer_too_low", "2100 MXN");
       assertThat(offer(client, 3000).body()).contains("offer_not_below_price");
@@ -171,7 +171,7 @@ class PriceOffersIT {
           shop.json("PUT", "/api/offers/cymbals/" + cymbal, "{\"fixedPrice\":true}");
       assertThat(fixed.statusCode()).isEqualTo(200);
       try (Browser visitor = new Browser(port)) {
-        assertThat(visitor.get(openness()).body()).isEqualTo("{\"open\":false}");
+        assertThat(visitor.get(openness()).body()).contains("\"open\":false");
       }
       assertThat(offer(client, 2600).body()).contains("offers_fixed");
     }
