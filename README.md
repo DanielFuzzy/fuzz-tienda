@@ -6,7 +6,8 @@ when two of them are the same model. The repository is called `fuzz-tienda` for 
 ## What works today
 
 - Accounts for clients and admins, with an email and a password or with Google. The owner adds admins. Clients see only the shop and their own account.
-- **Emails of the shop**, in Spanish and English: welcome, confirming the email, a forgotten or changed password, a new admin and a deleted account. Those about orders are ready for the checkout. Off until the mail service is set up, see [Deployment](docs/deployment.md#emails); the page Emails shows them all.
+- **Emails of the shop**, in Spanish and English: welcome, confirming the email, a forgotten or changed password, a new admin and a deleted account. Those about orders too: received, paid, shipped, and a notice to the shop. Off until the mail service is set up, see [Deployment](docs/deployment.md#emails); the page Emails shows them all.
+- **Paying online** on Stripe's own page, from the cart: every purchase is an order with its payment and shipment, on the page Orders for admins and under My orders for clients. Off until Stripe is set up, see [Deployment](docs/deployment.md#paying-online).
 - **A shop window at `/catalogo`**, which visitors also get at the bare address, without an account: search, or lift the lid of a display case with everything that
   stands in the real ones, mixed or sorted. Quiet drums play while it is open, and can be switched off. Filters by brand, size, type, price and more, a page for each cymbal, and buttons for
   WhatsApp and Messenger. Each cymbal shows the price you approved and the wear and damage you approved. Where it is kept and what it cost stays private.
@@ -55,7 +56,7 @@ when two of them are the same model. The repository is called `fuzz-tienda` for 
   see [Deployment](docs/deployment.md#gear-scout). Nothing is bought or registered from a find.
 - **Offers on the price**: where the shop switches it on, signed-in clients propose their own price for a used cymbal
   that can be bought. Admins accept it, decline it or name a price of their own on the page Offers, and clients see
-  the answer under My offers. Off at first. Paying for an agreed price waits for the checkout.
+  the answer under My offers. Off at first. The checkout charges the agreed price.
 - English and Spanish, switched at once with the flags at the top.
 - Search and filters, a cymbal profile, and a dashboard with counts and cost.
 

@@ -84,6 +84,9 @@ originals.
 | `CYMBAL_ORDER_MAIL_FROM` | Optional: the sender of the emails about orders, such as `Fuzz Tienda <pedidos@fuzztienda.com>`. Without it, the sender of the accounts |
 | `CYMBAL_MAIL_REPLY_TO` | Optional: a mailbox that somebody reads, where answers to every email go. Without it, answers go to the sender, and the emails don't offer to answer |
 | `CYMBAL_ORDER_NOTICE_TO` | Optional: where the shop hears about new orders. Without it, `CYMBAL_OWNER_EMAIL` |
+| `CYMBAL_STRIPE_SECRET_KEY`, `CYMBAL_STRIPE_WEBHOOK_SECRET` | Optional and **secret**: paying online, see [Paying online](#paying-online). Off without both |
+| `CYMBAL_CHECKOUT_COUNTRIES` | Optional: where the shop sends to, such as `MX,US`. The payment page asks for an address there. Without any, it asks for none |
+| `CYMBAL_CHECKOUT_LIVE` | `true` lets customers pay with live keys. Without it, live keys do nothing |
 | `CYMBAL_MEDIA_BUCKET`, `CYMBAL_MEDIA_REGION` | From the bucket |
 | `CYMBAL_MEDIA_ENDPOINT`, `CYMBAL_MEDIA_PATH_STYLE` | Only for services other than AWS. Path style is `false` unless set |
 | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | From the bucket, whoever provides it |
@@ -123,9 +126,8 @@ their Google email, and take it away again. Taking it away signs them out at onc
 ## Emails
 
 The shop sends emails about accounts (welcome, confirming the email, a forgotten password, a changed password, a new
-admin, a deleted account) and has the emails about orders ready (received, paid, shipped, cancelled, and a notice
-to the shop) for when there is a checkout. All go through Resend, in Spanish or English as the account chose. See
-[ADR 0060](adr/0060-emails-of-the-shop.md).
+admin, a deleted account) and about orders (received, paid, shipped, not paid after all, and a notice to the shop).
+All go through Resend, in Spanish or English as the account chose. See [ADR 0060](adr/0060-emails-of-the-shop.md).
 
 **Until it is set up, nothing goes out**: each email is only noted in the log, and in full with its links in the
 `dev` profile. The page **Emails** behind the three dots shows every email with made-up contents and says whether
@@ -142,6 +144,45 @@ they go out. To set it up:
    emails and their logo start with it.
 5. Check: the page **Emails** says that emails go out, a new password account gets the welcome, and **Forgot your
    password?** on the sign-in page sends a link that works.
+
+## Paying online
+
+Customers pay on Stripe's own page, so no card number ever reaches this application. It is off until both secrets
+are set. See [ADR 0063](adr/0063-stripe-hosted-checkout.md).
+
+**Try it on your computer first.** With test keys only admins can check out and no money moves, but the cymbals of a
+test order are really marked as sold and leave the shop. So never try it with the real collection.
+
+1. In Stripe, switch to a sandbox or test mode and copy the secret key, `sk_test_…`.
+2. Install the [Stripe CLI](https://docs.stripe.com/stripe-cli), sign in with `stripe login`, and run
+   `stripe listen --forward-to localhost:8080/api/payments/stripe/webhook`. It prints a signing secret, `whsec_…`.
+3. Start the application with both as `CYMBAL_STRIPE_SECRET_KEY` and `CYMBAL_STRIPE_WEBHOOK_SECRET`, sign in as the
+   owner, put a cymbal that is for sale into the cart, and pay with one of
+   [Stripe's test cards](https://docs.stripe.com/testing). The page **Orders** shows the order as paid.
+
+**Before the first real payment, decide:**
+
+- **Shipping.** The application charges only the cymbals. The cart, the payment page and the emails say that shipping
+  is not included and will be agreed on. If that is how you want to sell, set the countries that you send to in
+  `CYMBAL_CHECKOUT_COUNTRIES`. Rates of any kind have to be built first.
+- **Taxes.** None are calculated or shown. Ask your accountant whether your prices need them.
+
+**Go live:**
+
+1. In Stripe's live mode, add a webhook endpoint for `https://<your address>/api/payments/stripe/webhook` with the
+   events `checkout.session.completed`, `checkout.session.async_payment_succeeded`,
+   `checkout.session.async_payment_failed` and `checkout.session.expired`. It has its own signing secret.
+2. Choose in Stripe which ways to pay customers get. Payments in cash can take days; the cymbal stays reserved.
+3. Set the live key and that secret on the host and seal both. Then set `CYMBAL_CHECKOUT_LIVE=true`.
+4. Set up the [emails](#emails), or look at the page **Orders** yourself: without them nobody hears of an order.
+5. Buy something cheap yourself, and refund it in Stripe.
+
+**Afterwards:**
+
+- Refunds are made in Stripe. The application doesn't learn of them, and never says that an order was refunded.
+- An order marked *Needs a look* was paid, but something is wrong: the page of the order says what.
+- To stop selling, set `CYMBAL_CHECKOUT_LIVE=false` and leave the keys in place, so that open payments still end
+  properly. Without the keys, their cymbals would stay reserved.
 
 ## Gear Scout
 

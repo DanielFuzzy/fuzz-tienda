@@ -46,6 +46,9 @@ class SecurityConfiguration {
   /** For the service that receives emails. It has no session and signs what it sends instead. */
   private static final String RECEIVED_MAIL = "/api/mail/received";
 
+  /** For Stripe, which has no session either and signs what it sends. */
+  private static final String PAYMENTS = "/api/payments/stripe/webhook";
+
   /** The collection as visitors see it. Only for reading, and only what is public anyway. */
   private static final String SHOWROOM = "/api/showroom/**";
 
@@ -68,7 +71,7 @@ class SecurityConfiguration {
                 .permitAll()
                 .requestMatchers(HttpMethod.POST, SIGN_UP, GOOGLE, CONFIRM, FORGOT, RESET)
                 .permitAll()
-                .requestMatchers(HttpMethod.POST, RECEIVED_MAIL)
+                .requestMatchers(HttpMethod.POST, RECEIVED_MAIL, PAYMENTS)
                 .permitAll()
                 .requestMatchers(HttpMethod.GET, SHOWROOM)
                 .permitAll()
@@ -86,7 +89,7 @@ class SecurityConfiguration {
                 .permitAll()
                 .anyRequest()
                 .hasRole("ADMIN"))
-        .csrf(csrf -> csrf.spa().ignoringRequestMatchers(RECEIVED_MAIL))
+        .csrf(csrf -> csrf.spa().ignoringRequestMatchers(RECEIVED_MAIL, PAYMENTS))
         .securityContext(context -> context.securityContextRepository(sessions))
         .addFilterBefore(
             new SignInLimitFilter(attempts, addressHeader),

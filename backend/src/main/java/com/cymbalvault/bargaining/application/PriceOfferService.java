@@ -37,8 +37,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Clients propose a price for a used cymbal, and the shop takes it, says no or names its own (ADR
- * 0061). Off until an admin switches it on. Nothing is paid here: an agreed price waits for the
- * checkout, and until then the shop and the client settle the rest themselves.
+ * 0061). Off until an admin switches it on. Nothing is paid here: the checkout asks for the agreed
+ * price, and without it the shop and the client settle the rest themselves.
  */
 @Service
 public class PriceOfferService implements AgreedPrices {
@@ -243,6 +243,17 @@ public class PriceOfferService implements AgreedPrices {
     }
     PriceOffer offer = agreed.get();
     return Optional.of(new Agreed(offer.id(), offer.agreed(), offer.currency(), offer.expiresAt()));
+  }
+
+  @Override
+  @Transactional
+  public void bought(UUID accountId, Set<UUID> cymbalIds) {
+    for (UUID cymbalId : cymbalIds) {
+      offers
+          .agreedOn(cymbalId)
+          .filter(offer -> offer.accountId().equals(accountId))
+          .ifPresent(offer -> offers.update(offer.buy(clock.instant())));
+    }
   }
 
   @Transactional

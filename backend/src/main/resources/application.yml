@@ -13,8 +13,9 @@ spring:
     scheduling:
       pool:
         # The quick and the heavy queue, four that wait for answers, three that
-        # research, the hourly cleaning, and the three steps of Gear Scout.
-        size: 13
+        # research, the hourly cleaning, the three steps of Gear Scout, and the
+        # payments that should be decided.
+        size: 14
   session:
     timeout: 7d
     jdbc:
@@ -129,6 +130,15 @@ cymbal-vault:
       client-secret: ${CYMBAL_EBAY_CLIENT_SECRET:}
       daily-calls: ${CYMBAL_EBAY_DAILY_CALLS:4000}
       pages-per-run: ${CYMBAL_EBAY_PAGES_PER_RUN:2}
+  # Optional. Paying online on Stripe's own page (ADR 0063). Off until both secrets are set. With
+  # test keys only admins can try it, and live keys do nothing until it is approved.
+  stripe:
+    secret-key: ${CYMBAL_STRIPE_SECRET_KEY:}
+    webhook-secret: ${CYMBAL_STRIPE_WEBHOOK_SECRET:}
+    # Only after deciding on shipping and taxes, see docs/deployment.md
+    live-approved: ${CYMBAL_CHECKOUT_LIVE:false}
+    # Where the shop sends to, such as MX,US. Without any, no address is asked for
+    countries: ${CYMBAL_CHECKOUT_COUNTRIES:}
   # Optional. Emails about purchases, received by Resend. Off until all four are set.
   mail:
     api-key: ${CYMBAL_MAIL_API_KEY:}

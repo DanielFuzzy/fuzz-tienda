@@ -7,7 +7,7 @@ package com.cymbalvault.shopping.domain;
 public enum ShopList {
   /** Kept to look at again. Any cymbal on show, for sale or not. */
   FAVORITES(200),
-  /** Meant to be bought. Paying comes later; for now the cart only collects. */
+  /** Meant to be bought. The module orders takes it from here. */
   CART(50);
 
   private final int longest;

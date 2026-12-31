@@ -19,6 +19,8 @@ public class OutgoingStub implements Outgoing {
 
   public static final String FROM = "Fuzz Tienda <cuentas@vault.test>";
 
+  public static final String SHOP = "owner@vault.test";
+
   public record Sent(String from, String to, String replyTo, Rendered email) {}
 
   public final List<Sent> sent = new CopyOnWriteArrayList<>();
@@ -72,7 +74,10 @@ public class OutgoingStub implements Outgoing {
 
     @Bean
     DynamicPropertyRegistrar emailSender() {
-      return registry -> registry.add("cymbal-vault.email.account-from", () -> FROM);
+      return registry -> {
+        registry.add("cymbal-vault.email.account-from", () -> FROM);
+        registry.add("cymbal-vault.email.shop-inbox", () -> SHOP);
+      };
     }
   }
 }

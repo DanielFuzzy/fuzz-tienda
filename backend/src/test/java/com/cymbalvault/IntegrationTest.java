@@ -33,6 +33,7 @@ import org.springframework.test.context.event.RecordApplicationEvents;
   CutOutServiceStub.Configuration.class,
   MailServiceStub.Configuration.class,
   ScoutProviderStub.Configuration.class,
+  StripeStub.Configuration.class,
   GoogleTokensStub.Configuration.class,
   OutgoingStub.Configuration.class
 })

@@ -3,11 +3,12 @@ package com.cymbalvault.bargaining.api;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /**
- * The prices that the shop and a client agreed on, for the checkout once there is one. The cart
- * then charges this instead of what is asked.
+ * The prices that the shop and a client agreed on. The checkout charges this instead of what is
+ * asked.
  */
 public interface AgreedPrices {
 
@@ -19,4 +20,7 @@ public interface AgreedPrices {
 
   /** Only while it still holds, and only for the client who made the offer. */
   Optional<Agreed> agreedFor(UUID accountId, UUID cymbalId);
+
+  /** The client has bought these in the shop, so whatever was agreed on them is settled. */
+  void bought(UUID accountId, Set<UUID> cymbalIds);
 }

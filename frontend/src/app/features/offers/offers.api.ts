@@ -12,6 +12,7 @@ export const OFFER_STATES = labels({
   WITHDRAWN: 'Taken back',
   EXPIRED: 'Expired without an answer',
   LAPSED: 'The agreed price ran out',
+  BOUGHT: 'Bought',
 });
 export type OfferState = keyof typeof OFFER_STATES;
 

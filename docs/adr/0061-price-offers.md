@@ -31,11 +31,12 @@ well, so it has to be easy to switch off again.
   off until emails go out, like all others, and admins see them on the page **Emails**.
 - Visitors see the button too. A tap takes them to sign in, and back to the cymbal. Clients follow their offers under
   **My offers**.
-- **Nothing is paid here.** `bargaining.api.AgreedPrices` gives the agreed price of a client for a cymbal, for the
-  checkout once there is one. Until then the shop and the client settle payment and delivery themselves.
+- **Nothing is paid here.** `bargaining.api.AgreedPrices` gives the agreed price of a client for a cymbal to the
+  checkout of [ADR 0063](0063-stripe-hosted-checkout.md). Without it, the shop and the client settle payment and
+  delivery themselves.
 - Time runs out when offers are read or changed, not on a schedule, so no email says that an offer expired.
 
 ## Consequences
 
 - Turning it off hides the button at once; whatever was agreed still holds until it runs out.
-- The checkout will have to charge the agreed price instead of the price asked, and close the offer once it is paid.
+- The checkout charges the agreed price instead of the price asked, and closes the offer once it is paid.

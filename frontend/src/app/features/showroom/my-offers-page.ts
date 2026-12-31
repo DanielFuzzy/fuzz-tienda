@@ -91,7 +91,10 @@ import { OFFER_REASON, dayOf, moneyOf, statusOf } from './offer-form';
               </button>
             } @else if (offer.state === 'ACCEPTED') {
               <p class="muted small">
-                {{ 'Write to the shop to arrange the payment and the delivery.' | t }}
+                {{
+                  'Put it in your cart: you pay the agreed price there. If paying online is not available, write to the shop.'
+                    | t
+                }}
               </p>
             }
           </li>

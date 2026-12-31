@@ -17,6 +17,7 @@ import com.cymbalvault.sales.api.ListingPreparation;
 import com.cymbalvault.sales.application.ListingViews.Arrival;
 import com.cymbalvault.sales.application.ListingViews.ListingDetail;
 import com.cymbalvault.sales.application.ListingViews.ListingView;
+import com.cymbalvault.sales.domain.Holds;
 import com.cymbalvault.sales.domain.ListingContent;
 import com.cymbalvault.sales.domain.ListingRepository;
 import com.cymbalvault.sales.domain.ListingStatus;
@@ -49,6 +50,7 @@ public class SalesService implements ListingPreparation {
 
   private final ListingRepository listings;
   private final SaleRepository sales;
+  private final Holds holds;
   private final SellingSetupRepository setups;
   private final CymbalDirectory cymbals;
   private final CymbalDescriptions descriptions;
@@ -64,6 +66,7 @@ public class SalesService implements ListingPreparation {
   SalesService(
       ListingRepository listings,
       SaleRepository sales,
+      Holds holds,
       SellingSetupRepository setups,
       CymbalDirectory cymbals,
       CymbalDescriptions descriptions,
@@ -77,6 +80,7 @@ public class SalesService implements ListingPreparation {
       Clock clock) {
     this.listings = listings;
     this.sales = sales;
+    this.holds = holds;
     this.setups = setups;
     this.cymbals = cymbals;
     this.descriptions = descriptions;
@@ -171,7 +175,15 @@ public class SalesService implements ListingPreparation {
 
   /** Works for archived cymbals too, because a sale often archives the cymbal first. */
   public void report(UUID id, long version, ListingStatus status, String url, String note) {
-    change(id, version, listing -> listing.report(status, url, note, clock.instant()));
+    change(
+        id,
+        version,
+        listing -> {
+          if (status == ListingStatus.SOLD) {
+            SaleService.requireNotHeld(holds, listing.cymbalId());
+          }
+          listing.report(status, url, note, clock.instant());
+        });
   }
 
   /**

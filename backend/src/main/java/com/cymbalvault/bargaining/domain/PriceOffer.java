@@ -122,6 +122,12 @@ public record PriceOffer(
     return with(OfferState.WITHDRAWN, null, now);
   }
 
+  /** The client has paid. */
+  public PriceOffer buy(Instant now) {
+    require(OfferState.ACCEPTED);
+    return with(OfferState.BOUGHT, agreed, now);
+  }
+
   /** Whether time ran out for what it waits for. */
   public boolean due(Instant now) {
     return (state.open() || state == OfferState.ACCEPTED) && !now.isBefore(expiresAt);

@@ -69,6 +69,20 @@ export const routes: Routes = [
         loadComponent: () => import('./features/showroom/cart-page').then((m) => m.CartPage),
       },
       {
+        path: 'pedidos',
+        title: text('My orders'),
+        canActivate: [signedInGuard],
+        loadComponent: () =>
+          import('./features/showroom/my-orders-page').then((m) => m.MyOrdersPage),
+      },
+      {
+        // Stripe comes back here after a payment, and it is in the emails. Never change it.
+        path: 'pedidos/:id',
+        title: text('My orders'),
+        canActivate: [signedInGuard],
+        loadComponent: () => import('./features/showroom/my-order-page').then((m) => m.MyOrderPage),
+      },
+      {
         path: 'ofertas',
         title: text('My offers'),
         loadComponent: () =>
@@ -223,6 +237,17 @@ export const routes: Routes = [
         title: text('What to record'),
         loadComponent: () =>
           import('./features/sounds/categories-page').then((m) => m.CategoriesPage),
+      },
+      {
+        path: 'orders',
+        title: text('Orders'),
+        loadComponent: () => import('./features/orders/orders-page').then((m) => m.OrdersPage),
+      },
+      {
+        // In the email about a new order. Never change this address.
+        path: 'orders/:id',
+        title: text('Orders'),
+        loadComponent: () => import('./features/orders/order-page').then((m) => m.OrderPage),
       },
       {
         path: 'sales',

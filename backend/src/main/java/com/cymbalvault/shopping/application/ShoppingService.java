@@ -1,10 +1,12 @@
 package com.cymbalvault.shopping.application;
 
 import com.cymbalvault.shared.domain.RuleViolationException;
+import com.cymbalvault.shopping.api.Carts;
 import com.cymbalvault.shopping.domain.ShopEntry;
 import com.cymbalvault.shopping.domain.ShopList;
 import com.cymbalvault.shopping.domain.ShopLists;
 import java.time.Clock;
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
@@ -16,7 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
  * public.
  */
 @Service
-public class ShoppingService {
+public class ShoppingService implements Carts {
 
   private final ShopLists lists;
   private final Clock clock;
@@ -43,6 +45,18 @@ public class ShoppingService {
   @Transactional
   public void remove(UUID accountId, ShopList list, UUID cymbalId) {
     lists.remove(accountId, list, cymbalId);
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public List<UUID> of(UUID accountId) {
+    return lists.of(accountId, ShopList.CART).stream().map(ShopEntry::cymbalId).toList();
+  }
+
+  @Override
+  @Transactional
+  public void remove(UUID accountId, Collection<UUID> cymbalIds) {
+    cymbalIds.forEach(each -> lists.remove(accountId, ShopList.CART, each));
   }
 
   @Transactional

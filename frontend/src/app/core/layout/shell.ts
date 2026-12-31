@@ -122,6 +122,11 @@ export class Shell {
       icon: 'M4 14v-4M8 17V7M12 20V4M16 17V7M20 14v-4',
     },
     {
+      path: '/orders',
+      label: text('Orders'),
+      icon: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6',
+    },
+    {
       path: '/sales',
       label: text('Sales'),
       icon: 'M4 4h8l8 8-8 8-8-8zM8.5 8.5v.01',

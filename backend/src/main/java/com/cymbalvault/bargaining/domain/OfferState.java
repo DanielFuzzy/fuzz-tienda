@@ -15,7 +15,9 @@ public enum OfferState {
   /** Nobody answered in time. */
   EXPIRED,
   /** The agreed price was not used in time. */
-  LAPSED;
+  LAPSED,
+  /** The client has paid the agreed price. */
+  BOUGHT;
 
   public boolean open() {
     return this == PENDING || this == COUNTERED;
