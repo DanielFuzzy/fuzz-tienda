@@ -1,0 +1,56 @@
+<p>
+  <strong>{{ (verdict().good ? 'Good deal. Why?' : 'Not a good deal. Why?') | t }}</strong>
+</p>
+<div class="reasons" role="group" [attr.aria-label]="'Reasons' | t">
+  @for (reason of reasons(); track reason.key) {
+    <button
+      type="button"
+      [class.chosen]="verdict().reasons.includes(reason.key)"
+      [attr.aria-pressed]="verdict().reasons.includes(reason.key)"
+      [disabled]="busy()"
+      (click)="toggle(reason.key, item.value, most.value, currencyBox.value)"
+    >
+      {{ reason.name }}
+    </button>
+  }
+</div>
+<div class="own">
+  <div class="field">
+    <label [for]="'verdict-item-' + offer().id">{{ 'What it is, in your own words' | t }}</label>
+    <input
+      #item
+      [id]="'verdict-item-' + offer().id"
+      maxlength="200"
+      [value]="verdict().item ?? ''"
+      [placeholder]="'Brand, model and size' | t"
+    />
+  </div>
+  <div class="field">
+    <label [for]="'verdict-most-' + offer().id">{{
+      'The most you would pay, shipping included' | t
+    }}</label>
+    <div class="amount">
+      <input
+        #most
+        [id]="'verdict-most-' + offer().id"
+        type="number"
+        min="0.01"
+        step="0.01"
+        inputmode="decimal"
+        [value]="verdict().most?.amount ?? ''"
+      />
+      <select #currencyBox [value]="currency()" [attr.aria-label]="'Currency' | t">
+        <option value="USD" [selected]="currency() === 'USD'">USD</option>
+        <option value="MXN" [selected]="currency() === 'MXN'">MXN</option>
+      </select>
+    </div>
+  </div>
+  <button
+    type="button"
+    class="button"
+    [disabled]="busy()"
+    (click)="send(verdict().reasons, item.value, most.value, currencyBox.value)"
+  >
+    {{ 'Save' | t }}
+  </button>
+</div>

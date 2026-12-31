@@ -6,21 +6,26 @@ import com.cymbalvault.marketwatch.application.ScoutQueries.OfferFilter;
 import com.cymbalvault.marketwatch.application.ScoutQueries.OfferRow;
 import com.cymbalvault.marketwatch.application.ScoutViews.OfferDetail;
 import com.cymbalvault.marketwatch.application.ScoutViews.OfferView;
+import com.cymbalvault.marketwatch.application.ScoutViews.VerdictsView;
 import com.cymbalvault.marketwatch.domain.Decision;
 import com.cymbalvault.marketwatch.domain.DecisionAction;
 import com.cymbalvault.marketwatch.domain.OfferRepository;
 import com.cymbalvault.marketwatch.domain.Purchase;
 import com.cymbalvault.marketwatch.domain.Review;
 import com.cymbalvault.marketwatch.domain.ReviewState;
+import com.cymbalvault.marketwatch.domain.Verdict;
+import com.cymbalvault.marketwatch.domain.VerdictReason;
 import com.cymbalvault.shared.application.DomainEventPublisher;
 import com.cymbalvault.shared.application.PageResult;
 import com.cymbalvault.shared.domain.ConflictException;
 import com.cymbalvault.shared.domain.NotFoundException;
 import com.cymbalvault.shared.domain.RuleViolationException;
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -39,11 +44,17 @@ public class ScoutInbox {
     CONTACTED,
     PURCHASED,
     DISMISSED,
+    GOOD_DEALS,
+    NOT_DEALS,
     UNAVAILABLE,
     /** Older than the provider allows to show, until checked again. */
     STALE,
     ALL
   }
+
+  /** What the owner says about a deal. */
+  public record VerdictCommand(
+      boolean good, Set<VerdictReason> reasons, String item, BigDecimal most, String currency) {}
 
   private static final int MOST_PER_PAGE = 100;
 
@@ -83,6 +94,10 @@ public class ScoutInbox {
           case DISMISSED -> ReviewState.DISMISSED;
           default -> null;
         };
+    Boolean good =
+        chosen == Shelf.GOOD_DEALS
+            ? Boolean.TRUE
+            : chosen == Shelf.NOT_DEALS ? Boolean.FALSE : null;
     Map<String, Instant> staleBefore = new HashMap<>();
     if (chosen == Shelf.STALE) {
       for (DiscoveryProvider p : providers.all()) {
@@ -93,7 +108,13 @@ public class ScoutInbox {
     PageResult<OfferRow> rows =
         queries.offers(
             new OfferFilter(
-                state, chosen == Shelf.UNAVAILABLE, staleBefore, provider, definitionId, words),
+                state,
+                good,
+                chosen == Shelf.UNAVAILABLE,
+                staleBefore,
+                provider,
+                definitionId,
+                words),
             Math.max(0, page),
             Math.clamp(size, 1, MOST_PER_PAGE));
     return new PageResult<>(
@@ -119,6 +140,10 @@ public class ScoutInbox {
       throw new RuleViolationException(
           "scout_decision_required", "Choose what to do with the offer");
     }
+    if (action.isVerdict()) {
+      throw new RuleViolationException(
+          "scout_verdict_apart", "Say whether it is a good deal with its own buttons");
+    }
     Instant now = clock.instant();
     Review review = current(offerId, version);
     Decision decision = Decision.of(offerId, action, reason, now);
@@ -128,6 +153,37 @@ public class ScoutInbox {
       OfferRow row = queries.offer(offerId).orElseThrow(ScoutInbox::noOffer);
       events.publishEventsOf(new Purchase(row.offer(), now));
     }
+  }
+
+  /**
+   * Keeps whether the owner finds the offer a good deal, and why. Judging again replaces the
+   * verdict; the list of decisions grows only when the owner changes sides.
+   */
+  @Transactional
+  public OfferView judge(UUID offerId, long version, VerdictCommand command) {
+    Instant now = clock.instant();
+    Review review = current(offerId, version);
+    Verdict verdict =
+        new Verdict(
+            command.good(),
+            command.reasons(),
+            command.item(),
+            command.most(),
+            command.currency(),
+            now);
+    offers.update(review.judge(verdict));
+    if (review.verdict() == null || review.verdict().good() != verdict.good()) {
+      DecisionAction side = verdict.good() ? DecisionAction.GOOD_DEAL : DecisionAction.NOT_A_DEAL;
+      offers.add(Decision.of(offerId, side, null, now));
+    }
+    return view(queries.offer(offerId).orElseThrow(ScoutInbox::noOffer), now);
+  }
+
+  @Transactional(readOnly = true)
+  public VerdictsView verdicts() {
+    Map<Boolean, Integer> counts = queries.verdictCounts();
+    return new VerdictsView(
+        counts.getOrDefault(true, 0), counts.getOrDefault(false, 0), queries.reasonCounts());
   }
 
   @Transactional

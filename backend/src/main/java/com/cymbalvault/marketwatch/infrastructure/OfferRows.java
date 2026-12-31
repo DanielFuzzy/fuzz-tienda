@@ -12,10 +12,15 @@ import com.cymbalvault.marketwatch.domain.DiscoveredOffer;
 import com.cymbalvault.marketwatch.domain.EquipmentCategory;
 import com.cymbalvault.marketwatch.domain.ItemCondition;
 import com.cymbalvault.marketwatch.domain.Listing;
+import com.cymbalvault.marketwatch.domain.Verdict;
+import com.cymbalvault.marketwatch.domain.VerdictReason;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /** Reads and writes the columns of marketwatch.offer. */
 final class OfferRows {
@@ -85,6 +90,40 @@ final class OfferRows {
     values.put("lastChecked", utc(o.lastCheckedAt()));
     values.put("firstExecution", o.firstExecutionId());
     values.put("removed", utc(o.contentRemovedAt()));
+    return values;
+  }
+
+  /** The owner's verdict in a row that has the columns of marketwatch.review. */
+  static Verdict verdict(ResultSet rs) throws SQLException {
+    boolean good = rs.getBoolean("good_deal");
+    if (rs.wasNull()) {
+      return null;
+    }
+    Set<VerdictReason> reasons = EnumSet.noneOf(VerdictReason.class);
+    for (String reason : rs.getString("verdict_reasons").split(",")) {
+      if (!reason.isEmpty()) {
+        reasons.add(VerdictReason.valueOf(reason));
+      }
+    }
+    return new Verdict(
+        good,
+        reasons,
+        rs.getString("verdict_item"),
+        rs.getBigDecimal("verdict_most"),
+        rs.getString("verdict_currency"),
+        instant(rs, "judged_at"));
+  }
+
+  static Map<String, Object> values(Verdict v) {
+    Map<String, Object> values = new HashMap<>();
+    values.put("good", v == null ? null : v.good());
+    values.put(
+        "reasons",
+        v == null ? "" : v.reasons().stream().map(Enum::name).collect(Collectors.joining(",")));
+    values.put("item", v == null ? null : v.item());
+    values.put("most", v == null ? null : v.most());
+    values.put("currency", v == null ? null : v.currency());
+    values.put("judged", v == null ? null : utc(v.judgedAt()));
     return values;
   }
 }

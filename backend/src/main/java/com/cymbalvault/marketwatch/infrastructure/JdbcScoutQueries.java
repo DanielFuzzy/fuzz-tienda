@@ -15,6 +15,7 @@ import com.cymbalvault.marketwatch.domain.DecisionAction;
 import com.cymbalvault.marketwatch.domain.ExecutionStatus;
 import com.cymbalvault.marketwatch.domain.ExecutionTrigger;
 import com.cymbalvault.marketwatch.domain.ReviewState;
+import com.cymbalvault.marketwatch.domain.VerdictReason;
 import com.cymbalvault.shared.application.PageResult;
 import java.math.BigDecimal;
 import java.sql.ResultSet;
@@ -37,6 +38,12 @@ class JdbcScoutQueries implements ScoutQueries {
 
   private static final TypeReference<List<String>> NOTES = new TypeReference<>() {};
 
+  private static final String REVIEW =
+      """
+      r.state as review_state, r.note as review_note, r.version as review_version, r.good_deal,
+        r.verdict_reasons, r.verdict_item, r.verdict_most, r.verdict_currency, r.judged_at
+      """;
+
   private static final String EXECUTION =
       """
       select e.*, d.name as definition_name from marketwatch.execution e
@@ -58,6 +65,10 @@ class JdbcScoutQueries implements ScoutQueries {
     if (filter.state() != null) {
       where.append(" and r.state = :state");
       params.put("state", filter.state().name());
+    }
+    if (filter.good() != null) {
+      where.append(" and r.good_deal = :good");
+      params.put("good", filter.good());
     }
     if (filter.unavailable()) {
       where.append(" and o.availability <> 'AVAILABLE'");
@@ -99,8 +110,8 @@ class JdbcScoutQueries implements ScoutQueries {
     params.put("offset", page * size);
     List<OfferRow> rows =
         jdbc.sql(
-                "select o.*, r.state as review_state, r.note as review_note,"
-                    + " r.version as review_version"
+                "select o.*, "
+                    + REVIEW
                     + from
                     + where
                     + " order by o.last_seen_at desc, o.id limit :limit offset :offset")
@@ -114,11 +125,11 @@ class JdbcScoutQueries implements ScoutQueries {
   public Optional<OfferRow> offer(UUID id) {
     return jdbc.sql(
             """
-            select o.*, r.state as review_state, r.note as review_note,
-              r.version as review_version
+            select o.*, %s
             from marketwatch.offer o join marketwatch.review r on r.offer_id = o.id
             where o.id = :id
-            """)
+            """
+                .formatted(REVIEW))
         .param("id", id)
         .query((rs, _) -> row(rs))
         .optional();
@@ -228,6 +239,33 @@ class JdbcScoutQueries implements ScoutQueries {
   }
 
   @Override
+  public Map<Boolean, Integer> verdictCounts() {
+    Map<Boolean, Integer> counts = new HashMap<>();
+    jdbc.sql(
+            """
+            select good_deal, count(*) as n from marketwatch.review
+            where good_deal is not null group by good_deal
+            """)
+        .query((rs, _) -> counts.put(rs.getBoolean("good_deal"), rs.getInt("n")))
+        .list();
+    return counts;
+  }
+
+  @Override
+  public Map<VerdictReason, Integer> reasonCounts() {
+    Map<VerdictReason, Integer> counts = new EnumMap<>(VerdictReason.class);
+    jdbc.sql(
+            """
+            select reason, count(*) as n
+            from marketwatch.review, unnest(string_to_array(verdict_reasons, ',')) as reason
+            where good_deal is not null group by reason
+            """)
+        .query((rs, _) -> counts.put(VerdictReason.valueOf(rs.getString("reason")), rs.getInt("n")))
+        .list();
+    return counts;
+  }
+
+  @Override
   public Map<UUID, Integer> newOffersByDefinition() {
     Map<UUID, Integer> counts = new HashMap<>();
     jdbc.sql(
@@ -260,6 +298,7 @@ class JdbcScoutQueries implements ScoutQueries {
         OfferRows.offer(rs),
         ReviewState.valueOf(rs.getString("review_state")),
         rs.getString("review_note"),
+        OfferRows.verdict(rs),
         rs.getLong("review_version"));
   }
 

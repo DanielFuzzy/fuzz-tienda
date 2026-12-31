@@ -4,6 +4,7 @@ import com.cymbalvault.marketwatch.application.DiscoveryProvider.ConnectionTest;
 import com.cymbalvault.marketwatch.application.DiscoveryProvider.CriterionSupport;
 import com.cymbalvault.marketwatch.application.ScoutInbox;
 import com.cymbalvault.marketwatch.application.ScoutInbox.Shelf;
+import com.cymbalvault.marketwatch.application.ScoutInbox.VerdictCommand;
 import com.cymbalvault.marketwatch.application.ScoutService;
 import com.cymbalvault.marketwatch.application.ScoutService.DefinitionCommand;
 import com.cymbalvault.marketwatch.application.ScoutService.SubscriptionCommand;
@@ -13,6 +14,7 @@ import com.cymbalvault.marketwatch.application.ScoutViews.OfferDetail;
 import com.cymbalvault.marketwatch.application.ScoutViews.OfferView;
 import com.cymbalvault.marketwatch.application.ScoutViews.OverviewView;
 import com.cymbalvault.marketwatch.application.ScoutViews.ProviderView;
+import com.cymbalvault.marketwatch.application.ScoutViews.VerdictsView;
 import com.cymbalvault.marketwatch.domain.BuyingFormat;
 import com.cymbalvault.marketwatch.domain.DecisionAction;
 import com.cymbalvault.marketwatch.domain.EquipmentCategory;
@@ -20,6 +22,7 @@ import com.cymbalvault.marketwatch.domain.ItemCondition;
 import com.cymbalvault.marketwatch.domain.Priority;
 import com.cymbalvault.marketwatch.domain.Schedule;
 import com.cymbalvault.marketwatch.domain.SearchCriteria;
+import com.cymbalvault.marketwatch.domain.VerdictReason;
 import com.cymbalvault.shared.application.PageResult;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -125,6 +128,14 @@ class ScoutController {
       @NotNull @Valid ScheduleBody schedule) {}
 
   record DecisionRequest(@NotNull Long version, @NotNull DecisionAction action, String reason) {}
+
+  record VerdictRequest(
+      @NotNull Long version,
+      @NotNull Boolean good,
+      Set<VerdictReason> reasons,
+      String item,
+      BigDecimal most,
+      String currency) {}
 
   record NoteRequest(@NotNull Long version, String note) {}
 
@@ -285,6 +296,20 @@ class ScoutController {
   @ResponseStatus(HttpStatus.NO_CONTENT)
   void decide(@PathVariable UUID id, @Valid @RequestBody DecisionRequest request) {
     offers.decide(id, request.version(), request.action(), request.reason());
+  }
+
+  @PutMapping("/opportunities/{id}/verdict")
+  OfferView judge(@PathVariable UUID id, @Valid @RequestBody VerdictRequest request) {
+    return offers.judge(
+        id,
+        request.version(),
+        new VerdictCommand(
+            request.good(), request.reasons(), request.item(), request.most(), request.currency()));
+  }
+
+  @GetMapping("/verdicts")
+  VerdictsView verdicts() {
+    return offers.verdicts();
   }
 
   @PutMapping("/opportunities/{id}/note")

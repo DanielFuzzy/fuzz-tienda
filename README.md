@@ -49,7 +49,8 @@ when two of them are the same model. The repository is called `fuzz-tienda` for 
   target.
 - Listings for Facebook Marketplace, written from what is recorded, as a file that ZapLister imports.
 - **Gear Scout**: saved searches for any musical equipment, not only cymbals, that run on their own schedule on outside
-  marketplaces, with the finds in one inbox and your decisions kept. eBay is the first source, off until its keys are set,
+  marketplaces, with the finds in one inbox and your decisions kept, also which
+  finds are good deals and why. eBay is the first source, off until its keys are set,
   see [Deployment](docs/deployment.md#gear-scout). Nothing is bought or registered from a find.
 - English and Spanish, switched at once with the flags at the top.
 - Search and filters, a cymbal profile, and a dashboard with counts and cost.

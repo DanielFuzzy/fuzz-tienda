@@ -60,6 +60,7 @@ const OFFER: Offer = {
   canRefresh: true,
   state: 'NEW',
   note: null,
+  verdict: null,
   reviewVersion: 2,
 };
 
@@ -155,6 +156,15 @@ describe('Gear Scout', () => {
     fixture.detectChanges();
   }
 
+  async function openFinds(found: { items: Offer[]; total: number; page: number; size: number }) {
+    open('Finds');
+    (
+      await vi.waitFor(() => http.expectOne((r) => r.url === '/api/marketwatch/opportunities'))
+    ).flush(found);
+    http.expectOne('/api/marketwatch/verdicts').flush({ good: 4, notGood: 9, reasons: {} });
+    await fixture.whenStable();
+  }
+
   it('sums up finds, searches and sources', () => {
     expect(page.textContent).toContain('new finds');
     expect(page.querySelector('.number strong')!.textContent).toBe('3');
@@ -163,11 +173,7 @@ describe('Gear Scout', () => {
   });
 
   it('credits each find to its source and opens it only on the source', async () => {
-    open('Finds');
-    (
-      await vi.waitFor(() => http.expectOne((r) => r.url === '/api/marketwatch/opportunities'))
-    ).flush({ items: [OFFER], total: 1, page: 0, size: 24 });
-    await fixture.whenStable();
+    await openFinds({ items: [OFFER], total: 1, page: 0, size: 24 });
     expect(page.textContent).toContain('From eBay');
     expect(page.textContent).toContain('Zildjian K Custom Dark Crash 18');
     expect(page.textContent).toContain('$189.99 · $35.00 shipping');
@@ -176,22 +182,73 @@ describe('Gear Scout', () => {
     expect(link.rel).toContain('noopener');
     expect(link.target).toBe('_blank');
 
-    button('Save').click();
+    button('Save for later').click();
     const sent = http.expectOne('/api/marketwatch/opportunities/o1/decisions');
     expect(sent.request.body).toEqual({ version: 2, action: 'SAVE', reason: null });
   });
 
+  it('judges a find with one press and keeps it in sight for the reasons', async () => {
+    await openFinds({ items: [OFFER], total: 30, page: 0, size: 24 });
+
+    expect(page.textContent).toContain('You judged 4 as good deals and 9 as not.');
+    button('Good deal').click();
+    const sent = http.expectOne('/api/marketwatch/opportunities/o1/verdict');
+    expect(sent.request.body).toEqual({
+      version: 2,
+      good: true,
+      reasons: [],
+      item: null,
+      most: null,
+      currency: null,
+    });
+    const judged: Offer = {
+      ...OFFER,
+      state: 'SAVED',
+      reviewVersion: 3,
+      verdict: {
+        good: true,
+        reasons: [],
+        item: null,
+        most: null,
+        judgedAt: '2026-12-30T11:00:00Z',
+      },
+    };
+    sent.flush(judged);
+    await vi.waitFor(() => expect(button('Rare')).toBeDefined());
+    expect(page.textContent).toContain('Zildjian K Custom Dark Crash 18');
+    expect(button('Too expensive')).toBeUndefined();
+    const item = page.querySelector<HTMLInputElement>('#verdict-item-o1')!;
+    expect(item.value).toBe('');
+
+    item.value = '18 dark crash';
+    page.querySelector<HTMLInputElement>('#verdict-most-o1')!.value = '200';
+    button('Rare').click();
+    const more = http.expectOne('/api/marketwatch/opportunities/o1/verdict');
+    expect(more.request.body).toEqual({
+      version: 3,
+      good: true,
+      reasons: ['RARE'],
+      item: '18 dark crash',
+      most: 200,
+      currency: 'USD',
+    });
+    more.flush({ ...judged, reviewVersion: 4 });
+    await vi.waitFor(() => expect(button('Show the next ones').disabled).toBe(false));
+
+    button('Show the next ones').click();
+    const next = await vi.waitFor(() =>
+      http.expectOne((r) => r.url === '/api/marketwatch/opportunities'),
+    );
+    expect(next.request.params.get('page')).toBe('0');
+  });
+
   it('hides what is older than its source allows', async () => {
-    open('Finds');
-    (
-      await vi.waitFor(() => http.expectOne((r) => r.url === '/api/marketwatch/opportunities'))
-    ).flush({
+    await openFinds({
       items: [{ ...OFFER, hidden: true, title: null, price: null, imageUrl: null }],
       total: 1,
       page: 0,
       size: 24,
     });
-    await fixture.whenStable();
     expect(page.textContent).toContain('Older than eBay allows to show');
     expect(page.querySelector('.picture img')).toBeNull();
   });

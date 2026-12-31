@@ -118,6 +118,12 @@
 
   .actions {
     justify-content: flex-end;
+    max-width: 24rem;
+
+    .chosen {
+      border-color: var(--violet-bright);
+      background: var(--violet-wash);
+    }
   }
 }
 

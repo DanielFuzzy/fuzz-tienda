@@ -142,6 +142,7 @@ class JdbcOfferRepository implements OfferRepository {
                 uuid(rs, "offer_id"),
                 ReviewState.valueOf(rs.getString("state")),
                 rs.getString("note"),
+                OfferRows.verdict(rs),
                 instant(rs, "changed_at"),
                 rs.getLong("version")))
         .optional();
@@ -167,6 +168,8 @@ class JdbcOfferRepository implements OfferRepository {
         jdbc.sql(
                 """
                 update marketwatch.review set state = :state, note = :note, changed_at = :changed,
+                  good_deal = :good, verdict_reasons = :reasons, verdict_item = :item,
+                  verdict_most = :most, verdict_currency = :currency, judged_at = :judged,
                   version = version + 1
                 where offer_id = :offer and version = :version
                 """)
@@ -174,6 +177,7 @@ class JdbcOfferRepository implements OfferRepository {
             .param("state", review.state().name())
             .param("note", review.note())
             .param("changed", utc(review.changedAt()))
+            .params(OfferRows.values(review.verdict()))
             .param("version", review.version())
             .update();
     if (changed == 0) {

@@ -8,12 +8,19 @@ public enum DecisionAction {
   PURCHASE(ReviewState.PURCHASED),
   DISMISS(ReviewState.DISMISSED),
   /** Brings a dismissed or saved offer back to the new ones. */
-  RESTORE(ReviewState.NEW);
+  RESTORE(ReviewState.NEW),
+  /** Judged a good deal. Comes only with a {@link Verdict}, as does the next one. */
+  GOOD_DEAL(ReviewState.SAVED),
+  NOT_A_DEAL(ReviewState.DISMISSED);
 
   private final ReviewState leadsTo;
 
   DecisionAction(ReviewState leadsTo) {
     this.leadsTo = leadsTo;
+  }
+
+  public boolean isVerdict() {
+    return this == GOOD_DEAL || this == NOT_A_DEAL;
   }
 
   public ReviewState leadsTo() {

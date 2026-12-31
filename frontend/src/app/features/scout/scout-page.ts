@@ -29,9 +29,12 @@ import {
   Shelf,
   Subscription,
   TRIGGERS,
+  VerdictInput,
+  Verdicts,
   safeLink,
 } from './scout.api';
 import { SearchForm } from './search-form';
+import { VerdictForm } from './verdict-form';
 
 type Tab = 'overview' | 'finds' | 'searches' | 'sources' | 'activity';
 const TABS: Tab[] = ['overview', 'finds', 'searches', 'sources', 'activity'];
@@ -42,7 +45,7 @@ const TABS: Tab[] = ['overview', 'finds', 'searches', 'sources', 'activity'];
  */
 @Component({
   selector: 'cv-scout-page',
-  imports: [FromServerPipe, LocalDatePipe, SearchForm, TranslatePipe],
+  imports: [FromServerPipe, LocalDatePipe, SearchForm, TranslatePipe, VerdictForm],
   templateUrl: './scout-page.html',
   styleUrl: './scout-page.scss',
 })
@@ -95,6 +98,8 @@ export class ScoutPage {
   /** The id of the search being changed, "new", or null. */
   protected readonly editing = signal<string | null>(null);
   protected readonly opened = signal<string | null>(null);
+  /** The find judged last, whose reasons are asked for. */
+  protected readonly judged = signal<string | null>(null);
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly message = signal<string | null>(null);
@@ -110,6 +115,9 @@ export class ScoutPage {
           params: { shelf: this.shelf(), text: this.text(), page: this.page(), size: 24 },
         }
       : undefined,
+  );
+  protected readonly verdicts = httpResource<Verdicts>(() =>
+    this.tab() === 'finds' ? '/api/marketwatch/verdicts' : undefined,
   );
   protected readonly detail = httpResource<OfferDetail>(() => {
     const id = this.opened();
@@ -136,11 +144,27 @@ export class ScoutPage {
     return found ? Math.max(1, Math.ceil(found.total / found.size)) : 1;
   });
 
+  /**
+   * Finds that were decided on this page and no longer belong on the shelf. They stay in sight until
+   * the owner goes on, so nothing moves while judging.
+   */
+  protected readonly decided = computed(() => {
+    const shelf = this.shelf();
+    const items = this.offers.hasValue() ? this.offers.value().items : [];
+    return items.filter((offer) => {
+      if (shelf === 'GOOD_DEALS' || shelf === 'NOT_DEALS') {
+        return offer.verdict?.good !== (shelf === 'GOOD_DEALS');
+      }
+      return shelf in REVIEW_STATES && offer.state !== shelf;
+    }).length;
+  });
+
   protected show(tab: Tab): void {
     this.tab.set(tab);
     this.page.set(0);
     this.editing.set(null);
     this.opened.set(null);
+    this.judged.set(null);
     this.message.set(null);
     void this.router.navigate([], { queryParams: { tab }, replaceUrl: true });
   }
@@ -149,6 +173,7 @@ export class ScoutPage {
     this.shelf.set(shelf);
     this.page.set(0);
     this.opened.set(null);
+    this.judged.set(null);
   }
 
   protected price(offer: Offer): string | null {
@@ -238,6 +263,58 @@ export class ScoutPage {
     return this.act(() => this.api.decide(offer, action, reason?.trim() || null));
   }
 
+  /** Keeps the verdict and changes only this find on the page. */
+  protected async judge(offer: Offer, verdict: VerdictInput): Promise<void> {
+    this.busy.set(true);
+    this.error.set(null);
+    this.message.set(null);
+    try {
+      const judged = await this.api.judge(offer, verdict);
+      this.offers.update(
+        (page) =>
+          page && {
+            ...page,
+            items: page.items.map((each) => (each.id === judged.id ? judged : each)),
+          },
+      );
+      this.judged.set(judged.id);
+      this.verdicts.reload();
+      this.detail.reload();
+    } catch (error) {
+      this.error.set(describeError(error));
+      this.reload();
+    }
+    this.busy.set(false);
+  }
+
+  protected judgeAs(offer: Offer, good: boolean): Promise<void> {
+    const kept = offer.verdict;
+    return this.judge(offer, {
+      good,
+      reasons: kept?.good === good ? kept.reasons : [],
+      item: kept?.item ?? null,
+      most: kept?.most?.amount ?? null,
+      currency: kept?.most?.currency ?? null,
+    });
+  }
+
+  /** Decided finds leave the shelf, so what comes next moves up into their place. */
+  protected next(): void {
+    this.judged.set(null);
+    this.opened.set(null);
+    if (!this.decided()) {
+      this.page.set(this.page() + 1);
+      return;
+    }
+    const { total, size } = this.offers.value()!;
+    const last = Math.max(0, Math.ceil((total - this.decided()) / size) - 1);
+    if (this.page() > last) {
+      this.page.set(last);
+    } else {
+      this.offers.reload();
+    }
+  }
+
   protected note(offer: Offer, note: string): Promise<void> {
     return this.act(async () => {
       await this.api.note(offer, note.trim() || null);
@@ -276,6 +353,7 @@ export class ScoutPage {
   private reload(): void {
     this.overview.reload();
     this.offers.reload();
+    this.verdicts.reload();
     this.detail.reload();
     this.searches.reload();
     this.providers.reload();

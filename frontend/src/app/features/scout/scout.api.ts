@@ -50,6 +50,8 @@ export const SHELVES = labels({
   CONTACTED: 'Contacted',
   PURCHASED: 'Purchased',
   DISMISSED: 'Dismissed',
+  GOOD_DEALS: 'Good deals',
+  NOT_DEALS: 'Not good deals',
   UNAVAILABLE: 'No longer for sale',
   STALE: 'Too old to show',
   ALL: 'All',
@@ -71,8 +73,28 @@ export const DECISIONS = labels({
   PURCHASE: 'Marked as purchased',
   DISMISS: 'Dismissed',
   RESTORE: 'Brought back',
+  GOOD_DEAL: 'Judged a good deal',
+  NOT_A_DEAL: 'Judged not a good deal',
 });
 export type DecisionAction = keyof typeof DECISIONS;
+
+export const REASONS_FOR = labels({
+  GOOD_PRICE: 'Good price',
+  WANTED_MODEL: 'A model I look for',
+  RARE: 'Rare',
+  GOOD_CONDITION: 'Good condition',
+  SELLS_WELL: 'Sells well',
+});
+export const REASONS_AGAINST = labels({
+  TOO_EXPENSIVE: 'Too expensive',
+  SHIPPING_TOO_HIGH: 'Shipping costs too much',
+  UNWANTED_MODEL: 'Not a model I want',
+  DAMAGED: 'Damaged',
+  HARD_TO_SELL: 'Hard to sell',
+  UNCLEAR_LISTING: 'Unclear listing',
+  WRONG_ITEM: 'Not what I searched for',
+});
+export type VerdictReason = keyof typeof REASONS_FOR | keyof typeof REASONS_AGAINST;
 
 export const RUN_STATUSES = labels({
   QUEUED: 'Waiting',
@@ -275,7 +297,31 @@ export interface Offer {
   canRefresh: boolean;
   state: ReviewState;
   note: string | null;
+  verdict: Verdict | null;
   reviewVersion: number;
+}
+
+/** What the owner decided about a deal, in the owner's own words. */
+export interface Verdict {
+  good: boolean;
+  reasons: VerdictReason[];
+  item: string | null;
+  most: Money | null;
+  judgedAt: string;
+}
+
+export interface VerdictInput {
+  good: boolean;
+  reasons: VerdictReason[];
+  item: string | null;
+  most: number | null;
+  currency: string | null;
+}
+
+export interface Verdicts {
+  good: number;
+  notGood: number;
+  reasons: Partial<Record<VerdictReason, number>>;
 }
 
 export interface OfferDetail {
@@ -430,6 +476,15 @@ export class ScoutApi {
         version: offer.reviewVersion,
         action,
         reason,
+      }),
+    );
+  }
+
+  judge(offer: Offer, verdict: VerdictInput): Promise<Offer> {
+    return firstValueFrom(
+      this.http.put<Offer>(`/api/marketwatch/opportunities/${offer.id}/verdict`, {
+        version: offer.reviewVersion,
+        ...verdict,
       }),
     );
   }

@@ -1,0 +1,47 @@
+:host {
+  display: grid;
+  gap: 0.75rem;
+}
+
+p {
+  margin: 0;
+}
+
+.reasons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+
+  button {
+    min-height: 2.75rem;
+    padding: 0 1rem;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--raised);
+    color: var(--ink);
+
+    &.chosen {
+      border-color: var(--violet-bright);
+      background: var(--violet-wash);
+      font-weight: 600;
+    }
+  }
+}
+
+.own {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+  align-items: end;
+
+  .field {
+    flex: 1 1 14rem;
+    min-width: 0;
+  }
+}
+
+.amount {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.5rem;
+}
