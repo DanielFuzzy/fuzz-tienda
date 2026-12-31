@@ -38,7 +38,8 @@ setting of the eBay source, because other marketplaces divide the world differen
 
 **What is kept:** no price history (snapshots are off for eBay), content hidden after six hours until checked again,
 and content removed seven days after an offer was last seen. Seven days is our cautious choice, not a number from the
-licence. Pictures are shown from eBay's own address, never copied. Addresses are kept only when they are https on eBay's
+licence. Pictures are shown from eBay's own address, never copied, so the
+security policy of the pages allows pictures, and nothing else, from `i.ebayimg.com`. Addresses are kept only when they are https on eBay's
 own domains, and pictures only from eBay's picture host. No eBay content goes to an AI, to valuations (#15) or to the
 price assistant (#84). Seller names are not stored.
 
