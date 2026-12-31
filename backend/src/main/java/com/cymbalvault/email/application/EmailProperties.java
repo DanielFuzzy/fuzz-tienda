@@ -13,8 +13,8 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param orderFrom the sender of the emails about orders; without it, the sender of the accounts
  * @param replyTo where answers to every email go; without it, to the sender
  * @param shopInbox where the shop hears about new orders
- * @param logContent whether an email that isn't sent is written to the log in full, links
- *     included. Only for development
+ * @param logContent whether an email that isn't sent is written to the log in full, links included.
+ *     Only for development
  */
 @ConfigurationProperties("cymbal-vault.email")
 public record EmailProperties(

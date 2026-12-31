@@ -14,8 +14,8 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 /**
- * Every email with made-up contents, so that admins can see them before anything is sent. The
- * links lead to the pages they would open, with tokens that do nothing.
+ * Every email with made-up contents, so that admins can see them before anything is sent. The links
+ * lead to the pages they would open, with tokens that do nothing.
  */
 @Service
 public class Previews {

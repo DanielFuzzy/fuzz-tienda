@@ -35,8 +35,7 @@ class SecurityConfiguration {
   static final String CHANGE_PASSWORD = "/api/me/password";
 
   /** Limited by {@link SignInLimitFilter}. */
-  static final Set<String> WAYS_IN =
-      Set.of(LOGIN, SIGN_UP, GOOGLE, FORGOT, RESET, CHANGE_PASSWORD);
+  static final Set<String> WAYS_IN = Set.of(LOGIN, SIGN_UP, GOOGLE, FORGOT, RESET, CHANGE_PASSWORD);
 
   /** Count even when they work, because they always seem to, and may send an email. */
   static final Set<String> ALWAYS_COUNTED = Set.of(FORGOT);

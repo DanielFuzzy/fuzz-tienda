@@ -78,8 +78,7 @@ class AccountEmailsIT {
     String email = email();
     try (Browser client = new Browser(port)) {
       client.signUp(email, PASSWORD);
-      assertThat(client.json("POST", "/api/me/confirmation", "").body())
-          .contains("\"sent\":true");
+      assertThat(client.json("POST", "/api/me/confirmation", "").body()).contains("\"sent\":true");
       assertThat(emails.awaitEmail(email, "Confirma tu correo").email().text())
           .contains("/cuenta/confirmar?token=");
     }
@@ -182,8 +181,7 @@ class AccountEmailsIT {
       client.signUp(email, PASSWORD);
       elsewhere.signIn(email, PASSWORD);
 
-      assertThat(change(client, "wrong password!", NEW_PASSWORD).body())
-          .contains("password_wrong");
+      assertThat(change(client, "wrong password!", NEW_PASSWORD).body()).contains("password_wrong");
       assertThat(change(client, PASSWORD, "short").body()).contains("password_too_short");
       assertThat(change(client, PASSWORD, NEW_PASSWORD).statusCode()).isEqualTo(204);
 
@@ -219,8 +217,8 @@ class AccountEmailsIT {
         .contains("\"accountEmails\":true", "\"orderEmails\":true", "order-shipped");
     var preview = owner.get("/api/emails/previews/order-placed?language=en");
     assertThat(preview.statusCode()).isEqualTo(200);
-    assertThat(preview.headers().firstValue("Content-Type")).hasValueSatisfying(type ->
-        assertThat(type).startsWith("text/html"));
+    assertThat(preview.headers().firstValue("Content-Type"))
+        .hasValueSatisfying(type -> assertThat(type).startsWith("text/html"));
     assertThat(preview.body()).contains("We received your order FT-1042");
     assertThat(owner.get("/api/emails/previews/reset-password/text").body())
         .startsWith("Restablece tu contraseña de Fuzz Tienda");

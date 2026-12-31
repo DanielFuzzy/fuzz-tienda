@@ -1,8 +1,8 @@
 package com.cymbalvault.email.api;
 
 /**
- * The emails that the shop sends to people. Nothing goes out until a sender and the key of the
- * mail service are set: until then they are only logged.
+ * The emails that the shop sends to people. Nothing goes out until a sender and the key of the mail
+ * service are set: until then they are only logged.
  */
 public interface ShopEmails {
 
@@ -14,8 +14,8 @@ public interface ShopEmails {
   boolean send(ShopEmail email);
 
   /**
-   * Sends in the background once the current transaction has committed, or at once without one.
-   * For answers that must not take longer when an email goes out, and for emails nobody waits for.
+   * Sends in the background once the current transaction has committed, or at once without one. For
+   * answers that must not take longer when an email goes out, and for emails nobody waits for.
    */
   void sendSoon(ShopEmail email);
 
