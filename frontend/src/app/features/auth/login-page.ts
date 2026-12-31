@@ -7,20 +7,29 @@ import { AuthService } from '../../core/auth/auth.service';
 import { LanguageSwitch } from '../../shared/i18n/language-switch';
 import { BrandLogo } from '../../shared/brand-logo';
 import { TranslatePipe, t } from '../../shared/i18n/i18n';
+import { GoogleButton } from './google-button';
 
 @Component({
   selector: 'cv-login-page',
-  imports: [TranslatePipe, ReactiveFormsModule, RouterLink, BrandLogo, LanguageSwitch],
+  imports: [
+    TranslatePipe,
+    ReactiveFormsModule,
+    RouterLink,
+    BrandLogo,
+    LanguageSwitch,
+    GoogleButton,
+  ],
   template: `
     <main>
       <cv-language-switch />
       <h1><cv-brand-logo /></h1>
       <form [formGroup]="form" (ngSubmit)="submit()">
+        <cv-google-button (signedIn)="arrived()" />
         @if (error(); as message) {
           <p class="notice error" role="alert">{{ message }}</p>
         }
         <div class="field">
-          <label for="username">{{ 'Username' | t }}</label>
+          <label for="username">{{ 'Email' | t }}</label>
           <input id="username" formControlName="username" autocomplete="username" />
         </div>
         <div class="field">
@@ -34,43 +43,20 @@ import { TranslatePipe, t } from '../../shared/i18n/i18n';
         </div>
         <button class="button primary" [disabled]="busy()">{{ 'Sign in' | t }}</button>
       </form>
-      <p>
-        <a routerLink="/catalogo">{{ 'See the collection without signing in' | t }}</a>
-      </p>
+      <div class="links">
+        <p>
+          {{ 'New here?' | t }}
+          <a routerLink="/registro" [queryParams]="{ returnTo: returnTo() }">{{
+            'Create an account' | t
+          }}</a>
+        </p>
+        <p>
+          <a routerLink="/catalogo">{{ 'See the collection without signing in' | t }}</a>
+        </p>
+      </div>
     </main>
   `,
-  styles: `
-    :host {
-      display: grid;
-      place-items: center;
-      min-height: 100dvh;
-      padding: 1.5rem;
-      background: var(--vault);
-    }
-    main {
-      width: min(100%, 22rem);
-    }
-    cv-language-switch {
-      display: block;
-      width: fit-content;
-      margin: 0 0 1.25rem auto;
-    }
-    h1 {
-      margin-bottom: 1.5rem;
-      font-size: 1.75rem;
-      text-align: center;
-    }
-    form {
-      display: grid;
-      gap: 1.1rem;
-      padding: 1.5rem;
-      border-radius: var(--radius);
-      background: var(--surface);
-    }
-    .notice {
-      margin: 0;
-    }
-  `,
+  styleUrl: './auth-card.scss',
 })
 export class LoginPage {
   private readonly auth = inject(AuthService);
@@ -88,7 +74,7 @@ export class LoginPage {
 
   protected async submit(): Promise<void> {
     if (this.form.invalid) {
-      this.error.set(t('Enter your username and password.'));
+      this.error.set(t('Enter your email and password.'));
       return;
     }
     this.busy.set(true);
@@ -96,12 +82,28 @@ export class LoginPage {
     try {
       const { username, password } = this.form.getRawValue();
       await this.auth.signIn(username, password);
-      await this.router.navigateByUrl(this.returnTo() ?? '/storage');
+      await this.arrived();
     } catch (error) {
       const rejected = error instanceof HttpErrorResponse && error.status === 401;
-      this.error.set(rejected ? t('Wrong username or password.') : describeError(error));
+      this.error.set(rejected ? t('Wrong email or password.') : describeError(error));
     } finally {
       this.busy.set(false);
     }
   }
+
+  /** Admins go where they were or to their home page, clients back to the shop. */
+  protected async arrived(): Promise<void> {
+    await this.router.navigateByUrl(landing(this.auth.admin(), this.returnTo()));
+  }
+}
+
+/** Never sends a client to the private area, where they would only be sent back. */
+export function landing(admin: boolean, returnTo: string | undefined): string {
+  if (returnTo?.startsWith('/') && !returnTo.startsWith('//')) {
+    const forClients = /^\/(catalogo|cuenta)(\/|\?|$)/.test(returnTo);
+    if (admin || forClients) {
+      return returnTo;
+    }
+  }
+  return admin ? '/storage' : '/catalogo';
 }

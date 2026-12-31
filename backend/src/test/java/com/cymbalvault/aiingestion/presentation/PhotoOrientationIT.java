@@ -48,7 +48,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
  * looks for it in both pictures it gets. How well a real provider reads real logos is not tested.
  */
 @IntegrationTest
-@WithMockUser
+@WithMockUser(roles = "ADMIN")
 class PhotoOrientationIT {
 
   private static final String TAG = "FT-0123456789ABCDEF";

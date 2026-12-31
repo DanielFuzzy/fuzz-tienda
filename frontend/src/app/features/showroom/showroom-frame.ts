@@ -1,5 +1,5 @@
 import { Component, DestroyRef, effect, inject, signal } from '@angular/core';
-import { RouterLink, RouterOutlet } from '@angular/router';
+import { Router, RouterLink, RouterOutlet } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import { BrandLogo } from '../../shared/brand-logo';
 import { TranslatePipe } from '../../shared/i18n/i18n';
@@ -38,13 +38,26 @@ import { ShowroomVisit } from './wishes';
         </button>
         <cv-currency-switch class="tight" [code]="currency.code()" />
       </div>
-      @if (owner()) {
-        <a class="account" routerLink="/storage" [attr.aria-label]="'My application' | t">
-          <span class="long">{{ 'My application' | t }}</span>
-          <span class="short" aria-hidden="true">{{ 'My app' | t }}</span>
-        </a>
-      } @else {
-        <a class="account" routerLink="/login">{{ 'Sign in' | t }}</a>
+      @switch (visitor()) {
+        @case ('admin') {
+          <a class="account" routerLink="/storage" [attr.aria-label]="'My application' | t">
+            <span class="long">{{ 'My application' | t }}</span>
+            <span class="short" aria-hidden="true">{{ 'My app' | t }}</span>
+          </a>
+        }
+        @case ('client') {
+          <a class="account name" routerLink="/cuenta" [attr.aria-label]="'My account' | t">{{
+            auth.name()
+          }}</a>
+          <button type="button" class="text-button sign-out" (click)="signOut()">
+            {{ 'Sign out' | t }}
+          </button>
+        }
+        @default {
+          <a class="account" routerLink="/login" [queryParams]="{ returnTo: router.url }">{{
+            'Sign in' | t
+          }}</a>
+        }
       }
     </header>
     <main id="main" tabindex="-1"><router-outlet /></main>
@@ -78,6 +91,12 @@ import { ShowroomVisit } from './wishes';
       min-width: 0;
       overflow: hidden;
       text-overflow: ellipsis;
+    }
+    .name {
+      max-width: 10rem;
+    }
+    .sign-out {
+      flex: none;
     }
     .short {
       display: none;
@@ -140,17 +159,31 @@ import { ShowroomVisit } from './wishes';
 })
 export class ShowroomFrame {
   protected readonly currency = inject(ShopCurrency);
-  protected readonly owner = signal(false);
+  protected readonly auth = inject(AuthService);
+  protected readonly router = inject(Router);
+  /** Only decides which links are offered. Without an answer, they are the ones for visitors. */
+  protected readonly visitor = signal<'visitor' | 'client' | 'admin'>('visitor');
   protected readonly sounds = inject(ShopSounds);
 
   constructor() {
     const visit = inject(ShowroomVisit);
     this.sounds.visit(inject(DestroyRef));
     effect(() => this.sounds.play(visit.opened()));
-    // Only decides which link is offered. Without an answer, it is the one for visitors.
-    inject(AuthService)
-      .isSignedIn()
-      .then((signedIn) => this.owner.set(signedIn))
+    this.auth
+      .current()
+      .then((session) =>
+        this.visitor.set(
+          !session.authenticated ? 'visitor' : session.role === 'admin' ? 'admin' : 'client',
+        ),
+      )
       .catch(() => undefined);
+  }
+
+  protected async signOut(): Promise<void> {
+    try {
+      await this.auth.signOut();
+    } finally {
+      this.visitor.set('visitor');
+    }
   }
 }

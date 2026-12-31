@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { signedInGuard } from './core/auth/signed-in.guard';
+import { adminGuard, ownerGuard, signedInGuard } from './core/auth/signed-in.guard';
 import { text } from './shared/i18n/i18n';
 
 export const routes: Routes = [
@@ -7,6 +7,25 @@ export const routes: Routes = [
     path: 'login',
     title: text('Sign in'),
     loadComponent: () => import('./features/auth/login-page').then((m) => m.LoginPage),
+  },
+  {
+    path: 'registro',
+    title: text('Create an account'),
+    loadComponent: () => import('./features/auth/signup-page').then((m) => m.SignupPage),
+  },
+  {
+    // A person's own account, for clients and admins.
+    path: 'cuenta',
+    pathMatch: 'full',
+    title: text('My account'),
+    canActivate: [signedInGuard],
+    loadComponent: () => import('./features/account/account-page').then((m) => m.AccountPage),
+  },
+  {
+    // In the confirmation emails. Never change this address.
+    path: 'cuenta/confirmar',
+    title: text('My account'),
+    loadComponent: () => import('./features/account/confirm-page').then((m) => m.ConfirmPage),
   },
   {
     // The only pages for visitors. They read nothing but /api/showroom.
@@ -43,9 +62,15 @@ export const routes: Routes = [
   { path: 'explore/:id', redirectTo: 'catalogo/:id' },
   {
     path: '',
-    canActivate: [signedInGuard],
+    canActivate: [adminGuard],
     loadComponent: () => import('./core/layout/shell').then((m) => m.Shell),
     children: [
+      {
+        path: 'admins',
+        title: text('Admins'),
+        canActivate: [ownerGuard],
+        loadComponent: () => import('./features/admins/admins-page').then((m) => m.AdminsPage),
+      },
       {
         path: 'storage',
         pathMatch: 'full',

@@ -7,7 +7,7 @@ into bounded contexts that could be extracted later. The Angular frontend talks 
 Browser ── Angular ── /api ── Spring Boot ── PostgreSQL
    │                           │
    └── signed links ── S3 ─────┤
-                               ├─ access       sign-in, sessions, CSRF, browser policy
+                               ├─ access       accounts, admins, sign-in, sessions, CSRF, browser policy
                                ├─ webapp       serves the built frontend in production
                                ├─ collection   manufacturers, models, cymbals, condition
                                ├─ identity     QR labels

@@ -1,0 +1,50 @@
+/* The look shared by the pages for signing in, signing up and the own account. */
+:host {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  padding: 1.5rem;
+  background: var(--vault);
+}
+main {
+  width: min(100%, 24rem);
+}
+cv-language-switch {
+  display: block;
+  width: fit-content;
+  margin: 0 0 1.25rem auto;
+}
+h1 {
+  margin-bottom: 1.5rem;
+  font-size: 1.75rem;
+  text-align: center;
+}
+h2 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+form,
+.card {
+  display: grid;
+  gap: 1.1rem;
+  padding: 1.5rem;
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.notice,
+.card p {
+  margin: 0;
+}
+.links {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+.links p {
+  margin: 0;
+}
+.hint {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--muted);
+}

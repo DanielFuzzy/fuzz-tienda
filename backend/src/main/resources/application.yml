@@ -73,6 +73,15 @@ cymbal-vault:
   owner:
     username: ${CYMBAL_OWNER_USERNAME:owner}
     password-hash: ${CYMBAL_OWNER_PASSWORD_HASH:}
+    # Optional. The owner can also sign in with it, with his password or with Google.
+    email: ${CYMBAL_OWNER_EMAIL:}
+  # Accounts of clients and admins. Both are optional.
+  accounts:
+    # The public client ID of the Google application. Without it, signing in with Google is off.
+    google-client-id: ${CYMBAL_GOOGLE_CLIENT_ID:}
+    # Sender of the emails that confirm an address, through Resend with CYMBAL_MAIL_API_KEY.
+    # Without it, none go out, and password accounts can't become admins.
+    mail-from: ${CYMBAL_ACCOUNT_MAIL_FROM:}
   # Optional. Without a key the vault works, but offers no suggestions.
   ai:
     # openai or claude

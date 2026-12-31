@@ -28,7 +28,7 @@ class SpeechApiIT {
   }
 
   @Test
-  @WithMockUser
+  @WithMockUser(roles = "ADMIN")
   void writesDownWhatTheOwnerSays() throws Exception {
     say("audio/webm;codecs=opus", new byte[] {1, 2})
         .andExpect(status().isOk())
@@ -42,7 +42,7 @@ class SpeechApiIT {
   }
 
   @Test
-  @WithMockUser
+  @WithMockUser(roles = "ADMIN")
   void sendsNothingThatIsNoShortRecording() throws Exception {
     say("text/html", new byte[] {1}).andExpect(jsonPath("$.code").value("recording_not_supported"));
     say("audio/webm", new byte[SpeechService.MAX_BYTES + 1])

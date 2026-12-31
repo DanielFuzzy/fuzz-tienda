@@ -37,7 +37,7 @@ class WeightSuggestionApiIT {
   }
 
   @Test
-  @WithMockUser
+  @WithMockUser(roles = "ADMIN")
   void aPublishedWeightIsSuggestedWithItsSource() throws Exception {
     ai.pages = List.of("https://maker.test/crash");
     ai.weights =
@@ -57,7 +57,7 @@ class WeightSuggestionApiIT {
   }
 
   @Test
-  @WithMockUser
+  @WithMockUser(roles = "ADMIN")
   void withoutAPublishedWeightItIsCalculatedFromTheThicknessThatWasFound() throws Exception {
     ai.weights = "{\"weights\":[],\"thickness\":\"THIN\",\"alloy\":\"\"}";
     ask("CRASH", "18")
@@ -68,7 +68,7 @@ class WeightSuggestionApiIT {
   }
 
   @Test
-  @WithMockUser
+  @WithMockUser(roles = "ADMIN")
   void aFailedSearchStillGivesAnEstimateAndIsTriedAgain() throws Exception {
     ai.searchStatus = 503;
     ask("CRASH", "18")
@@ -81,7 +81,7 @@ class WeightSuggestionApiIT {
   }
 
   @Test
-  @WithMockUser
+  @WithMockUser(roles = "ADMIN")
   void nothingIsMadeUpForAGong() throws Exception {
     ask("GONG", "30")
         .andExpect(jsonPath("$.searched").value(true))
@@ -89,7 +89,7 @@ class WeightSuggestionApiIT {
   }
 
   @Test
-  @WithMockUser
+  @WithMockUser(roles = "ADMIN")
   void impossibleValuesAreNotSearched() throws Exception {
     ask("CRASH", "2").andExpect(jsonPath("$.code").value("value_invalid"));
     ask("SPOON", "18").andExpect(jsonPath("$.code").value("value_invalid"));

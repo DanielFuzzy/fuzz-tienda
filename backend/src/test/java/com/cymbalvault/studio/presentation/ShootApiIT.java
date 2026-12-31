@@ -38,7 +38,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 @IntegrationTest
-@WithMockUser(username = "owner")
+@WithMockUser(username = "owner", roles = "ADMIN")
 class ShootApiIT {
 
   private static final String BUILT_IN = "5ce00000-0000-4000-8000-000000000002";

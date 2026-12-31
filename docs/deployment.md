@@ -76,8 +76,11 @@ originals.
 |---|---|
 | `CYMBAL_DB_URL`, `_USERNAME`, `_PASSWORD` | From the database |
 | `CYMBAL_PUBLIC_URL` | The https address, without a slash at the end |
-| `CYMBAL_OWNER_PASSWORD_HASH` | From above. Empty or `change-me`: nobody can sign in |
-| `CYMBAL_OWNER_USERNAME` | `owner` unless set |
+| `CYMBAL_OWNER_PASSWORD_HASH` | From above. Empty or `change-me`: the owner can only sign in with Google |
+| `CYMBAL_OWNER_USERNAME` | `owner` unless set. The owner signs in with it, or with his email |
+| `CYMBAL_OWNER_EMAIL` | Optional: the owner's email. He can sign in with it and his password, or with Google at it. Nobody else can have an account with it |
+| `CYMBAL_GOOGLE_CLIENT_ID` | Optional: the public client ID of the Google application, see [Accounts](#accounts). Without it, nothing about Google shows |
+| `CYMBAL_ACCOUNT_MAIL_FROM` | Optional: the sender of the emails that confirm an address, such as `Fuzz Tienda <cuentas@fuzztienda.com>`, sent through Resend with `CYMBAL_MAIL_API_KEY`. Without it, none go out |
 | `CYMBAL_MEDIA_BUCKET`, `CYMBAL_MEDIA_REGION` | From the bucket |
 | `CYMBAL_MEDIA_ENDPOINT`, `CYMBAL_MEDIA_PATH_STYLE` | Only for services other than AWS. Path style is `false` unless set |
 | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | From the bucket, whoever provides it |
@@ -93,6 +96,23 @@ originals.
 | `CYMBAL_SOUND_MOST_SECONDS`, `_MOST_MEGABYTES`, `_LEAD_SECONDS`, `_TAIL_SECONDS`, `_CEILING_DB`, `_MOST_GAIN_DB` | Optional: how recordings are prepared. `.env.example` has the usual values |
 
 Never set `SPRING_PROFILES_ACTIVE=dev` on a reachable host. That profile has a public password.
+
+## Accounts
+
+Anybody can create a client account at `/registro`, with an email and a password, or with Google once it is set up.
+Clients see the shop and their own account at `/cuenta`, nothing of the private area. Admins see everything you see,
+except the page **Admins** behind the three dots, where you make people admins by the email they registered with or
+their Google email, and take it away again. Taking it away signs them out at once. See
+[ADR 0058](adr/0058-client-and-admin-accounts.md).
+
+- **Your own sign-in** stays as it was: your username and password. Set `CYMBAL_OWNER_EMAIL` to sign in with your
+  email too, and with Google at it.
+- **An admin needs a confirmed email.** A Google account counts. A password account confirms its email with a link,
+  which only goes out once `CYMBAL_ACCOUNT_MAIL_FROM` is set and Resend may send from that domain. Until then, make
+  people admins by their Google email.
+- **Google:** in the Google Cloud console, create an OAuth client of the type *Web application*, add the address of
+  the site to its *Authorized JavaScript origins*, and put its client ID into `CYMBAL_GOOGLE_CLIENT_ID`. The ID is
+  public, there is no secret to keep. The consent screen needs the name of the shop and a privacy notice.
 
 ## Gear Scout
 
@@ -235,7 +255,7 @@ the pictures you can't replace somewhere else too. On AWS, versioning covers thi
 | The application stops at startup | The last lines of the log name the missing or invalid variable |
 | `/actuator/health/readiness` is not `UP` | The database can't be reached |
 | "Too many attempts to sign in" | 10 failures from one address or 100 altogether within 15 minutes. Wait, or restart the application. Open sessions go on working |
-| Nobody can sign in, and the log says "The vault is locked" | `CYMBAL_OWNER_PASSWORD_HASH` is not set |
+| Nobody can sign in, and the log says "The vault is locked" | Neither `CYMBAL_OWNER_PASSWORD_HASH` nor `CYMBAL_OWNER_EMAIL` is set |
 | Uploads fail at once | The address in the bucket's CORS rules is not the one in the browser |
 | Pictures stay on "Preparing" | See [Media storage](media-storage.md#when-something-goes-wrong) |
 | A forwarded email does not appear | The page "Register a cymbal" lists ignored emails and why. If it is not there either, look at the webhook in Resend: 401 means a wrong signing secret, 404 that a variable is missing |

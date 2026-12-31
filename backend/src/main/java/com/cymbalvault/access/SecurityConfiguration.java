@@ -1,18 +1,16 @@
 package com.cymbalvault.access;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
-import org.springframework.security.core.userdetails.User;
-import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
@@ -20,15 +18,23 @@ import org.springframework.security.web.authentication.logout.HttpStatusReturnin
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
 
 /**
- * Session-cookie authentication for one owner. The files of the web application are public, as is
- * whatever is listed here. All other data is below /api and needs a sign-in.
+ * Session-cookie authentication for clients and admins (ADR 0058). The files of the web application
+ * are public, as is whatever is listed here. A client may only use the shop and their own account.
+ * All other data is below /api and only for admins, and the admins themselves are only for the
+ * owner.
  */
 @Configuration(proxyBeanMethods = false)
 class SecurityConfiguration {
 
-  private static final Logger log = LoggerFactory.getLogger(SecurityConfiguration.class);
-
   static final String LOGIN = "/api/auth/login";
+  static final String SIGN_UP = "/api/auth/signup";
+  static final String GOOGLE = "/api/auth/google";
+
+  /** Limited by {@link SignInLimitFilter}. */
+  static final Set<String> WAYS_IN = Set.of(LOGIN, SIGN_UP, GOOGLE);
+
+  /** Google's button: its script, its styles, its frame and the calls it makes. */
+  private static final String GOOGLE_BUTTON = "https://accounts.google.com/gsi/";
 
   /** For the service that receives emails. It has no session and signs what it sends instead. */
   private static final String RECEIVED_MAIL = "/api/mail/received";
@@ -42,14 +48,18 @@ class SecurityConfiguration {
   @Bean
   SecurityFilterChain securityFilterChain(
       HttpSecurity http,
-      OwnerSessions sessions,
+      AccountSessions sessions,
       SignInAttempts attempts,
       @Value("${cymbal-vault.client-address-header:}") String addressHeader,
-      FileOrigins fileOrigins)
+      FileOrigins fileOrigins,
+      AccountProperties accounts)
       throws Exception {
     return http.authorizeHttpRequests(requests ->
             requests
-                .requestMatchers("/actuator/health/**", "/api/auth/session", "/error")
+                .requestMatchers(
+                    "/actuator/health/**", "/api/auth/session", "/api/auth/providers", "/error")
+                .permitAll()
+                .requestMatchers(HttpMethod.POST, SIGN_UP, GOOGLE, "/api/auth/confirm")
                 .permitAll()
                 .requestMatchers(HttpMethod.POST, RECEIVED_MAIL)
                 .permitAll()
@@ -57,14 +67,18 @@ class SecurityConfiguration {
                 .permitAll()
                 .requestMatchers(HttpMethod.POST, GIFT_FOUND)
                 .permitAll()
-                .requestMatchers("/api/**", "/actuator/**", "/v3/**", "/swagger-ui/**")
+                .requestMatchers("/api/me", "/api/me/**")
                 .authenticated()
+                .requestMatchers("/api/admins", "/api/admins/**")
+                .hasRole("OWNER")
+                .requestMatchers("/api/**", "/actuator/**", "/v3/**", "/swagger-ui/**")
+                .hasRole("ADMIN")
                 .requestMatchers(HttpMethod.GET, "/**")
                 .permitAll()
                 .requestMatchers(HttpMethod.HEAD, "/**")
                 .permitAll()
                 .anyRequest()
-                .authenticated())
+                .hasRole("ADMIN"))
         .csrf(csrf -> csrf.spa().ignoringRequestMatchers(RECEIVED_MAIL))
         .securityContext(context -> context.securityContextRepository(sessions))
         .addFilterBefore(
@@ -73,8 +87,14 @@ class SecurityConfiguration {
         .headers(headers ->
             headers
                 .httpStrictTransportSecurity(hsts -> hsts.includeSubDomains(false))
-                .contentSecurityPolicy(policy -> policy.policyDirectives(policy(fileOrigins)))
-                .referrerPolicy(referrer -> referrer.policy(ReferrerPolicy.SAME_ORIGIN))
+                .contentSecurityPolicy(policy ->
+                    policy.policyDirectives(policy(fileOrigins, accounts.googleEnabled())))
+                // Google's button needs to know which site it is on.
+                .referrerPolicy(referrer ->
+                    referrer.policy(
+                        accounts.googleEnabled()
+                            ? ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN
+                            : ReferrerPolicy.SAME_ORIGIN))
                 .permissionsPolicyHeader(permissions ->
                     permissions.policy(
                         "camera=(self), microphone=(self), geolocation=(), payment=()")))
@@ -100,38 +120,35 @@ class SecurityConfiguration {
    */
   private static final String EBAY_PICTURES = "https://i.ebayimg.com";
 
-  /** Pictures and recordings come straight from the bucket, and uploads go straight to it. */
-  private static String policy(FileOrigins fileOrigins) {
+  /**
+   * Pictures and recordings come straight from the bucket, and uploads go straight to it. Google's
+   * button is allowed only while signing in with Google is on.
+   */
+  static String policy(FileOrigins fileOrigins, boolean google) {
     String files = String.join(" ", fileOrigins.all());
-    return String.join(
-        "; ",
-        "default-src 'none'",
-        "script-src 'self'",
-        // Angular adds the styles of its components while running.
-        "style-src 'self' 'unsafe-inline'",
-        "font-src 'self'",
-        "img-src 'self' blob: data: " + files + " " + EBAY_PICTURES,
-        "media-src 'self' blob: " + files,
-        "connect-src 'self' " + files,
-        "base-uri 'self'",
-        "form-action 'self'",
-        "frame-ancestors 'none'");
+    String button = google ? " " + GOOGLE_BUTTON : "";
+    List<String> directives =
+        new ArrayList<>(
+            List.of(
+                "default-src 'none'",
+                "script-src 'self'" + (google ? " " + GOOGLE_BUTTON + "client" : ""),
+                // Angular adds the styles of its components while running.
+                "style-src 'self' 'unsafe-inline'" + (google ? " " + GOOGLE_BUTTON + "style" : ""),
+                "font-src 'self'",
+                "img-src 'self' blob: data: " + files + " " + EBAY_PICTURES,
+                "media-src 'self' blob: " + files,
+                "connect-src 'self' " + files + button,
+                "base-uri 'self'",
+                "form-action 'self'",
+                "frame-ancestors 'none'"));
+    if (google) {
+      directives.add("frame-src" + button);
+    }
+    return String.join("; ", directives);
   }
 
   @Bean
   PasswordEncoder passwordEncoder() {
     return new BCryptPasswordEncoder();
-  }
-
-  @Bean
-  UserDetailsService ownerAccount(OwnerProperties owner) {
-    if (!owner.hasPassword()) {
-      log.warn(
-          "The vault is locked: nobody can sign in until CYMBAL_OWNER_PASSWORD_HASH is set, see"
-              + " docs/deployment.md");
-      return new InMemoryUserDetailsManager();
-    }
-    return new InMemoryUserDetailsManager(
-        User.withUsername(owner.username()).password(owner.passwordHash()).roles("OWNER").build());
   }
 }

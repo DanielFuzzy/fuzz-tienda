@@ -32,7 +32,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 @IntegrationTest
-@WithMockUser
+@WithMockUser(roles = "ADMIN")
 class DrawerApiIT {
 
   @Autowired MockMvc mvc;
@@ -230,7 +230,7 @@ class DrawerApiIT {
                           mvc.perform(
                                   post("/api/cymbals/" + crash + "/drawer/placement")
                                       .with(csrfCookie())
-                                      .with(user("owner"))
+                                      .with(user("owner").roles("ADMIN"))
                                       .contentType(MediaType.APPLICATION_JSON)
                                       .content(
                                           placement(drawer, 1, 0, versions[drawer - 1])

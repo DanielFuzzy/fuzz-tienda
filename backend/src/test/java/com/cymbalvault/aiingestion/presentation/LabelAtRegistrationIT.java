@@ -47,7 +47,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 
 /** The sticker on the back is in the photos, so nobody has to scan it a second time. */
 @IntegrationTest
-@WithMockUser
+@WithMockUser(roles = "ADMIN")
 class LabelAtRegistrationIT {
 
   private static final String A = "FT-0123456789ABCDEF";
@@ -420,7 +420,7 @@ class LabelAtRegistrationIT {
 
   /** Other threads don't know the user of this test. */
   private static SecurityMockMvcRequestPostProcessors.UserRequestPostProcessor owner() {
-    return SecurityMockMvcRequestPostProcessors.user("owner");
+    return SecurityMockMvcRequestPostProcessors.user("owner").roles("ADMIN");
   }
 
   private void sheet(String draft, String confirmation) throws Exception {

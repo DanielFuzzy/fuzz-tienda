@@ -35,7 +35,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 
 /** The price of a cymbal before it is registered. */
 @IntegrationTest
-@WithMockUser
+@WithMockUser(roles = "ADMIN")
 class DraftPriceIT {
 
   private static final String CRASH =
