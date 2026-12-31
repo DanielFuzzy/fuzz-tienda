@@ -137,9 +137,9 @@ describe('ShopLists', () => {
 
   it('adds up only what can be bought, and checkout only says it is coming', async () => {
     await signedIn([], [CRASH, RIDE, HAT]);
-    const harness = await RouterTestingHarness.create();
-    const page = harness.routeNativeElement!;
-    const shown = harness.navigateByUrl('/catalogo/carrito');
+    const fixture = TestBed.createComponent(CartPage);
+    const page = fixture.nativeElement as HTMLElement;
+    fixture.detectChanges();
     await settle();
     http
       .expectOne('/api/showroom/cymbals')
@@ -148,10 +148,8 @@ describe('ShopLists', () => {
         exhibit(RIDE, { price: { amount: 4000, currency: 'MXN' } }),
         exhibit(HAT, { availability: 'SOLD', price: null }),
       ]);
-    await shown;
-    harness.detectChanges();
     await settle();
-    harness.detectChanges();
+    fixture.detectChanges();
 
     const text = page.textContent!.replace(/\s+/g, ' ');
     expect(text).toContain('It can no longer be bought.');
@@ -160,7 +158,7 @@ describe('ShopLists', () => {
 
     const buttons = [...page.querySelectorAll('button')];
     buttons.find((each) => each.textContent!.includes('Proceed to checkout'))!.click();
-    harness.detectChanges();
+    fixture.detectChanges();
     expect(page.textContent).toContain('Paying online is coming soon.');
     http.expectNone(() => true);
   });

@@ -86,7 +86,10 @@ export class ShopLists {
   }
 
   async add(list: ShopListName, cymbalId: string): Promise<void> {
-    await this.load();
+    // Once it is known, the heart fills at the tap itself.
+    if (this.signedIn() === null) {
+      await this.load();
+    }
     if (!this.signedIn()) {
       remember({ list, cymbalId });
       await this.router.navigate(['/login'], {
