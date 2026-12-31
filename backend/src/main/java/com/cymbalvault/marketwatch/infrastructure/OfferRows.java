@@ -1,0 +1,90 @@
+package com.cymbalvault.marketwatch.infrastructure;
+
+import static com.cymbalvault.marketwatch.infrastructure.Sql.choice;
+import static com.cymbalvault.marketwatch.infrastructure.Sql.instant;
+import static com.cymbalvault.marketwatch.infrastructure.Sql.name;
+import static com.cymbalvault.marketwatch.infrastructure.Sql.utc;
+import static com.cymbalvault.marketwatch.infrastructure.Sql.uuid;
+
+import com.cymbalvault.marketwatch.domain.Availability;
+import com.cymbalvault.marketwatch.domain.BuyingFormat;
+import com.cymbalvault.marketwatch.domain.DiscoveredOffer;
+import com.cymbalvault.marketwatch.domain.EquipmentCategory;
+import com.cymbalvault.marketwatch.domain.ItemCondition;
+import com.cymbalvault.marketwatch.domain.Listing;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.util.HashMap;
+import java.util.Map;
+
+/** Reads and writes the columns of marketwatch.offer. */
+final class OfferRows {
+
+  private OfferRows() {}
+
+  static DiscoveredOffer offer(ResultSet rs) throws SQLException {
+    Availability availability = Availability.valueOf(rs.getString("availability"));
+    Listing listing =
+        rs.getObject("content_removed_at") != null
+            ? null
+            : new Listing(
+                rs.getString("external_id"),
+                rs.getString("url"),
+                rs.getString("title"),
+                rs.getString("image_url"),
+                choice(ItemCondition.class, rs.getString("condition")),
+                rs.getString("condition_text"),
+                rs.getBigDecimal("price"),
+                rs.getString("currency"),
+                rs.getBigDecimal("shipping_cost"),
+                rs.getString("shipping_currency"),
+                BuyingFormat.read(rs.getString("buying_formats")),
+                rs.getString("item_country"),
+                instant(rs, "listed_at"),
+                instant(rs, "ends_at"),
+                availability);
+    return new DiscoveredOffer(
+        uuid(rs, "id"),
+        rs.getString("provider"),
+        rs.getString("marketplace"),
+        rs.getString("external_id"),
+        choice(EquipmentCategory.class, rs.getString("category")),
+        listing,
+        availability,
+        instant(rs, "first_seen_at"),
+        instant(rs, "last_seen_at"),
+        instant(rs, "last_checked_at"),
+        uuid(rs, "first_execution_id"),
+        instant(rs, "content_removed_at"));
+  }
+
+  static Map<String, Object> values(DiscoveredOffer o) {
+    Listing l = o.listing();
+    Map<String, Object> values = new HashMap<>();
+    values.put("id", o.id());
+    values.put("provider", o.provider());
+    values.put("marketplace", o.marketplace());
+    values.put("externalId", o.externalId());
+    values.put("url", l == null ? null : l.url());
+    values.put("title", l == null ? null : l.title());
+    values.put("imageUrl", l == null ? null : l.imageUrl());
+    values.put("category", name(o.category()));
+    values.put("condition", l == null ? null : name(l.condition()));
+    values.put("conditionText", l == null ? null : l.conditionText());
+    values.put("price", l == null ? null : l.price());
+    values.put("currency", l == null ? null : l.currency());
+    values.put("shippingCost", l == null ? null : l.shippingCost());
+    values.put("shippingCurrency", l == null ? null : l.shippingCurrency());
+    values.put("formats", l == null ? "" : BuyingFormat.write(l.buyingFormats()));
+    values.put("itemCountry", l == null ? null : l.itemCountry());
+    values.put("listedAt", l == null ? null : utc(l.listedAt()));
+    values.put("endsAt", l == null ? null : utc(l.endsAt()));
+    values.put("availability", o.availability().name());
+    values.put("firstSeen", utc(o.firstSeenAt()));
+    values.put("lastSeen", utc(o.lastSeenAt()));
+    values.put("lastChecked", utc(o.lastCheckedAt()));
+    values.put("firstExecution", o.firstExecutionId());
+    values.put("removed", utc(o.contentRemovedAt()));
+    return values;
+  }
+}

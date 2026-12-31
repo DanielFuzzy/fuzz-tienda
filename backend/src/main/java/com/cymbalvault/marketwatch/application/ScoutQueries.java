@@ -1,0 +1,58 @@
+package com.cymbalvault.marketwatch.application;
+
+import com.cymbalvault.marketwatch.application.ScoutViews.DecisionView;
+import com.cymbalvault.marketwatch.application.ScoutViews.ExecutionView;
+import com.cymbalvault.marketwatch.application.ScoutViews.SightingView;
+import com.cymbalvault.marketwatch.application.ScoutViews.SnapshotView;
+import com.cymbalvault.marketwatch.domain.DiscoveredOffer;
+import com.cymbalvault.marketwatch.domain.ReviewState;
+import com.cymbalvault.shared.application.PageResult;
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+
+/** Reads for the pages, across the tables of Gear Scout. */
+public interface ScoutQueries {
+
+  record OfferRow(DiscoveredOffer offer, ReviewState state, String note, long reviewVersion) {}
+
+  /**
+   * @param state only offers in this state, or null for all
+   * @param unavailable only offers that are no longer for sale
+   * @param staleBefore only offers last checked before the time given for their provider; empty for
+   *     no such limit
+   * @param text words in the title, or null
+   */
+  record OfferFilter(
+      ReviewState state,
+      boolean unavailable,
+      Map<String, Instant> staleBefore,
+      String provider,
+      UUID definitionId,
+      String text) {}
+
+  /** The latest seen first. */
+  PageResult<OfferRow> offers(OfferFilter filter, int page, int size);
+
+  Optional<OfferRow> offer(UUID id);
+
+  List<SnapshotView> snapshots(UUID offerId);
+
+  List<SightingView> sightings(UUID offerId);
+
+  List<DecisionView> decisions(UUID offerId);
+
+  /** The latest first. */
+  PageResult<ExecutionView> executions(UUID subscriptionId, UUID definitionId, int page, int size);
+
+  Optional<ExecutionView> execution(UUID id);
+
+  Map<ReviewState, Integer> offerCounts();
+
+  /** New offers by the definition whose subscriptions found them. */
+  Map<UUID, Integer> newOffersByDefinition();
+
+  Optional<ExecutionView> lastExecution(String provider);
+}
