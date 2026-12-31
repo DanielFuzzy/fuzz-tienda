@@ -30,7 +30,7 @@ import org.springframework.transaction.annotation.Transactional;
  * seller or registers anything in the vault.
  */
 @Service
-public class OfferService {
+public class ScoutInbox {
 
   /** What the inbox can show. */
   public enum Shelf {
@@ -54,7 +54,7 @@ public class OfferService {
   private final DomainEventPublisher events;
   private final Clock clock;
 
-  OfferService(
+  ScoutInbox(
       ScoutQueries queries,
       OfferRepository offers,
       ProviderRegistry providers,
@@ -105,7 +105,7 @@ public class OfferService {
 
   @Transactional(readOnly = true)
   public OfferDetail offer(UUID id) {
-    OfferRow row = queries.offer(id).orElseThrow(OfferService::noOffer);
+    OfferRow row = queries.offer(id).orElseThrow(ScoutInbox::noOffer);
     return new OfferDetail(
         view(row, clock.instant()),
         queries.snapshots(id),
@@ -125,7 +125,7 @@ public class OfferService {
     offers.update(review.decide(action, now));
     offers.add(decision);
     if (action == DecisionAction.PURCHASE) {
-      OfferRow row = queries.offer(offerId).orElseThrow(OfferService::noOffer);
+      OfferRow row = queries.offer(offerId).orElseThrow(ScoutInbox::noOffer);
       events.publishEventsOf(new Purchase(row.offer(), now));
     }
   }
@@ -146,7 +146,7 @@ public class OfferService {
   }
 
   private Review current(UUID offerId, long version) {
-    Review review = offers.review(offerId).orElseThrow(OfferService::noOffer);
+    Review review = offers.review(offerId).orElseThrow(ScoutInbox::noOffer);
     if (review.version() != version) {
       throw new ConflictException(
           "scout_changed", "This was changed in the meantime. Reload the page");

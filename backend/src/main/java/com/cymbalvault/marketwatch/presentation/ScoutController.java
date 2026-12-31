@@ -2,8 +2,8 @@ package com.cymbalvault.marketwatch.presentation;
 
 import com.cymbalvault.marketwatch.application.DiscoveryProvider.ConnectionTest;
 import com.cymbalvault.marketwatch.application.DiscoveryProvider.CriterionSupport;
-import com.cymbalvault.marketwatch.application.OfferService;
-import com.cymbalvault.marketwatch.application.OfferService.Shelf;
+import com.cymbalvault.marketwatch.application.ScoutInbox;
+import com.cymbalvault.marketwatch.application.ScoutInbox.Shelf;
 import com.cymbalvault.marketwatch.application.ScoutService;
 import com.cymbalvault.marketwatch.application.ScoutService.DefinitionCommand;
 import com.cymbalvault.marketwatch.application.ScoutService.SubscriptionCommand;
@@ -129,9 +129,9 @@ class ScoutController {
   record NoteRequest(@NotNull Long version, String note) {}
 
   private final ScoutService scout;
-  private final OfferService offers;
+  private final ScoutInbox offers;
 
-  ScoutController(ScoutService scout, OfferService offers) {
+  ScoutController(ScoutService scout, ScoutInbox offers) {
     this.scout = scout;
     this.offers = offers;
   }
