@@ -75,6 +75,11 @@ import { AccountApi, Me } from './account.api';
       }
       <div class="links">
         <p>
+          <a routerLink="/catalogo/favoritos">{{ 'My favorites' | t }}</a>
+          ·
+          <a routerLink="/catalogo/carrito">{{ 'My cart' | t }}</a>
+        </p>
+        <p>
           <a routerLink="/catalogo">{{ 'Back to the collection' | t }}</a>
         </p>
       </div>

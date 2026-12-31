@@ -8,6 +8,7 @@ import { LanguageSwitch } from '../../shared/i18n/language-switch';
 import { BrandLogo } from '../../shared/brand-logo';
 import { TranslatePipe, t } from '../../shared/i18n/i18n';
 import { GoogleButton } from './google-button';
+import { SignInReason } from './sign-in-reason';
 
 @Component({
   selector: 'cv-login-page',
@@ -18,12 +19,14 @@ import { GoogleButton } from './google-button';
     BrandLogo,
     LanguageSwitch,
     GoogleButton,
+    SignInReason,
   ],
   template: `
     <main>
       <cv-language-switch />
       <h1><cv-brand-logo /></h1>
       <form [formGroup]="form" (ngSubmit)="submit()">
+        <cv-sign-in-reason [reason]="para()" />
         <cv-google-button (signedIn)="arrived()" />
         @if (error(); as message) {
           <p class="notice error" role="alert">{{ message }}</p>
@@ -46,7 +49,7 @@ import { GoogleButton } from './google-button';
       <div class="links">
         <p>
           {{ 'New here?' | t }}
-          <a routerLink="/registro" [queryParams]="{ returnTo: returnTo() }">{{
+          <a routerLink="/registro" [queryParams]="{ returnTo: returnTo(), para: para() }">{{
             'Create an account' | t
           }}</a>
         </p>
@@ -64,6 +67,9 @@ export class LoginPage {
 
   /** Query parameter with the page that asked for the login. */
   readonly returnTo = input<string>();
+
+  /** Query parameter: what the shop wanted to do, from the heart or the cart. */
+  readonly para = input<string>();
 
   protected readonly error = signal<string | null>(null);
   protected readonly busy = signal(false);

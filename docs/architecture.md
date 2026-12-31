@@ -23,6 +23,7 @@ Browser ── Angular ── /api ── Spring Boot ── PostgreSQL
                                ├─ pricing      costs, profit and targets for each market
                                ├─ showroom     the public collection, read-only
                                ├─ gifts        gifts that visitors can find, claims
+                               ├─ shopping     favorites and the cart of each account
                                ├─ marketwatch  Gear Scout: searches on outside marketplaces, finds, decisions
                                └─ shared       kernel: events, outbox, errors, clock, API problems
 ```
@@ -45,6 +46,7 @@ Browser ── Angular ── /api ── Spring Boot ── PostgreSQL
 | Pricing | `pricing` | Expense, MarketRules, MarketPrice, PriceDraft, PriceSuggestion and PriceDecision | Built, with research for Mexico only |
 | Showroom | `showroom` | Nothing. Puts together what visitors may see | Built |
 | Gifts | `gifts` | Campaign with its placement in the public cases, Claim | Built |
+| Shopping | `shopping` | The favorites and the cart of each account, as ids of cymbals | Built, without paying |
 | Gear Scout | `marketwatch` | SearchDefinition, SearchSubscription, SearchExecution, DiscoveredOffer with sightings and snapshots, Review and Decision | Built, providers come one by one |
 
 Packages for planned contexts do not exist yet. Each arrives with its first working feature.
@@ -70,7 +72,7 @@ see [ADR 0012](adr/0012-deployment.md).
 - A module uses another one only through its `api` package, without cycles.
 
 In the database each context owns a schema (`collection`, `identity`, `storage`, `media`,
-`acquisition`, `currency`, `aiingestion`, `valuation`, `studio`, `sounds`, `sales`, `gifts`, `marketwatch`), the outbox lives in `messaging` and sessions in
+`acquisition`, `currency`, `aiingestion`, `valuation`, `studio`, `sounds`, `sales`, `gifts`, `shopping`, `marketwatch`), the outbox lives in `messaging` and sessions in
 `access`. Foreign keys never cross schemas; other contexts keep the plain UUID.
 
 ## The collection model
@@ -177,6 +179,17 @@ See [ADR 0016](adr/0016-studio-pictures.md), [ADR 0017](adr/0017-cut-out-service
 See [ADR 0023](adr/0023-looking-into-a-column-and-the-public-collection.md) and
 [ADR 0026](adr/0026-a-shop-window-for-the-two-cases.md) and
 [ADR 0028](adr/0028-one-mixed-case.md).
+
+## Favorites and the cart
+
+- Every account has two lists in `shopping`: favorites and the cart. Each holds ids of cymbals and when they were
+  added, nothing else. Pictures, prices and availability come from the showroom each time.
+- `/api/me/favorites` and `/api/me/cart` are for the account of the session only. `access` names that account
+  through `SignedInAccounts` and announces a deleted one with `AccountDeleted`, which empties both lists.
+- Visitors who tap the heart or the cart are asked to sign in, and the tap is applied once they are back. Checkout
+  does nothing yet.
+
+See [ADR 0059](adr/0059-favorites-and-cart.md).
 
 ## Acquisitions and currencies
 

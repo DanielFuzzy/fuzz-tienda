@@ -5,6 +5,7 @@ import { BrandLogo } from '../../shared/brand-logo';
 import { TranslatePipe } from '../../shared/i18n/i18n';
 import { CurrencySwitch } from '../../shared/currency-switch';
 import { ShopCurrency } from './shop-currency';
+import { ShopLists } from './shop-lists';
 import { ShopSounds } from './shop-sounds';
 import { ShowroomVisit } from './wishes';
 
@@ -37,6 +38,35 @@ import { ShowroomVisit } from './wishes';
           </svg>
         </button>
         <cv-currency-switch class="tight" [code]="currency.code()" />
+        <a
+          class="sound favorites"
+          routerLink="/catalogo/favoritos"
+          [title]="'My favorites' | t"
+          [attr.aria-label]="'My favorites' | t"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M12 20.3l-1.3-1.2C6 14.9 3 12.2 3 8.8 3 6.1 5.1 4 7.8 4c1.5 0 3 .7 4.2 1.9C13.2 4.7 14.7 4 16.2 4 18.9 4 21 6.1 21 8.8c0 3.4-3 6.1-7.7 10.3z"
+            />
+          </svg>
+        </a>
+        <a
+          class="sound cart"
+          routerLink="/catalogo/carrito"
+          [title]="'My cart' | t"
+          [attr.aria-label]="
+            lists.cart().length ? ('My cart: {0}' | t: lists.cart().length) : ('My cart' | t)
+          "
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 4h2.2l2.4 11h10.6l2-8H6.5" />
+            <circle cx="9" cy="19.5" r="1.3" />
+            <circle cx="17" cy="19.5" r="1.3" />
+          </svg>
+          @if (lists.cart().length) {
+            <span class="count" aria-hidden="true">{{ lists.cart().length }}</span>
+          }
+        </a>
       </div>
       @switch (visitor()) {
         @case ('admin') {
@@ -112,6 +142,12 @@ import { ShowroomVisit } from './wishes';
         width: 2.5rem;
       }
     }
+    /* Still one tap away, on the account page and beside every cymbal. */
+    @media (max-width: 24rem) {
+      header .favorites {
+        display: none;
+      }
+    }
     .sound {
       display: grid;
       place-items: center;
@@ -137,6 +173,23 @@ import { ShowroomVisit } from './wishes';
     }
     .speaker {
       fill: currentColor;
+    }
+    .cart {
+      position: relative;
+    }
+    .count {
+      position: absolute;
+      top: 0.2rem;
+      right: 0.1rem;
+      min-width: 1.1rem;
+      padding: 0 0.25rem;
+      border-radius: 99px;
+      background: var(--violet);
+      color: #fff;
+      font-size: 0.7rem;
+      font-weight: 750;
+      line-height: 1.1rem;
+      text-align: center;
     }
     main {
       max-width: 92rem;
@@ -164,6 +217,8 @@ export class ShowroomFrame {
   /** Only decides which links are offered. Without an answer, they are the ones for visitors. */
   protected readonly visitor = signal<'visitor' | 'client' | 'admin'>('visitor');
   protected readonly sounds = inject(ShopSounds);
+  /** The cart's count in the header. */
+  protected readonly lists = inject(ShopLists);
 
   constructor() {
     const visit = inject(ShowroomVisit);

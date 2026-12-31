@@ -25,7 +25,9 @@ import { formatMoney } from '../../shared/money';
 import { CYMBAL_TYPES, GRADES } from '../collection/collection.api';
 import { arrange } from './arrangement';
 import { AvailabilityBadge } from './availability-badge';
+import { CartButton } from './cart-button';
 import { DisplayCase } from './display-case';
+import { FavoriteButton } from './favorite-button';
 import { GiftFind } from './gift-find';
 import { GIFTS, Gift, GiftClaim, LyingGift, giftPicture } from './gifts.api';
 import { FilterBar } from './filter-bar';
@@ -103,9 +105,11 @@ function addressOf(view: View): Params {
   selector: 'cv-catalog-page',
   imports: [
     AvailabilityBadge,
+    CartButton,
     CymbalRow,
     Disc,
     DisplayCase,
+    FavoriteButton,
     FilterBar,
     GiftFind,
     OrderButtons,

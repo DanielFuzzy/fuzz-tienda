@@ -1,5 +1,6 @@
 package com.cymbalvault.access;
 
+import com.cymbalvault.access.api.AccountDeleted;
 import com.cymbalvault.shared.domain.ConflictException;
 import com.cymbalvault.shared.domain.NotFoundException;
 import com.cymbalvault.shared.domain.RuleViolationException;
@@ -20,6 +21,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.event.ApplicationStartedEvent;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.event.EventListener;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -52,6 +54,7 @@ class AccountService {
   private final PasswordEncoder passwords;
   private final AccountMail mail;
   private final Clock clock;
+  private final ApplicationEventPublisher events;
   private final String publicUrl;
   private final SecureRandom random = new SecureRandom();
 
@@ -64,12 +67,14 @@ class AccountService {
       PasswordEncoder passwords,
       AccountMail mail,
       Clock clock,
+      ApplicationEventPublisher events,
       @Value("${cymbal-vault.public-url}") String publicUrl) {
     this.accounts = accounts;
     this.owner = owner;
     this.passwords = passwords;
     this.mail = mail;
     this.clock = clock;
+    this.events = events;
     this.publicUrl = publicUrl.strip().replaceAll("/+$", "");
     this.nobodysHash = passwords.encode(UUID.randomUUID().toString());
   }
@@ -96,7 +101,7 @@ class AccountService {
         if (googleSubject == null && other.emailVerified()) {
           googleSubject = other.googleSubject();
         }
-        accounts.delete(other.id());
+        remove(other.id());
       }
     }
     if (current.isPresent()) {
@@ -286,7 +291,13 @@ class AccountService {
     if (existing(accountId).owner()) {
       throw new ConflictException("owner_stays", "The owner's account can't be deleted");
     }
+    remove(accountId);
+  }
+
+  /** Other modules forget what they kept for the account, in the same transaction. */
+  private void remove(UUID accountId) {
     accounts.delete(accountId);
+    events.publishEvent(new AccountDeleted(UUID.randomUUID(), clock.instant(), accountId));
   }
 
   @Transactional(readOnly = true)
