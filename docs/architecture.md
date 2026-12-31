@@ -23,6 +23,7 @@ Browser ── Angular ── /api ── Spring Boot ── PostgreSQL
                                ├─ pricing      costs, profit and targets for each market
                                ├─ showroom     the public collection, read-only
                                ├─ gifts        gifts that visitors can find, claims
+                               ├─ marketwatch  Gear Scout: searches on outside marketplaces, finds, decisions
                                └─ shared       kernel: events, outbox, errors, clock, API problems
 ```
 
@@ -44,6 +45,7 @@ Browser ── Angular ── /api ── Spring Boot ── PostgreSQL
 | Pricing | `pricing` | Expense, MarketRules, MarketPrice, PriceDraft, PriceSuggestion and PriceDecision | Built, with research for Mexico only |
 | Showroom | `showroom` | Nothing. Puts together what visitors may see | Built |
 | Gifts | `gifts` | Campaign with its placement in the public cases, Claim | Built |
+| Gear Scout | `marketwatch` | SearchDefinition, SearchSubscription, SearchExecution, DiscoveredOffer with sightings and snapshots, Review and Decision | Built, providers come one by one |
 
 Packages for planned contexts do not exist yet. Each arrives with its first working feature.
 `access` and `webapp` are technical, not business contexts. In production one image holds everything,
@@ -68,7 +70,7 @@ see [ADR 0012](adr/0012-deployment.md).
 - A module uses another one only through its `api` package, without cycles.
 
 In the database each context owns a schema (`collection`, `identity`, `storage`, `media`,
-`acquisition`, `currency`, `aiingestion`, `valuation`, `studio`, `sounds`, `sales`, `gifts`), the outbox lives in `messaging` and sessions in
+`acquisition`, `currency`, `aiingestion`, `valuation`, `studio`, `sounds`, `sales`, `gifts`, `marketwatch`), the outbox lives in `messaging` and sessions in
 `access`. Foreign keys never cross schemas; other contexts keep the plain UUID.
 
 ## The collection model
@@ -262,6 +264,22 @@ A **PriceDraft** gets its price before it is registered. `CymbalService` registe
 asks for through the port `SellingPrices`, see [ADR 0048](adr/0048-an-approved-price-before-registration.md).
 With too little evidence, a price comes from the closest that is known, see
 [ADR 0049](adr/0049-always-a-price-to-start-from.md).
+
+## Gear Scout
+
+- A **SearchDefinition** is what the owner looks for, in words of no marketplace. A **SearchSubscription** runs it on
+  one provider and marketplace, with its own settings, schedule and state.
+- `DiscoveryProvider` is the port to a marketplace or shop. It says which criteria it supports, approximates or can't use,
+  what its terms allow with its data, and how many calls it may make a day. Results are checked against the criteria
+  again before they are stored.
+- `ScoutScheduler` finds due subscriptions in small batches, with `for update skip locked`, and puts a run into the
+  outbox. A unique index allows one open run per subscription. Each page of results is stored in its own transaction.
+- A **DiscoveredOffer** is identified by provider, marketplace and the provider's id. The owner's **Review** and
+  **Decision**s are kept apart from it, so seeing an offer again never undoes a decision.
+- Content older than its provider allows is hidden until it is checked again, and removed after its retention. Nothing
+  is bought, bid or registered.
+
+See [ADR 0055](adr/0055-gear-scout.md).
 
 ## Reads, writes and errors
 

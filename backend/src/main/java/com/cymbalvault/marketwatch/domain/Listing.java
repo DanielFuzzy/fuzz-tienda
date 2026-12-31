@@ -1,0 +1,75 @@
+package com.cymbalvault.marketwatch.domain;
+
+import com.cymbalvault.shared.domain.Text;
+import java.math.BigDecimal;
+import java.net.URI;
+import java.net.URISyntaxException;
+import java.time.Instant;
+import java.util.Locale;
+import java.util.Set;
+
+/**
+ * An item as a provider described it, in common words. Anything the provider didn't say stays null:
+ * a shop sells new things without a seller or an auction, and nothing pretends otherwise.
+ * Everything here is text of strangers and is shown, never followed.
+ *
+ * @param externalId the provider's own stable id, unique within its marketplace
+ * @param url the provider's page, only when it is https on one of the provider's hosts
+ */
+public record Listing(
+    String externalId,
+    String url,
+    String title,
+    String imageUrl,
+    ItemCondition condition,
+    String conditionText,
+    BigDecimal price,
+    String currency,
+    BigDecimal shippingCost,
+    String shippingCurrency,
+    Set<BuyingFormat> buyingFormats,
+    String itemCountry,
+    Instant listedAt,
+    Instant endsAt,
+    Availability availability) {
+
+  public Listing {
+    externalId = Text.shortened(externalId, 200);
+    if (externalId == null) {
+      throw new IllegalArgumentException("A listing needs the id of its provider");
+    }
+    title = Text.shortened(title, 300);
+    conditionText = Text.shortened(conditionText, 120);
+    buyingFormats = buyingFormats == null ? Set.of() : Set.copyOf(buyingFormats);
+    availability = availability == null ? Availability.AVAILABLE : availability;
+    itemCountry = itemCountry == null ? null : Text.shortened(itemCountry, 2);
+    currency = currency == null ? null : currency.toUpperCase(Locale.ROOT);
+    shippingCurrency = shippingCurrency == null ? null : shippingCurrency.toUpperCase(Locale.ROOT);
+  }
+
+  /**
+   * Keeps an address only when it is https and its host is one of the given domains or below one of
+   * them, so that a listing can't send the owner anywhere else.
+   */
+  public static String safeAddress(String address, Set<String> domains) {
+    if (address == null || address.length() > 2000) {
+      return null;
+    }
+    try {
+      URI uri = new URI(address);
+      String host = uri.getHost();
+      if (!"https".equalsIgnoreCase(uri.getScheme()) || host == null || uri.getUserInfo() != null) {
+        return null;
+      }
+      String lower = host.toLowerCase(Locale.ROOT);
+      for (String domain : domains) {
+        if (lower.equals(domain) || lower.endsWith("." + domain)) {
+          return address;
+        }
+      }
+    } catch (URISyntaxException _) {
+      // Not an address at all.
+    }
+    return null;
+  }
+}

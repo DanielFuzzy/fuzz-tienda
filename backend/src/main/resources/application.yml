@@ -13,8 +13,8 @@ spring:
     scheduling:
       pool:
         # The quick and the heavy queue, four that wait for answers, three that
-        # research, and the hourly cleaning.
-        size: 10
+        # research, the hourly cleaning, and the three steps of Gear Scout.
+        size: 13
   session:
     timeout: 7d
     jdbc:
