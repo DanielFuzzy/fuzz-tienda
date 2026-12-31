@@ -22,7 +22,6 @@ import com.cymbalvault.showroom.api.ShopWindow;
 import com.cymbalvault.showroom.api.ShopWindow.ForSale;
 import java.math.BigDecimal;
 import java.time.Clock;
-import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
