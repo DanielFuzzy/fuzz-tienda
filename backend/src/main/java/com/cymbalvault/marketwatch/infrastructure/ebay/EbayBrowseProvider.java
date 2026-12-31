@@ -309,13 +309,21 @@ class EbayBrowseProvider implements DiscoveryProvider {
 
   static String query(SearchCriteria criteria, Map<String, String> settings) {
     String words = criteria.words();
-    if (!settings.containsKey("categoryId") && criteria.category().word() != null) {
-      words = words + " " + criteria.category().word();
+    String kind = criteria.category().word();
+    if (!settings.containsKey("categoryId") && kind != null && !names(words, kind)) {
+      words = words + " " + kind;
     }
     String cleaned = words.replace('*', ' ').replaceAll("\\s+", " ").strip();
     return cleaned.length() <= LONGEST_QUERY
         ? cleaned
         : cleaned.substring(0, LONGEST_QUERY).strip();
+  }
+
+  /** Whether the owner has typed the kind of equipment already, also in the plural. */
+  private static boolean names(String words, String kind) {
+    return Pattern.compile("\\b" + Pattern.quote(kind) + "s?\\b", Pattern.CASE_INSENSITIVE)
+        .matcher(words)
+        .find();
   }
 
   static String filter(SearchCriteria criteria) {

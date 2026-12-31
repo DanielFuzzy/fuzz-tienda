@@ -89,6 +89,33 @@ class EbayBrowseProviderTest {
   }
 
   @Test
+  void theKindOfEquipmentIsNotSaidTwice() {
+    assertThat(query("cymbal")).isEqualTo("cymbal");
+    assertThat(query("Vintage CYMBALS 18")).isEqualTo("Vintage CYMBALS 18");
+    assertThat(query("Zildjian crash")).isEqualTo("Zildjian crash cymbal");
+    assertThat(query("cymbalist")).as("another word").isEqualTo("cymbalist cymbal");
+  }
+
+  private static String query(String keywords) {
+    SearchCriteria criteria =
+        new SearchCriteria(
+            EquipmentCategory.CYMBALS,
+            keywords,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            Set.of());
+    return EbayBrowseProvider.query(criteria, Map.of());
+  }
+
+  @Test
   void translatesTheCriteriaIntoOneSearch() {
     answers.add(ok("search-page-1.json"));
     ebay.search(darkCrash(), "EBAY_US", Map.of(), null);
