@@ -1296,6 +1296,7 @@ test('Gear Scout keeps a search for any equipment, and says that eBay is not set
   page,
 }) => {
   await signIn(page);
+  await expect(page.getByRole('heading', { name: 'Your cases' })).toBeVisible();
   await page.goto('/scout?tab=sources');
   const ebay = page.getByRole('region', { name: 'eBay' });
   await expect(ebay).toContainText('Not set up');
