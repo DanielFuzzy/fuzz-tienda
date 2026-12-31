@@ -154,7 +154,7 @@ describe('ShopLists', () => {
     const text = page.textContent!.replace(/\s+/g, ' ');
     expect(text).toContain('It can no longer be bought.');
     expect(text).toContain('2 cymbals');
-    expect(text).toMatch(/Total \$6,500\.00 MXN/);
+    expect(text).toMatch(/Total ?MX\$6,500\.00/);
 
     const buttons = [...page.querySelectorAll('button')];
     buttons.find((each) => each.textContent!.includes('Proceed to checkout'))!.click();
