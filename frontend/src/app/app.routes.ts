@@ -44,6 +44,18 @@ export const routes: Routes = [
         loadComponent: () => import('./features/showroom/catalog-page').then((m) => m.CatalogPage),
       },
       {
+        // A client's own lists. Visitors see why they have to sign in first.
+        path: 'favoritos',
+        title: text('My favorites'),
+        loadComponent: () =>
+          import('./features/showroom/favorites-page').then((m) => m.FavoritesPage),
+      },
+      {
+        path: 'carrito',
+        title: text('My cart'),
+        loadComponent: () => import('./features/showroom/cart-page').then((m) => m.CartPage),
+      },
+      {
         path: ':id',
         title: text('Our collection'),
         loadComponent: () => import('./features/showroom/exhibit-page').then((m) => m.ExhibitPage),

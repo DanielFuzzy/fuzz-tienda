@@ -34,7 +34,10 @@
       }
     </div>
     <div class="about">
-      <h1>{{ nameOf(one) }}</h1>
+      <div class="title">
+        <h1>{{ nameOf(one) }}</h1>
+        <cv-favorite-button [cymbalId]="one.id" [name]="nameOf(one)" />
+      </div>
       <p>{{ captionOf(one) }}</p>
       <cv-availability-badge [availability]="one.availability" />
       @if (priceOf(one); as price) {
@@ -47,6 +50,11 @@
             }}
           </p>
         }
+      }
+      @if (one.availability === 'AVAILABLE_FOR_PURCHASE') {
+        <div class="buy">
+          <cv-cart-button [cymbalId]="one.id" [availability]="one.availability" />
+        </div>
       }
       @if (one.availability === 'AVAILABLE_FOR_PURCHASE' && about.offerUrl) {
         <a class="button primary" [href]="about.offerUrl" target="_blank" rel="noopener">{{

@@ -1548,6 +1548,35 @@ export const INTERFACE = {
   "Hi, I'm interested in the cymbal {0}, {1}. Could you tell me more?":
     'Hola, me interesa el platillo {0}, {1}. ¿Me puedes compartir más información?',
 
+  // Favorites and the cart
+  'Add to favorites': 'Agregar a favoritos',
+  'In your favorites': 'En tus favoritos',
+  'Add {0} to favorites': 'Agregar {0} a favoritos',
+  'Remove {0} from favorites': 'Quitar {0} de favoritos',
+  'Add to cart': 'Agregar al carrito',
+  'In your cart · See the cart': 'En tu carrito · Ver el carrito',
+  'My favorites': 'Mis favoritos',
+  'The cymbals you marked with the heart.': 'Los platillos que marcaste con el corazón.',
+  'Sign in to keep your favorite cymbals here.': 'Entra para guardar aquí tus platillos favoritos.',
+  'Nothing here yet. Tap the heart on a cymbal to keep it here.':
+    'Todavía no hay nada. Toca el corazón de un platillo para guardarlo aquí.',
+  'This cymbal is no longer on show.': 'Este platillo ya no está en exhibición.',
+  'My cart': 'Mi carrito',
+  'My cart: {0}': 'Mi carrito: {0}',
+  'Sign in to put cymbals in your cart.': 'Entra para agregar platillos a tu carrito.',
+  'Your cart is empty.': 'Tu carrito está vacío.',
+  'It can no longer be bought.': 'Ya no se puede comprar.',
+  'Remove {0} from the cart': 'Quitar {0} del carrito',
+  Summary: 'Resumen',
+  'Some cymbals have no price yet. Ask us and we will tell you.':
+    'Algunos platillos todavía no tienen precio. Pregúntanos y te lo decimos.',
+  'Proceed to checkout': 'Continuar con la compra',
+  'Paying online is coming soon. Your cart stays saved until then.':
+    'Muy pronto podrás pagar en línea. Mientras tanto, tu carrito queda guardado.',
+  'Sign in or create an account to keep your favorite cymbals.':
+    'Entra o crea una cuenta para guardar tus platillos favoritos.',
+  'Sign in or create an account to use your cart.': 'Entra o crea una cuenta para usar tu carrito.',
+
   // Finding a place in the drawers
   'Registered. Now find its place.': 'Registrado. Ahora busca su sitio.',
   'Store it later': 'Guardarlo después',
@@ -2301,6 +2330,7 @@ export const SERVER: Readonly<Record<string, string>> = {
   'Nothing is known about this draft yet': 'Todavía no se sabe nada de este borrador',
   'Searching the web is not set up': 'La búsqueda en internet no está configurada',
   // Accounts
+  'A list holds at most {0} cymbals': 'Una lista tiene como máximo {0} platillos',
   'There is an account with this email already. Sign in instead':
     'Ya hay una cuenta con este correo. Entra con ella',
   "Google doesn't vouch for this email, so it can't be linked to the account that has it":

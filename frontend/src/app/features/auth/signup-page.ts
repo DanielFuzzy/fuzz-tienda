@@ -7,6 +7,7 @@ import { BrandLogo } from '../../shared/brand-logo';
 import { TranslatePipe, t } from '../../shared/i18n/i18n';
 import { LanguageSwitch } from '../../shared/i18n/language-switch';
 import { GoogleButton } from './google-button';
+import { SignInReason } from './sign-in-reason';
 import { landing } from './login-page';
 
 /** Anybody can make a client account, with Google or with an email and a password. */
@@ -19,6 +20,7 @@ import { landing } from './login-page';
     BrandLogo,
     LanguageSwitch,
     GoogleButton,
+    SignInReason,
   ],
   template: `
     <main>
@@ -26,6 +28,7 @@ import { landing } from './login-page';
       <h1><cv-brand-logo /></h1>
       <form [formGroup]="form" (ngSubmit)="submit()">
         <h2>{{ 'Create an account' | t }}</h2>
+        <cv-sign-in-reason [reason]="para()" />
         <cv-google-button [signUp]="true" (signedIn)="arrived()" />
         @if (error(); as message) {
           <p class="notice error" role="alert">{{ message }}</p>
@@ -54,7 +57,9 @@ import { landing } from './login-page';
       <div class="links">
         <p>
           {{ 'Have an account already?' | t }}
-          <a routerLink="/login" [queryParams]="{ returnTo: returnTo() }">{{ 'Sign in' | t }}</a>
+          <a routerLink="/login" [queryParams]="{ returnTo: returnTo(), para: para() }">{{
+            'Sign in' | t
+          }}</a>
         </p>
         <p>
           <a routerLink="/catalogo">{{ 'See the collection without signing in' | t }}</a>
@@ -69,6 +74,9 @@ export class SignupPage {
   private readonly router = inject(Router);
 
   readonly returnTo = input<string>();
+
+  /** Query parameter: what the shop wanted to do, from the heart or the cart. */
+  readonly para = input<string>();
 
   protected readonly error = signal<string | null>(null);
   protected readonly busy = signal(false);

@@ -6,7 +6,9 @@ import { LocalDatePipe, LocalNumberPipe, TranslatePipe, t } from '../../shared/i
 import { formatMoney } from '../../shared/money';
 import { CYMBAL_TYPES, DEFECTS, GRADES } from '../collection/collection.api';
 import { AvailabilityBadge } from './availability-badge';
+import { CartButton } from './cart-button';
 import { ContactButtons } from './contact-buttons';
+import { FavoriteButton } from './favorite-button';
 import { Mode, PresentationCard } from './presentation-card';
 import { ExhibitDetail, captionOf, nameOf, photoOf, priceOf, sideOf } from './showroom.api';
 import { ShopCurrency, pricedIn } from './shop-currency';
@@ -18,7 +20,9 @@ import { ShowroomVisit } from './wishes';
   selector: 'cv-exhibit-page',
   imports: [
     AvailabilityBadge,
+    CartButton,
     ContactButtons,
+    FavoriteButton,
     LocalDatePipe,
     LocalNumberPipe,
     PresentationCard,
