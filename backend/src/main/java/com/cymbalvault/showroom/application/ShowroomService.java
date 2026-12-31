@@ -8,6 +8,7 @@ import com.cymbalvault.sales.api.SaleOffers;
 import com.cymbalvault.sales.api.SaleOffers.Offer;
 import com.cymbalvault.shared.domain.Money;
 import com.cymbalvault.shared.domain.NotFoundException;
+import com.cymbalvault.showroom.api.ShopWindow;
 import com.cymbalvault.showroom.application.ShowroomViews.Availability;
 import com.cymbalvault.showroom.application.ShowroomViews.Defect;
 import com.cymbalvault.showroom.application.ShowroomViews.Exhibit;
@@ -22,6 +23,7 @@ import com.cymbalvault.studio.api.CymbalFaces.Side;
 import com.cymbalvault.studio.api.PublishedShoots;
 import com.cymbalvault.studio.api.PublishedShoots.File;
 import com.cymbalvault.studio.api.PublishedShoots.Shot;
+import java.math.BigDecimal;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
@@ -40,7 +42,7 @@ import org.springframework.stereotype.Service;
  * and it never learns where in the cases a cymbal stands.
  */
 @Service
-public class ShowroomService {
+public class ShowroomService implements ShopWindow {
 
   /** A stick strikes the front. */
   /** The first of these is where recordings are played. */
@@ -141,6 +143,34 @@ public class ShowroomService {
         cymbals.defectsOf(id).stream()
             .map(each -> new Defect(each.type(), each.description()))
             .toList());
+  }
+
+  /** Only what has the button for the cart, with the price that visitors see. */
+  @Override
+  public Optional<ForSale> forSale(UUID cymbalId) {
+    Optional<CymbalShowcase.Exhibit> cymbal =
+        shown().stream().filter(each -> each.id().equals(cymbalId)).findFirst();
+    Offer offer = offers.current().get(cymbalId);
+    if (cymbal.isEmpty() || offer == null || offer.state() != SaleOffers.State.AVAILABLE) {
+      return Optional.empty();
+    }
+    Money price = priceOf(offer, approved.inMexico(List.of(cymbalId)).get(cymbalId));
+    if (price == null) {
+      return Optional.empty();
+    }
+    String name = nameOf(cymbal.get());
+    return Optional.of(new ForSale(cymbalId, name, price.amount(), price.currency()));
+  }
+
+  /** As the shop writes it: brand, line, model and size. */
+  static String nameOf(CymbalShowcase.Exhibit cymbal) {
+    String name =
+        Stream.of(cymbal.manufacturer(), cymbal.productLine(), cymbal.model())
+            .filter(part -> part != null && !part.isBlank())
+            .map(String::strip)
+            .collect(Collectors.joining(" "));
+    BigDecimal size = cymbal.diameterInches();
+    return size == null ? name : name + " " + size.stripTrailingZeros().toPlainString() + "\"";
   }
 
   public byte[] face(UUID id, Side side) {

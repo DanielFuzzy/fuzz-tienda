@@ -2368,6 +2368,81 @@ export const INTERFACE = {
   '{0} pages, {1} calls': '{0} páginas, {1} llamadas',
   '{0} paused': '{0} en pausa',
   '{0} shipping': '{0} de envío',
+  // Offers on the price
+  'Make an offer': 'Hacer una oferta',
+  'It is a used cymbal, so you can propose your own price.':
+    'Es un platillo usado, así que puedes proponer tu propio precio.',
+  'The shop asks {0}. What would you pay for this used cymbal?':
+    'La tienda pide {0}. ¿Cuánto pagarías por este platillo usado?',
+  'Your offer in {0}': 'Tu oferta en {0}',
+  'A message for the shop, if you like': 'Un mensaje para la tienda, si quieres',
+  'Send the offer': 'Enviar la oferta',
+  'Enter the amount you offer.': 'Escribe la cantidad que ofreces.',
+  'The shop answers within {0} days: it accepts, declines or proposes another price. Nothing is charged.':
+    'La tienda contesta en máximo {0} días: acepta, rechaza o propone otro precio. No se cobra nada.',
+  'You offered {0}. The shop answers by {1}.':
+    'Ofreciste {0}. La tienda contesta a más tardar el {1}.',
+  'The shop proposes {0} instead of your {1}. You can answer until {2}.':
+    'La tienda propone {0} en lugar de tus {1}. Puedes contestar hasta el {2}.',
+  'The shop accepted {0}. The price holds for you until {1}.':
+    'La tienda aceptó {0}. El precio es tuyo hasta el {1}.',
+  'See my offers': 'Ver mis ofertas',
+  'My offers': 'Mis ofertas',
+  'The prices you proposed for used cymbals.': 'Los precios que propusiste por platillos usados.',
+  'Sign in to see your offers.': 'Entra para ver tus ofertas.',
+  'Sign in or create an account to make an offer.':
+    'Entra o crea una cuenta para hacer una oferta.',
+  'You have made no offers yet.': 'Todavía no has hecho ofertas.',
+  'You offered {0} on {1}. The shop asked {2}.': 'Ofreciste {0} el {1}. La tienda pedía {2}.',
+  'Message from the shop': 'Mensaje de la tienda',
+  'Turn it down': 'Rechazarlo',
+  'Take the offer back': 'Retirar la oferta',
+  'Write to the shop to arrange the payment and the delivery.':
+    'Escribe a la tienda para acordar el pago y la entrega.',
+  'Waiting for the shop': 'Esperando a la tienda',
+  'The shop proposes a price': 'La tienda propone un precio',
+  Declined: 'Rechazada',
+  'Taken back': 'Retirada',
+  'Expired without an answer': 'Vencida sin respuesta',
+  'The agreed price ran out': 'El precio acordado venció',
+  Offers: 'Ofertas',
+  'Prices that clients propose for used cymbals.':
+    'Los precios que los clientes proponen por platillos usados.',
+  'Clients can make offers': 'Los clientes pueden hacer ofertas',
+  'Lowest offer, in percent of the price': 'Oferta más baja, en porcentaje del precio',
+  'An offer waits {0} days for your answer, and your price {1} days for the client. An agreed price holds {2} days. A client makes at most {3} offers on one cymbal.':
+    'Una oferta espera {0} días tu respuesta, y tu precio {1} días al cliente. Un precio acordado vale {2} días. Un cliente hace como máximo {3} ofertas por platillo.',
+  'Clients can make offers now.': 'Ahora los clientes pueden hacer ofertas.',
+  'Offers are off.': 'Las ofertas están apagadas.',
+  'Waiting and agreed': 'Pendientes y acordadas',
+  'All offers': 'Todas las ofertas',
+  'No offers here.': 'Aquí no hay ofertas.',
+  'Offers {0} for {1}, which is {2}% of it, on {3}.':
+    'Ofrece {0} por {1}, es decir el {2}% del precio, el {3}.',
+  'The account of this client is gone': 'La cuenta de este cliente ya no existe',
+  'Answer by {0}, or it expires.': 'Contesta a más tardar el {0}, o se vence.',
+  'You proposed {0}. The client can answer until {1}.':
+    'Propusiste {0}. El cliente puede contestar hasta el {1}.',
+  'Agreed at {0} until {1}. Get in touch with the client for the payment and the delivery.':
+    'Acordado en {0} hasta el {1}. Ponte en contacto con el cliente para el pago y la entrega.',
+  'Your message': 'Tu mensaje',
+  'Your message: {0}': 'Tu mensaje: {0}',
+  'Your price': 'Tu precio',
+  'Propose your price': 'Proponer tu precio',
+  Decline: 'Rechazar',
+  'Enter your price first.': 'Primero escribe tu precio.',
+  'Sent. The client sees your answer on their offers.':
+    'Enviado. El cliente ve tu respuesta en sus ofertas.',
+  'Take offers on this cymbal again': 'Volver a aceptar ofertas por este platillo',
+  'Fix the price: no more offers on this cymbal': 'Precio fijo: no más ofertas por este platillo',
+  '{0} takes no more offers.': '{0} ya no acepta ofertas.',
+  '{0} takes offers again.': '{0} vuelve a aceptar ofertas.',
+  'New offer, to the shop': 'Nueva oferta, a la tienda',
+  'Offer accepted': 'Oferta aceptada',
+  'Offer declined': 'Oferta rechazada',
+  'The client took your price, to the shop': 'El cliente aceptó tu precio, a la tienda',
+  'They go out when clients make offers, and when the shop answers them.':
+    'Salen cuando los clientes hacen ofertas, y cuando la tienda las contesta.',
 } as const;
 
 /**
@@ -2375,6 +2450,34 @@ export const INTERFACE = {
  * that is missing here is shown in English.
  */
 export const SERVER: Readonly<Record<string, string>> = {
+  // Offers on the price
+  "The shop doesn't take offers right now": 'La tienda no acepta ofertas por ahora',
+  'This cymbal has a fixed price': 'Este platillo tiene precio fijo',
+  'You have an offer on this cymbal already. Wait for the answer':
+    'Ya tienes una oferta por este platillo. Espera la respuesta',
+  'You made {0} offers on this cymbal already': 'Ya hiciste {0} ofertas por este platillo',
+  'You have many offers waiting already. Wait for their answers':
+    'Ya tienes muchas ofertas pendientes. Espera sus respuestas',
+  "This cymbal can't be bought right now": 'Este platillo no se puede comprar ahora',
+  'This cymbal has an agreed price with somebody else already':
+    'Este platillo ya tiene un precio acordado con otra persona',
+  'This offer was changed in the meantime. Reload the page':
+    'Esta oferta cambió mientras tanto. Vuelve a cargar la página',
+  'There is no such offer': 'Esa oferta no existe',
+  'An offer is below the price. At the price, just buy it':
+    'Una oferta va por debajo del precio. Al precio, simplemente cómpralo',
+  'The shop takes offers from {0} {1}': 'La tienda acepta ofertas desde {0} {1}',
+  'Enter an amount above zero': 'Escribe una cantidad mayor que cero',
+  'Offers are in whole pesos or dollars': 'Las ofertas van en pesos o dólares enteros',
+  'This amount is too big': 'Esta cantidad es demasiado grande',
+  "The shop's price is above the offer and below the price asked":
+    'El precio de la tienda va arriba de la oferta y abajo del precio pedido',
+  'This offer is not waiting for that answer any more': 'Esta oferta ya no espera esa respuesta',
+  'This offer is closed already': 'Esta oferta ya está cerrada',
+  'The lowest offer is between 1 and 99 percent of the price':
+    'La oferta más baja va del 1 al 99 por ciento del precio',
+  'The message': 'El mensaje',
+  'The answer': 'La respuesta',
   'Approve a selling price first': 'Primero aprueba un precio de venta',
   'The model or its condition has changed since you approved the price. Approve it again':
     'El modelo o su estado cambió desde que aprobaste el precio. Apruébalo otra vez',

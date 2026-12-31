@@ -24,6 +24,7 @@ Browser ── Angular ── /api ── Spring Boot ── PostgreSQL
                                ├─ showroom     the public collection, read-only
                                ├─ gifts        gifts that visitors can find, claims
                                ├─ shopping     favorites and the cart of each account
+                               ├─ bargaining   price offers of clients on used cymbals, answers
                                ├─ marketwatch  Gear Scout: searches on outside marketplaces, finds, decisions
                                ├─ email        the emails that the shop sends, through Resend
                                └─ shared       kernel: events, outbox, errors, clock, API problems
@@ -48,6 +49,7 @@ Browser ── Angular ── /api ── Spring Boot ── PostgreSQL
 | Showroom | `showroom` | Nothing. Puts together what visitors may see | Built |
 | Gifts | `gifts` | Campaign with its placement in the public cases, Claim | Built |
 | Shopping | `shopping` | The favorites and the cart of each account, as ids of cymbals | Built, without paying |
+| Bargaining | `bargaining` | PriceOffer with its answer, OfferRules, cymbals with a fixed price | Built, off at first, without paying |
 | Gear Scout | `marketwatch` | SearchDefinition, SearchSubscription, SearchExecution, DiscoveredOffer with sightings and snapshots, Review and Decision | Built, providers come one by one |
 
 Packages for planned contexts do not exist yet. Each arrives with its first working feature.
@@ -73,7 +75,7 @@ see [ADR 0012](adr/0012-deployment.md).
 - A module uses another one only through its `api` package, without cycles.
 
 In the database each context owns a schema (`collection`, `identity`, `storage`, `media`,
-`acquisition`, `currency`, `aiingestion`, `valuation`, `studio`, `sounds`, `sales`, `gifts`, `shopping`, `marketwatch`), the outbox lives in `messaging` and sessions in
+`acquisition`, `currency`, `aiingestion`, `valuation`, `studio`, `sounds`, `sales`, `gifts`, `shopping`, `bargaining`, `marketwatch`), the outbox lives in `messaging` and sessions in
 `access`. Foreign keys never cross schemas; other contexts keep the plain UUID.
 
 ## The collection model
@@ -191,6 +193,17 @@ See [ADR 0023](adr/0023-looking-into-a-column-and-the-public-collection.md) and
   does nothing yet.
 
 See [ADR 0059](adr/0059-favorites-and-cart.md).
+
+## Offers on the price
+
+- `bargaining` keeps the prices that clients propose for cymbals that can be bought, and what the shop answered:
+  accepted, declined, or a price of its own that the client takes or turns down. Admins switch it on, set the lowest
+  offer as a share of the price, and fix the price of single cymbals.
+- It asks `showroom.api.ShopWindow` whether a cymbal can be bought and for how much, `access.api.AccountDirectory`
+  who to write to, and sends its emails through `email`. A deleted account takes its offers along.
+- An agreed price holds for a week, and `bargaining.api.AgreedPrices` hands it to the checkout once there is one.
+
+See [ADR 0061](adr/0061-price-offers.md).
 
 ## Emails
 

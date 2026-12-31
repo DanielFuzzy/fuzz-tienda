@@ -3,8 +3,14 @@ package com.cymbalvault.email.application;
 import com.cymbalvault.email.api.ShopEmail;
 import com.cymbalvault.email.api.ShopEmail.AccountDeleted;
 import com.cymbalvault.email.api.ShopEmail.AdminGranted;
+import com.cymbalvault.email.api.ShopEmail.Bargain;
 import com.cymbalvault.email.api.ShopEmail.ConfirmAddress;
+import com.cymbalvault.email.api.ShopEmail.CounterTaken;
 import com.cymbalvault.email.api.ShopEmail.NewOrder;
+import com.cymbalvault.email.api.ShopEmail.OfferAccepted;
+import com.cymbalvault.email.api.ShopEmail.OfferCountered;
+import com.cymbalvault.email.api.ShopEmail.OfferDeclined;
+import com.cymbalvault.email.api.ShopEmail.OfferReceived;
 import com.cymbalvault.email.api.ShopEmail.Order;
 import com.cymbalvault.email.api.ShopEmail.OrderCancelled;
 import com.cymbalvault.email.api.ShopEmail.OrderPlaced;
@@ -19,6 +25,8 @@ import java.math.RoundingMode;
 import java.net.URI;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 import java.util.Set;
 
@@ -68,6 +76,11 @@ public final class Templates {
       case OrderShipped shipped -> orderShipped(shipped);
       case OrderCancelled cancelled -> orderCancelled(cancelled);
       case NewOrder order -> newOrder(order);
+      case OfferReceived received -> offerReceived(received);
+      case OfferAccepted accepted -> offerAccepted(accepted);
+      case OfferDeclined declined -> offerDeclined(declined);
+      case OfferCountered countered -> offerCountered(countered);
+      case CounterTaken taken -> counterTaken(taken);
     };
   }
 
@@ -322,6 +335,166 @@ public final class Templates {
         who);
   }
 
+  private Rendered offerReceived(OfferReceived email) {
+    Bargain offer = email.offer();
+    Page page = new Page(email.to(), Topic.OFFER);
+    String who = who(email.client());
+    String offered = money(offer.offered(), offer.currency(), page.english);
+    String asked = money(offer.asked(), offer.currency(), page.english);
+    String cymbal = offer.cymbal();
+    page.paragraph(
+        page.say(
+            who + " ofrece " + offered + " por " + cymbal + ", que está en " + asked + ".",
+            who + " offers " + offered + " for " + cymbal + ", which is at " + asked + "."));
+    page.quote(page.say("Su mensaje", "Their message"), offer.note());
+    page.paragraph(
+            page.say(
+                "Puedes aceptarla, rechazarla o proponer otro precio hasta el "
+                    + date(offer.until(), page.english)
+                    + ". Después se vence sola.",
+                "You can accept it, decline it or propose another price until "
+                    + date(offer.until(), page.english)
+                    + ". After that it expires by itself."))
+        .button(page.say("Contestar la oferta", "Answer the offer"), offer.link());
+    return page.done(
+        page.say(
+            "Nueva oferta de " + offered + " por " + offer.cymbal(),
+            "New offer of " + offered + " for " + offer.cymbal()),
+        who);
+  }
+
+  private Rendered offerAccepted(OfferAccepted email) {
+    Bargain offer = email.offer();
+    Page page = new Page(email.to(), Topic.OFFER);
+    String agreed = money(offer.agreed(), offer.currency(), page.english);
+    page.greeting()
+        .paragraph(
+            page.say(
+                "Buenas noticias: aceptamos " + agreed + " por " + offer.cymbal() + ".",
+                "Good news: we accept " + agreed + " for " + offer.cymbal() + "."))
+        .quote(page.say("Mensaje de la tienda", "Message from the shop"), offer.note())
+        .paragraph(
+            page.say(
+                "Te guardamos ese precio hasta el "
+                    + date(offer.until(), page.english)
+                    + ". Escríbenos para acordar el pago y la entrega.",
+                "We keep that price for you until "
+                    + date(offer.until(), page.english)
+                    + ". Write to us to arrange the payment and the delivery."))
+        .button(page.say("Ver mis ofertas", "See my offers"), offer.link());
+    return page.done(
+        page.say(
+            "Aceptamos tu oferta por " + offer.cymbal(),
+            "We accepted your offer for " + offer.cymbal()),
+        page.say("Precio acordado: ", "Agreed price: ") + agreed);
+  }
+
+  private Rendered offerDeclined(OfferDeclined email) {
+    Bargain offer = email.offer();
+    Page page = new Page(email.to(), Topic.OFFER);
+    String offered = money(offer.offered(), offer.currency(), page.english);
+    page.greeting()
+        .paragraph(
+            page.say(
+                "Gracias por tu oferta de "
+                    + offered
+                    + " por "
+                    + offer.cymbal()
+                    + ". Esta vez no podemos aceptarla.",
+                "Thank you for your offer of "
+                    + offered
+                    + " for "
+                    + offer.cymbal()
+                    + ". This time we can't accept it."))
+        .quote(page.say("Mensaje de la tienda", "Message from the shop"), offer.note())
+        .button(page.say("Ver mis ofertas", "See my offers"), offer.link());
+    return page.done(
+        page.say(
+            "Tu oferta por " + offer.cymbal() + " no fue aceptada",
+            "Your offer for " + offer.cymbal() + " was not accepted"),
+        page.say("Gracias por ofertar.", "Thank you for your offer."));
+  }
+
+  private Rendered offerCountered(OfferCountered email) {
+    Bargain offer = email.offer();
+    Page page = new Page(email.to(), Topic.OFFER);
+    String offered = money(offer.offered(), offer.currency(), page.english);
+    String counter = money(offer.counter(), offer.currency(), page.english);
+    page.greeting()
+        .paragraph(
+            page.say(
+                "Gracias por tu oferta de "
+                    + offered
+                    + " por "
+                    + offer.cymbal()
+                    + ". Te proponemos "
+                    + counter
+                    + ".",
+                "Thank you for your offer of "
+                    + offered
+                    + " for "
+                    + offer.cymbal()
+                    + ". We propose "
+                    + counter
+                    + "."))
+        .quote(page.say("Mensaje de la tienda", "Message from the shop"), offer.note())
+        .paragraph(
+            page.say(
+                "Puedes aceptar ese precio o rechazarlo hasta el "
+                    + date(offer.until(), page.english)
+                    + ".",
+                "You can accept that price or turn it down until "
+                    + date(offer.until(), page.english)
+                    + "."))
+        .button(page.say("Contestar", "Answer"), offer.link());
+    return page.done(
+        page.say(
+            "Te proponemos " + counter + " por " + offer.cymbal(),
+            "We propose " + counter + " for " + offer.cymbal()),
+        page.say("Tu oferta fue de ", "You offered ") + offered);
+  }
+
+  private Rendered counterTaken(CounterTaken email) {
+    Bargain offer = email.offer();
+    Page page = new Page(email.to(), Topic.OFFER);
+    String who = who(email.client());
+    String agreed = money(offer.agreed(), offer.currency(), page.english);
+    page.paragraph(
+            page.say(
+                who + " aceptó tu precio de " + agreed + " por " + offer.cymbal() + ".",
+                who + " accepted your price of " + agreed + " for " + offer.cymbal() + "."))
+        .paragraph(
+            page.say(
+                "El precio vale hasta el "
+                    + date(offer.until(), page.english)
+                    + ". Ponte en contacto para el pago y la entrega.",
+                "The price holds until "
+                    + date(offer.until(), page.english)
+                    + ". Get in touch for the payment and the delivery."))
+        .button(page.say("Ver la oferta", "See the offer"), offer.link());
+    return page.done(
+        page.say(
+            "Precio acordado: " + agreed + " por " + offer.cymbal(),
+            "Agreed price: " + agreed + " for " + offer.cymbal()),
+        who);
+  }
+
+  /** Their name with the address, or only the address. */
+  private static String who(Recipient person) {
+    return present(person.name())
+        ? person.name().strip() + " (" + person.address() + ")"
+        : person.address();
+  }
+
+  /** {@code 3 de enero de 2027}, or {@code January 3, 2027}. */
+  static String date(LocalDate day, boolean english) {
+    DateTimeFormatter format =
+        english
+            ? DateTimeFormatter.ofPattern("MMMM d, yyyy", Locale.US)
+            : DateTimeFormatter.ofPattern("d 'de' MMMM 'de' yyyy", Locale.of("es", "MX"));
+    return day.format(format);
+  }
+
   /** {@code $1,234.50 MXN}, or {@code 1,234.50 EUR} for currencies without a dollar sign. */
   static String money(BigDecimal amount, String currency, boolean english) {
     Locale locale = english ? Locale.US : Locale.of("es", "MX");
@@ -364,19 +537,30 @@ public final class Templates {
     return text != null && !text.isBlank();
   }
 
+  /** What the email is about, for the line that says why it came. */
+  private enum Topic {
+    ACCOUNT,
+    ORDER,
+    OFFER
+  }
+
   /** One email being written, as HTML and as text side by side. */
   private final class Page {
 
     private final Recipient to;
     private final boolean english;
-    private final boolean aboutAnOrder;
+    private final Topic topic;
     private final StringBuilder html = new StringBuilder();
     private final StringBuilder text = new StringBuilder();
 
     Page(Recipient to, boolean aboutAnOrder) {
+      this(to, aboutAnOrder ? Topic.ORDER : Topic.ACCOUNT);
+    }
+
+    Page(Recipient to, Topic topic) {
       this.to = to;
       this.english = to.english();
-      this.aboutAnOrder = aboutAnOrder;
+      this.topic = topic;
     }
 
     String say(String spanish, String inEnglish) {
@@ -403,6 +587,26 @@ public final class Templates {
           .append(escape(words))
           .append("</p>");
       text.append(words).append("\n\n");
+      return this;
+    }
+
+    /** What somebody wrote, set apart, or nothing when they wrote nothing. */
+    Page quote(String label, String words) {
+      if (!present(words)) {
+        return this;
+      }
+      html.append("<p style=\"margin:0 0 16px;padding:10px 14px;border-left:3px solid ")
+          .append(VIOLET)
+          .append(";background:")
+          .append(GROUND)
+          .append(";\"><span style=\"font-size:13px;color:")
+          .append(MUTED)
+          .append(";\">")
+          .append(escape(label))
+          .append("</span><br>")
+          .append(escape(words.strip()))
+          .append("</p>");
+      text.append(label).append(": \u201c").append(words.strip()).append("\u201d\n\n");
       return this;
     }
 
@@ -522,13 +726,20 @@ public final class Templates {
 
     Rendered done(String subject, String preheader) {
       String why =
-          aboutAnOrder
-              ? say(
-                  "Recibes este correo por un pedido en Fuzz Tienda.",
-                  "You get this email because of an order at Fuzz Tienda.")
-              : say(
-                  "Recibes este correo por tu cuenta en Fuzz Tienda.",
-                  "You get this email because of your account at Fuzz Tienda.");
+          switch (topic) {
+            case ORDER ->
+                say(
+                    "Recibes este correo por un pedido en Fuzz Tienda.",
+                    "You get this email because of an order at Fuzz Tienda.");
+            case OFFER ->
+                say(
+                    "Recibes este correo por una oferta en Fuzz Tienda.",
+                    "You get this email because of an offer at Fuzz Tienda.");
+            case ACCOUNT ->
+                say(
+                    "Recibes este correo por tu cuenta en Fuzz Tienda.",
+                    "You get this email because of your account at Fuzz Tienda.");
+          };
       String answer =
           replies
               ? say(

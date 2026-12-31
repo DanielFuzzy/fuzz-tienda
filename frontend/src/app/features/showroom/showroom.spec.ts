@@ -668,6 +668,10 @@ describe('ExhibitPage', () => {
       http.expectOne('/api/showroom/contact').flush(contact);
       http.expectOne(GIFTS).flush(gifts);
     });
+    // A cymbal for sale also asks whether the shop takes offers on it.
+    for (const asked of http.match(`/api/showroom/cymbals/${one.id}/offers`)) {
+      asked.flush({ open: false, answerDays: 3 });
+    }
     await fixture.whenStable();
     return fixture.nativeElement;
   }

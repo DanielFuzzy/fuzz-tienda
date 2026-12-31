@@ -127,6 +127,11 @@ export class Shell {
       icon: 'M4 4h8l8 8-8 8-8-8zM8.5 8.5v.01',
     },
     {
+      path: '/offers',
+      label: text('Offers'),
+      icon: 'M4 6h11l5 6-5 6H4zM8 12h5',
+    },
+    {
       path: '/scout',
       label: text('Gear Scout'),
       icon: 'M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14M20 20l-4-4M8 11h6M11 8v6',

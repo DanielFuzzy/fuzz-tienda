@@ -2,8 +2,8 @@ import { Component, input } from '@angular/core';
 import { TranslatePipe } from '../../shared/i18n/i18n';
 
 /**
- * Why the shop sent somebody here: they tapped the heart or the cart. What they tapped is added once
- * they are signed in.
+ * Why the shop sent somebody here: they tapped the heart, the cart or the button for an offer. The
+ * heart and the cart add what they tapped once they are signed in; an offer waits for them.
  */
 @Component({
   selector: 'cv-sign-in-reason',
@@ -18,6 +18,11 @@ import { TranslatePipe } from '../../shared/i18n/i18n';
       @case ('carrito') {
         <p class="notice" role="status">
           {{ 'Sign in or create an account to use your cart.' | t }}
+        </p>
+      }
+      @case ('oferta') {
+        <p class="notice" role="status">
+          {{ 'Sign in or create an account to make an offer.' | t }}
         </p>
       }
     }
