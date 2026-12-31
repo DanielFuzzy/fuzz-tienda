@@ -1,6 +1,8 @@
 package com.cymbalvault.access;
 
 import com.cymbalvault.access.api.AccountDeleted;
+import com.cymbalvault.email.api.ShopEmail;
+import com.cymbalvault.email.api.ShopEmails;
 import com.cymbalvault.shared.domain.ConflictException;
 import com.cymbalvault.shared.domain.NotFoundException;
 import com.cymbalvault.shared.domain.RuleViolationException;
@@ -10,6 +12,7 @@ import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.Base64;
 import java.util.HexFormat;
 import java.util.List;
@@ -27,7 +30,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Signing up, the ways in, confirming emails, and admin rights. */
+/** Signing up, the ways in, confirming emails, passwords, and admin rights. */
 @Service
 class AccountService {
 
@@ -39,6 +42,18 @@ class AccountService {
   static final int LONGEST_PASSWORD_BYTES = 72;
 
   static final Duration CONFIRMATION_LIFETIME = Duration.ofDays(2);
+
+  static final Duration RESET_LIFETIME = Duration.ofHours(1);
+
+  /** At most one link to set a password in this time, so that nobody can flood an inbox. */
+  static final Duration RESET_PAUSE = Duration.ofMinutes(1);
+
+  /** Where the links of the emails lead. Never change these addresses. */
+  static final String CONFIRM_PAGE = "/cuenta/confirmar";
+
+  static final String RESET_PAGE = "/cuenta/nueva-contrasena";
+
+  static final String FORGOT_PAGE = "/cuenta/olvide-mi-contrasena";
 
   private static final Pattern EMAIL = Pattern.compile("[^@\\s]+@[^@\\s]+\\.[^@\\s]+");
 
@@ -52,7 +67,7 @@ class AccountService {
   private final Accounts accounts;
   private final OwnerProperties owner;
   private final PasswordEncoder passwords;
-  private final AccountMail mail;
+  private final ShopEmails emails;
   private final Clock clock;
   private final ApplicationEventPublisher events;
   private final String publicUrl;
@@ -65,14 +80,14 @@ class AccountService {
       Accounts accounts,
       OwnerProperties owner,
       PasswordEncoder passwords,
-      AccountMail mail,
+      ShopEmails emails,
       Clock clock,
       ApplicationEventPublisher events,
       @Value("${cymbal-vault.public-url}") String publicUrl) {
     this.accounts = accounts;
     this.owner = owner;
     this.passwords = passwords;
-    this.mail = mail;
+    this.emails = emails;
     this.clock = clock;
     this.events = events;
     this.publicUrl = publicUrl.strip().replaceAll("/+$", "");
@@ -233,10 +248,22 @@ class AccountService {
             clock.instant(),
             false);
     accounts.insert(account);
+    emails.sendSoon(new ShopEmail.Welcome(recipient(account), ""));
     if (account.emailVerified()) {
       applyWaitingGrant(account.email());
     }
     return accounts.byId(account.id()).orElseThrow();
+  }
+
+  /**
+   * After signing up with a password: the welcome, with the link that confirms the email. It goes
+   * in the background, so that signing up doesn't wait for the mail service.
+   */
+  @Transactional
+  public void welcome(UUID accountId) {
+    Account account = existing(accountId);
+    String link = account.emailVerified() ? "" : confirmationLink(account);
+    emails.sendSoon(new ShopEmail.Welcome(recipient(account), link));
   }
 
   /**
@@ -250,16 +277,89 @@ class AccountService {
     if (account.emailVerified() || account.email() == null) {
       return false;
     }
-    byte[] bytes = new byte[32];
-    random.nextBytes(bytes);
-    String token = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+    return emails.send(new ShopEmail.ConfirmAddress(recipient(account), confirmationLink(account)));
+  }
+
+  private String confirmationLink(Account account) {
+    String token = newToken();
     accounts.saveConfirmation(
         sha256(token), account.id(), account.email(), clock.instant().plus(CONFIRMATION_LIFETIME));
-    return mail.sendConfirmation(
-        account.email(),
-        account.displayName(),
-        account.language(),
-        publicUrl + "/cuenta/confirmar?token=" + token);
+    return publicUrl + CONFIRM_PAGE + "?token=" + token;
+  }
+
+  /**
+   * Sends a link that sets a new password, if an account has this email. The answer is the same
+   * either way, and about as quick, because the email goes in the background, so that nobody learns
+   * who has an account. A Google account can set a password this way too. The owner's password
+   * stays in the settings.
+   *
+   * @return whether emails about accounts go out at all, which says nothing about the account
+   */
+  @Transactional
+  public boolean askForReset(String email) {
+    boolean on = emails.on(ShopEmail.Kind.ACCOUNT);
+    String address = normalize(email);
+    Optional<Account> found =
+        accounts.byEmail(address).filter(row -> !row.owner() && !row.disabled());
+    if (found.isEmpty()) {
+      return on;
+    }
+    Account account = found.get();
+    Instant now = clock.instant();
+    Optional<Instant> asked = accounts.resetAskedAt(account.id());
+    if (asked.isPresent() && asked.get().plus(RESET_PAUSE).isAfter(now)) {
+      return on;
+    }
+    String token = newToken();
+    accounts.saveReset(sha256(token), account.id(), account.email(), now, now.plus(RESET_LIFETIME));
+    String link = publicUrl + RESET_PAGE + "?token=" + token;
+    emails.sendSoon(new ShopEmail.ResetPassword(recipient(account), link));
+    return on;
+  }
+
+  /**
+   * Sets the new password with the link from the email. The link proves the email, so the account
+   * counts as confirmed, and its other sessions end.
+   *
+   * @return the account, to be signed in
+   */
+  @Transactional
+  public Account resetPassword(String token, String password) {
+    UUID id =
+        accounts
+            .takeReset(sha256(token == null ? "" : token), clock.instant())
+            .orElseThrow(() ->
+                new NotFoundException(
+                    "reset_unknown",
+                    "This link doesn't work any more. Ask for a new one on the sign-in page"));
+    Account account = usable(existing(id));
+    checkNewPassword(password, account.email());
+    accounts.changePassword(id, passwords.encode(password), true);
+    applyWaitingGrant(account.email());
+    emails.sendSoon(new ShopEmail.PasswordChanged(recipient(account), publicUrl + FORGOT_PAGE));
+    return signedIn(account);
+  }
+
+  /** On the account page, with the current password. Other sessions end. */
+  @Transactional
+  public Account changePassword(UUID accountId, String current, String next) {
+    Account account = existing(accountId);
+    if (account.owner()) {
+      throw new RuleViolationException(
+          "owner_password_from_settings", "The owner's password comes from the settings");
+    }
+    if (!account.hasPassword()) {
+      throw new RuleViolationException(
+          "no_password",
+          "This account has no password yet. Ask for a link on the sign-in page to set one");
+    }
+    if (current == null || !passwords.matches(current, account.passwordHash())) {
+      throw new RuleViolationException("password_wrong", "The current password is not right");
+    }
+    checkNewPassword(next, account.email());
+    accounts.changePassword(accountId, passwords.encode(next), false);
+    emails.sendSoon(new ShopEmail.PasswordChanged(recipient(account), publicUrl + FORGOT_PAGE));
+    return existing(accountId);
   }
 
   @Transactional
@@ -288,10 +388,12 @@ class AccountService {
 
   @Transactional
   public void delete(UUID accountId) {
-    if (existing(accountId).owner()) {
+    Account account = existing(accountId);
+    if (account.owner()) {
       throw new ConflictException("owner_stays", "The owner's account can't be deleted");
     }
     remove(accountId);
+    emails.sendSoon(new ShopEmail.AccountDeleted(recipient(account)));
   }
 
   /** Other modules forget what they kept for the account, in the same transaction. */
@@ -316,6 +418,7 @@ class AccountService {
     if (account.isPresent() && account.get().emailVerified()) {
       accounts.changeRole(account.get().id(), Role.ADMIN, false);
       accounts.recordChange(address, "GRANTED", byWhom, clock.instant());
+      tellNewAdmin(account.get());
       return GrantState.ADMIN;
     }
     accounts.saveGrant(new Accounts.Grant(address, byWhom, clock.instant()));
@@ -364,7 +467,22 @@ class AccountService {
       accounts.changeRole(account.get().id(), Role.ADMIN, false);
       accounts.deleteGrant(email);
       accounts.recordChange(email, "APPLIED", grant.get().grantedBy(), clock.instant());
+      tellNewAdmin(account.get());
     }
+  }
+
+  private void tellNewAdmin(Account account) {
+    emails.sendSoon(new ShopEmail.AdminGranted(recipient(account), publicUrl + "/storage"));
+  }
+
+  private static ShopEmail.Recipient recipient(Account account) {
+    return new ShopEmail.Recipient(account.email(), account.displayName(), account.language());
+  }
+
+  private String newToken() {
+    byte[] bytes = new byte[32];
+    random.nextBytes(bytes);
+    return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
   }
 
   private Account signedIn(Account account) {

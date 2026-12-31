@@ -36,3 +36,6 @@ cymbal-vault:
     # bcrypt of the development password "vault-dev"
     password-hash: "$2y$10$CpEmh8W.49phnxaxf7QqxubGSlgUmYz4ziXB80U6E/BTSVlmNRa0S"
     email: owner@vault.test
+  # Emails that are not sent show in the log in full, so that their links can be opened.
+  email:
+    log-content: true

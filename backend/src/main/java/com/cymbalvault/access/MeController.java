@@ -1,8 +1,10 @@
 package com.cymbalvault.access;
 
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.time.Instant;
 import java.util.Locale;
@@ -37,10 +39,15 @@ class MeController {
 
   record ConfirmationView(boolean sent) {}
 
-  private final AccountService accounts;
+  record PasswordRequest(
+      @NotNull @Size(max = 200) String current, @NotNull @Size(max = 200) String password) {}
 
-  MeController(AccountService accounts) {
+  private final AccountService accounts;
+  private final SignIns signIns;
+
+  MeController(AccountService accounts, SignIns signIns) {
     this.accounts = accounts;
+    this.signIns = signIns;
   }
 
   @GetMapping
@@ -61,6 +68,18 @@ class MeController {
   @ResponseStatus(HttpStatus.NO_CONTENT)
   void rename(@AuthenticationPrincipal SignedIn me, @Valid @RequestBody NameRequest body) {
     accounts.rename(me.accountId(), body.name());
+  }
+
+  /** A new password ends the other sessions; this one goes on. Limited like signing in. */
+  @PostMapping("/password")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  void changePassword(
+      @AuthenticationPrincipal SignedIn me,
+      @Valid @RequestBody PasswordRequest body,
+      HttpServletRequest request,
+      HttpServletResponse response) {
+    Account account = accounts.changePassword(me.accountId(), body.current(), body.password());
+    signIns.start(account, request, response);
   }
 
   @PostMapping("/confirmation")

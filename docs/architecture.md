@@ -25,6 +25,7 @@ Browser ── Angular ── /api ── Spring Boot ── PostgreSQL
                                ├─ gifts        gifts that visitors can find, claims
                                ├─ shopping     favorites and the cart of each account
                                ├─ marketwatch  Gear Scout: searches on outside marketplaces, finds, decisions
+                               ├─ email        the emails that the shop sends, through Resend
                                └─ shared       kernel: events, outbox, errors, clock, API problems
 ```
 
@@ -50,7 +51,7 @@ Browser ── Angular ── /api ── Spring Boot ── PostgreSQL
 | Gear Scout | `marketwatch` | SearchDefinition, SearchSubscription, SearchExecution, DiscoveredOffer with sightings and snapshots, Review and Decision | Built, providers come one by one |
 
 Packages for planned contexts do not exist yet. Each arrives with its first working feature.
-`access` and `webapp` are technical, not business contexts. In production one image holds everything,
+`access`, `email` and `webapp` are technical, not business contexts. In production one image holds everything,
 see [ADR 0012](adr/0012-deployment.md).
 
 ## Inside a module
@@ -190,6 +191,16 @@ See [ADR 0023](adr/0023-looking-into-a-column-and-the-public-collection.md) and
   does nothing yet.
 
 See [ADR 0059](adr/0059-favorites-and-cart.md).
+
+## Emails
+
+- `email` writes every email of the shop, in Spanish and English, as HTML and as text, and hands it to Resend.
+  Other modules pass it a record of `email.api.ShopEmail`; it keeps nothing and knows no other module.
+- `access` sends the emails about accounts, and sets a forgotten password with a link from one. The emails about
+  orders wait for a checkout.
+- Without the key and a sender, emails are only logged. Admins see them all on the page **Emails**.
+
+See [ADR 0060](adr/0060-emails-of-the-shop.md).
 
 ## Acquisitions and currencies
 

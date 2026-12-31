@@ -1,5 +1,5 @@
 import { Component, inject, signal } from '@angular/core';
-import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
+import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { describeError } from '../../core/api/problem';
 import { AuthService } from '../../core/auth/auth.service';
@@ -51,6 +51,38 @@ import { AccountApi, Me } from './account.api';
               </div>
               <button class="button" [disabled]="busy()">{{ 'Save the name' | t }}</button>
             </form>
+            @if (me.password) {
+              <form [formGroup]="passwordForm" (ngSubmit)="changePassword()">
+                <div class="field">
+                  <label for="current">{{ 'Current password' | t }}</label>
+                  <input
+                    id="current"
+                    type="password"
+                    formControlName="current"
+                    autocomplete="current-password"
+                  />
+                </div>
+                <div class="field">
+                  <label for="new-password">{{ 'New password' | t }}</label>
+                  <input
+                    id="new-password"
+                    type="password"
+                    formControlName="password"
+                    autocomplete="new-password"
+                    aria-describedby="new-password-hint"
+                  />
+                  <p id="new-password-hint" class="hint">{{ 'At least 10 characters.' | t }}</p>
+                </div>
+                <button class="button" [disabled]="busy()">
+                  {{ 'Change the password' | t }}
+                </button>
+              </form>
+            } @else {
+              <p class="hint">
+                {{ 'To sign in with a password too, ask for a link to choose one.' | t }}
+                <a routerLink="/cuenta/olvide-mi-contrasena">{{ 'Choose a password' | t }}</a>
+              </p>
+            }
           }
           @if (me.role === 'admin') {
             <a class="button primary" routerLink="/storage">{{ 'My application' | t }}</a>
@@ -125,6 +157,13 @@ export class AccountPage {
   protected readonly confirmingDelete = signal(false);
   protected readonly name = new FormControl('', { nonNullable: true });
   protected readonly form = new FormGroup({ name: this.name });
+  protected readonly passwordForm = new FormGroup({
+    current: new FormControl('', { nonNullable: true, validators: Validators.required }),
+    password: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required, Validators.minLength(10)],
+    }),
+  });
 
   constructor() {
     void this.load();
@@ -141,6 +180,19 @@ export class AccountPage {
       this.auth.forget();
       await this.load();
       this.notice.set(t('Saved.'));
+    });
+  }
+
+  protected async changePassword(): Promise<void> {
+    if (this.passwordForm.invalid) {
+      this.error.set(t('Enter your current password and a new one of at least 10 characters.'));
+      return;
+    }
+    const { current, password } = this.passwordForm.getRawValue();
+    await this.act(async () => {
+      await this.api.changePassword(current, password);
+      this.passwordForm.reset();
+      this.notice.set(t('Your password is changed. Other devices were signed out.'));
     });
   }
 

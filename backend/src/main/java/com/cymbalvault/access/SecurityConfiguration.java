@@ -29,9 +29,16 @@ class SecurityConfiguration {
   static final String LOGIN = "/api/auth/login";
   static final String SIGN_UP = "/api/auth/signup";
   static final String GOOGLE = "/api/auth/google";
+  static final String CONFIRM = "/api/auth/confirm";
+  static final String FORGOT = "/api/auth/password/forgot";
+  static final String RESET = "/api/auth/password/reset";
+  static final String CHANGE_PASSWORD = "/api/me/password";
 
   /** Limited by {@link SignInLimitFilter}. */
-  static final Set<String> WAYS_IN = Set.of(LOGIN, SIGN_UP, GOOGLE);
+  static final Set<String> WAYS_IN = Set.of(LOGIN, SIGN_UP, GOOGLE, FORGOT, RESET, CHANGE_PASSWORD);
+
+  /** Count even when they work, because they always seem to, and may send an email. */
+  static final Set<String> ALWAYS_COUNTED = Set.of(FORGOT);
 
   /** Google's button: its script, its styles, its frame and the calls it makes. */
   private static final String GOOGLE_BUTTON = "https://accounts.google.com/gsi/";
@@ -59,7 +66,7 @@ class SecurityConfiguration {
                 .requestMatchers(
                     "/actuator/health/**", "/api/auth/session", "/api/auth/providers", "/error")
                 .permitAll()
-                .requestMatchers(HttpMethod.POST, SIGN_UP, GOOGLE, "/api/auth/confirm")
+                .requestMatchers(HttpMethod.POST, SIGN_UP, GOOGLE, CONFIRM, FORGOT, RESET)
                 .permitAll()
                 .requestMatchers(HttpMethod.POST, RECEIVED_MAIL)
                 .permitAll()

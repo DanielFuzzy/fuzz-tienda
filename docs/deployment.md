@@ -80,7 +80,10 @@ originals.
 | `CYMBAL_OWNER_USERNAME` | `owner` unless set. The owner signs in with it, or with his email |
 | `CYMBAL_OWNER_EMAIL` | Optional: the owner's email. He can sign in with it and his password, or with Google at it. Nobody else can have an account with it |
 | `CYMBAL_GOOGLE_CLIENT_ID` | Optional: the public client ID of the Google application, see [Accounts](#accounts). Without it, nothing about Google shows |
-| `CYMBAL_ACCOUNT_MAIL_FROM` | Optional: the sender of the emails that confirm an address, such as `Fuzz Tienda <cuentas@fuzztienda.com>`, sent through Resend with `CYMBAL_MAIL_API_KEY`. Without it, none go out |
+| `CYMBAL_ACCOUNT_MAIL_FROM` | Optional: the sender of the emails about accounts, such as `Fuzz Tienda <cuentas@fuzztienda.com>`, sent through Resend with `CYMBAL_MAIL_API_KEY`. Without it, none go out, see [Emails](#emails) |
+| `CYMBAL_ORDER_MAIL_FROM` | Optional: the sender of the emails about orders, such as `Fuzz Tienda <pedidos@fuzztienda.com>`. Without it, the sender of the accounts |
+| `CYMBAL_MAIL_REPLY_TO` | Optional: a mailbox that somebody reads, where answers to every email go. Without it, answers go to the sender, and the emails don't offer to answer |
+| `CYMBAL_ORDER_NOTICE_TO` | Optional: where the shop hears about new orders. Without it, `CYMBAL_OWNER_EMAIL` |
 | `CYMBAL_MEDIA_BUCKET`, `CYMBAL_MEDIA_REGION` | From the bucket |
 | `CYMBAL_MEDIA_ENDPOINT`, `CYMBAL_MEDIA_PATH_STYLE` | Only for services other than AWS. Path style is `false` unless set |
 | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | From the bucket, whoever provides it |
@@ -110,9 +113,35 @@ their Google email, and take it away again. Taking it away signs them out at onc
 - **An admin needs a confirmed email.** A Google account counts. A password account confirms its email with a link,
   which only goes out once `CYMBAL_ACCOUNT_MAIL_FROM` is set and Resend may send from that domain. Until then, make
   people admins by their Google email.
+- **A forgotten password** is set again at `/cuenta/olvide-mi-contrasena`, linked from the sign-in page, with a link
+  by email that works for an hour and once. Google accounts can set a password the same way. Your own password stays
+  in the settings.
 - **Google:** in the Google Cloud console, create an OAuth client of the type *Web application*, add the address of
   the site to its *Authorized JavaScript origins*, and put its client ID into `CYMBAL_GOOGLE_CLIENT_ID`. The ID is
   public, there is no secret to keep. The consent screen needs the name of the shop and a privacy notice.
+
+## Emails
+
+The shop sends emails about accounts (welcome, confirming the email, a forgotten password, a changed password, a new
+admin, a deleted account) and has the emails about orders ready (received, paid, shipped, cancelled, and a notice
+to the shop) for when there is a checkout. All go through Resend, in Spanish or English as the account chose. See
+[ADR 0060](adr/0060-emails-of-the-shop.md).
+
+**Until it is set up, nothing goes out**: each email is only noted in the log, and in full with its links in the
+`dev` profile. The page **Emails** behind the three dots shows every email with made-up contents and says whether
+they go out. To set it up:
+
+1. In Resend, add the domain for sending, such as `fuzztienda.com`, and put the DNS records it shows at the
+   registrar: SPF and DKIM, and the MX record for bounces. Add a DMARC record too, such as
+   `v=DMARC1; p=none; rua=mailto:<a mailbox you read>`. Wait until Resend shows the domain as verified.
+2. Create an API key that may send, and put it into `CYMBAL_MAIL_API_KEY`. The same key receives the emails about
+   purchases, so give it full access if both are used.
+3. Set `CYMBAL_ACCOUNT_MAIL_FROM`, and if you like `CYMBAL_ORDER_MAIL_FROM`, `CYMBAL_MAIL_REPLY_TO` and
+   `CYMBAL_ORDER_NOTICE_TO`. The reply address must be a real mailbox: Resend only sends.
+4. Set `CYMBAL_PUBLIC_URL` to the address people use, such as `https://fuzztienda.com`, because every link in the
+   emails and their logo start with it.
+5. Check: the page **Emails** says that emails go out, a new password account gets the welcome, and **Forgot your
+   password?** on the sign-in page sends a link that works.
 
 ## Gear Scout
 

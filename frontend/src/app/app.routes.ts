@@ -28,6 +28,19 @@ export const routes: Routes = [
     loadComponent: () => import('./features/account/confirm-page').then((m) => m.ConfirmPage),
   },
   {
+    path: 'cuenta/olvide-mi-contrasena',
+    title: text('Forgot your password?'),
+    loadComponent: () =>
+      import('./features/account/forgot-password-page').then((m) => m.ForgotPasswordPage),
+  },
+  {
+    // In the emails for a forgotten password. Never change this address.
+    path: 'cuenta/nueva-contrasena',
+    title: text('Choose a new password'),
+    loadComponent: () =>
+      import('./features/account/reset-password-page').then((m) => m.ResetPasswordPage),
+  },
+  {
     // The only pages for visitors. They read nothing but /api/showroom.
     // Links to it are in messages that visitors have sent. Never change this address again.
     path: 'catalogo',
@@ -77,6 +90,11 @@ export const routes: Routes = [
     canActivate: [adminGuard],
     loadComponent: () => import('./core/layout/shell').then((m) => m.Shell),
     children: [
+      {
+        path: 'emails',
+        title: text('Emails'),
+        loadComponent: () => import('./features/emails/emails-page').then((m) => m.EmailsPage),
+      },
       {
         path: 'admins',
         title: text('Admins'),

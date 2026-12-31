@@ -79,6 +79,18 @@ class SignInLimitTest {
     }
   }
 
+  @Test
+  void askingForALinkToSetAPasswordAlwaysCounts() throws Exception {
+    for (int i = 0; i < SignInAttempts.PER_ADDRESS; i++) {
+      assertThat(call("/api/auth/password/forgot", "1.1.1.1", 200).getStatus()).isEqualTo(200);
+    }
+    assertThat(call("/api/auth/password/forgot", "1.1.1.1", 200).getStatus()).isEqualTo(429);
+    for (int i = 0; i < SignInAttempts.PER_ADDRESS; i++) {
+      call("/api/auth/password/reset", "2.2.2.2", 404);
+    }
+    assertThat(call("/api/me/password", "2.2.2.2", 204).getStatus()).isEqualTo(429);
+  }
+
   private MockHttpServletResponse signIn(String address, int outcome) throws Exception {
     return call("/api/auth/login", address, outcome);
   }

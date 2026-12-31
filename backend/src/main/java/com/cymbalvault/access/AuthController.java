@@ -54,6 +54,17 @@ class AuthController {
 
   record ConfirmRequest(@NotBlank @Size(max = 200) String token) {}
 
+  record ForgotRequest(@NotBlank @Size(max = 320) String email) {}
+
+  /**
+   * @param emailsOn whether emails about accounts go out at all, which says nothing about whether
+   *     an account has the email
+   */
+  record ForgotView(boolean emailsOn) {}
+
+  record ResetRequest(
+      @NotBlank @Size(max = 200) String token, @NotNull @Size(max = 200) String password) {}
+
   private final AccountService accounts;
   private final SignIns signIns;
   private final GoogleTokens google;
@@ -87,7 +98,7 @@ class AuthController {
         : new ProvidersView(false, null);
   }
 
-  /** Makes a client and signs it in. A link to confirm the email goes out when sending is on. */
+  /** Makes a client and signs it in. A welcome with a link to confirm the email goes out. */
   @PostMapping("/signup")
   @ResponseStatus(HttpStatus.NO_CONTENT)
   void signUp(
@@ -96,7 +107,7 @@ class AuthController {
       HttpServletResponse response) {
     Account account = accounts.signUp(body.email(), body.password(), body.name(), body.language());
     signIns.start(account, request, response);
-    accounts.sendConfirmation(account.id());
+    accounts.welcome(account.id());
   }
 
   @PostMapping("/google")
@@ -116,6 +127,23 @@ class AuthController {
   @ResponseStatus(HttpStatus.NO_CONTENT)
   void confirm(@Valid @RequestBody ConfirmRequest body) {
     accounts.confirm(body.token());
+  }
+
+  /** The same answer whether an account has the email or not. */
+  @PostMapping("/password/forgot")
+  ForgotView forgot(@Valid @RequestBody ForgotRequest body) {
+    return new ForgotView(accounts.askForReset(body.email()));
+  }
+
+  /** Sets the new password with the link from the email, and signs in. */
+  @PostMapping("/password/reset")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  void reset(
+      @Valid @RequestBody ResetRequest body,
+      HttpServletRequest request,
+      HttpServletResponse response) {
+    Account account = accounts.resetPassword(body.token(), body.password());
+    signIns.start(account, request, response);
   }
 
   @ExceptionHandler

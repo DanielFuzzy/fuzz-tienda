@@ -43,6 +43,9 @@ import { SignInReason } from './sign-in-reason';
             formControlName="password"
             autocomplete="current-password"
           />
+          <p class="hint">
+            <a routerLink="/cuenta/olvide-mi-contrasena">{{ 'Forgot your password?' | t }}</a>
+          </p>
         </div>
         <button class="button primary" [disabled]="busy()">{{ 'Sign in' | t }}</button>
       </form>

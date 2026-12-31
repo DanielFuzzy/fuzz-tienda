@@ -36,6 +36,28 @@ export class AccountApi {
     return firstValueFrom(this.http.post('/api/auth/confirm', { token }));
   }
 
+  /**
+   * Asks for a link that sets a new password. The answer is the same whether an account has the
+   * email or not; it only says whether emails go out at all.
+   */
+  async forgotPassword(email: string): Promise<boolean> {
+    return (
+      await firstValueFrom(
+        this.http.post<{ emailsOn: boolean }>('/api/auth/password/forgot', { email }),
+      )
+    ).emailsOn;
+  }
+
+  /** With the token from the email. Signs in. */
+  resetPassword(token: string, password: string): Promise<unknown> {
+    return firstValueFrom(this.http.post('/api/auth/password/reset', { token, password }));
+  }
+
+  /** Other sessions end, this one goes on. */
+  changePassword(current: string, password: string): Promise<unknown> {
+    return firstValueFrom(this.http.post('/api/me/password', { current, password }));
+  }
+
   delete(): Promise<unknown> {
     return firstValueFrom(this.http.delete('/api/me'));
   }

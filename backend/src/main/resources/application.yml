@@ -79,9 +79,19 @@ cymbal-vault:
   accounts:
     # The public client ID of the Google application. Without it, signing in with Google is off.
     google-client-id: ${CYMBAL_GOOGLE_CLIENT_ID:}
-    # Sender of the emails that confirm an address, through Resend with CYMBAL_MAIL_API_KEY.
-    # Without it, none go out, and password accounts can't become admins.
-    mail-from: ${CYMBAL_ACCOUNT_MAIL_FROM:}
+  # Optional. The emails that the shop sends, through Resend with CYMBAL_MAIL_API_KEY. Without a
+  # sender, emails of its kind are only logged: then password accounts can't confirm their email,
+  # nor reset their password, and can't become admins.
+  email:
+    # Such as "Fuzz Tienda <cuentas@fuzztienda.com>": welcome, confirmation, password, admin rights
+    account-from: ${CYMBAL_ACCOUNT_MAIL_FROM:}
+    # Such as "Fuzz Tienda <pedidos@fuzztienda.com>". Without it, the sender of the accounts
+    order-from: ${CYMBAL_ORDER_MAIL_FROM:}
+    # A mailbox that somebody reads, where answers go. Without it, answers go to the sender
+    reply-to: ${CYMBAL_MAIL_REPLY_TO:}
+    # Where the shop hears about new orders. Without it, the owner's email
+    shop-inbox: ${CYMBAL_ORDER_NOTICE_TO:${CYMBAL_OWNER_EMAIL:}}
+    log-content: false
   # Optional. Without a key the vault works, but offers no suggestions.
   ai:
     # openai or claude
