@@ -141,11 +141,13 @@ describe('ShopLists', () => {
     const page = harness.routeNativeElement!;
     const shown = harness.navigateByUrl('/catalogo/carrito');
     await settle();
-    http.expectOne('/api/showroom/cymbals').flush([
-      exhibit(CRASH, { price: { amount: 2500, currency: 'MXN' } }),
-      exhibit(RIDE, { price: { amount: 4000, currency: 'MXN' } }),
-      exhibit(HAT, { availability: 'SOLD', price: null }),
-    ]);
+    http
+      .expectOne('/api/showroom/cymbals')
+      .flush([
+        exhibit(CRASH, { price: { amount: 2500, currency: 'MXN' } }),
+        exhibit(RIDE, { price: { amount: 4000, currency: 'MXN' } }),
+        exhibit(HAT, { availability: 'SOLD', price: null }),
+      ]);
     await shown;
     harness.detectChanges();
     await settle();
