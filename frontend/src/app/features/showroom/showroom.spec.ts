@@ -739,6 +739,15 @@ describe('ExhibitPage', () => {
     expect(whatsapp.querySelectorAll('cv-contact-buttons a')).toHaveLength(1);
   });
 
+  it('can be shared, also when it is sold or not for sale', async () => {
+    for (const one of [COLLECTION[0], COLLECTION[2], COLLECTION[3]]) {
+      const page = await open(one);
+      expect(page.querySelector('.title cv-share-button button')!.textContent!.trim()).toBe(
+        'Share',
+      );
+    }
+  });
+
   it('lists the damage that the owner recorded', async () => {
     const page = await open(COLLECTION[0], {
       defects: [

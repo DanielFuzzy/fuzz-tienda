@@ -1595,6 +1595,9 @@ export const INTERFACE = {
   'If Messenger opens without a message, copy it here and paste it there.':
     'Si Messenger se abre sin mensaje, cópialo aquí y pégalo allí.',
   'Copy the message': 'Copiar el mensaje',
+  'Copy this link': 'Copia este enlace',
+  'Link copied.': 'Enlace copiado.',
+  Share: 'Compartir',
   'Copied.': 'Copiado.',
   "Hi, I'm interested in the cymbal {0}, {1}. Could you tell me more?":
     'Hola, me interesa el platillo {0}, {1}. ¿Me puedes compartir más información?',
