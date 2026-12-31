@@ -148,7 +148,7 @@ they go out. To set it up:
 ## Paying online
 
 Customers pay on Stripe's own page, so no card number ever reaches this application. It is off until both secrets
-are set. See [ADR 0061](adr/0061-stripe-hosted-checkout.md).
+are set. See [ADR 0063](adr/0063-stripe-hosted-checkout.md).
 
 **Try it on your computer first.** With test keys only admins can check out and no money moves, but the cymbals of a
 test order are really marked as sold and leave the shop. So never try it with the real collection.

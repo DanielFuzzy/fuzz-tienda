@@ -19,7 +19,7 @@ class TemplatesTest {
 
   @Test
   void everyEmailIsWrittenInBothLanguagesWithTheLogoAndAPlainText() {
-    assertThat(previews.names()).hasSize(13);
+    assertThat(previews.names()).hasSize(18);
     for (String name : previews.names()) {
       for (String language : List.of("es", "en")) {
         Rendered email = previews.render(name, language);
@@ -118,5 +118,23 @@ class TemplatesTest {
                 .render(new ShopEmail.AccountDeleted(ana))
                 .text())
         .doesNotContain("Contesta");
+  }
+
+  @Test
+  void offersNameTheCymbalThePricesAndTheLastDay() {
+    Rendered received = previews.render("offer-received", "es");
+    assertThat(received.subject())
+        .isEqualTo("Nueva oferta de $2,800.00 MXN por Zildjian A Custom Crash 18\"");
+    assertThat(received.html())
+        .contains("Ana Pérez (ana@example.com)", "$3,000.00 MXN", "7 de enero de 2027")
+        .contains("¿Lo dejas en 2,800?", "Contestar la oferta")
+        .contains("por una oferta en Fuzz Tienda");
+    assertThat(previews.render("offer-countered", "es").html())
+        .contains("Te proponemos $2,900.00 MXN.", "Te lo dejo en 2,900 con envío.");
+    assertThat(previews.render("offer-accepted", "en").subject())
+        .isEqualTo("We accepted your offer for Zildjian A Custom Crash 18\"");
+    assertThat(previews.render("offer-accepted", "en").text())
+        .contains("$2,800.00 MXN", "January 7, 2027", "/catalogo/ofertas")
+        .doesNotContain("Message from the shop");
   }
 }

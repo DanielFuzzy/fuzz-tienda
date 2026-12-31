@@ -79,6 +79,7 @@ describe('access to the application', () => {
       'Sound library',
       'Orders',
       'Sales',
+      'Offers',
       'Gear Scout',
       'Gifts',
       'Public collection',

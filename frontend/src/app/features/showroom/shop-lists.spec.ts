@@ -153,9 +153,14 @@ describe('ShopLists', () => {
     fixture.detectChanges();
     await settle();
     http.expectOne('/api/showroom/cymbals').flush(exhibits);
-    http
-      .expectOne('/api/me/checkout')
-      .flush({ available: true, test: false, asksForAddress: true, openCymbals: [], ...state });
+    http.expectOne('/api/me/checkout').flush({
+      available: true,
+      test: false,
+      asksForAddress: true,
+      openCymbals: [],
+      ownPrices: [],
+      ...state,
+    });
     await show();
     const pay = () =>
       [...page.querySelectorAll('button')].find((each) =>
@@ -229,11 +234,15 @@ describe('ShopLists', () => {
   it('lets go on with a payment that is already open, though others see it reserved', async () => {
     const { page, show, pay } = await cart(
       [CRASH],
-      [exhibit(CRASH, { availability: 'RESERVED' })],
-      { openCymbals: [CRASH] },
+      [exhibit(CRASH, { availability: 'RESERVED', price: null })],
+      {
+        openCymbals: [CRASH],
+        ownPrices: [{ cymbalId: CRASH, price: { amount: 950, currency: 'MXN' }, agreed: false }],
+      },
     );
     const text = await show();
     expect(text).toContain('reserved for you while you pay');
+    expect(text).toMatch(/You pay now ?MX\$950\.00/);
     expect(text).not.toContain('It can no longer be bought.');
     expect(pay().disabled).toBe(false);
     [...page.querySelectorAll('button')]

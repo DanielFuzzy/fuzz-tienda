@@ -25,6 +25,7 @@ Browser ── Angular ── /api ── Spring Boot ── PostgreSQL
                                ├─ gifts        gifts that visitors can find, claims
                                ├─ shopping     favorites and the cart of each account
                                ├─ orders       purchases in the shop, paid on Stripe's page
+                               ├─ bargaining   price offers of clients on used cymbals, answers
                                ├─ marketwatch  Gear Scout: searches on outside marketplaces, finds, decisions
                                ├─ email        the emails that the shop sends, through Resend
                                └─ shared       kernel: events, outbox, errors, clock, API problems
@@ -50,6 +51,7 @@ Browser ── Angular ── /api ── Spring Boot ── PostgreSQL
 | Gifts | `gifts` | Campaign with its placement in the public cases, Claim | Built |
 | Shopping | `shopping` | The favorites and the cart of each account, as ids of cymbals | Built |
 | Orders | `orders` | CustomerOrder with what was bought, its payment and shipment, the announcements of Stripe | Built, without shipping rates, taxes and refunds |
+| Bargaining | `bargaining` | PriceOffer with its answer, OfferRules, cymbals with a fixed price | Built, off at first |
 | Gear Scout | `marketwatch` | SearchDefinition, SearchSubscription, SearchExecution, DiscoveredOffer with sightings and snapshots, Review and Decision | Built, providers come one by one |
 
 Packages for planned contexts do not exist yet. Each arrives with its first working feature.
@@ -75,7 +77,7 @@ see [ADR 0012](adr/0012-deployment.md).
 - A module uses another one only through its `api` package, without cycles.
 
 In the database each context owns a schema (`collection`, `identity`, `storage`, `media`,
-`acquisition`, `currency`, `aiingestion`, `valuation`, `studio`, `sounds`, `sales`, `gifts`, `shopping`, `orders`, `marketwatch`), the outbox lives in `messaging` and sessions in
+`acquisition`, `currency`, `aiingestion`, `valuation`, `studio`, `sounds`, `sales`, `gifts`, `shopping`, `bargaining`, `orders`, `marketwatch`), the outbox lives in `messaging` and sessions in
 `access`. Foreign keys never cross schemas; other contexts keep the plain UUID.
 
 ## The collection model
@@ -196,7 +198,7 @@ See [ADR 0059](adr/0059-favorites-and-cart.md).
 ## Orders and paying
 
 - `POST /api/me/checkout` turns the cart of the session into an order. The browser sends nothing else: what can be
-  bought and for how much comes from `showroom.api.ShopItems`. One order has one currency and is never converted.
+  bought and for how much comes from `showroom.api.ShopItems` and, for an agreed price, `bargaining.api.AgreedPrices`. One order has one currency and is never converted.
 - `sales` keeps a hold on every cymbal of an open payment, so that nobody else can pay for it and the owner can't
   record a sale. Two transactions surround the call to Stripe; none waits for it.
 - Stripe shows the payment page and tells the outcome to `POST /api/payments/stripe/webhook`, the only public
@@ -207,7 +209,19 @@ See [ADR 0059](adr/0059-favorites-and-cart.md).
   per order.
 - Only `infrastructure.StripeGateway` knows Stripe's library. The port is `application.PaymentGateway`.
 
-See [ADR 0061](adr/0061-stripe-hosted-checkout.md).
+See [ADR 0063](adr/0063-stripe-hosted-checkout.md).
+
+## Offers on the price
+
+- `bargaining` keeps the prices that clients propose for cymbals that can be bought, and what the shop answered:
+  accepted, declined, or a price of its own that the client takes or turns down. Admins switch it on, set the lowest
+  offer as a share of the price, and fix the price of single cymbals.
+- It asks `showroom.api.ShopWindow` whether a cymbal can be bought and for how much, `access.api.AccountDirectory`
+  who to write to, and sends its emails through `email`. A deleted account takes its offers along.
+- An agreed price holds for a week, and `bargaining.api.AgreedPrices` hands it to the checkout, which
+  closes the offer once it is paid.
+
+See [ADR 0061](adr/0061-price-offers.md).
 
 ## Emails
 

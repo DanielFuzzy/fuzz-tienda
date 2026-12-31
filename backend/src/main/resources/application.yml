@@ -130,7 +130,7 @@ cymbal-vault:
       client-secret: ${CYMBAL_EBAY_CLIENT_SECRET:}
       daily-calls: ${CYMBAL_EBAY_DAILY_CALLS:4000}
       pages-per-run: ${CYMBAL_EBAY_PAGES_PER_RUN:2}
-  # Optional. Paying online on Stripe's own page (ADR 0061). Off until both secrets are set. With
+  # Optional. Paying online on Stripe's own page (ADR 0063). Off until both secrets are set. With
   # test keys only admins can try it, and live keys do nothing until it is approved.
   stripe:
     secret-key: ${CYMBAL_STRIPE_SECRET_KEY:}

@@ -1,4 +1,4 @@
-# 61. One-time shop purchases through Stripe Checkout
+# 63. One-time shop purchases through Stripe Checkout
 
 Status: accepted as the implementation direction, 2026-12-31. Builds on [ADR 0058](0058-client-and-admin-accounts.md),
 [ADR 0059](0059-favorites-and-cart.md) and [ADR 0060](0060-emails-of-the-shop.md).
@@ -230,6 +230,9 @@ Decisions that the direction above left open:
   page is closed at Stripe first; if it was paid a moment ago, that order counts and nothing is charged again.
 - **Another amount or currency than asked for** is never taken as paid. The order is marked for the owner and its
   cymbals stay held. If a cymbal is gone when a payment arrives, the order is paid and marked, to be refunded.
+- **An agreed price** ([ADR 0061](0061-price-offers.md)) is charged to the client who has it, unless the price asked is
+  lower by then. The offer is closed as bought once the order is paid. An agreed price doesn't reserve the cymbal: until
+  the client pays, others can still buy it at the price asked.
 - **Lost announcements** are made up for by asking Stripe about payments whose time is over, every minute.
 - **Currencies:** MXN, USD, EUR, CAD and GBP, which Stripe counts in hundredths. Adaptive Pricing is off, so that
   Stripe doesn't convert either.

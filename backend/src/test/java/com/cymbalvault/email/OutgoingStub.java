@@ -19,7 +19,7 @@ public class OutgoingStub implements Outgoing {
 
   public static final String FROM = "Fuzz Tienda <cuentas@vault.test>";
 
-  public static final String SHOP = "shop@vault.test";
+  public static final String SHOP = "owner@vault.test";
 
   public record Sent(String from, String to, String replyTo, Rendered email) {}
 

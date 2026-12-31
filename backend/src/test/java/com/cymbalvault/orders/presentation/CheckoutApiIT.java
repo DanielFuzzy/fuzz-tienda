@@ -59,7 +59,7 @@ class CheckoutApiIT {
   @BeforeEach
   void setUp() throws Exception {
     jdbc.execute("truncate orders.customer_order, orders.stripe_event cascade");
-    jdbc.execute("truncate sales.hold");
+    jdbc.execute("truncate sales.hold, bargaining.offer");
     jdbc.execute("truncate sales.listing cascade");
     jdbc.execute("truncate messaging.outbox");
     jdbc.execute("truncate storage.placement, storage.movement");
@@ -390,6 +390,56 @@ class CheckoutApiIT {
     assertThat(ana.delete("/api/me/checkout").statusCode()).isEqualTo(204);
     assertThat(stripe.closed).as("these keys don't know it").isEmpty();
     assertThat(availability(ride)).isEqualTo("AVAILABLE_FOR_PURCHASE");
+  }
+
+  @Test
+  void anAgreedPriceIsChargedToItsClientAndSettledOnce() throws Exception {
+    String ride = forSale(3000, "MXN");
+    String crash = forSale(1000, "MXN");
+    String anasId =
+        jdbc.queryForObject(
+            "select id::text from access.account where email = ?", String.class, anasEmail);
+    agree(anasId, ride, 2800);
+    // Asked for less by now, so the lower price counts.
+    agree(anasId, crash, 1100);
+    try (Browser beto = new Browser(port)) {
+      signUp(beto);
+      put(beto, ride);
+      pay(beto);
+      assertThat(stripe.pages.getLast().values()).as("not for him").contains("300000");
+      beto.delete("/api/me/checkout");
+    }
+    put(ana, ride, crash);
+    String state = ana.get("/api/me/checkout").body();
+    assertThat(JsonPath.<List<Double>>read(state, "$.ownPrices[?(@.agreed)].price.amount"))
+        .containsExactly(2800.0);
+    String session = session(pay(ana));
+    assertThat(stripe.pages.getLast().values()).contains("280000", "100000");
+    // The shop hides the price of what is reserved, but she still has to see it.
+    assertThat(
+            JsonPath.<List<Double>>read(
+                ana.get("/api/me/checkout").body(), "$.ownPrices[*].price.amount"))
+        .containsExactlyInAnyOrder(2800.0, 1000.0);
+
+    stripe.pay(session);
+    announce(stripe.event("evt_1", COMPLETED, session));
+    assertThat(payment(session)).isEqualTo("PAID");
+    assertThat(jdbc.queryForList("select distinct state from bargaining.offer", String.class))
+        .containsExactly("BOUGHT");
+  }
+
+  private void agree(String account, String cymbal, int price) {
+    jdbc.update(
+        """
+        insert into bargaining.offer (id, account_id, cymbal_id, cymbal_name, asked, currency, amount,
+            state, agreed, created_at, answered_at, expires_at)
+        values (gen_random_uuid(), ?::uuid, ?::uuid, 'Ride', 5000, 'MXN', ?, 'ACCEPTED', ?, now(),
+            now(), now() + interval '7 days')
+        """,
+        account,
+        cymbal,
+        price,
+        price);
   }
 
   @Test

@@ -7,8 +7,8 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import com.cymbalvault.access.api.AccountContacts;
-import com.cymbalvault.access.api.AccountContacts.Contact;
+import com.cymbalvault.access.api.AccountDirectory;
+import com.cymbalvault.access.api.AccountDirectory.Person;
 import com.cymbalvault.orders.application.PaymentGateway.Mode;
 import com.cymbalvault.orders.domain.Orders;
 import com.cymbalvault.shared.domain.RuleViolationException;
@@ -25,9 +25,9 @@ class CheckoutModeTest {
 
   private final OrderBook book = mock();
   private final Orders orders = mock();
-  private final AccountContacts contacts = mock();
+  private final AccountDirectory people = mock();
   private final PaymentGateway gateway = mock();
-  private final CheckoutService checkout = new CheckoutService(book, orders, contacts, gateway);
+  private final CheckoutService checkout = new CheckoutService(book, orders, people, gateway);
 
   @ParameterizedTest
   @CsvSource({
@@ -41,16 +41,16 @@ class CheckoutModeTest {
   void onlyAdminsTryItWithTestKeys(Mode mode, boolean admin, boolean available) {
     when(gateway.mode()).thenReturn(mode);
     when(orders.payableOf(any())).thenReturn(Optional.empty());
-    when(contacts.of(SOMEBODY))
-        .thenReturn(Optional.of(new Contact("a@example.com", "Ana", "es", admin)));
+    when(people.person(SOMEBODY))
+        .thenReturn(Optional.of(new Person(SOMEBODY, "a@example.com", "Ana", "es", admin)));
     assertThat(checkout.state(SOMEBODY).available()).isEqualTo(available);
   }
 
   @Test
   void aClientWhoAsksAnywayIsRefused() {
     when(gateway.mode()).thenReturn(Mode.TEST);
-    when(contacts.of(SOMEBODY))
-        .thenReturn(Optional.of(new Contact("a@example.com", "Ana", "es", false)));
+    when(people.person(SOMEBODY))
+        .thenReturn(Optional.of(new Person(SOMEBODY, "a@example.com", "Ana", "es", false)));
     assertThatThrownBy(() -> checkout.start(SOMEBODY))
         .isInstanceOfSatisfying(
             RuleViolationException.class,

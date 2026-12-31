@@ -1,4 +1,4 @@
--- Purchases in the shop, paid on Stripe's own page (ADR 0061).
+-- Purchases in the shop, paid on Stripe's own page (ADR 0063).
 
 -- A cymbal that somebody is paying for. It is one of a kind, so the primary key is what keeps two
 -- people from buying it. It stays until the order says how the payment ended: the time only tells

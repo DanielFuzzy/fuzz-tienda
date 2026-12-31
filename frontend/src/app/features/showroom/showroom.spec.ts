@@ -668,6 +668,10 @@ describe('ExhibitPage', () => {
       http.expectOne('/api/showroom/contact').flush(contact);
       http.expectOne(GIFTS).flush(gifts);
     });
+    // A cymbal for sale also asks whether the shop takes offers on it.
+    for (const asked of http.match(`/api/showroom/cymbals/${one.id}/offers`)) {
+      asked.flush({ open: false, answerDays: 3 });
+    }
     await fixture.whenStable();
     return fixture.nativeElement;
   }
@@ -733,6 +737,15 @@ describe('ExhibitPage', () => {
     expect(sold.querySelector('cv-contact-buttons a')).toBeNull();
     const whatsapp = await open(COLLECTION[0], {}, { ...both, messenger: null });
     expect(whatsapp.querySelectorAll('cv-contact-buttons a')).toHaveLength(1);
+  });
+
+  it('can be shared, also when it is sold or not for sale', async () => {
+    for (const one of [COLLECTION[0], COLLECTION[2], COLLECTION[3]]) {
+      const page = await open(one);
+      expect(page.querySelector('.title cv-share-button button')!.textContent!.trim()).toBe(
+        'Share',
+      );
+    }
   });
 
   it('lists the damage that the owner recorded', async () => {

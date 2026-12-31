@@ -1,6 +1,7 @@
 package com.cymbalvault.email.api;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 
 /** One email of the shop, with everything that goes into it. */
@@ -169,6 +170,72 @@ public sealed interface ShopEmail {
    */
   record NewOrder(Recipient to, Order order, Recipient customer, String adminLink)
       implements ShopEmail {
+    @Override
+    public Kind kind() {
+      return Kind.ORDER;
+    }
+  }
+
+  // Offers on the price of a cymbal. They come from the sender of the orders.
+
+  /**
+   * What an email about an offer shows of it.
+   *
+   * @param cymbal its name, such as {@code Zildjian K Custom Dark Ride 20"}
+   * @param asked what the shop asks
+   * @param offered what the client offers
+   * @param counter the shop's own price, or null
+   * @param agreed the price both agree on, or null
+   * @param currency the ISO code, such as MXN
+   * @param until the last day of the answer that is awaited, or of the agreed price
+   * @param note what the client or the shop wrote along, or empty
+   * @param link the page where it is answered or seen
+   */
+  record Bargain(
+      String cymbal,
+      BigDecimal asked,
+      BigDecimal offered,
+      BigDecimal counter,
+      BigDecimal agreed,
+      String currency,
+      LocalDate until,
+      String note,
+      String link) {}
+
+  /** To the shop: a client made an offer. */
+  record OfferReceived(Recipient to, Bargain offer, Recipient client) implements ShopEmail {
+    @Override
+    public Kind kind() {
+      return Kind.ORDER;
+    }
+  }
+
+  /** To the client: the shop took their price. */
+  record OfferAccepted(Recipient to, Bargain offer) implements ShopEmail {
+    @Override
+    public Kind kind() {
+      return Kind.ORDER;
+    }
+  }
+
+  /** To the client: the shop said no. */
+  record OfferDeclined(Recipient to, Bargain offer) implements ShopEmail {
+    @Override
+    public Kind kind() {
+      return Kind.ORDER;
+    }
+  }
+
+  /** To the client: the shop answered with a price of its own. */
+  record OfferCountered(Recipient to, Bargain offer) implements ShopEmail {
+    @Override
+    public Kind kind() {
+      return Kind.ORDER;
+    }
+  }
+
+  /** To the shop: the client took the shop's price. */
+  record CounterTaken(Recipient to, Bargain offer, Recipient client) implements ShopEmail {
     @Override
     public Kind kind() {
       return Kind.ORDER;

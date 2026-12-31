@@ -1,6 +1,6 @@
 package com.cymbalvault.orders.application;
 
-import com.cymbalvault.access.api.AccountContacts;
+import com.cymbalvault.access.api.AccountDirectory;
 import com.cymbalvault.orders.application.OrderBook.Prepared;
 import com.cymbalvault.orders.application.PaymentGateway.Mode;
 import com.cymbalvault.orders.application.PaymentGateway.Outcome;
@@ -10,7 +10,9 @@ import com.cymbalvault.orders.application.PaymentGateway.UntrustedEventException
 import com.cymbalvault.orders.domain.CustomerOrder;
 import com.cymbalvault.orders.domain.Orders;
 import com.cymbalvault.shared.domain.ConflictException;
+import com.cymbalvault.shared.domain.Money;
 import com.cymbalvault.shared.domain.RuleViolationException;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import org.slf4j.Logger;
@@ -26,13 +28,13 @@ public class CheckoutService {
 
   private final OrderBook book;
   private final Orders orders;
-  private final AccountContacts contacts;
+  private final AccountDirectory people;
   private final PaymentGateway gateway;
 
-  CheckoutService(OrderBook book, Orders orders, AccountContacts contacts, PaymentGateway gateway) {
+  CheckoutService(OrderBook book, Orders orders, AccountDirectory people, PaymentGateway gateway) {
     this.book = book;
     this.orders = orders;
-    this.contacts = contacts;
+    this.people = people;
     this.gateway = gateway;
   }
 
@@ -41,16 +43,28 @@ public class CheckoutService {
    * @param test whether it would only be a trial without money
    * @param asksForAddress whether the payment page asks where the order goes
    * @param openCymbals what a payment page is open for already, empty without one
+   * @param ownPrices what this account pays for cymbals of its cart where the shop shows others
+   *     something else
    */
   public record State(
-      boolean available, boolean test, boolean asksForAddress, Set<UUID> openCymbals) {}
+      boolean available,
+      boolean test,
+      boolean asksForAddress,
+      Set<UUID> openCymbals,
+      List<OwnPrice> ownPrices) {}
+
+  /**
+   * @param agreed whether an offer of the client led to it. Otherwise a payment is open at it
+   */
+  public record OwnPrice(UUID cymbalId, Money price, boolean agreed) {}
 
   public State state(UUID accountId) {
     return new State(
         availableTo(accountId),
         gateway.mode() == Mode.TEST,
         gateway.asksForAddress(),
-        orders.payableOf(accountId).map(CustomerOrder::cymbalIds).orElse(Set.of()));
+        orders.payableOf(accountId).map(CustomerOrder::cymbalIds).orElse(Set.of()),
+        book.ownPrices(accountId));
   }
 
   /**
@@ -172,7 +186,7 @@ public class CheckoutService {
   private boolean availableTo(UUID accountId) {
     return switch (gateway.mode()) {
       case LIVE -> true;
-      case TEST -> contacts.of(accountId).filter(AccountContacts.Contact::admin).isPresent();
+      case TEST -> people.person(accountId).filter(AccountDirectory.Person::admin).isPresent();
       case OFF, LIVE_NOT_APPROVED -> false;
     };
   }

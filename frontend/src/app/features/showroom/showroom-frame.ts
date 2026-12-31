@@ -97,6 +97,7 @@ import { ShowroomVisit } from './wishes';
         <a routerLink="/catalogo/carrito">{{
           lists.cart().length ? ('My cart: {0}' | t: lists.cart().length) : ('My cart' | t)
         }}</a>
+        <a routerLink="/catalogo/ofertas">{{ 'My offers' | t }}</a>
       </div>
     }
     <main id="main" tabindex="-1"><router-outlet /></main>
@@ -160,6 +161,7 @@ import { ShowroomVisit } from './wishes';
       }
       .lists-bar {
         display: flex;
+        flex-wrap: wrap;
         justify-content: flex-end;
         gap: 1.25rem;
         padding: 0.5rem clamp(0.75rem, 4vw, 3rem);

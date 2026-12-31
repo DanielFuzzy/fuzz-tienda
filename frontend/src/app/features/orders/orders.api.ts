@@ -66,6 +66,8 @@ export interface CheckoutState {
   test: boolean;
   asksForAddress: boolean;
   openCymbals: string[];
+  /** Where this person pays something else than the shop shows, as after an offer. */
+  ownPrices: { cymbalId: string; price: Money; agreed: boolean }[];
 }
 
 export const PAYMENTS = labels<Payment>({

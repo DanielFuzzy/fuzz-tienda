@@ -1,7 +1,9 @@
 package com.cymbalvault.orders.application;
 
-import com.cymbalvault.access.api.AccountContacts;
+import com.cymbalvault.access.api.AccountDirectory;
+import com.cymbalvault.bargaining.api.AgreedPrices;
 import com.cymbalvault.orders.application.CheckoutRefusedException.Reason;
+import com.cymbalvault.orders.application.CheckoutService.OwnPrice;
 import com.cymbalvault.orders.application.PaymentGateway.Event;
 import com.cymbalvault.orders.application.PaymentGateway.Mode;
 import com.cymbalvault.orders.application.PaymentGateway.Session;
@@ -26,6 +28,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -59,7 +62,8 @@ class OrderBook {
   private final Carts carts;
   private final ShopItems shop;
   private final CheckoutHolds holds;
-  private final AccountContacts contacts;
+  private final AccountDirectory people;
+  private final AgreedPrices agreements;
   private final Outbox outbox;
   private final Clock clock;
   private final SecureRandom random = new SecureRandom();
@@ -69,14 +73,16 @@ class OrderBook {
       Carts carts,
       ShopItems shop,
       CheckoutHolds holds,
-      AccountContacts contacts,
+      AccountDirectory people,
+      AgreedPrices agreements,
       Outbox outbox,
       Clock clock) {
     this.orders = orders;
     this.carts = carts;
     this.shop = shop;
     this.holds = holds;
-    this.contacts = contacts;
+    this.people = people;
+    this.agreements = agreements;
     this.outbox = outbox;
     this.clock = clock;
   }
@@ -98,9 +104,9 @@ class OrderBook {
     if (cart.isEmpty()) {
       throw new RuleViolationException("cart_empty", "The cart is empty");
     }
-    AccountContacts.Contact person =
-        contacts
-            .of(accountId)
+    AccountDirectory.Person person =
+        people
+            .person(accountId)
             .orElseThrow(() -> new NotFoundException("account_not_found", "Account not found"));
     Instant now = clock.instant();
     Instant until = now.plus(OPEN_FOR);
@@ -109,9 +115,10 @@ class OrderBook {
             UUID.randomUUID(),
             number(),
             accountId,
-            new Contact(person.email(), person.name(), person.language()),
+            new Contact(
+                person.email().isBlank() ? null : person.email(), person.name(), person.language()),
             mode == Mode.LIVE,
-            lines(cart),
+            lines(accountId, cart),
             now,
             until);
     Set<UUID> taken = holds.hold(order.id(), order.cymbalIds(), until);
@@ -214,6 +221,7 @@ class OrderBook {
     orders.save(paid);
     if (order.accountId() != null) {
       carts.remove(order.accountId(), order.cymbalIds());
+      agreements.bought(order.accountId(), order.cymbalIds());
     }
     notify(
         order,
@@ -239,6 +247,22 @@ class OrderBook {
     notify(order, NoticeKind.SHIPPED);
   }
 
+  /** Where this account pays something else than the shop shows. */
+  List<OwnPrice> ownPrices(UUID accountId) {
+    CustomerOrder open = orders.payableOf(accountId).orElse(null);
+    List<OwnPrice> prices = new ArrayList<>();
+    if (open != null) {
+      open.lines().forEach(each -> prices.add(new OwnPrice(each.cymbalId(), each.price(), false)));
+    }
+    for (ShopItems.Item item : shop.find(carts.of(accountId)).values()) {
+      if (item.available()) {
+        agreedPrice(accountId, item)
+            .ifPresent(price -> prices.add(new OwnPrice(item.cymbalId(), price, true)));
+      }
+    }
+    return prices;
+  }
+
   void forget(UUID accountId) {
     orders.forget(accountId);
   }
@@ -261,8 +285,19 @@ class OrderBook {
     return order.checkout().expiresAt().isAfter(clock.instant().plus(needed));
   }
 
+  /** What the shop and this client agreed on, unless it asks for less by now. */
+  private Optional<Money> agreedPrice(UUID accountId, ShopItems.Item item) {
+    return agreements
+        .agreedFor(accountId, item.cymbalId())
+        .map(each -> new Money(each.price().stripTrailingZeros(), each.currency()))
+        .filter(each ->
+            item.price() == null
+                || !item.price().currency().equals(each.currency())
+                || item.price().amount().compareTo(each.amount()) > 0);
+  }
+
   /** All that is in the cart, or a refusal that names what is in the way. */
-  private List<OrderLine> lines(List<UUID> cart) {
+  private List<OrderLine> lines(UUID accountId, List<UUID> cart) {
     Map<UUID, ShopItems.Item> items = shop.find(cart);
     List<OrderLine> lines = new ArrayList<>();
     List<CheckoutRefusedException.Item> refused = new ArrayList<>();
@@ -270,10 +305,13 @@ class OrderBook {
       ShopItems.Item item = items.get(id);
       if (item == null || !item.available()) {
         refused.add(refused(id, item == null ? null : item.name(), Reason.NOT_AVAILABLE));
-      } else if (item.price() == null || item.price().amount().signum() == 0) {
+        continue;
+      }
+      Money price = agreedPrice(accountId, item).orElse(item.price());
+      if (price == null || price.amount().signum() == 0) {
         refused.add(refused(id, item.name(), Reason.NO_PRICE));
       } else {
-        lines.add(new OrderLine(id, item.name(), item.price(), item.photoId()));
+        lines.add(new OrderLine(id, item.name(), price, item.photoId()));
       }
     }
     if (!refused.isEmpty()) {

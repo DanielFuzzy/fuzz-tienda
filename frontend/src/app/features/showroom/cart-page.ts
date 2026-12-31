@@ -70,6 +70,9 @@ import { REASONS, ShopLists } from './shop-lists';
                 <div class="side">
                   @if (canBeBought(one) && priceOf(one); as price) {
                     <strong>{{ price }}</strong>
+                    @if (entry.agreed) {
+                      <span class="muted small">{{ 'Your agreed price' | t }}</span>
+                    }
                   }
                   <button
                     type="button"
@@ -225,6 +228,17 @@ export class CartPage {
     this.lists.signedIn() ? '/api/showroom/cymbals' : undefined,
   );
 
+  /** After an offer, or while a payment is open, when the shop shows others no price at all. */
+  private readonly ownPrices = computed(
+    () =>
+      new Map(
+        (this.checkout.hasValue() ? this.checkout.value().ownPrices : []).map((each) => [
+          each.cymbalId,
+          each,
+        ]),
+      ),
+  );
+
   /** Newest first, as they were put in. */
   protected readonly entries = computed(() => {
     const shown = new Map(
@@ -233,7 +247,15 @@ export class CartPage {
     const code = this.currency.code();
     return this.lists.cart().map((id) => {
       const exhibit = shown.get(id);
-      return { id, exhibit: exhibit ? pricedIn(exhibit, code) : null };
+      const own = this.ownPrices().get(id);
+      const shownPrice = own
+        ? { ...exhibit, price: { ...own.price, converted: [] } }
+        : exhibit && pricedIn(exhibit, code);
+      return {
+        id,
+        exhibit: exhibit && shownPrice ? (shownPrice as Exhibit) : null,
+        agreed: !!own?.agreed,
+      };
     });
   });
 

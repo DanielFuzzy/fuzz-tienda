@@ -9,8 +9,10 @@ import { AvailabilityBadge } from './availability-badge';
 import { CartButton } from './cart-button';
 import { ContactButtons } from './contact-buttons';
 import { FavoriteButton } from './favorite-button';
+import { OfferForm } from './offer-form';
 import { Mode, PresentationCard } from './presentation-card';
 import { ExhibitDetail, captionOf, nameOf, photoOf, priceOf, sideOf } from './showroom.api';
+import { ShareButton } from './share-button';
 import { ShopCurrency, pricedIn } from './shop-currency';
 import { ShopSounds } from './shop-sounds';
 import { ShowroomVisit } from './wishes';
@@ -25,8 +27,10 @@ import { ShowroomVisit } from './wishes';
     FavoriteButton,
     LocalDatePipe,
     LocalNumberPipe,
+    OfferForm,
     PresentationCard,
     RouterLink,
+    ShareButton,
     TranslatePipe,
   ],
   templateUrl: './exhibit-page.html',

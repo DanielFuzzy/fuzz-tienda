@@ -6,6 +6,7 @@ import com.cymbalvault.email.api.ShopEmail.Order;
 import com.cymbalvault.email.api.ShopEmail.Recipient;
 import com.cymbalvault.shared.domain.NotFoundException;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -58,6 +59,28 @@ public class Previews {
         to ->
             new ShopEmail.NewOrder(
                 to, order(), new Recipient("ana@example.com", "Ana Pérez", "es"), url + "/sales"));
+    Recipient client = new Recipient("ana@example.com", "Ana Pérez", "es");
+    samples.put(
+        "offer-received",
+        to -> new ShopEmail.OfferReceived(to, bargain(null, null, "¿Lo dejas en 2,800?"), client));
+    samples.put(
+        "offer-accepted",
+        to -> new ShopEmail.OfferAccepted(to, bargain(null, new BigDecimal("2800.00"), "")));
+    samples.put(
+        "offer-declined",
+        to ->
+            new ShopEmail.OfferDeclined(
+                to, bargain(null, null, "Este precio ya es el más bajo que podemos dar.")));
+    samples.put(
+        "offer-countered",
+        to ->
+            new ShopEmail.OfferCountered(
+                to, bargain(new BigDecimal("2900.00"), null, "Te lo dejo en 2,900 con envío.")));
+    samples.put(
+        "counter-taken",
+        to ->
+            new ShopEmail.CounterTaken(
+                to, bargain(new BigDecimal("2900.00"), new BigDecimal("2900.00"), ""), client));
   }
 
   public List<String> names() {
@@ -71,6 +94,19 @@ public class Previews {
     }
     String chosen = "en".equals(language) ? "en" : "es";
     return templates.render(sample.apply(new Recipient("ana@example.com", "Ana", chosen)));
+  }
+
+  private ShopEmail.Bargain bargain(BigDecimal counter, BigDecimal agreed, String note) {
+    return new ShopEmail.Bargain(
+        "Zildjian A Custom Crash 18\"",
+        new BigDecimal("3000.00"),
+        new BigDecimal("2800.00"),
+        counter,
+        agreed,
+        "MXN",
+        LocalDate.of(2027, 1, 7),
+        note,
+        url + "/catalogo/ofertas");
   }
 
   private Order order() {
