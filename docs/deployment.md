@@ -153,7 +153,9 @@ are set. See [ADR 0063](adr/0063-stripe-hosted-checkout.md).
 **Try it on your computer first.** With test keys only admins can check out and no money moves, but the cymbals of a
 test order are really marked as sold and leave the shop. So never try it with the real collection.
 
-1. In Stripe, switch to a sandbox or test mode and copy the secret key, `sk_test_…`.
+1. In Stripe, switch to a sandbox or test mode and create a restricted key, `rk_test_…`, that may
+   write Checkout Sessions and read PaymentIntents, Refunds and Disputes. A full key, `sk_test_…`, works too, but can do
+   much more if it is ever stolen.
 2. Install the [Stripe CLI](https://docs.stripe.com/stripe-cli), sign in with `stripe login`, and run
    `stripe listen --forward-to localhost:8080/api/payments/stripe/webhook`. It prints a signing secret, `whsec_…`.
 3. Start the application with both as `CYMBAL_STRIPE_SECRET_KEY` and `CYMBAL_STRIPE_WEBHOOK_SECRET`, sign in as the
@@ -171,15 +173,20 @@ test order are really marked as sold and leave the shop. So never try it with th
 
 1. In Stripe's live mode, add a webhook endpoint for `https://<your address>/api/payments/stripe/webhook` with the
    events `checkout.session.completed`, `checkout.session.async_payment_succeeded`,
-   `checkout.session.async_payment_failed` and `checkout.session.expired`. It has its own signing secret.
+   `checkout.session.async_payment_failed`, `checkout.session.expired`, `charge.refunded`, `refund.updated`,
+   `refund.failed`, `charge.dispute.created`, `charge.dispute.updated` and `charge.dispute.closed`. It has its own
+   signing secret.
 2. Choose in Stripe which ways to pay customers get. Payments in cash can take days; the cymbal stays reserved.
-3. Set the live key and that secret on the host and seal both. Then set `CYMBAL_CHECKOUT_LIVE=true`.
+3. Create a restricted live key, `rk_live_…`, with the same permissions as for the trial. Set it and that secret on the
+   host and seal both. Then set `CYMBAL_CHECKOUT_LIVE=true`.
 4. Set up the [emails](#emails), or look at the page **Orders** yourself: without them nobody hears of an order.
 5. Buy something cheap yourself, and refund it in Stripe.
 
 **Afterwards:**
 
-- Refunds are made in Stripe. The application doesn't learn of them, and never says that an order was refunded.
+- Refunds are made in Stripe. The order shows what Stripe confirms as refunded, and the customer gets an email once all
+  of it is, unless the order was already sent. The cymbals stay marked as sold: if you keep them, offer them again yourself.
+- If a customer's bank disputes a payment, the order says so. Answer in Stripe, before its deadline.
 - An order marked *Needs a look* was paid, but something is wrong: the page of the order says what.
 - To stop selling, set `CYMBAL_CHECKOUT_LIVE=false` and leave the keys in place, so that open payments still end
   properly. Without the keys, their cymbals would stay reserved.

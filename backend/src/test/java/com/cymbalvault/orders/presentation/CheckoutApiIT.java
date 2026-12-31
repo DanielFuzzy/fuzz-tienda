@@ -95,6 +95,7 @@ class CheckoutApiIT {
     assertThat(page)
         .containsEntry("mode", "payment")
         .containsEntry("ui_mode", "hosted_page")
+        .containsKey("integration_identifier")
         .containsEntry("customer_email", anasEmail)
         .containsEntry("adaptive_pricing[enabled]", "false")
         .containsEntry("shipping_address_collection[allowed_countries][0]", "MX")
@@ -356,7 +357,85 @@ class CheckoutApiIT {
     mvc.perform(get("/api/orders"))
         .andExpect(jsonPath("$.mode").value("LIVE"))
         .andExpect(jsonPath("$.emails").value(true))
-        .andExpect(jsonPath("$.orders[0].problem").value("AMOUNT_DIFFERS"));
+        .andExpect(jsonPath("$.orders[0].problem").value("AMOUNT_DIFFERS"))
+        .andExpect(jsonPath("$.orders[0].paymentId").value("pi_" + session));
+  }
+
+  @Test
+  void onlyWhatStripeConfirmsCountsAsRefunded() throws Exception {
+    String ride = forSale(2500, "MXN");
+    put(ana, ride);
+    String session = session(pay(ana));
+    stripe.pay(session);
+    announce(stripe.event("evt_1", COMPLETED, session));
+    String order = stripe.pages.getLast().get("metadata[order_id]");
+    String payment = "pi_" + session;
+
+    // On its way to the customer, but not there yet.
+    stripe.refund("re_1", payment, 250_000, "pending");
+    announce(StripeStub.moneyEvent("evt_2", "charge.refunded", "charge", payment));
+    assertThat(refunded(order)).isNull();
+
+    stripe.refund("re_1", payment, 100_000, "succeeded");
+    announce(StripeStub.moneyEvent("evt_3", "refund.updated", "refund", payment));
+    assertThat(refunded(order)).isEqualTo(1000.0);
+    assertThat(standing(order)).isEqualTo("CONFIRMED");
+
+    // Stripe doesn't answer, so the announcement isn't taken as done and comes again.
+    stripe.refund("re_2", payment, 150_000, "succeeded");
+    String rest = StripeStub.moneyEvent("evt_4", "charge.refunded", "charge", payment);
+    stripe.down = true;
+    assertThat(announce(rest)).isGreaterThanOrEqualTo(500);
+    stripe.down = false;
+    assertThat(refunded(order)).isEqualTo(1000.0);
+    assertThat(announce(rest)).isEqualTo(204);
+    assertThat(announce(rest)).isEqualTo(204);
+    worker.drain();
+    assertThat(refunded(order)).isEqualTo(2500.0);
+    assertThat(standing(order)).isEqualTo("REFUNDED");
+    assertThat(availability(ride)).as("only the owner knows if it comes back").isEqualTo("SOLD");
+    assertThat(orderMails(anasEmail)).hasSize(2);
+    send(post("/api/orders/" + order + "/shipment"), "{'carrier':'Estafeta'}")
+        .andExpect(status().isUnprocessableContent());
+
+    // Banks can refuse a refund days later.
+    stripe.refund("re_2", payment, 150_000, "failed");
+    announce(StripeStub.moneyEvent("evt_5", "refund.failed", "refund", payment));
+    assertThat(refunded(order)).isEqualTo(1000.0);
+    assertThat(standing(order)).isEqualTo("CONFIRMED");
+  }
+
+  @Test
+  void theOwnerSeesADisputeAndHowItEnds() throws Exception {
+    put(ana, forSale(2500, "MXN"));
+    String session = session(pay(ana));
+    stripe.pay(session);
+    announce(stripe.event("evt_1", COMPLETED, session));
+    String order = stripe.pages.getLast().get("metadata[order_id]");
+    String payment = "pi_" + session;
+
+    stripe.dispute("dp_1", payment, "needs_response");
+    announce(StripeStub.moneyEvent("evt_2", "charge.dispute.created", "dispute", payment));
+    mvc.perform(get("/api/orders/" + order)).andExpect(jsonPath("$.dispute").value("OPEN"));
+    assertThat(ana.get("/api/me/orders/" + order).body()).doesNotContain("dispute");
+    stripe.dispute("dp_1", payment, "lost");
+    announce(StripeStub.moneyEvent("evt_3", "charge.dispute.closed", "dispute", payment));
+    mvc.perform(get("/api/orders/" + order)).andExpect(jsonPath("$.dispute").value("LOST"));
+    assertThat(refunded(order)).as("a dispute is no refund").isNull();
+
+    // Of something else that was sold with the same account.
+    assertThat(
+            announce(StripeStub.moneyEvent("evt_4", "charge.refunded", "charge", "pi_elsewhere")))
+        .isEqualTo(204);
+  }
+
+  private Double refunded(String order) throws Exception {
+    Number amount = JsonPath.read(ana.get("/api/me/orders/" + order).body(), "$.refunded");
+    return amount == null ? null : amount.doubleValue();
+  }
+
+  private String standing(String order) throws Exception {
+    return JsonPath.read(ana.get("/api/me/orders/" + order).body(), "$.status");
   }
 
   @Test

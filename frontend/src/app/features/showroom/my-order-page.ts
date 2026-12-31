@@ -33,7 +33,10 @@ const MOST_TIMES = 40;
       <div class="notice" role="status">
         @switch (one.payment) {
           @case ('PAID') {
-            @if (one.shipment; as shipment) {
+            @if (one.status === 'REFUNDED') {
+              <h2>{{ 'Your order was refunded' | t }}</h2>
+              <p>{{ 'Your bank may take a few days to show the money.' | t }}</p>
+            } @else if (one.shipment; as shipment) {
               <h2>{{ 'Your order is on its way' | t }}</h2>
               <p>
                 {{ shipment.shippedAt | date: 'longDate' }}

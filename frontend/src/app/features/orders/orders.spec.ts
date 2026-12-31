@@ -22,6 +22,7 @@ const order = (more: Partial<Order> = {}): Order => ({
   shipping: null,
   tax: null,
   total: { amount: 2500, currency: 'MXN' },
+  refunded: null,
   address: [],
   shipment: null,
   ...more,
@@ -32,6 +33,7 @@ const forAdmins = (one: Order, more: Partial<AdminOrder> = {}): AdminOrder => ({
   contact: { email: 'ana@example.com', name: 'Ana', language: 'es' },
   delivery: { name: null, phone: null, address: [] },
   problem: null,
+  dispute: null,
   paymentId: 'pi_1',
   ...more,
 });
@@ -89,6 +91,23 @@ describe('Orders', () => {
     expect(text).toContain('Emails about orders don’t go out yet');
     expect(text).toContain('Needs a look');
     expect(text).toContain('Test');
+  });
+
+  it('shows a dispute, and sends nothing that was refunded', async () => {
+    const fixture = TestBed.createComponent(OrderPage);
+    fixture.componentRef.setInput('id', 'o1');
+    fixture.detectChanges();
+    http.expectOne('/api/orders/o1').flush(
+      forAdmins(order({ payment: 'PAID', status: 'REFUNDED', refunded: 2500 }), {
+        dispute: 'OPEN',
+      }),
+    );
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const page = fixture.nativeElement as HTMLElement;
+    expect(page.textContent).toContain('bank disputes this payment');
+    expect(page.textContent).toContain('All of it was refunded');
+    expect(page.querySelector('form')).toBeNull();
   });
 
   it('marks a paid order as shipped', async () => {

@@ -32,6 +32,7 @@ public record CustomerOrder(
     Checkout checkout,
     Delivery delivery,
     Shipment shipment,
+    Returns returns,
     Instant createdAt,
     Instant paidAt) {
 
@@ -73,6 +74,32 @@ public record CustomerOrder(
   }
 
   public record Shipment(String carrier, String tracking, String trackingUrl, Instant shippedAt) {}
+
+  /**
+   * What went back to the customer after the payment.
+   *
+   * @param refunded only what Stripe confirms, zero without any
+   * @param dispute null as long as the customer's bank never took the payment back
+   * @param knownAt when Stripe was asked, null while it never was
+   */
+  public record Returns(BigDecimal refunded, Dispute dispute, Instant knownAt) {
+
+    public static final Returns NONE = new Returns(BigDecimal.ZERO, null, null);
+
+    /** Answers can overtake each other, so an older one must not win. */
+    boolean newerThan(Returns other) {
+      return other.knownAt == null || !knownAt.isBefore(other.knownAt);
+    }
+  }
+
+  public enum Dispute {
+    /** The bank asks, and the owner has to answer in Stripe. */
+    OPEN,
+    /** The money stays with the shop. */
+    WON,
+    /** The bank gave the money back to the customer. */
+    LOST
+  }
 
   public CustomerOrder {
     lines = List.copyOf(lines);
@@ -117,6 +144,7 @@ public record CustomerOrder(
         new Checkout(null, null, null, expiresAt),
         Delivery.UNKNOWN,
         null,
+        Returns.NONE,
         now,
         null);
   }
@@ -163,6 +191,38 @@ public record CustomerOrder(
     return with(payment, found, checkout, paidAt);
   }
 
+  /** Kept also when the amount is wrong, so that the owner finds the payment. */
+  public CustomerOrder charged(String paymentIntentId) {
+    return with(
+        payment,
+        problem,
+        new Checkout(checkout.sessionId(), checkout.url(), paymentIntentId, checkout.expiresAt()),
+        paidAt);
+  }
+
+  public CustomerOrder returned(Returns found) {
+    return new CustomerOrder(
+        id,
+        number,
+        accountId,
+        contact,
+        live,
+        lines,
+        amounts,
+        payment,
+        problem,
+        checkout,
+        delivery,
+        shipment,
+        found.newerThan(returns) ? found : returns,
+        createdAt,
+        paidAt);
+  }
+
+  public boolean refundedInFull() {
+    return payment == Payment.PAID && returns.refunded().compareTo(amounts.total().amount()) >= 0;
+  }
+
   /** What the customer entered on the payment page. The account's own email and name win. */
   public CustomerOrder told(Contact entered, Delivery entry) {
     return new CustomerOrder(
@@ -181,6 +241,7 @@ public record CustomerOrder(
         checkout,
         entry.address().isEmpty() ? delivery : entry,
         shipment,
+        returns,
         createdAt,
         paidAt);
   }
@@ -191,6 +252,10 @@ public record CustomerOrder(
     }
     if (shipment != null) {
       throw new RuleViolationException("order_already_shipped", "This order is already shipped");
+    }
+    if (refundedInFull()) {
+      throw new RuleViolationException(
+          "order_refunded", "This order was refunded, so there is nothing to send");
     }
     return new CustomerOrder(
         id,
@@ -209,6 +274,7 @@ public record CustomerOrder(
             Text.optional(tracking, "Tracking number", 100),
             Text.webAddress(url, "The tracking address"),
             now),
+        returns,
         createdAt,
         paidAt);
   }
@@ -239,6 +305,7 @@ public record CustomerOrder(
         checkout,
         Delivery.UNKNOWN,
         shipment,
+        returns,
         createdAt,
         paidAt);
   }
@@ -246,6 +313,6 @@ public record CustomerOrder(
   private CustomerOrder with(Payment next, Problem found, Checkout page, Instant paid) {
     return new CustomerOrder(
         id, number, accountId, contact, live, lines, amounts, next, found, page, delivery, shipment,
-        createdAt, paid);
+        returns, createdAt, paid);
   }
 }

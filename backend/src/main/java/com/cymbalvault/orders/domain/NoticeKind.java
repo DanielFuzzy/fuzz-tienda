@@ -8,5 +8,7 @@ public enum NoticeKind {
   /** To the shop. */
   NEW_ORDER,
   SHIPPED,
-  NOT_PAID
+  NOT_PAID,
+  /** All of the money went back. */
+  REFUNDED
 }

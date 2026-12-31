@@ -118,6 +118,9 @@ class OrderNotices implements OutboxHandler {
               content,
               to.english() ? "The payment was not completed." : "El pago no se completó.",
               false);
+      // A refund can still fail after it was announced.
+      case REFUNDED ->
+          order.refundedInFull() ? new ShopEmail.OrderCancelled(to, content, "", true) : null;
       case NEW_ORDER -> throw new IllegalStateException("Handled above");
     };
   }

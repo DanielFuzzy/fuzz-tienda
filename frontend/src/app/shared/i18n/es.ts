@@ -1669,6 +1669,17 @@ export const INTERFACE = {
   Shipped: 'Enviado',
   Test: 'Prueba',
   'Needs a look': 'Hay que revisarlo',
+  Refunded: 'Reembolsado',
+  'The customer’s bank disputes this payment. Answer in Stripe before the deadline shown there.':
+    'El banco del cliente disputa este pago. Responde en Stripe antes de la fecha límite que indica.',
+  'The bank disputed this payment, and the money stays with you.':
+    'El banco disputó este pago y el dinero se queda contigo.',
+  'The bank gave this payment back to the customer.': 'El banco le devolvió este pago al cliente.',
+  'All of it was refunded. The cymbals stay marked as sold: if you keep them, offer them again yourself.':
+    'Se reembolsó todo. Los platillos siguen marcados como vendidos: si te quedas con ellos, vuelve a ofrecerlos tú.',
+  'Your order was refunded': 'Tu pedido fue reembolsado',
+  'Your bank may take a few days to show the money.':
+    'Tu banco puede tardar unos días en mostrar el dinero.',
   'No orders yet.': 'Todavía no hay pedidos.',
   'Stripe collected another amount than this order asked for. Look at the payment in Stripe. The cymbals stay reserved.':
     'Stripe cobró una cantidad distinta de la de este pedido. Revisa el pago en Stripe. Los platillos siguen reservados.',
@@ -2538,6 +2549,8 @@ export const SERVER: Readonly<Record<string, string>> = {
     'Acabas de pagar este pedido. Míralo en Mis pedidos',
   'Only a paid order can be shipped': 'Solo se puede enviar un pedido pagado',
   'This order is already shipped': 'Este pedido ya se envió',
+  'This order was refunded, so there is nothing to send':
+    'Este pedido fue reembolsado, así que no hay nada que enviar',
   'Order not found': 'No se encontró el pedido',
   'Somebody is paying for this cymbal in the shop right now. See the orders':
     'Alguien está pagando este platillo en la tienda en este momento. Mira los pedidos',

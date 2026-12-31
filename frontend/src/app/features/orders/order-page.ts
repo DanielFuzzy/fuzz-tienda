@@ -4,7 +4,7 @@ import { RouterLink } from '@angular/router';
 import { describeError } from '../../core/api/problem';
 import { LocalDatePipe, TranslatePipe } from '../../shared/i18n/i18n';
 import { OrderSummary } from './order-summary';
-import { AdminOrder, OrdersApi, PAYMENTS, PROBLEMS } from './orders.api';
+import { AdminOrder, DISPUTES, OrdersApi, PAYMENTS, PROBLEMS } from './orders.api';
 
 /** One order, for whoever packs and sends it. */
 @Component({
@@ -35,6 +35,17 @@ import { AdminOrder, OrdersApi, PAYMENTS, PROBLEMS } from './orders.api';
       }
       @if (all.problem; as problem) {
         <p class="notice error" role="alert">{{ problems[problem] }}</p>
+      }
+      @if (all.dispute; as dispute) {
+        <p class="notice" [class.error]="dispute !== 'WON'">{{ disputes[dispute] }}</p>
+      }
+      @if (one.status === 'REFUNDED') {
+        <p class="notice">
+          {{
+            'All of it was refunded. The cymbals stay marked as sold: if you keep them, offer them again yourself.'
+              | t
+          }}
+        </p>
       }
       <section class="panel">
         <cv-order-summary [order]="one" />
@@ -95,7 +106,7 @@ import { AdminOrder, OrdersApi, PAYMENTS, PROBLEMS } from './orders.api';
             }}</a>
           }
         </section>
-      } @else if (one.payment === 'PAID') {
+      } @else if (one.payment === 'PAID' && one.status !== 'REFUNDED') {
         <form class="panel" (submit)="$event.preventDefault(); ship(one.id, $any($event.target))">
           <h2>{{ 'Send it' | t }}</h2>
           <div class="field">
@@ -163,6 +174,7 @@ export class OrderPage {
   protected readonly describeError = describeError;
   protected readonly payments = PAYMENTS;
   protected readonly problems = PROBLEMS;
+  protected readonly disputes = DISPUTES;
   protected readonly found = httpResource<AdminOrder>(() => `/api/orders/${this.id()}`);
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);

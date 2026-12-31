@@ -50,7 +50,7 @@ Browser ── Angular ── /api ── Spring Boot ── PostgreSQL
 | Showroom | `showroom` | Nothing. Puts together what visitors may see | Built |
 | Gifts | `gifts` | Campaign with its placement in the public cases, Claim | Built |
 | Shopping | `shopping` | The favorites and the cart of each account, as ids of cymbals | Built |
-| Orders | `orders` | CustomerOrder with what was bought, its payment and shipment, the announcements of Stripe | Built, without shipping rates, taxes and refunds |
+| Orders | `orders` | CustomerOrder with what was bought, its payment and shipment, the announcements of Stripe | Built, without shipping rates and taxes. Refunds are made in Stripe and shown here |
 | Bargaining | `bargaining` | PriceOffer with its answer, OfferRules, cymbals with a fixed price | Built, off at first |
 | Gear Scout | `marketwatch` | SearchDefinition, SearchSubscription, SearchExecution, DiscoveredOffer with sightings and snapshots, Review and Decision | Built, providers come one by one |
 

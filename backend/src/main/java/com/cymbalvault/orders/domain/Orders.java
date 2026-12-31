@@ -20,6 +20,9 @@ public interface Orders {
   /** Nobody else changes it until the end of the transaction. */
   Optional<CustomerOrder> findAndLock(UUID id);
 
+  /** By Stripe's id of the payment. */
+  Optional<CustomerOrder> ofPayment(String paymentIntentId);
+
   /** The one that the account can still pay. */
   Optional<CustomerOrder> payableOf(UUID accountId);
 

@@ -4,6 +4,7 @@ import com.cymbalvault.orders.application.PaymentGateway.Mode;
 import com.cymbalvault.orders.domain.CustomerOrder;
 import com.cymbalvault.orders.domain.CustomerOrder.Contact;
 import com.cymbalvault.orders.domain.CustomerOrder.Delivery;
+import com.cymbalvault.orders.domain.CustomerOrder.Dispute;
 import com.cymbalvault.orders.domain.CustomerOrder.Problem;
 import com.cymbalvault.orders.domain.CustomerOrder.Shipment;
 import com.cymbalvault.orders.domain.OrderLine;
@@ -22,6 +23,8 @@ public final class OrderViews {
     PENDING,
     CONFIRMED,
     SHIPPED,
+    /** Paid, and all of it went back. */
+    REFUNDED,
     /** Never paid. */
     CLOSED
   }
@@ -32,6 +35,7 @@ public final class OrderViews {
    * @param shipping null while it is not known
    * @param tax null as long as none was calculated
    * @param total what is collected online
+   * @param refunded what went back of it, null without any
    * @param address empty when none was asked for
    */
   public record OrderView(
@@ -47,6 +51,7 @@ public final class OrderViews {
       BigDecimal shipping,
       BigDecimal tax,
       Money total,
+      BigDecimal refunded,
       List<String> address,
       Shipment shipment) {
 
@@ -64,11 +69,15 @@ public final class OrderViews {
           order.amounts().shipping(),
           order.amounts().tax(),
           order.amounts().total(),
+          order.returns().refunded().signum() == 0 ? null : order.returns().refunded(),
           order.delivery().address(),
           order.shipment());
     }
 
     private static Status status(CustomerOrder order) {
+      if (order.refundedInFull()) {
+        return Status.REFUNDED;
+      }
       if (order.payment() == Payment.PAID) {
         return order.shipment() == null ? Status.CONFIRMED : Status.SHIPPED;
       }
@@ -79,10 +88,16 @@ public final class OrderViews {
   /**
    * What only admins see.
    *
+   * @param dispute whether the customer's bank took the payment back, null if it never did
    * @param paymentId Stripe's id, to find the payment there
    */
   public record AdminOrder(
-      OrderView order, Contact contact, Delivery delivery, Problem problem, String paymentId) {
+      OrderView order,
+      Contact contact,
+      Delivery delivery,
+      Problem problem,
+      Dispute dispute,
+      String paymentId) {
 
     static AdminOrder of(CustomerOrder order) {
       return new AdminOrder(
@@ -90,6 +105,7 @@ public final class OrderViews {
           order.contact(),
           order.delivery(),
           order.problem(),
+          order.returns().dispute(),
           order.checkout().paymentIntentId());
     }
   }
