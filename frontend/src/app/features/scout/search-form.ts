@@ -2,6 +2,7 @@ import { KeyValuePipe } from '@angular/common';
 import { Component, computed, inject, input, linkedSignal, output, signal } from '@angular/core';
 import { describeError } from '../../core/api/problem';
 import { FromServerPipe, TranslatePipe, t } from '../../shared/i18n/i18n';
+import { readEbayLink } from './ebay-link';
 import {
   CATEGORIES,
   CONDITIONS,
@@ -134,6 +135,34 @@ export class SearchForm {
   protected readonly error = signal<string | null>(null);
 
   protected readonly providerList = computed(() => this.providers());
+
+  /** What a link says and a search here can't. Null until one was read. */
+  protected readonly leftOut = signal<string[] | null>(null);
+  protected readonly badLink = signal(false);
+
+  /** Fills in the form. Nothing is saved, and nothing is asked from eBay. */
+  protected readLink(address: string): void {
+    const provider = this.providers().find((one) => one.key === 'ebay');
+    const read = readEbayLink(address);
+    this.badLink.set(!read);
+    this.leftOut.set(read?.left ?? null);
+    if (!read) {
+      return;
+    }
+    this.describe({ ...read.criteria, model: null, size: null });
+    this.write({ name: this.input().name.trim() || read.name });
+    if (provider) {
+      this.sources.set([
+        {
+          provider: provider.key,
+          marketplace: read.marketplace,
+          settings: read.settings,
+          schedule: schedule(),
+          existing: null,
+        },
+      ]);
+    }
+  }
 
   protected criteria(): Criteria {
     return this.input().criteria;

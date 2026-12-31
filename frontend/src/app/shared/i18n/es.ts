@@ -2167,6 +2167,14 @@ export const INTERFACE = {
   'Such as 18 in. Searched as words.': 'Por ejemplo 18 in. Se busca como palabras.',
   Synthesizers: 'Sintetizadores',
   'Test connection': 'Probar la conexión',
+  'Link of a search on eBay': 'Enlace de una búsqueda en eBay',
+  'Optional. Fills in the form below, so you can check it before saving.':
+    'Opcional. Llena el formulario de abajo para que lo revises antes de guardar.',
+  'Fill in from the link': 'Llenar con el enlace',
+  'This is not a search on eBay United States, Canada, United Kingdom, Germany or Australia.':
+    'No es una búsqueda en eBay Estados Unidos, Canadá, Reino Unido, Alemania o Australia.',
+  'Filled in from the link. Check it and save.': 'Llenado con el enlace. Revísalo y guarda.',
+  'Not taken over: {0}': 'No se pudo pasar: {0}',
   'The content of this find may no longer be kept.':
     'El contenido de este hallazgo ya no se puede guardar.',
   'The note is saved.': 'La nota está guardada.',
@@ -2800,6 +2808,10 @@ export const SERVER: Readonly<Record<string, string>> = {
   'The keys are missing on the server: {0}': 'Faltan las claves en el servidor: {0}',
   'searched as words': 'se busca como palabras',
   'searched as the word "{0}"': 'se busca como la palabra "{0}"',
+  'eBay region of the item': 'Región de eBay del artículo',
+  'Optional. North America, Continental Europe, European Union, UK and Ireland or Worldwide. A country above goes first':
+    'Opcional. North America, Continental Europe, European Union, UK and Ireland o Worldwide. Un país arriba va primero',
+  "eBay doesn't know this region": 'eBay no conoce esta región',
   'eBay category {0}': 'categoría de eBay {0}',
   'eBay often says only "used", without a grade': 'eBay a menudo dice solo "usado", sin grado',
   'eBay converts from {0} in its own way': 'eBay convierte desde {0} a su manera',

@@ -96,23 +96,39 @@ class EbayBrowseProviderTest {
     assertThat(query("cymbalist")).as("another word").isEqualTo("cymbalist cymbal");
   }
 
+  @Test
+  void aRegionCountsUnlessACountryIsGiven() {
+    Map<String, String> region =
+        ebay.checkSettings("EBAY_US", Map.of("region", "north america", "categoryId", " "));
+    assertThat(region).isEqualTo(Map.of("region", "NORTH_AMERICA"));
+    assertThat(EbayBrowseProvider.filter(words("cymbal"), region))
+        .isEqualTo("itemLocationRegion:NORTH_AMERICA");
+    assertThat(EbayBrowseProvider.filter(darkCrash(), region))
+        .contains("itemLocationCountry:US")
+        .doesNotContain("Region");
+    assertThatThrownBy(() -> ebay.checkSettings("EBAY_US", Map.of("region", "Moon")))
+        .isInstanceOf(RuleViolationException.class);
+  }
+
   private static String query(String keywords) {
-    SearchCriteria criteria =
-        new SearchCriteria(
-            EquipmentCategory.CYMBALS,
-            keywords,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            Set.of());
-    return EbayBrowseProvider.query(criteria, Map.of());
+    return EbayBrowseProvider.query(words(keywords), Map.of());
+  }
+
+  private static SearchCriteria words(String keywords) {
+    return new SearchCriteria(
+        EquipmentCategory.CYMBALS,
+        keywords,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        Set.of());
   }
 
   @Test
