@@ -46,12 +46,18 @@ export class ShopLists {
   private loading: Promise<void> | null = null;
   /** Answers that arrive for somebody who has signed out since are dropped. */
   private generation = 0;
+  /** Whose lists these are: undefined until the session is known, null for a visitor. */
+  private owner: string | null | undefined = undefined;
 
   constructor() {
     // Signing in or out elsewhere on the page shows the lists of whoever is there now.
     effect(() => {
-      this.auth.username();
+      const who = this.auth.username();
       untracked(() => {
+        // Nothing changed, or a load that is still asking for the session will see it anyway.
+        if (who === this.owner || (this.owner === undefined && this.loading)) {
+          return;
+        }
         this.generation++;
         this.loading = null;
         this.lists.set({ favorites: [], cart: [] });
@@ -131,6 +137,7 @@ export class ShopLists {
     if (generation !== this.generation) {
       return;
     }
+    this.owner = session?.username ?? null;
     if (!session?.authenticated) {
       this.signedIn.set(false);
       return;
