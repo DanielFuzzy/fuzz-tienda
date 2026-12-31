@@ -11,8 +11,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * A person's favorites and cart. Only ids are kept: what a cymbal looks like and whether it can still
- * be bought is asked from the showroom each time, so nothing here can show what is no longer public.
+ * A person's favorites and cart. Only ids are kept: what a cymbal looks like and whether it can
+ * still be bought is asked from the showroom each time, so nothing here can show what is no longer
+ * public.
  */
 @Service
 public class ShoppingService {

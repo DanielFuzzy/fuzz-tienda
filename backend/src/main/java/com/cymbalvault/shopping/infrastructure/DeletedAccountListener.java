@@ -5,7 +5,9 @@ import com.cymbalvault.shopping.application.ShoppingService;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
-/** A deleted account leaves no favorites or cart behind. Runs in the transaction that deletes it. */
+/**
+ * A deleted account leaves no favorites or cart behind. Runs in the transaction that deletes it.
+ */
 @Component
 class DeletedAccountListener {
 

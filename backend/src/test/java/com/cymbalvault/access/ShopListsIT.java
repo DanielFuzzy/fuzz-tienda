@@ -61,8 +61,7 @@ class ShopListsIT {
     try (Browser visitor = new Browser(port)) {
       assertThat(visitor.status("/api/me/favorites")).isEqualTo(401);
       assertThat(visitor.status("/api/me/cart")).isEqualTo(401);
-      assertThat(
-              visitor.json("PUT", "/api/me/cart/" + UUID.randomUUID(), null).statusCode())
+      assertThat(visitor.json("PUT", "/api/me/cart/" + UUID.randomUUID(), null).statusCode())
           .isEqualTo(401);
     }
   }
@@ -87,8 +86,8 @@ class ShopListsIT {
       client.signUp(email, PASSWORD);
       client.json("PUT", "/api/me/favorites/" + UUID.randomUUID(), null);
       client.json("PUT", "/api/me/cart/" + UUID.randomUUID(), null);
-      UUID id = jdbc.queryForObject(
-          "select id from access.account where email = ?", UUID.class, email);
+      UUID id =
+          jdbc.queryForObject("select id from access.account where email = ?", UUID.class, email);
       assertThat(rows(id)).isEqualTo(2);
 
       assertThat(client.delete("/api/me").statusCode()).isEqualTo(204);

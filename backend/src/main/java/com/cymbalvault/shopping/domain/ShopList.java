@@ -1,8 +1,8 @@
 package com.cymbalvault.shopping.domain;
 
 /**
- * The two lists that every account has in the shop. Each cymbal is one of a kind, so it is in a list
- * once or not at all.
+ * The two lists that every account has in the shop. Each cymbal is one of a kind, so it is in a
+ * list once or not at all.
  */
 public enum ShopList {
   /** Kept to look at again. Any cymbal on show, for sale or not. */
