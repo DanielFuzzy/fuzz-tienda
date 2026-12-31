@@ -39,7 +39,7 @@ import { ShowroomVisit } from './wishes';
         </button>
         <cv-currency-switch class="tight" [code]="currency.code()" />
         <a
-          class="sound favorites"
+          class="sound lists-link"
           routerLink="/catalogo/favoritos"
           [title]="'My favorites' | t"
           [attr.aria-label]="'My favorites' | t"
@@ -51,7 +51,7 @@ import { ShowroomVisit } from './wishes';
           </svg>
         </a>
         <a
-          class="sound cart"
+          class="sound lists-link cart"
           routerLink="/catalogo/carrito"
           [title]="'My cart' | t"
           [attr.aria-label]="
@@ -90,6 +90,15 @@ import { ShowroomVisit } from './wishes';
         }
       }
     </header>
+    <!-- On a phone the bar has no room for two more icons, so clients find their lists here. -->
+    @if (visitor() !== 'visitor') {
+      <div class="lists-bar">
+        <a routerLink="/catalogo/favoritos">{{ 'My favorites' | t }}</a>
+        <a routerLink="/catalogo/carrito">{{
+          lists.cart().length ? ('My cart: {0}' | t: lists.cart().length) : ('My cart' | t)
+        }}</a>
+      </div>
+    }
     <main id="main" tabindex="-1"><router-outlet /></main>
   `,
   styles: `
@@ -142,10 +151,20 @@ import { ShowroomVisit } from './wishes';
         width: 2.5rem;
       }
     }
-    /* Still one tap away, on the account page and beside every cymbal. */
-    @media (max-width: 24rem) {
-      header .favorites {
+    .lists-bar {
+      display: none;
+    }
+    @media (max-width: 40rem) {
+      header .lists-link {
         display: none;
+      }
+      .lists-bar {
+        display: flex;
+        justify-content: flex-end;
+        gap: 1.25rem;
+        padding: 0.5rem clamp(0.75rem, 4vw, 3rem);
+        border-bottom: 1px solid var(--line);
+        font-size: 0.9375rem;
       }
     }
     .sound {
