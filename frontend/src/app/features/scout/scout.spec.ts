@@ -268,4 +268,48 @@ describe('SearchForm', () => {
       },
     ]);
   });
+
+  it('fills itself in from a link of eBay and saves only when asked', () => {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
+    const http = TestBed.inject(HttpTestingController);
+    const fixture = TestBed.createComponent(SearchForm);
+    fixture.componentRef.setInput('providers', [{ ...EBAY, status: 'READY' }]);
+    fixture.detectChanges();
+    const form: HTMLElement = fixture.nativeElement;
+    const read = (address: string) => {
+      form.querySelector<HTMLInputElement>('#search-link')!.value = address;
+      form.querySelector<HTMLButtonElement>('.link button')!.click();
+      fixture.detectChanges();
+    };
+    read('https://www.ebay.com/itm/1');
+    expect(form.querySelector('[role=alert]')!.textContent).toContain('not a search on eBay');
+
+    read(
+      'https://www.ebay.com/sch/i.html?_nkw=cymbal&_udhi=850&LH_PrefLoc=3&rt=nc&LH_BIN=1&LH_Sold=1',
+    );
+    expect(form.querySelector('[role=alert]')).toBeNull();
+    expect(form.querySelector('[role=status]')!.textContent).toContain('LH_Sold=1');
+    http.expectNone(() => true);
+
+    form.querySelector('form')!.dispatchEvent(new Event('submit'));
+    const { search, subscriptions: sources } = http.expectOne('/api/marketwatch/search-definitions')
+      .request.body;
+    expect(search.name).toBe('cymbal ≤ 850 USD');
+    expect(search.criteria).toMatchObject({
+      category: 'CYMBALS',
+      keywords: 'cymbal',
+      maxPrice: 850,
+      currency: 'USD',
+      shipsToCountry: 'MX',
+      buyingFormats: ['FIXED_PRICE'],
+    });
+    expect(sources).toHaveLength(1);
+    expect(sources[0]).toMatchObject({
+      provider: 'ebay',
+      marketplace: 'EBAY_US',
+      settings: { region: 'NORTH_AMERICA' },
+    });
+  });
 });

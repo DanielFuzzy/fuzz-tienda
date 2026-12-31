@@ -31,6 +31,11 @@ eBay's numbers: new and open box are exact, but most used instruments are just "
 approximated and the owner judges. Results come newest first, 100 a page, two pages a run unless set otherwise, and a run
 stops at a page with nothing new.
 
+**A search on eBay's website can be pasted as a link.** The browser reads its address and fills in the form; eBay is not
+asked, and nothing is saved before the owner does it. Filters that a search here can't have are named. What the location
+numbers in such an address mean is not documented by eBay, so the region is shown and can be changed. A region is a
+setting of the eBay source, because other marketplaces divide the world differently.
+
 **What is kept:** no price history (snapshots are off for eBay), content hidden after six hours until checked again,
 and content removed seven days after an offer was last seen. Seven days is our cautious choice, not a number from the
 licence. Pictures are shown from eBay's own address, never copied. Addresses are kept only when they are https on eBay's

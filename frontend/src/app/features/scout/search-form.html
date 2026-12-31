@@ -3,6 +3,43 @@
 <form class="panel" (submit)="$event.preventDefault(); save()">
   <h2>{{ (search() ? 'Change the search' : 'New search') | t }}</h2>
 
+  @if (!search()) {
+    <div class="link">
+      <div class="field">
+        <label for="search-link">{{ 'Link of a search on eBay' | t }}</label>
+        <input
+          id="search-link"
+          #link
+          type="url"
+          autocomplete="off"
+          (keydown.enter)="$event.preventDefault(); readLink(link.value)"
+        />
+        <small>{{
+          'Optional. Fills in the form below, so you can check it before saving.' | t
+        }}</small>
+      </div>
+      <button type="button" class="button" (click)="readLink(link.value)">
+        {{ 'Fill in from the link' | t }}
+      </button>
+    </div>
+    @if (badLink()) {
+      <p class="notice error" role="alert">
+        {{
+          'This is not a search on eBay United States, Canada, United Kingdom, Germany or Australia.'
+            | t
+        }}
+      </p>
+    }
+    @if (leftOut(); as left) {
+      <p class="notice" role="status">
+        {{ 'Filled in from the link. Check it and save.' | t }}
+        @if (left.length) {
+          {{ 'Not taken over: {0}' | t: left.join(', ') }}
+        }
+      </p>
+    }
+  }
+
   <div class="fields">
     <div class="field wide">
       <label for="search-name">{{ 'Name' | t }}</label>

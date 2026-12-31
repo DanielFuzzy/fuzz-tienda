@@ -27,6 +27,7 @@ import java.util.Base64;
 import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -70,6 +71,13 @@ class EbayBrowseProvider implements DiscoveryProvider {
           new Marketplace("EBAY_DE", "eBay Germany", "EUR", "DE"),
           new Marketplace("EBAY_AU", "eBay Australia", "AUD", "AU"));
 
+  private static final String REGION = "region";
+
+  /** The regions of the filter itemLocationRegion, which eBay doesn't take beside a country. */
+  private static final Set<String> REGIONS =
+      Set.of(
+          "NORTH_AMERICA", "CONTINENTAL_EUROPE", "EUROPEAN_UNION", "UK_AND_IRELAND", "WORLDWIDE");
+
   private record Token(String value, Instant expiresAt) {}
 
   private final EbayProperties properties;
@@ -100,7 +108,12 @@ class EbayBrowseProvider implements DiscoveryProvider {
             new SettingField(
                 "categoryId",
                 "eBay category number",
-                "Optional. The number of a category on eBay, such as the one in its address")),
+                "Optional. The number of a category on eBay, such as the one in its address"),
+            new SettingField(
+                REGION,
+                "eBay region of the item",
+                "Optional. North America, Continental Europe, European Union, UK and Ireland or"
+                    + " Worldwide. A country above goes first")),
         new DataPolicy(
             Duration.ofHours(6),
             false,
@@ -168,8 +181,16 @@ class EbayBrowseProvider implements DiscoveryProvider {
       }
       checked.put("categoryId", trimmed);
     }
+    String region = settings.get(REGION);
+    if (region != null && !region.isBlank()) {
+      String code = region.strip().toUpperCase(Locale.ROOT).replaceAll("[ _-]+", "_");
+      if (!REGIONS.contains(code)) {
+        throw new RuleViolationException("scout_ebay_region", "eBay doesn't know this region");
+      }
+      checked.put(REGION, code);
+    }
     for (String key : settings.keySet()) {
-      if (!key.equals("categoryId")) {
+      if (!key.equals("categoryId") && !key.equals(REGION)) {
         throw new RuleViolationException("scout_setting_unknown", "eBay has no setting " + key);
       }
     }
@@ -226,7 +247,7 @@ class EbayBrowseProvider implements DiscoveryProvider {
                   Support.APPROXIMATED,
                   "eBay converts from " + currency + " in its own way"));
     }
-    if (criteria.itemCountry() != null) {
+    if (criteria.itemCountry() != null || settings.containsKey(REGION)) {
       support.add(new CriterionSupport(Criterion.ITEM_LOCATION, Support.SUPPORTED, null));
     }
     if (criteria.shipsToCountry() != null) {
@@ -251,7 +272,7 @@ class EbayBrowseProvider implements DiscoveryProvider {
     if (settings.containsKey("categoryId")) {
       query.put("category_ids", settings.get("categoryId"));
     }
-    String filter = filter(criteria);
+    String filter = filter(criteria, settings);
     if (!filter.isEmpty()) {
       query.put("filter", filter);
     }
@@ -326,7 +347,7 @@ class EbayBrowseProvider implements DiscoveryProvider {
         .find();
   }
 
-  static String filter(SearchCriteria criteria) {
+  static String filter(SearchCriteria criteria, Map<String, String> settings) {
     List<String> parts = new ArrayList<>();
     if (criteria.hasPrice()) {
       String from = criteria.minPrice() == null ? "" : criteria.minPrice().toPlainString();
@@ -349,6 +370,8 @@ class EbayBrowseProvider implements DiscoveryProvider {
     }
     if (criteria.itemCountry() != null) {
       parts.add("itemLocationCountry:" + criteria.itemCountry());
+    } else if (settings.containsKey(REGION)) {
+      parts.add("itemLocationRegion:" + settings.get(REGION));
     }
     if (criteria.shipsToCountry() != null) {
       parts.add("deliveryCountry:" + criteria.shipsToCountry());

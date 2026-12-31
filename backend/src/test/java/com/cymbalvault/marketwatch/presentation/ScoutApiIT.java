@@ -237,7 +237,8 @@ class ScoutApiIT {
 
     for (int attempt = 2; attempt <= 5; attempt++) {
       jdbc.update(
-          "update messaging.outbox set available_at = now() where topic = 'marketwatch.search'");
+          "update messaging.outbox set available_at = now() - interval '1 minute'"
+              + " where topic = 'marketwatch.search'");
       worker.drain();
     }
     owner(get(API + "/executions"))
