@@ -12,7 +12,10 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.web.filter.OncePerRequestFilter;
 
-/** Refuses a sign-in after too many attempts, before the password is looked at. */
+/**
+ * Refuses a sign-in, a sign-up or a Google sign-in after too many attempts, before anything is
+ * looked at. A wrong Google token counts like a wrong password.
+ */
 class SignInLimitFilter extends OncePerRequestFilter {
 
   private static final Logger log = LoggerFactory.getLogger(SignInLimitFilter.class);
@@ -31,7 +34,7 @@ class SignInLimitFilter extends OncePerRequestFilter {
   @Override
   protected boolean shouldNotFilter(HttpServletRequest request) {
     return !HttpMethod.POST.matches(request.getMethod())
-        || !SecurityConfiguration.LOGIN.equals(request.getServletPath());
+        || !SecurityConfiguration.WAYS_IN.contains(request.getServletPath());
   }
 
   @Override

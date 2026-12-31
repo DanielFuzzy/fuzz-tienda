@@ -67,9 +67,25 @@ class SignInLimitTest {
     assertThat(signIn("3.3.3.3", 401).getStatus()).isEqualTo(429);
   }
 
+  @Test
+  void signUpAndGoogleCountTooButOtherAddressesDoNot() throws Exception {
+    for (int i = 0; i < SignInAttempts.PER_ADDRESS / 2; i++) {
+      assertThat(call("/api/auth/signup", "1.1.1.1", 409).getStatus()).isEqualTo(409);
+      assertThat(call("/api/auth/google", "1.1.1.1", 401).getStatus()).isEqualTo(401);
+    }
+    assertThat(signIn("1.1.1.1", 204).getStatus()).isEqualTo(429);
+    for (int i = 0; i < SignInAttempts.PER_ADDRESS * 2; i++) {
+      assertThat(call("/api/cymbals", "1.1.1.1", 200).getStatus()).isEqualTo(200);
+    }
+  }
+
   private MockHttpServletResponse signIn(String address, int outcome) throws Exception {
-    MockHttpServletRequest request = new MockHttpServletRequest("POST", "/api/auth/login");
-    request.setServletPath("/api/auth/login");
+    return call("/api/auth/login", address, outcome);
+  }
+
+  private MockHttpServletResponse call(String path, String address, int outcome) throws Exception {
+    MockHttpServletRequest request = new MockHttpServletRequest("POST", path);
+    request.setServletPath(path);
     request.addHeader("X-Real-IP", address);
     MockHttpServletResponse response = new MockHttpServletResponse();
     filter.doFilter(

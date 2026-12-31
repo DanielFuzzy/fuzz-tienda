@@ -39,7 +39,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 
 /** Gear Scout from the owner's side: searches, their schedule, the runs and the finds. */
 @IntegrationTest
-@WithMockUser
+@WithMockUser(roles = "ADMIN")
 class ScoutApiIT {
 
   private static final String API = "/api/marketwatch";

@@ -33,7 +33,7 @@ test.beforeEach(({ page }) => {
 
 async function signIn(page: Page, address = '/login'): Promise<void> {
   await page.goto(address);
-  await page.getByLabel('Username').fill('owner');
+  await page.getByLabel('Email').fill('owner');
   await page.getByLabel('Password').fill('vault-dev');
   await page.getByRole('button', { name: 'Sign in' }).click();
 }
@@ -1328,12 +1328,36 @@ test('Gear Scout keeps a search for any equipment, and says that eBay is not set
   expect(complaints).toEqual([]);
 });
 
+test('a visitor makes a client account, which never sees the private area', async ({ page }) => {
+  const email = `client-${Date.now()}@example.com`;
+  await page.goto('/catalogo');
+  await page.getByRole('link', { name: 'Sign in' }).click();
+  await page.getByRole('link', { name: 'Create an account' }).click();
+  await page.getByLabel('Your name').fill('Ana Client');
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Password').fill('a long enough secret');
+  await page.getByRole('button', { name: 'Create an account' }).click();
+  await expect(page).toHaveURL('/catalogo');
+  await expect(page.getByRole('link', { name: 'My account' })).toHaveText('Ana Client');
+
+  await page.goto('/collection');
+  await expect(page).toHaveURL('/catalogo');
+  expect((await page.request.get('/api/cymbals')).status()).toBe(403);
+
+  await page.getByRole('link', { name: 'My account' }).click();
+  await expect(page.getByText(email)).toBeVisible();
+  await expect(page.getByText('Not confirmed yet')).toBeVisible();
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await expect(page).toHaveURL('/catalogo');
+  await expect(page.getByRole('link', { name: 'Sign in' })).toBeVisible();
+});
+
 // Comes last among the tests that sign in, because it slows signing in down.
 test('guessing is slowed down', async ({ page }) => {
   // An address of its own, or the next run would still be locked out.
   await page.setExtraHTTPHeaders({ 'X-Real-IP': `test-${Date.now()}` });
   await page.goto('/login');
-  await page.getByLabel('Username').fill('owner');
+  await page.getByLabel('Email').fill('owner');
   await page.getByLabel('Password').fill('wrong');
   const button = page.getByRole('button', { name: 'Sign in' });
   for (let attempt = 0; attempt < 10; attempt++) {

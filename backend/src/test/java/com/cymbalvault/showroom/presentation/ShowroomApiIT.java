@@ -38,7 +38,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 
 /** The owner sets things up, and visitors without a session look at the result. */
 @IntegrationTest
-@WithMockUser
+@WithMockUser(roles = "ADMIN")
 class ShowroomApiIT {
 
   private static final String[] DRAWERS = {

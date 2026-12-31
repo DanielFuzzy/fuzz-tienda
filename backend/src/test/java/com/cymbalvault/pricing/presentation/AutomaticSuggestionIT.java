@@ -25,7 +25,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 @IntegrationTest
-@WithMockUser
+@WithMockUser(roles = "ADMIN")
 class AutomaticSuggestionIT {
 
   @Autowired MockMvc mvc;

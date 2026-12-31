@@ -1,6 +1,6 @@
 # 3. Single-owner session access
 
-Status: accepted, 2026-12-24. [ADR 0012](0012-deployment.md) adds stored sessions and a limit on sign-in
+Status: replaced by [ADR 0058](0058-client-and-admin-accounts.md), 2026-12-31. Was accepted, 2026-12-24. [ADR 0012](0012-deployment.md) adds stored sessions and a limit on sign-in
 attempts.
 
 ## Context

@@ -43,7 +43,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 @IntegrationTest
-@WithMockUser
+@WithMockUser(roles = "ADMIN")
 class BatchApiIT {
 
   private static final int[] SIZES = {20, 20, 18, 18, 14, 14, 10};

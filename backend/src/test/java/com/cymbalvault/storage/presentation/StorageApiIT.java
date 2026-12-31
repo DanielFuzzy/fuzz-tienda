@@ -33,7 +33,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 @IntegrationTest
-@WithMockUser
+@WithMockUser(roles = "ADMIN")
 class StorageApiIT {
 
   @Autowired MockMvc mvc;
@@ -195,7 +195,7 @@ class StorageApiIT {
                           mvc.perform(
                                   post("/api/cymbals/" + crash + "/storage/moves")
                                       .with(csrfCookie())
-                                      .with(user("owner"))
+                                      .with(user("owner").roles("ADMIN"))
                                       .contentType(MediaType.APPLICATION_JSON)
                                       .content(moveJson(stacks[i], 0, versions[i])))
                               .andReturn()

@@ -33,7 +33,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 
 /** The owner prepares gifts, and visitors without a session find them. */
 @IntegrationTest
-@WithMockUser
+@WithMockUser(roles = "ADMIN")
 class GiftApiIT {
 
   private static final String ANA = "a".repeat(32);

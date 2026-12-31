@@ -44,7 +44,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 @IntegrationTest
-@WithMockUser(username = "owner")
+@WithMockUser(username = "owner", roles = "ADMIN")
 class SoundApiIT {
 
   private static final String CRASH = "5c000000-0000-4000-8000-000000000008";

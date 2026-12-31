@@ -33,7 +33,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 @IntegrationTest
-@WithMockUser
+@WithMockUser(roles = "ADMIN")
 class AcquisitionApiIT {
 
   @Autowired MockMvc mvc;

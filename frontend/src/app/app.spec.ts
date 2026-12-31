@@ -21,13 +21,20 @@ describe('access to the application', () => {
     http = TestBed.inject(HttpTestingController);
   });
 
-  async function open(url: string, authenticated: boolean): Promise<RouterTestingHarness> {
+  type Who = boolean | 'client' | 'admin';
+
+  /** true is the owner, an admin with the owner flag. */
+  async function open(url: string, who: Who): Promise<RouterTestingHarness> {
     const harness = await RouterTestingHarness.create();
     const navigation = harness.navigateByUrl(url);
+    const authenticated = who !== false;
     await vi.waitFor(() =>
-      http
-        .expectOne('/api/auth/session')
-        .flush({ authenticated, username: authenticated ? 'owner' : null }),
+      http.expectOne('/api/auth/session').flush({
+        authenticated,
+        username: authenticated ? 'owner' : null,
+        role: who === 'client' ? 'client' : authenticated ? 'admin' : null,
+        owner: who === true,
+      }),
     );
     await navigation;
     return harness;
@@ -75,6 +82,8 @@ describe('access to the application', () => {
       'Gifts',
       'Public collection',
       'Catalog',
+      'Admins',
+      'My account',
     ]);
     expect(page.querySelector('nav a[aria-current="page"]')?.textContent.trim()).toBe('Catalog');
 
@@ -125,6 +134,21 @@ describe('access to the application', () => {
     const page = harness.routeNativeElement!;
     expect(page.querySelector('h1')?.textContent).toBe('Your cases');
     expect(page.querySelector('nav a[aria-current="page"]')?.textContent.trim()).toBe('Home');
+  });
+
+  it('sends a client back to the shop instead of the private area', async () => {
+    await open('/catalog', 'client');
+    expect(TestBed.inject(Router).url).toBe('/catalogo');
+  });
+
+  it('shows the admins only to the owner', async () => {
+    const harness = await open('/admins', 'admin');
+    expect(TestBed.inject(Router).url).toBe('/storage');
+    const links = [...harness.routeNativeElement!.querySelectorAll('nav a')].map((a) =>
+      a.textContent.trim(),
+    );
+    expect(links).not.toContain('Admins');
+    expect(links).toContain('My account');
   });
 
   it('returns to the login when the session has expired', async () => {

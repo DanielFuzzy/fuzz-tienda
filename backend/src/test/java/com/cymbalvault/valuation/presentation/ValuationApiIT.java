@@ -26,7 +26,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 @IntegrationTest
-@WithMockUser
+@WithMockUser(roles = "ADMIN")
 class ValuationApiIT {
 
   @Autowired MockMvc mvc;

@@ -46,7 +46,7 @@ import software.amazon.awssdk.services.s3.S3Client;
 
 /** Files really travel through the S3 gateway, and libvips really converts them. */
 @IntegrationTest
-@WithMockUser
+@WithMockUser(roles = "ADMIN")
 class MediaApiIT {
 
   @Autowired MockMvc mvc;

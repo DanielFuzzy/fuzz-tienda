@@ -75,11 +75,52 @@ export const INTERFACE = {
   Any: 'Cualquiera',
   'All others': 'Los demás',
 
-  // Signing in
-  Username: 'Usuario',
+  // Signing in and accounts
+  Email: 'Correo',
   Password: 'Contraseña',
-  'Enter your username and password.': 'Escribe tu usuario y tu contraseña.',
-  'Wrong username or password.': 'Usuario o contraseña incorrectos.',
+  'Enter your email and password.': 'Escribe tu correo y tu contraseña.',
+  'Wrong email or password.': 'Correo o contraseña incorrectos.',
+  'New here?': '¿Eres nuevo?',
+  'Create an account': 'Crear una cuenta',
+  'Have an account already?': '¿Ya tienes una cuenta?',
+  or: 'o',
+  "Google can't be reached right now. Use your email instead.":
+    'Ahora no se puede llegar a Google. Usa tu correo.',
+  'Your name': 'Tu nombre',
+  'At least 10 characters.': 'Al menos 10 caracteres.',
+  'Enter your email and a password of at least 10 characters.':
+    'Escribe tu correo y una contraseña de al menos 10 caracteres.',
+  'My account': 'Mi cuenta',
+  'Not confirmed yet': 'Aún sin confirmar',
+  'How you sign in': 'Cómo entras',
+  'Email and password': 'Correo y contraseña',
+  'Send the confirmation link again': 'Enviar otra vez el enlace de confirmación',
+  'Save the name': 'Guardar el nombre',
+  'Your account and everything in it go for good.':
+    'Tu cuenta y todo lo que contiene se borran para siempre.',
+  'Yes, delete my account': 'Sí, borrar mi cuenta',
+  'Delete my account': 'Borrar mi cuenta',
+  'We sent you a link. Open it to confirm your email.':
+    'Te enviamos un enlace. Ábrelo para confirmar tu correo.',
+  "Emails can't be sent right now. Try again later.":
+    'Ahora no se pueden enviar correos. Inténtalo más tarde.',
+  'Confirming your email…': 'Confirmando tu correo…',
+  'Your email is confirmed. Thank you.': 'Tu correo está confirmado. Gracias.',
+  Admins: 'Administradores',
+  'Admins see and change everything in the application, as you do.':
+    'Los administradores ven y cambian todo en la aplicación, igual que tú.',
+  'Email of the new admin': 'Correo del nuevo administrador',
+  'The email they registered with, or their Google email.':
+    'El correo con el que se registró, o su correo de Google.',
+  'Make admin': 'Hacer administrador',
+  Owner: 'Dueño',
+  'Waiting for a confirmed email': 'Esperando un correo confirmado',
+  Withdraw: 'Retirar',
+  'Enter an email address.': 'Escribe un correo.',
+  '{0} is an admin now.': '{0} ya es administrador.',
+  '{0} becomes an admin once they sign in with Google or confirm this email.':
+    '{0} será administrador cuando entre con Google o confirme este correo.',
+  '{0} is no admin any more.': '{0} ya no es administrador.',
 
   // Dashboard
   'The vault is empty': 'La colección está vacía',
@@ -2259,6 +2300,28 @@ export const SERVER: Readonly<Record<string, string>> = {
     'El modelo o su estado cambió desde que aprobaste el precio. Apruébalo otra vez',
   'Nothing is known about this draft yet': 'Todavía no se sabe nada de este borrador',
   'Searching the web is not set up': 'La búsqueda en internet no está configurada',
+  // Accounts
+  'There is an account with this email already. Sign in instead':
+    'Ya hay una cuenta con este correo. Entra con ella',
+  "Google doesn't vouch for this email, so it can't be linked to the account that has it":
+    'Google no garantiza este correo, así que no se puede unir a la cuenta que lo tiene',
+  'Another Google account is linked to this email already':
+    'Este correo ya está unido a otra cuenta de Google',
+  "This link doesn't work any more. Ask for a new one on your account page":
+    'Este enlace ya no funciona. Pide otro en la página de tu cuenta',
+  "The owner's name comes from the settings": 'El nombre del dueño viene de la configuración',
+  "The owner's account can't be deleted": 'La cuenta del dueño no se puede borrar',
+  'The owner stays an admin': 'El dueño sigue siendo administrador',
+  'There is no admin with this email': 'No hay ningún administrador con este correo',
+  "This account doesn't exist": 'Esta cuenta no existe',
+  'This account is switched off': 'Esta cuenta está desactivada',
+  'This is not an email address': 'Esto no es un correo',
+  'The password needs at least 10 characters': 'La contraseña necesita al menos 10 caracteres',
+  'The password is too long': 'La contraseña es demasiado larga',
+  'The password must not contain your email': 'La contraseña no puede contener tu correo',
+  'Signing in with Google is not set up': 'Entrar con Google no está configurado',
+  "Google's answer could not be checked. Try again":
+    'No se pudo comprobar la respuesta de Google. Inténtalo otra vez',
   // Any record
   'Something went wrong on the server': 'Algo ha fallado en el servidor',
   'Some fields are not valid': 'Algunos campos no son válidos',

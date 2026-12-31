@@ -40,6 +40,20 @@
             >{{ link.label | t }}</a
           >
         }
+        @if (auth.owner()) {
+          <a
+            (click)="menuOpen.set(false)"
+            routerLink="/admins"
+            routerLinkActive="active"
+            ariaCurrentWhenActive="page"
+            ><svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="adminsIcon" /></svg
+            >{{ 'Admins' | t }}</a
+          >
+        }
+        <a (click)="menuOpen.set(false)" routerLink="/cuenta"
+          ><svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="accountIcon" /></svg
+          >{{ 'My account' | t }}</a
+        >
       </div>
     </div>
   </nav>

@@ -1,5 +1,6 @@
 package com.cymbalvault;
 
+import com.cymbalvault.access.GoogleTokensStub;
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
@@ -30,6 +31,7 @@ import org.springframework.test.context.event.RecordApplicationEvents;
   AiServiceStub.Configuration.class,
   CutOutServiceStub.Configuration.class,
   MailServiceStub.Configuration.class,
-  ScoutProviderStub.Configuration.class
+  ScoutProviderStub.Configuration.class,
+  GoogleTokensStub.Configuration.class
 })
 public @interface IntegrationTest {}

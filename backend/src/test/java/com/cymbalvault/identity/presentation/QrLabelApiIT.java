@@ -39,7 +39,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
 @IntegrationTest
-@WithMockUser
+@WithMockUser(roles = "ADMIN")
 class QrLabelApiIT {
 
   private static final String TAG = "https://tags.example/t/0042?x=1";
@@ -191,7 +191,9 @@ class QrLabelApiIT {
                           mvc.perform(
                                   post("/api/cymbals/" + cymbal + "/qr-label/scanned")
                                       .with(csrfCookie())
-                                      .with(SecurityMockMvcRequestPostProcessors.user("owner"))
+                                      .with(
+                                          SecurityMockMvcRequestPostProcessors.user("owner")
+                                              .roles("ADMIN"))
                                       .contentType(MediaType.APPLICATION_JSON)
                                       .content("{\"payload\":\"race\"}"))
                               .andReturn()

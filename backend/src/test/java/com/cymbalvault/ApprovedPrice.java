@@ -44,7 +44,7 @@ public final class ApprovedPrice {
   public static void approve(MockMvc mvc, String draft, String cymbal) throws Exception {
     mvc.perform(
             post("/api/draft-prices/" + draft + "/decision")
-                .with(user("owner"))
+                .with(user("owner").roles("ADMIN"))
                 .with(csrfCookie())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(("{'cymbal':{" + cymbal + "},'price':2000}").replace('\'', '"')))
