@@ -1,0 +1,177 @@
+package com.cymbalvault.email.api;
+
+import java.math.BigDecimal;
+import java.util.List;
+
+/** One email of the shop, with everything that goes into it. */
+public sealed interface ShopEmail {
+
+  /** Each kind has its own sender. */
+  enum Kind {
+    ACCOUNT,
+    ORDER
+  }
+
+  Recipient to();
+
+  Kind kind();
+
+  /**
+   * @param language {@code es} or {@code en}; anything else is Spanish
+   */
+  record Recipient(String address, String name, String language) {
+
+    public boolean english() {
+      return "en".equals(language);
+    }
+  }
+
+  // Accounts
+
+  /**
+   * After signing up.
+   *
+   * @param confirmLink for a password account, empty for one that came with Google
+   */
+  record Welcome(Recipient to, String confirmLink) implements ShopEmail {
+    @Override
+    public Kind kind() {
+      return Kind.ACCOUNT;
+    }
+  }
+
+  /** A new link to confirm the address, asked for on the account page. */
+  record ConfirmAddress(Recipient to, String link) implements ShopEmail {
+    @Override
+    public Kind kind() {
+      return Kind.ACCOUNT;
+    }
+  }
+
+  /** The link that sets a new password, asked for on the sign-in page. */
+  record ResetPassword(Recipient to, String link) implements ShopEmail {
+    @Override
+    public Kind kind() {
+      return Kind.ACCOUNT;
+    }
+  }
+
+  /** The password was changed or set, so that a stranger who did it is noticed. */
+  record PasswordChanged(Recipient to, String resetLink) implements ShopEmail {
+    @Override
+    public Kind kind() {
+      return Kind.ACCOUNT;
+    }
+  }
+
+  /** The owner made the account an admin. */
+  record AdminGranted(Recipient to, String link) implements ShopEmail {
+    @Override
+    public Kind kind() {
+      return Kind.ACCOUNT;
+    }
+  }
+
+  /** The account is gone, with everything in it. */
+  record AccountDeleted(Recipient to) implements ShopEmail {
+    @Override
+    public Kind kind() {
+      return Kind.ACCOUNT;
+    }
+  }
+
+  // Orders. Nothing sends these yet: they wait for the checkout.
+
+  /**
+   * One cymbal or other item of an order.
+   *
+   * @param picture an https address of a small picture, or empty
+   */
+  record Line(String name, BigDecimal price, String picture) {}
+
+  /**
+   * What an order email shows of the order.
+   *
+   * @param currency the ISO code, such as MXN
+   * @param shipping empty while it is not known
+   * @param shipTo the lines of the address, empty for a pickup
+   * @param link the page of the order, or empty
+   */
+  record Order(
+      String number,
+      List<Line> lines,
+      BigDecimal shipping,
+      BigDecimal total,
+      String currency,
+      List<String> shipTo,
+      String link) {
+
+    public Order {
+      lines = List.copyOf(lines);
+      shipTo = shipTo == null ? List.of() : List.copyOf(shipTo);
+    }
+  }
+
+  /**
+   * The order is in.
+   *
+   * @param paid whether the payment arrived with it; otherwise the email says that it is awaited
+   */
+  record OrderPlaced(Recipient to, Order order, boolean paid) implements ShopEmail {
+    @Override
+    public Kind kind() {
+      return Kind.ORDER;
+    }
+  }
+
+  /** The payment of an order arrived later, such as a bank transfer. */
+  record PaymentReceived(Recipient to, Order order) implements ShopEmail {
+    @Override
+    public Kind kind() {
+      return Kind.ORDER;
+    }
+  }
+
+  /**
+   * The order left.
+   *
+   * @param carrier such as Estafeta, or empty
+   * @param tracking the tracking number, or empty
+   * @param trackingLink the carrier's page for it, or empty
+   */
+  record OrderShipped(
+      Recipient to, Order order, String carrier, String tracking, String trackingLink)
+      implements ShopEmail {
+    @Override
+    public Kind kind() {
+      return Kind.ORDER;
+    }
+  }
+
+  /**
+   * The order won't be sent.
+   *
+   * @param reason in the shop's words, or empty
+   * @param refunded whether money that was paid goes back
+   */
+  record OrderCancelled(Recipient to, Order order, String reason, boolean refunded)
+      implements ShopEmail {
+    @Override
+    public Kind kind() {
+      return Kind.ORDER;
+    }
+  }
+
+  /**
+   * To the shop itself: somebody ordered.
+   *
+   * @param customer who ordered, with their address
+   */
+  record NewOrder(Recipient to, Order order, Recipient customer, String adminLink)
+      implements ShopEmail {
+    @Override
+    public Kind kind() {
+      return Kind.ORDER;
+    }
+  }
+}

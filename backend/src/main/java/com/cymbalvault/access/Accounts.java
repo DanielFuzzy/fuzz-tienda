@@ -212,6 +212,74 @@ class Accounts {
         .findFirst();
   }
 
+  /** When the account last asked for a link to set a new password, if it has one now. */
+  Optional<Instant> resetAskedAt(UUID accountId) {
+    return jdbc
+        .query(
+            "select created_at from access.password_reset where account_id = ?",
+            (row, _) -> row.getTimestamp("created_at").toInstant(),
+            accountId)
+        .stream()
+        .findFirst();
+  }
+
+  /** Replaces the account's earlier link, so that only the newest works. */
+  void saveReset(
+      String tokenHash, UUID accountId, String email, Instant createdAt, Instant expiresAt) {
+    jdbc.update("delete from access.password_reset where account_id = ?", accountId);
+    jdbc.update(
+        "insert into access.password_reset (token_hash, account_id, email, created_at, expires_at)"
+            + " values (?, ?, ?, ?, ?)",
+        tokenHash,
+        accountId,
+        email,
+        Timestamp.from(createdAt),
+        Timestamp.from(expiresAt));
+  }
+
+  /** Takes the link, so that it works once. Empty if it is unknown or has expired. */
+  Optional<UUID> takeReset(String tokenHash, Instant now) {
+    return jdbc
+        .query(
+            """
+            delete from access.password_reset r
+             using access.account a
+             where r.token_hash = ? and a.id = r.account_id
+             returning r.account_id, r.email, r.expires_at, a.email as current\
+            """,
+            (row, _) ->
+                row.getTimestamp("expires_at").toInstant().isAfter(now)
+                        && row.getString("email").equals(row.getString("current"))
+                    ? row.getObject("account_id", UUID.class)
+                    : null,
+            tokenHash)
+        .stream()
+        .filter(id -> id != null)
+        .findFirst();
+  }
+
+  /**
+   * A new password ends every other session of the account, through its fingerprint, and makes
+   * every link that sets one worthless.
+   *
+   * @param proved whether the person showed that the email is theirs, with a link sent to it
+   */
+  void changePassword(UUID id, String hash, boolean proved) {
+    jdbc.update(
+        """
+        update access.account
+           set password_hash = ?, email_verified = email_verified or ?
+         where id = ? and not owner\
+        """,
+        hash,
+        proved,
+        id);
+    jdbc.update("delete from access.password_reset where account_id = ?", id);
+    if (proved) {
+      jdbc.update("delete from access.email_confirmation where account_id = ?", id);
+    }
+  }
+
   private Optional<Account> one(String where, Object... arguments) {
     return jdbc
         .query("select " + COLUMNS + " from access.account " + where, ACCOUNT, arguments)

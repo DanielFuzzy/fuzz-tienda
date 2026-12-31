@@ -82,6 +82,7 @@ describe('access to the application', () => {
       'Gifts',
       'Public collection',
       'Catalog',
+      'Emails',
       'Admins',
       'My account',
     ]);

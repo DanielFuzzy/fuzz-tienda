@@ -31,7 +31,7 @@ public class GoogleTokensStub extends GoogleTokens {
 
   GoogleTokensStub() {
     super(
-        new AccountProperties(CLIENT_ID, null),
+        new AccountProperties(CLIENT_ID),
         () -> {
           try {
             return NimbusJwtDecoder.withPublicKey(KEY.toRSAPublicKey()).build();

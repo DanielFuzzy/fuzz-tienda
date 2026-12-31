@@ -6,6 +6,7 @@ when two of them are the same model. The repository is called `fuzz-tienda` for 
 ## What works today
 
 - Accounts for clients and admins, with an email and a password or with Google. The owner adds admins. Clients see only the shop and their own account.
+- **Emails of the shop**, in Spanish and English: welcome, confirming the email, a forgotten or changed password, a new admin and a deleted account. Those about orders are ready for the checkout. Off until the mail service is set up, see [Deployment](docs/deployment.md#emails); the page Emails shows them all.
 - **A shop window at `/catalogo`**, which visitors also get at the bare address, without an account: search, or lift the lid of a display case with everything that
   stands in the real ones, mixed or sorted. Quiet drums play while it is open, and can be switched off. Filters by brand, size, type, price and more, a page for each cymbal, and buttons for
   WhatsApp and Messenger. Each cymbal shows the price you approved and the wear and damage you approved. Where it is kept and what it cost stays private.

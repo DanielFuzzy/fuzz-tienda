@@ -106,6 +106,57 @@ export const INTERFACE = {
     'Ahora no se pueden enviar correos. Inténtalo más tarde.',
   'Confirming your email…': 'Confirmando tu correo…',
   'Your email is confirmed. Thank you.': 'Tu correo está confirmado. Gracias.',
+  'Forgot your password?': '¿Olvidaste tu contraseña?',
+  'We send you a link to choose a new password.':
+    'Te enviamos un enlace para elegir una contraseña nueva.',
+  'Send the link': 'Enviar el enlace',
+  'Enter your email.': 'Escribe tu correo.',
+  'If an account has this email, a link to choose a new password is on its way. It works for one hour.':
+    'Si hay una cuenta con este correo, ya va en camino un enlace para elegir una contraseña nueva. Vale por una hora.',
+  'Look in your spam folder too.': 'Revisa también la carpeta de spam.',
+  'Back to signing in': 'Volver a entrar',
+  'Choose a new password': 'Elige una contraseña nueva',
+  'New password': 'Contraseña nueva',
+  'The new password again': 'Otra vez la contraseña nueva',
+  'Save the password': 'Guardar la contraseña',
+  'Ask for a new link': 'Pedir otro enlace',
+  'The password needs at least 10 characters.': 'La contraseña necesita al menos 10 caracteres.',
+  'The two passwords are not the same.': 'Las dos contraseñas no son iguales.',
+  'Current password': 'Contraseña actual',
+  'Change the password': 'Cambiar la contraseña',
+  'To sign in with a password too, ask for a link to choose one.':
+    'Para entrar también con una contraseña, pide un enlace para elegirla.',
+  'Choose a password': 'Elegir una contraseña',
+  'Enter your current password and a new one of at least 10 characters.':
+    'Escribe tu contraseña actual y una nueva de al menos 10 caracteres.',
+  'Your password is changed. Other devices were signed out.':
+    'Tu contraseña cambió. Se cerró la sesión en los demás dispositivos.',
+  // The emails of the shop
+  Emails: 'Correos',
+  'What the shop sends to people, here with made-up contents.':
+    'Lo que la tienda envía a la gente, aquí con contenido de ejemplo.',
+  'Emails go out.': 'Los correos se envían.',
+  'Emails don’t go out yet. Until the mail service and a sender are set up, they are only written to the log.':
+    'Los correos todavía no se envían. Hasta que se configuren el servicio de correo y un remitente, solo se anotan en el registro.',
+  Accounts: 'Cuentas',
+  Orders: 'Pedidos',
+  Text: 'Texto',
+  'Ready for the checkout. Nothing sends them yet, because there are no orders.':
+    'Listos para cuando haya pago en línea. Todavía nada los envía, porque no hay pedidos.',
+  'Welcome, with the link to confirm the email':
+    'Bienvenida, con el enlace para confirmar el correo',
+  'Welcome, for a Google account': 'Bienvenida, para una cuenta de Google',
+  'A new link to confirm the email': 'Otro enlace para confirmar el correo',
+  'Forgotten password': 'Contraseña olvidada',
+  'The password was changed': 'La contraseña cambió',
+  'A new admin': 'Un nuevo administrador',
+  'The account was deleted': 'La cuenta se borró',
+  'Order received, payment awaited': 'Pedido recibido, esperando el pago',
+  'Order received and paid': 'Pedido recibido y pagado',
+  'Payment received': 'Pago recibido',
+  'Order shipped': 'Pedido enviado',
+  'Order cancelled': 'Pedido cancelado',
+  'New order, to the shop': 'Pedido nuevo, para la tienda',
   Admins: 'Administradores',
   'Admins see and change everything in the application, as you do.':
     'Los administradores ven y cambian todo en la aplicación, igual que tú.',
@@ -2339,6 +2390,14 @@ export const SERVER: Readonly<Record<string, string>> = {
     'Este correo ya está unido a otra cuenta de Google',
   "This link doesn't work any more. Ask for a new one on your account page":
     'Este enlace ya no funciona. Pide otro en la página de tu cuenta',
+  "This link doesn't work any more. Ask for a new one on the sign-in page":
+    'Este enlace ya no funciona. Pide otro en la página para entrar',
+  "The owner's password comes from the settings":
+    'La contraseña del dueño viene de la configuración',
+  'This account has no password yet. Ask for a link on the sign-in page to set one':
+    'Esta cuenta todavía no tiene contraseña. Pide un enlace en la página para entrar y elige una',
+  'The current password is not right': 'La contraseña actual no es correcta',
+  'There is no email with this name': 'No hay ningún correo con este nombre',
   "The owner's name comes from the settings": 'El nombre del dueño viene de la configuración',
   "The owner's account can't be deleted": 'La cuenta del dueño no se puede borrar',
   'The owner stays an admin': 'El dueño sigue siendo administrador',

@@ -146,6 +146,11 @@ export class Shell {
       label: text('Catalog'),
       icon: 'M5 4h13v16H5zM9 8h5M9 12h5M9 16h5',
     },
+    {
+      path: '/emails',
+      label: text('Emails'),
+      icon: 'M3 6h18v12H3zM3 7l9 6 9-6',
+    },
   ];
   protected readonly adminsIcon =
     'M9 11a4 4 0 1 0 0-8a4 4 0 1 0 0 8M2 21v-1a7 7 0 0 1 11-5.7M17 14l1.5 3 3.5.5-2.5 2.4.6 3.4-3.1-1.6-3.1 1.6.6-3.4-2.5-2.4 3.5-.5z';

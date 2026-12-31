@@ -13,8 +13,9 @@ import org.springframework.http.MediaType;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
- * Refuses a sign-in, a sign-up or a Google sign-in after too many attempts, before anything is
- * looked at. A wrong Google token counts like a wrong password.
+ * Refuses a sign-in, a sign-up, a Google sign-in or anything about passwords after too many
+ * attempts, before anything is looked at. A wrong Google token counts like a wrong password, and
+ * asking for a link to set a password always counts.
  */
 class SignInLimitFilter extends OncePerRequestFilter {
 
@@ -57,7 +58,11 @@ class SignInLimitFilter extends OncePerRequestFilter {
       return;
     }
     chain.doFilter(request, response);
-    if (response.getStatus() == HttpServletResponse.SC_NO_CONTENT) {
+    int status = response.getStatus();
+    if (SecurityConfiguration.ALWAYS_COUNTED.contains(request.getServletPath())) {
+      return;
+    }
+    if (status == HttpServletResponse.SC_NO_CONTENT) {
       attempts.succeeded(address);
     } else {
       log.warn("Failed attempt to sign in");
