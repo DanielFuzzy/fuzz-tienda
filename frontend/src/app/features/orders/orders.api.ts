@@ -1,0 +1,107 @@
+import { HttpClient } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
+import { labels } from '../../shared/i18n/i18n';
+import { Money } from '../../shared/money';
+
+export type Payment = 'STARTING' | 'OPEN' | 'PROCESSING' | 'PAID' | 'FAILED' | 'EXPIRED';
+/** What becomes of the order itself. It follows from the payment and the shipment. */
+export type OrderStatus = 'PENDING' | 'CONFIRMED' | 'SHIPPED' | 'CLOSED';
+
+export interface OrderLine {
+  cymbalId: string;
+  name: string;
+  price: Money;
+  photoId: string | null;
+}
+
+export interface Shipment {
+  carrier: string | null;
+  tracking: string | null;
+  trackingUrl: string | null;
+  shippedAt: string;
+}
+
+export interface Order {
+  id: string;
+  number: string;
+  /** Made with Stripe's test keys, so that no money moved. */
+  test: boolean;
+  status: OrderStatus;
+  payment: Payment;
+  createdAt: string;
+  paidAt: string | null;
+  lines: OrderLine[];
+  subtotal: Money;
+  /** Null while it is still to be agreed on. */
+  shipping: number | null;
+  /** Null when none was calculated. */
+  tax: number | null;
+  /** What was collected online. */
+  total: Money;
+  address: string[];
+  shipment: Shipment | null;
+}
+
+export interface AdminOrder {
+  order: Order;
+  contact: { email: string | null; name: string | null; language: string };
+  delivery: { name: string | null; phone: string | null; address: string[] };
+  /** What the owner has to look at in Stripe. */
+  problem: 'AMOUNT_DIFFERS' | 'CYMBAL_NOT_AVAILABLE' | null;
+  paymentId: string | null;
+}
+
+export interface AdminOrders {
+  mode: 'OFF' | 'TEST' | 'LIVE_NOT_APPROVED' | 'LIVE';
+  /** Whether emails about orders go out. */
+  emails: boolean;
+  orders: AdminOrder[];
+}
+
+/** Whether this account can pay online, and what a payment page is open for already. */
+export interface CheckoutState {
+  available: boolean;
+  /** With Stripe's test keys, which only admins can use. */
+  test: boolean;
+  asksForAddress: boolean;
+  openCymbals: string[];
+}
+
+export const PAYMENTS = labels<Payment>({
+  STARTING: 'Waiting for the payment',
+  OPEN: 'Waiting for the payment',
+  PROCESSING: 'Payment on its way',
+  PAID: 'Paid',
+  FAILED: 'Not paid',
+  EXPIRED: 'Not paid',
+});
+
+export const PROBLEMS = labels({
+  AMOUNT_DIFFERS:
+    'Stripe collected another amount than this order asked for. Look at the payment in Stripe. The cymbals stay reserved.',
+  CYMBAL_NOT_AVAILABLE:
+    'It was paid when a cymbal was no longer available. Refund it in Stripe and tell the customer.',
+});
+
+@Injectable({ providedIn: 'root' })
+export class OrdersApi {
+  private readonly http = inject(HttpClient);
+
+  /** @return the address of Stripe's payment page */
+  async startCheckout(): Promise<string> {
+    const started = await firstValueFrom(this.http.post<{ url: string }>('/api/me/checkout', null));
+    return started.url;
+  }
+
+  cancelCheckout(): Promise<unknown> {
+    return firstValueFrom(this.http.delete('/api/me/checkout'));
+  }
+
+  ship(
+    id: string,
+    shipment: { carrier: string; tracking: string; trackingUrl: string },
+  ): Promise<unknown> {
+    return firstValueFrom(this.http.post(`/api/orders/${id}/shipment`, shipment));
+  }
+}

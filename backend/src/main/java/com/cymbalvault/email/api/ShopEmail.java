@@ -80,7 +80,7 @@ public sealed interface ShopEmail {
     }
   }
 
-  // Orders. Nothing sends these yet: they wait for the checkout.
+  // Orders. The module orders sends them.
 
   /**
    * One cymbal or other item of an order.

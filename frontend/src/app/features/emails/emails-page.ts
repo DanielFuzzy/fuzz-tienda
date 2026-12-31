@@ -71,7 +71,7 @@ const NAMES: Readonly<Record<string, { label: Phrase; about: 'account' | 'order'
       </ul>
       <h2>{{ 'Orders' | t }}</h2>
       <p class="muted">
-        {{ 'Ready for the checkout. Nothing sends them yet, because there are no orders.' | t }}
+        {{ 'They go out when somebody pays online, and when you mark an order as shipped.' | t }}
       </p>
       <ul class="emails">
         @for (name of about(emails.previews, 'order'); track name) {

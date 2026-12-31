@@ -23,6 +23,7 @@
     <awssdk.version>2.61.7</awssdk.version>
     <openai.version>5.12.1</openai.version>
     <anthropic.version>3.27.0</anthropic.version>
+    <stripe.version>35.0.0</stripe.version>
     <jsoup.version>1.24.1</jsoup.version>
     <archunit.version>1.5.1</archunit.version>
     <spotless.version>3.12.0</spotless.version>
@@ -112,6 +113,12 @@
       <groupId>com.anthropic</groupId>
       <artifactId>anthropic-java</artifactId>
       <version>${anthropic.version}</version>
+    </dependency>
+    <!-- Payments on Stripe's own page (ADR 0061). Only the adapter in orders knows it. -->
+    <dependency>
+      <groupId>com.stripe</groupId>
+      <artifactId>stripe-java</artifactId>
+      <version>${stripe.version}</version>
     </dependency>
     <dependency>
       <groupId>software.amazon.awssdk</groupId>

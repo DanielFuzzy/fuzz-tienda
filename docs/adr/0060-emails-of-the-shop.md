@@ -15,7 +15,7 @@ there is a checkout.
 - **Accounts:** a welcome after signing up, with the link that confirms the email for a password account; a new link
   to confirm; a link that sets a new password; a notice that the password changed; a notice to a new admin; and a
   goodbye when an account is deleted. **Orders:** received (with the payment or waiting for it), paid, shipped,
-  cancelled, and a notice to the shop. Nothing sends those yet, because there are no orders.
+  cancelled, and a notice to the shop. They are sent since [ADR 0061](0061-stripe-hosted-checkout.md).
 - **Spanish or English**, as the account chose. Each email is HTML that mail programs show alike (tables, inline
   styles, the logo from the site, the shop's violet on a light ground) and plain text. Whatever people typed is
   escaped, and only web addresses become links.

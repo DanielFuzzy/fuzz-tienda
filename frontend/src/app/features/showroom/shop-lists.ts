@@ -73,6 +73,12 @@ export class ShopLists {
     return this.loading;
   }
 
+  /** Asks again, once something else has changed the lists. */
+  refresh(): Promise<void> {
+    this.loading = null;
+    return this.load();
+  }
+
   has(list: ShopListName, cymbalId: string): boolean {
     return this.lists()[list].includes(cymbalId);
   }

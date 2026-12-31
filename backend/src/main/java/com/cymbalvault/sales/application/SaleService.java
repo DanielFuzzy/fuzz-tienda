@@ -2,6 +2,7 @@ package com.cymbalvault.sales.application;
 
 import com.cymbalvault.collection.api.CymbalDirectory;
 import com.cymbalvault.sales.api.SalePrices;
+import com.cymbalvault.sales.domain.Holds;
 import com.cymbalvault.sales.domain.ListingRepository;
 import com.cymbalvault.sales.domain.ListingStatus;
 import com.cymbalvault.sales.domain.MarketplaceListing;
@@ -53,6 +54,7 @@ public class SaleService implements SalePrices {
 
   private final SaleRepository sales;
   private final ListingRepository listings;
+  private final Holds holds;
   private final CymbalDirectory cymbals;
   private final DomainEventPublisher events;
   private final Clock clock;
@@ -60,11 +62,13 @@ public class SaleService implements SalePrices {
   SaleService(
       SaleRepository sales,
       ListingRepository listings,
+      Holds holds,
       CymbalDirectory cymbals,
       DomainEventPublisher events,
       Clock clock) {
     this.sales = sales;
     this.listings = listings;
+    this.holds = holds;
     this.cymbals = cymbals;
     this.events = events;
     this.clock = clock;
@@ -73,7 +77,35 @@ public class SaleService implements SalePrices {
   /** Ends the listing of the cymbal too. Works for archived cymbals, which may be sold long ago. */
   public UUID record(UUID cymbalId, Sale.Details details) {
     requireCymbal(cymbalId);
+    requireNotHeld(holds, cymbalId);
     requireFreeDay(cymbalId, null, details);
+    return sell(cymbalId, details);
+  }
+
+  /**
+   * For a purchase in the shop, after its hold was checked.
+   *
+   * @return false when a sale on that day is already recorded, so that this can't be another one
+   */
+  boolean sellIfFree(UUID cymbalId, Sale.Details details) {
+    if (taken(cymbalId, null, details)) {
+      return false;
+    }
+    sell(cymbalId, details);
+    return true;
+  }
+
+  /** Somebody may be paying for it at this moment, and could no longer get it. */
+  static void requireNotHeld(Holds holds, UUID cymbalId) {
+    holds.lock(List.of(cymbalId));
+    if (holds.holderOf(cymbalId).isPresent()) {
+      throw new ConflictException(
+          "cymbal_in_checkout",
+          "Somebody is paying for this cymbal in the shop right now. See the orders");
+    }
+  }
+
+  private UUID sell(UUID cymbalId, Sale.Details details) {
     MarketplaceListing listing = listingOf(cymbalId).orElse(null);
     if (listing != null && listing.status().active()) {
       listing.sold(clock.instant());
@@ -224,15 +256,17 @@ public class SaleService implements SalePrices {
   }
 
   private void requireFreeDay(UUID cymbalId, UUID except, Sale.Details details) {
-    boolean taken =
-        sales.findAll().stream()
-            .anyMatch(each ->
-                each.cymbalId().equals(cymbalId)
-                    && !each.id().equals(except)
-                    && each.details().soldOn().equals(details.soldOn()));
-    if (taken) {
+    if (taken(cymbalId, except, details)) {
       throw new ConflictException(
           "sale_exists", "A sale of this cymbal on that day is already recorded");
     }
+  }
+
+  private boolean taken(UUID cymbalId, UUID except, Sale.Details details) {
+    return sales.findAll().stream()
+        .anyMatch(each ->
+            each.cymbalId().equals(cymbalId)
+                && !each.id().equals(except)
+                && each.details().soldOn().equals(details.soldOn()));
   }
 }

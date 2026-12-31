@@ -10,31 +10,31 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 
 /** One person's browser over real HTTP, so that cookies and sessions behave as they do there. */
-final class Browser implements AutoCloseable {
+public final class Browser implements AutoCloseable {
 
   private final int port;
   private final CookieManager cookies = new CookieManager();
   private final HttpClient client;
 
-  Browser(int port) throws Exception {
+  public Browser(int port) throws Exception {
     this.port = port;
     this.client = HttpClient.newBuilder().cookieHandler(cookies).build();
     get("/api/auth/session");
   }
 
-  HttpResponse<String> get(String path) throws Exception {
+  public HttpResponse<String> get(String path) throws Exception {
     return send("GET", path, null, null);
   }
 
-  HttpResponse<String> delete(String path) throws Exception {
+  public HttpResponse<String> delete(String path) throws Exception {
     return send("DELETE", path, null, null);
   }
 
-  HttpResponse<String> json(String method, String path, String body) throws Exception {
+  public HttpResponse<String> json(String method, String path, String body) throws Exception {
     return send(method, path, "application/json", body);
   }
 
-  HttpResponse<String> signIn(String login, String password) throws Exception {
+  public HttpResponse<String> signIn(String login, String password) throws Exception {
     return send(
         "POST",
         "/api/auth/login",
@@ -45,7 +45,7 @@ final class Browser implements AutoCloseable {
             + URLEncoder.encode(password, StandardCharsets.UTF_8));
   }
 
-  HttpResponse<String> signUp(String email, String password) throws Exception {
+  public HttpResponse<String> signUp(String email, String password) throws Exception {
     return json(
         "POST",
         "/api/auth/signup",
@@ -55,18 +55,18 @@ final class Browser implements AutoCloseable {
             .formatted(email, password));
   }
 
-  HttpResponse<String> google(String token) throws Exception {
+  public HttpResponse<String> google(String token) throws Exception {
     return json("POST", "/api/auth/google", "{\"credential\":\"" + token + "\"}");
   }
 
   /** Signing out also drops the CSRF cookie, so the page asks for a new one, as the app does. */
-  HttpResponse<String> signOut() throws Exception {
+  public HttpResponse<String> signOut() throws Exception {
     HttpResponse<String> response = send("POST", "/api/auth/logout", null, "");
     get("/api/auth/session");
     return response;
   }
 
-  int status(String path) throws Exception {
+  public int status(String path) throws Exception {
     return get(path).statusCode();
   }
 

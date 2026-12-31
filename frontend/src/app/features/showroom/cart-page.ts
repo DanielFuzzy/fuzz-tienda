@@ -4,18 +4,21 @@ import { RouterLink } from '@angular/router';
 import { describeError } from '../../core/api/problem';
 import { TranslatePipe } from '../../shared/i18n/i18n';
 import { formatMoney } from '../../shared/money';
+import { leaveTo } from '../../shared/leave';
+import { CheckoutState, OrdersApi } from '../orders/orders.api';
 import { AvailabilityBadge } from './availability-badge';
 import { Exhibit, captionOf, countOf, nameOf, pictureOf, priceOf } from './showroom.api';
 import { ShopCurrency, pricedIn } from './shop-currency';
 import { REASONS, ShopLists } from './shop-lists';
 
 /**
- * What a person means to buy. Paying is not built yet: the checkout button only says so. Only what
- * can still be bought counts towards the total.
+ * What a person means to buy. They pay on Stripe's own page, exactly the amount and currency that
+ * the owner has set. The server decides again what can be bought and for how much.
  */
 @Component({
   selector: 'cv-cart-page',
   imports: [AvailabilityBadge, RouterLink, TranslatePipe],
+  host: { '(window:pageshow)': 'cameBack($event)' },
   template: `
     <p>
       <a routerLink="/catalogo/platillos">← {{ 'Back to the collection' | t }}</a>
@@ -59,13 +62,13 @@ import { REASONS, ShopLists } from './shop-lists';
                 <div class="about">
                   <a [routerLink]="['/catalogo', one.id]">{{ nameOf(one) }}</a>
                   <p class="muted">{{ captionOf(one) }}</p>
-                  @if (one.availability !== 'AVAILABLE_FOR_PURCHASE') {
+                  @if (!canBeBought(one)) {
                     <cv-availability-badge [availability]="one.availability" />
                     <p class="muted small">{{ 'It can no longer be bought.' | t }}</p>
                   }
                 </div>
                 <div class="side">
-                  @if (one.availability === 'AVAILABLE_FOR_PURCHASE' && priceOf(one); as price) {
+                  @if (canBeBought(one) && priceOf(one); as price) {
                     <strong>{{ price }}</strong>
                   }
                   <button
@@ -91,7 +94,7 @@ import { REASONS, ShopLists } from './shop-lists';
         </ul>
         <section class="summary panel" [attr.aria-label]="'Summary' | t">
           <p>{{ countOf(buyable().length) }}</p>
-          @if (total(); as sum) {
+          @if (total() !== charge() && total(); as sum) {
             <p class="total">
               <span>{{ 'Total' | t }}</span>
               <strong>{{ sum }}</strong>
@@ -102,18 +105,64 @@ import { REASONS, ShopLists } from './shop-lists';
               {{ 'Some cymbals have no price yet. Ask us and we will tell you.' | t }}
             </p>
           }
-          <button
-            type="button"
-            class="button primary"
-            [disabled]="!buyable().length"
-            (click)="checkout.set(true)"
-          >
-            {{ 'Proceed to checkout' | t }}
-          </button>
-          @if (checkout()) {
+          @if (checkout.hasValue() && checkout.value().available) {
+            @let state = checkout.value();
+            @if (charge(); as exact) {
+              <p class="charge">
+                <span>{{ 'You pay now' | t }}</span>
+                <strong>{{ exact }}</strong>
+              </p>
+              <p class="muted small">
+                {{
+                  'Only the cymbals. Shipping is not included: we will agree on it with you after the payment. No taxes are added.'
+                    | t
+                }}
+              </p>
+            }
+            @if (state.test) {
+              <p class="notice small">
+                {{
+                  'Stripe is in test mode. No money moves, but the cymbals are really marked as sold.'
+                    | t
+                }}
+              </p>
+            }
+            @if (blocked()) {
+              <p class="notice small">
+                {{ 'Remove what can’t be bought online to go on.' | t }}
+              </p>
+            } @else if (mixed()) {
+              <p class="notice small">
+                {{ 'These cymbals have prices in different currencies. Buy them separately.' | t }}
+              </p>
+            }
+            @if (paying()) {
+              <p class="notice small" role="status">
+                {{ 'These cymbals are reserved for you while you pay.' | t }}
+              </p>
+            }
+            @if (problem(); as message) {
+              <p class="notice error" role="alert">{{ message }}</p>
+            }
+            <button
+              type="button"
+              class="button primary"
+              [disabled]="busy() || blocked() || mixed()"
+              (click)="pay()"
+            >
+              {{ (busy() ? 'One moment…' : 'Proceed to checkout') | t }}
+            </button>
+            @if (paying()) {
+              <button type="button" class="text-button" [disabled]="busy()" (click)="cancel()">
+                {{ 'Don’t buy them for now' | t }}
+              </button>
+            }
+          } @else if (checkout.hasValue()) {
             <p class="notice" role="status">
-              {{ 'Paying online is coming soon. Your cart stays saved until then.' | t }}
+              {{ 'Paying online is not available yet. Your cart stays saved.' | t }}
             </p>
+          } @else if (checkout.error(); as failed) {
+            <p class="notice error" role="alert">{{ describeError(failed) }}</p>
           }
         </section>
       </div>
@@ -143,10 +192,12 @@ import { REASONS, ShopLists } from './shop-lists';
         margin: 0;
       }
     }
-    .total {
+    .total,
+    .charge {
       display: flex;
       justify-content: space-between;
       align-items: baseline;
+      gap: 1rem;
       font-size: 1.15rem;
     }
   `,
@@ -162,8 +213,13 @@ export class CartPage {
   protected readonly priceOf = priceOf;
   protected readonly pictureOf = pictureOf;
   protected readonly countOf = countOf;
-  /** Whether the person has tapped the checkout, which only says that it is coming. */
-  protected readonly checkout = signal(false);
+  private readonly orders = inject(OrdersApi);
+  protected readonly checkout = httpResource<CheckoutState>(() =>
+    this.lists.signedIn() ? '/api/me/checkout' : undefined,
+  );
+  /** A tap on the button is on its way, so that a second one does nothing. */
+  protected readonly busy = signal(false);
+  protected readonly problem = signal<string | null>(null);
 
   protected readonly exhibits = httpResource<Exhibit[]>(() =>
     this.lists.signedIn() ? '/api/showroom/cymbals' : undefined,
@@ -184,8 +240,37 @@ export class CartPage {
   protected readonly buyable = computed(() =>
     this.entries()
       .map((each) => each.exhibit)
-      .filter((one): one is Exhibit => one?.availability === 'AVAILABLE_FOR_PURCHASE'),
+      .filter((one): one is Exhibit => !!one && this.canBeBought(one)),
   );
+
+  /** Whatever a payment page is already open for looks reserved to everybody else. */
+  private readonly own = computed(
+    () => new Set(this.checkout.hasValue() ? this.checkout.value().openCymbals : []),
+  );
+  protected readonly paying = computed(() => this.own().size > 0);
+
+  /** Nothing is left out of a purchase silently, so they have to go first. */
+  protected readonly blocked = computed(
+    () => this.buyable().length < this.entries().length || this.unpriced(),
+  );
+
+  /** As the owner has set them, never converted. */
+  private readonly prices = computed(() =>
+    this.buyable().flatMap((one) => (one.price ? [one.price.set ?? one.price] : [])),
+  );
+  protected readonly mixed = computed(
+    () => new Set(this.prices().map((price) => price.currency)).size > 1,
+  );
+  /** Exactly what Stripe will collect. */
+  protected readonly charge = computed(() => {
+    const prices = this.prices();
+    if (!prices.length || this.blocked() || this.mixed()) {
+      return null;
+    }
+    // In cents, because sums of fractions are not exact.
+    const cents = prices.reduce((sum, price) => sum + Math.round(price.amount * 100), 0);
+    return formatMoney({ amount: cents / 100, currency: prices[0].currency });
+  });
 
   protected readonly unpriced = computed(() => this.buyable().some((one) => !one.price));
 
@@ -212,5 +297,52 @@ export class CartPage {
 
   constructor() {
     void this.lists.load();
+  }
+
+  protected canBeBought(one: Exhibit): boolean {
+    return one.availability === 'AVAILABLE_FOR_PURCHASE' || this.own().has(one.id);
+  }
+
+  protected async pay(): Promise<void> {
+    if (this.busy()) {
+      return;
+    }
+    this.busy.set(true);
+    this.problem.set(null);
+    try {
+      // It stays busy until the browser has left.
+      leaveTo(await this.orders.startCheckout());
+    } catch (problem) {
+      this.problem.set(describeError(problem));
+      this.busy.set(false);
+      this.look();
+    }
+  }
+
+  protected async cancel(): Promise<void> {
+    this.busy.set(true);
+    this.problem.set(null);
+    try {
+      await this.orders.cancelCheckout();
+    } catch (problem) {
+      this.problem.set(describeError(problem));
+    } finally {
+      this.busy.set(false);
+      this.look();
+    }
+  }
+
+  /** The browser's back button shows the page as it was left, with the button still busy. */
+  protected cameBack(event: PageTransitionEvent): void {
+    if (event.persisted) {
+      this.busy.set(false);
+      this.look();
+    }
+  }
+
+  private look(): void {
+    this.checkout.reload();
+    this.exhibits.reload();
+    void this.lists.refresh();
   }
 }

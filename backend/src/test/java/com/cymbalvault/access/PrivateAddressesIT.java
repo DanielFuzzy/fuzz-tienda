@@ -29,7 +29,9 @@ class PrivateAddressesIT {
           "/api/me",
           "/api/auth/",
           // Signed by Resend instead of a session.
-          "/api/mail/received");
+          "/api/mail/received",
+          // Signed by Stripe.
+          "/api/payments/stripe/webhook");
 
   @Autowired MockMvc mvc;
 

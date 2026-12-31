@@ -141,8 +141,8 @@ export const INTERFACE = {
   Accounts: 'Cuentas',
   Orders: 'Pedidos',
   Text: 'Texto',
-  'Ready for the checkout. Nothing sends them yet, because there are no orders.':
-    'Listos para cuando haya pago en línea. Todavía nada los envía, porque no hay pedidos.',
+  'They go out when somebody pays online, and when you mark an order as shipped.':
+    'Se envían cuando alguien paga en línea y cuando marcas un pedido como enviado.',
   'Welcome, with the link to confirm the email':
     'Bienvenida, con el enlace para confirmar el correo',
   'Welcome, for a Google account': 'Bienvenida, para una cuenta de Google',
@@ -1621,9 +1621,75 @@ export const INTERFACE = {
   Summary: 'Resumen',
   'Some cymbals have no price yet. Ask us and we will tell you.':
     'Algunos platillos todavía no tienen precio. Pregúntanos y te lo decimos.',
+  'You pay now': 'Pagas ahora',
+  'Only the cymbals. Shipping is not included: we will agree on it with you after the payment. No taxes are added.':
+    'Solo los platillos. El envío no está incluido: lo acordamos contigo después del pago. No se agregan impuestos.',
+  'Stripe is in test mode. No money moves, but the cymbals are really marked as sold.':
+    'Stripe está en modo de prueba. No se mueve dinero, pero los platillos sí quedan marcados como vendidos.',
+  'Remove what can’t be bought online to go on.':
+    'Quita lo que no se puede comprar en línea para continuar.',
+  'These cymbals have prices in different currencies. Buy them separately.':
+    'Estos platillos tienen precios en monedas distintas. Cómpralos por separado.',
+  'These cymbals are reserved for you while you pay.':
+    'Estos platillos están reservados para ti mientras pagas.',
+  'One moment…': 'Un momento…',
   'Proceed to checkout': 'Continuar con la compra',
-  'Paying online is coming soon. Your cart stays saved until then.':
-    'Muy pronto podrás pagar en línea. Mientras tanto, tu carrito queda guardado.',
+  'Don’t buy them for now': 'No comprarlos por ahora',
+  'Paying online is not available yet. Your cart stays saved.':
+    'Todavía no se puede pagar en línea. Tu carrito queda guardado.',
+
+  // Orders
+  'My orders': 'Mis pedidos',
+  'Order {0}': 'Pedido {0}',
+  'You have not ordered anything yet.': 'Todavía no has pedido nada.',
+  'This is a test. No money moved.': 'Es una prueba. No se movió dinero.',
+  'Your order is on its way': 'Tu pedido va en camino',
+  'Follow the parcel': 'Seguir el paquete',
+  'Thank you! Your order is paid': '¡Gracias! Tu pedido está pagado',
+  'We will write to you to agree on the shipping.': 'Te escribiremos para acordar el envío.',
+  'We are waiting for your payment': 'Estamos esperando tu pago',
+  'Your cymbals are reserved. As soon as the payment arrives, your order is confirmed.':
+    'Tus platillos están reservados. En cuanto llegue el pago, tu pedido queda confirmado.',
+  'This order was not paid': 'Este pedido no se pagó',
+  'Nothing was sold. What was in your cart is still there.':
+    'No se vendió nada. Lo que tenías en el carrito sigue ahí.',
+  'We are confirming your payment': 'Estamos confirmando tu pago',
+  'This usually takes a few seconds. If you have not paid yet, go on from your cart.':
+    'Normalmente tarda unos segundos. Si todavía no has pagado, continúa desde tu carrito.',
+  'Not included, to be agreed': 'No incluido, por acordar',
+  Tax: 'Impuestos',
+  'Paid online': 'Pagado en línea',
+  'To pay online': 'Por pagar en línea',
+  'Waiting for the payment': 'Esperando el pago',
+  'Payment on its way': 'Pago en camino',
+  'Not paid': 'Sin pagar',
+  Shipped: 'Enviado',
+  Test: 'Prueba',
+  'Needs a look': 'Hay que revisarlo',
+  'No orders yet.': 'Todavía no hay pedidos.',
+  'Stripe collected another amount than this order asked for. Look at the payment in Stripe. The cymbals stay reserved.':
+    'Stripe cobró una cantidad distinta de la de este pedido. Revisa el pago en Stripe. Los platillos siguen reservados.',
+  'It was paid when a cymbal was no longer available. Refund it in Stripe and tell the customer.':
+    'Se pagó cuando un platillo ya no estaba disponible. Reembólsalo en Stripe y avísale al cliente.',
+  'Paying online is off. The guide for the host says how to set up Stripe.':
+    'El pago en línea está apagado. La guía del servidor explica cómo configurar Stripe.',
+  'Stripe is in test mode. Only admins can check out, and no money moves. The cymbals of a test order are still marked as sold.':
+    'Stripe está en modo de prueba. Solo los administradores pueden pagar y no se mueve dinero. Aun así, los platillos de un pedido de prueba quedan marcados como vendidos.',
+  'There are live keys of Stripe, but selling is not approved in the settings yet, so nobody can pay.':
+    'Hay claves reales de Stripe, pero la venta todavía no está aprobada en la configuración, así que nadie puede pagar.',
+  'Emails about orders don’t go out yet, so look here for new orders.':
+    'Los correos de pedidos todavía no se envían, así que revisa aquí si hay pedidos nuevos.',
+  'If a cymbal is also offered somewhere else, such as Facebook, take that listing down.':
+    'Si un platillo también se ofrece en otro lugar, como Facebook, quita ese anuncio.',
+  'Payment in Stripe: {0}': 'Pago en Stripe: {0}',
+  Customer: 'Cliente',
+  'The payment page did not ask for one. Agree on it with the customer.':
+    'La página de pago no la pidió. Acuérdala con el cliente.',
+  'Send it': 'Enviarlo',
+  'Address to follow the parcel': 'Dirección para seguir el paquete',
+  'The customer gets an email with this, once emails are set up.':
+    'El cliente recibe un correo con estos datos, si los correos están configurados.',
+  'Mark as shipped': 'Marcar como enviado',
   'Sign in or create an account to keep your favorite cymbals.':
     'Entra o crea una cuenta para guardar tus platillos favoritos.',
   'Sign in or create an account to use your cart.': 'Entra o crea una cuenta para usar tu carrito.',
@@ -2375,6 +2441,26 @@ export const INTERFACE = {
  * that is missing here is shown in English.
  */
 export const SERVER: Readonly<Record<string, string>> = {
+  // Orders
+  'The cart is empty': 'El carrito está vacío',
+  'The cymbals in the cart have prices in different currencies. Buy them separately':
+    'Los platillos del carrito tienen precios en monedas distintas. Cómpralos por separado',
+  "Cymbals priced in {0} can't be paid online":
+    'Los platillos con precio en {0} no se pueden pagar en línea',
+  "Some cymbals in the cart can't be bought right now. Remove them to go on":
+    'Algunos platillos del carrito no se pueden comprar ahora. Quítalos para continuar',
+  'Paying online is not available yet': 'Todavía no se puede pagar en línea',
+  "The payment page can't be reached right now. Try again soon":
+    'La página de pago no responde ahora. Inténtalo de nuevo pronto',
+  'Your cart is being changed somewhere else. Try again':
+    'Tu carrito se está cambiando en otro lugar. Inténtalo de nuevo',
+  'You have just paid for this order. See it under My orders':
+    'Acabas de pagar este pedido. Míralo en Mis pedidos',
+  'Only a paid order can be shipped': 'Solo se puede enviar un pedido pagado',
+  'This order is already shipped': 'Este pedido ya se envió',
+  'Order not found': 'No se encontró el pedido',
+  'Somebody is paying for this cymbal in the shop right now. See the orders':
+    'Alguien está pagando este platillo en la tienda en este momento. Mira los pedidos',
   'Approve a selling price first': 'Primero aprueba un precio de venta',
   'The model or its condition has changed since you approved the price. Approve it again':
     'El modelo o su estado cambió desde que aprobaste el precio. Apruébalo otra vez',

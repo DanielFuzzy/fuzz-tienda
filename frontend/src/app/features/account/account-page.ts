@@ -110,6 +110,8 @@ import { AccountApi, Me } from './account.api';
           <a routerLink="/catalogo/favoritos">{{ 'My favorites' | t }}</a>
           ·
           <a routerLink="/catalogo/carrito">{{ 'My cart' | t }}</a>
+          ·
+          <a routerLink="/catalogo/pedidos">{{ 'My orders' | t }}</a>
         </p>
         <p>
           <a routerLink="/catalogo">{{ 'Back to the collection' | t }}</a>

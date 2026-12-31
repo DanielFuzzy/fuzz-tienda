@@ -24,6 +24,7 @@ Browser ── Angular ── /api ── Spring Boot ── PostgreSQL
                                ├─ showroom     the public collection, read-only
                                ├─ gifts        gifts that visitors can find, claims
                                ├─ shopping     favorites and the cart of each account
+                               ├─ orders       purchases in the shop, paid on Stripe's page
                                ├─ marketwatch  Gear Scout: searches on outside marketplaces, finds, decisions
                                ├─ email        the emails that the shop sends, through Resend
                                └─ shared       kernel: events, outbox, errors, clock, API problems
@@ -47,7 +48,8 @@ Browser ── Angular ── /api ── Spring Boot ── PostgreSQL
 | Pricing | `pricing` | Expense, MarketRules, MarketPrice, PriceDraft, PriceSuggestion and PriceDecision | Built, with research for Mexico only |
 | Showroom | `showroom` | Nothing. Puts together what visitors may see | Built |
 | Gifts | `gifts` | Campaign with its placement in the public cases, Claim | Built |
-| Shopping | `shopping` | The favorites and the cart of each account, as ids of cymbals | Built, without paying |
+| Shopping | `shopping` | The favorites and the cart of each account, as ids of cymbals | Built |
+| Orders | `orders` | CustomerOrder with what was bought, its payment and shipment, the announcements of Stripe | Built, without shipping rates, taxes and refunds |
 | Gear Scout | `marketwatch` | SearchDefinition, SearchSubscription, SearchExecution, DiscoveredOffer with sightings and snapshots, Review and Decision | Built, providers come one by one |
 
 Packages for planned contexts do not exist yet. Each arrives with its first working feature.
@@ -73,7 +75,7 @@ see [ADR 0012](adr/0012-deployment.md).
 - A module uses another one only through its `api` package, without cycles.
 
 In the database each context owns a schema (`collection`, `identity`, `storage`, `media`,
-`acquisition`, `currency`, `aiingestion`, `valuation`, `studio`, `sounds`, `sales`, `gifts`, `shopping`, `marketwatch`), the outbox lives in `messaging` and sessions in
+`acquisition`, `currency`, `aiingestion`, `valuation`, `studio`, `sounds`, `sales`, `gifts`, `shopping`, `orders`, `marketwatch`), the outbox lives in `messaging` and sessions in
 `access`. Foreign keys never cross schemas; other contexts keep the plain UUID.
 
 ## The collection model
@@ -187,17 +189,32 @@ See [ADR 0023](adr/0023-looking-into-a-column-and-the-public-collection.md) and
   added, nothing else. Pictures, prices and availability come from the showroom each time.
 - `/api/me/favorites` and `/api/me/cart` are for the account of the session only. `access` names that account
   through `SignedInAccounts` and announces a deleted one with `AccountDeleted`, which empties both lists.
-- Visitors who tap the heart or the cart are asked to sign in, and the tap is applied once they are back. Checkout
-  does nothing yet.
+- Visitors who tap the heart or the cart are asked to sign in, and the tap is applied once they are back.
 
 See [ADR 0059](adr/0059-favorites-and-cart.md).
+
+## Orders and paying
+
+- `POST /api/me/checkout` turns the cart of the session into an order. The browser sends nothing else: what can be
+  bought and for how much comes from `showroom.api.ShopItems`. One order has one currency and is never converted.
+- `sales` keeps a hold on every cymbal of an open payment, so that nobody else can pay for it and the owner can't
+  record a sale. Two transactions surround the call to Stripe; none waits for it.
+- Stripe shows the payment page and tells the outcome to `POST /api/payments/stripe/webhook`, the only public
+  address of the module. Its signature covers the raw body. An order is paid only by that, or by asking Stripe
+  itself, never because the browser came back. Each announcement counts once, and a paid order stays paid.
+- Every minute, payments whose time is over are asked about at Stripe, in case an announcement got lost.
+- Once paid, the cymbals are sold, leave that cart, and the emails go out through the outbox, each at most once
+  per order.
+- Only `infrastructure.StripeGateway` knows Stripe's library. The port is `application.PaymentGateway`.
+
+See [ADR 0061](adr/0061-stripe-hosted-checkout.md).
 
 ## Emails
 
 - `email` writes every email of the shop, in Spanish and English, as HTML and as text, and hands it to Resend.
   Other modules pass it a record of `email.api.ShopEmail`; it keeps nothing and knows no other module.
-- `access` sends the emails about accounts, and sets a forgotten password with a link from one. The emails about
-  orders wait for a checkout.
+- `access` sends the emails about accounts, and sets a forgotten password with a link from one. `orders` sends
+  those about orders.
 - Without the key and a sender, emails are only logged. Admins see them all on the page **Emails**.
 
 See [ADR 0060](adr/0060-emails-of-the-shop.md).

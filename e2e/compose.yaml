@@ -43,8 +43,30 @@ services:
       timeout: 3s
       retries: 30
 
+  stripe:
+    image: node:24-alpine
+    command: ["node", "/stripe-stand-in.mjs"]
+    init: true
+    profiles: [app]
+    environment:
+      WEBHOOK_SECRET: for-browser-tests-only
+    ports:
+      # The browser opens its payment page.
+      - "127.0.0.1:9914:9914"
+    volumes:
+      - ./e2e/stripe-stand-in.mjs:/stripe-stand-in.mjs:ro
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:9914/"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
   app:
     environment:
+      # Made up, and in the form of a test key: only admins can pay with it.
+      CYMBAL_STRIPE_SECRET_KEY: sk_test_stand-in
+      CYMBAL_STRIPE_WEBHOOK_SECRET: for-browser-tests-only
+      CYMBAL_VAULT_STRIPE_URL: http://stripe:9914
       CYMBAL_MAIL_API_KEY: stand-in
       # "for browser tests only", the same as in the test.
       CYMBAL_MAIL_WEBHOOK_SECRET: whsec_Zm9yIGJyb3dzZXIgdGVzdHMgb25seQ==
@@ -63,3 +85,4 @@ services:
       ai: { condition: service_healthy }
       cut-out: { condition: service_healthy }
       mail: { condition: service_healthy }
+      stripe: { condition: service_healthy }

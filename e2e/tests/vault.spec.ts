@@ -1352,6 +1352,55 @@ test('a visitor makes a client account, which never sees the private area', asyn
   await expect(page.getByRole('link', { name: 'Sign in' })).toBeVisible();
 });
 
+test('a cymbal is paid on the page of Stripe, sold, and marked as shipped', async ({ page }) => {
+  await signIn(page, '/collection');
+  await expect(page.getByRole('heading', { name: 'Collection', exact: true })).toBeVisible();
+  // One of those that were scanned and put away before.
+  const shown = await (await page.request.get('/api/showroom/cymbals')).json();
+  const { id } = shown.find(
+    (each: { availability: string; price: { amount: number } | null }) =>
+      each.availability === 'IN_COLLECTION_NOT_FOR_SALE' && each.price?.amount === 2000,
+  );
+  await page.goto(`/cymbals/${id}`);
+  await page.getByRole('button', { name: 'Put up for sale' }).click();
+  await expect(page).toHaveURL(/\/sales\/[0-9a-f-]+$/);
+  await page.locator('#listing-price').fill('2100');
+  await page.locator('#listing-currency').selectOption('MXN');
+  await page.locator('#listing-condition').selectOption({ label: 'Used, good' });
+  await page.getByRole('button', { name: 'Approve for export' }).click();
+  await expect(page.getByRole('link', { name: 'Go to the export' })).toBeVisible();
+
+  await page.goto(`/catalogo/${id}`);
+  await page.getByRole('button', { name: 'Add to cart' }).click();
+  await page.goto('/catalogo/carrito');
+  await expect(page.getByText('You pay now')).toBeVisible();
+  await expect(page.locator('.charge')).toContainText('MX$2,100.00');
+  await expect(page.getByText(/Shipping is not included/)).toBeVisible();
+  await page.getByRole('button', { name: 'Proceed to checkout' }).click();
+
+  // Going back is not paying, and the same payment goes on.
+  await expect(page.getByRole('heading', { name: '210000 mxn' })).toBeVisible();
+  await page.getByRole('link', { name: 'Back' }).click();
+  await expect(page.getByText('These cymbals are reserved for you while you pay.')).toBeVisible();
+  await page.getByRole('button', { name: 'Proceed to checkout' }).click();
+  await page.getByRole('button', { name: 'Pay' }).click();
+
+  await expect(page).toHaveURL(/\/catalogo\/pedidos\/[0-9a-f-]+$/);
+  await expect(page.getByRole('heading', { name: 'Thank you! Your order is paid' })).toBeVisible();
+  const order = page.url().split('/').at(-1)!;
+  const sold = await (await page.request.get(`/api/showroom/cymbals/${id}`)).json();
+  expect(sold.exhibit.availability).toBe('SOLD');
+  await page.goto('/catalogo/carrito');
+  await expect(page.getByText('Your cart is empty.')).toBeVisible();
+
+  await page.goto('/orders');
+  await page.locator(`a[href$="${order}"]`).click();
+  await page.getByLabel('Carrier').fill('Estafeta');
+  await page.getByRole('button', { name: 'Mark as shipped' }).click();
+  await expect(page.getByRole('heading', { name: 'Shipped' })).toBeVisible();
+  expect(complaints).toEqual([]);
+});
+
 // Comes last among the tests that sign in, because it slows signing in down.
 test('guessing is slowed down', async ({ page }) => {
   // An address of its own, or the next run would still be locked out.
