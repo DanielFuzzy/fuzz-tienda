@@ -29,10 +29,12 @@ record EbayProperties(
   }
 
   boolean configured() {
-    return clientId != null
-        && !clientId.isBlank()
-        && clientSecret != null
-        && !clientSecret.isBlank();
+    return set(clientId) && set(clientSecret);
+  }
+
+  /** A placeholder copied from .env.example counts as missing. */
+  static boolean set(String value) {
+    return value != null && !value.isBlank() && !value.strip().equalsIgnoreCase("change-me");
   }
 
   String api() {
