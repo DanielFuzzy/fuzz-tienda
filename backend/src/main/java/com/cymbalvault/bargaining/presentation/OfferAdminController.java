@@ -1,8 +1,8 @@
 package com.cymbalvault.bargaining.presentation;
 
-import com.cymbalvault.bargaining.application.OfferService;
 import com.cymbalvault.bargaining.application.OfferViews.Rules;
 import com.cymbalvault.bargaining.application.OfferViews.ShopOffer;
+import com.cymbalvault.bargaining.application.PriceOfferService;
 import java.math.BigDecimal;
 import java.security.Principal;
 import java.util.List;
@@ -34,9 +34,9 @@ class OfferAdminController {
 
   record FixedPrice(boolean fixedPrice) {}
 
-  private final OfferService offers;
+  private final PriceOfferService offers;
 
-  OfferAdminController(OfferService offers) {
+  OfferAdminController(PriceOfferService offers) {
     this.offers = offers;
   }
 

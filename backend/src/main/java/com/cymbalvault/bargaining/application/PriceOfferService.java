@@ -41,7 +41,7 @@ import org.springframework.transaction.annotation.Transactional;
  * checkout, and until then the shop and the client settle the rest themselves.
  */
 @Service
-public class OfferService implements AgreedPrices {
+public class PriceOfferService implements AgreedPrices {
 
   /** Where the shop is, for the days that the emails name. */
   static final ZoneId SHOP_ZONE = ZoneId.of("America/Mexico_City");
@@ -56,7 +56,7 @@ public class OfferService implements AgreedPrices {
   private final Clock clock;
   private final String publicUrl;
 
-  OfferService(
+  PriceOfferService(
       PriceOffers offers,
       ShopWindow window,
       AccountDirectory people,
@@ -97,7 +97,7 @@ public class OfferService implements AgreedPrices {
     if (offers.fixed(cymbalId)) {
       throw new RuleViolationException("offers_fixed", "This cymbal has a fixed price");
     }
-    ForSale cymbal = window.forSale(cymbalId).orElseThrow(OfferService::notForSale);
+    ForSale cymbal = window.forSale(cymbalId).orElseThrow(PriceOfferService::notForSale);
     for (PriceOffer earlier : offers.ofAccount(accountId)) {
       if (earlier.cymbalId().equals(cymbalId) && earlier.state().open()) {
         throw new ConflictException(
@@ -113,7 +113,7 @@ public class OfferService implements AgreedPrices {
       throw new RuleViolationException(
           "offers_too_many", "You have many offers waiting already. Wait for their answers");
     }
-    Person client = people.person(accountId).orElseThrow(OfferService::unknown);
+    Person client = people.person(accountId).orElseThrow(PriceOfferService::unknown);
     PriceOffer offer =
         PriceOffer.make(
             UUID.randomUUID(),
@@ -131,7 +131,7 @@ public class OfferService implements AgreedPrices {
       emails.sendSoon(
           new ShopEmail.OfferReceived(shop, bargain(offer, ADMIN_PAGE), recipient(client)));
     }
-    return ClientOffer.of(offers.byId(offer.id()).orElseThrow(OfferService::missing));
+    return ClientOffer.of(offers.byId(offer.id()).orElseThrow(PriceOfferService::missing));
   }
 
   /** Takes the shop's price. */
@@ -140,11 +140,11 @@ public class OfferService implements AgreedPrices {
     runOut();
     PriceOffer offer = ownOffer(accountId, offerId);
     if (offer.state() == OfferState.COUNTERED) {
-      window.forSale(offer.cymbalId()).orElseThrow(OfferService::notForSale);
+      window.forSale(offer.cymbalId()).orElseThrow(PriceOfferService::notForSale);
       requireNoOtherAgreement(offer);
     }
     PriceOffer taken = save(offer.takeCounter(clock.instant()));
-    Recipient client = people.person(accountId).map(OfferService::recipient).orElse(gone());
+    Recipient client = people.person(accountId).map(PriceOfferService::recipient).orElse(gone());
     for (Recipient shop : shop()) {
       emails.sendSoon(new ShopEmail.CounterTaken(shop, bargain(taken, ADMIN_PAGE), client));
     }
@@ -181,7 +181,7 @@ public class OfferService implements AgreedPrices {
     runOut();
     PriceOffer offer = current(offerId, version);
     if (offer.state() == OfferState.PENDING) {
-      window.forSale(offer.cymbalId()).orElseThrow(OfferService::notForSale);
+      window.forSale(offer.cymbalId()).orElseThrow(PriceOfferService::notForSale);
       requireNoOtherAgreement(offer);
     }
     PriceOffer accepted = save(offer.accept(by, note, clock.instant()));
@@ -278,11 +278,11 @@ public class OfferService implements AgreedPrices {
     return offers
         .byId(offerId)
         .filter(offer -> offer.accountId().equals(accountId))
-        .orElseThrow(OfferService::missing);
+        .orElseThrow(PriceOfferService::missing);
   }
 
   private PriceOffer current(UUID offerId, int version) {
-    PriceOffer offer = offers.byId(offerId).orElseThrow(OfferService::missing);
+    PriceOffer offer = offers.byId(offerId).orElseThrow(PriceOfferService::missing);
     if (offer.version() != version) {
       throw changed();
     }
@@ -293,7 +293,7 @@ public class OfferService implements AgreedPrices {
     if (!offers.update(offer)) {
       throw changed();
     }
-    return offers.byId(offer.id()).orElseThrow(OfferService::missing);
+    return offers.byId(offer.id()).orElseThrow(PriceOfferService::missing);
   }
 
   private void tellClient(PriceOffer offer, ClientEmail email) {
@@ -311,7 +311,7 @@ public class OfferService implements AgreedPrices {
     }
     return people.admins().stream()
         .filter(admin -> !admin.email().isBlank())
-        .map(OfferService::recipient)
+        .map(PriceOfferService::recipient)
         .toList();
   }
 

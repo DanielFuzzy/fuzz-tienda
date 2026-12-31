@@ -1,9 +1,9 @@
 package com.cymbalvault.bargaining.presentation;
 
 import com.cymbalvault.access.api.SignedInAccounts;
-import com.cymbalvault.bargaining.application.OfferService;
 import com.cymbalvault.bargaining.application.OfferViews.ClientOffer;
 import com.cymbalvault.bargaining.application.OfferViews.Openness;
+import com.cymbalvault.bargaining.application.PriceOfferService;
 import java.math.BigDecimal;
 import java.security.Principal;
 import java.util.List;
@@ -30,10 +30,10 @@ class OfferController {
    */
   record NewOffer(UUID cymbalId, BigDecimal amount, String message) {}
 
-  private final OfferService offers;
+  private final PriceOfferService offers;
   private final SignedInAccounts accounts;
 
-  OfferController(OfferService offers, SignedInAccounts accounts) {
+  OfferController(PriceOfferService offers, SignedInAccounts accounts) {
     this.offers = offers;
     this.accounts = accounts;
   }

@@ -1,17 +1,17 @@
 package com.cymbalvault.bargaining.infrastructure;
 
 import com.cymbalvault.access.api.AccountDeleted;
-import com.cymbalvault.bargaining.application.OfferService;
+import com.cymbalvault.bargaining.application.PriceOfferService;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
 /** A deleted account leaves no offers behind. Runs in the transaction that deletes it. */
 @Component
-class DeletedAccountListener {
+class OffersOfDeletedAccounts {
 
-  private final OfferService offers;
+  private final PriceOfferService offers;
 
-  DeletedAccountListener(OfferService offers) {
+  OffersOfDeletedAccounts(PriceOfferService offers) {
     this.offers = offers;
   }
 
