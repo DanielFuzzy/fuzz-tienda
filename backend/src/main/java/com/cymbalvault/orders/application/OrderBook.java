@@ -190,7 +190,11 @@ class OrderBook {
       case PAID -> pay(order, session);
       case WAITING -> {
         if (order.payment().payable()) {
-          orders.save(order.processing(session.id()).told(session.contact(), session.delivery()));
+          orders.save(
+              order
+                  .processing(session.id())
+                  .taxed(session.tax())
+                  .told(session.contact(), session.delivery()));
           notify(order, NoticeKind.PLACED_UNPAID);
         }
       }
@@ -228,6 +232,7 @@ class OrderBook {
     CustomerOrder paid =
         order
             .paid(session.id(), session.paymentId(), clock.instant())
+            .taxed(session.tax())
             .told(session.contact(), session.delivery());
     if (!impossible.isEmpty()) {
       log.error("Order {} was paid, but not all of it is available any more", order.number());

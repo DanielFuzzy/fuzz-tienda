@@ -1660,7 +1660,14 @@ export const INTERFACE = {
   'This usually takes a few seconds. If you have not paid yet, go on from your cart.':
     'Normalmente tarda unos segundos. Si todavía no has pagado, continúa desde tu carrito.',
   'Not included, to be agreed': 'No incluido, por acordar',
-  Tax: 'Impuestos',
+  'IVA included': 'IVA incluido',
+  'Stripe found no tax in this order. Check in Stripe that the shop is registered for tax where this order goes.':
+    'Stripe no encontró impuestos en este pedido. Revisa en Stripe que la tienda esté registrada para impuestos en el lugar de envío.',
+  'Only the cymbals, with IVA included. Shipping is not included: we will agree on it with you after the payment.':
+    'Solo los platillos, con IVA incluido. El envío no está incluido: lo acordaremos contigo después del pago.',
+  'Do you need a factura? Write to us with your order number.':
+    '¿Necesitas factura? Escríbenos con el número de tu pedido.',
+  'Hi, I need a factura for my order {0}.': 'Hola, necesito factura de mi pedido {0}.',
   'Paid online': 'Pagado en línea',
   'To pay online': 'Por pagar en línea',
   'Waiting for the payment': 'Esperando el pago',

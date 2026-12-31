@@ -95,6 +95,7 @@ public sealed interface ShopEmail {
    *
    * @param currency the ISO code, such as MXN
    * @param shipping empty while it is not known
+   * @param tax how much of the total is tax, empty when it wasn't calculated
    * @param shipTo the lines of the address, empty for a pickup
    * @param link the page of the order, or empty
    */
@@ -102,6 +103,7 @@ public sealed interface ShopEmail {
       String number,
       List<Line> lines,
       BigDecimal shipping,
+      BigDecimal tax,
       BigDecimal total,
       String currency,
       List<String> shipTo,

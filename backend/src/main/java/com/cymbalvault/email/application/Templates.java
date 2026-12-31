@@ -688,6 +688,12 @@ public final class Templates {
                   : money(order.shipping(), order.currency(), english);
       row(say("Envío", "Shipping"), shipping, false);
       row(say("Total", "Total"), money(order.total(), order.currency(), english), true);
+      if (order.tax() != null && order.tax().signum() > 0) {
+        row(
+            say("IVA incluido en el total", "VAT (IVA) included in the total"),
+            money(order.tax(), order.currency(), english),
+            false);
+      }
       html.append("</table>");
       if (!order.shipTo().isEmpty()) {
         html.append("<p style=\"margin:0 0 16px;\"><strong>")

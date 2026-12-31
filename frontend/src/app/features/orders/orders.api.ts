@@ -37,7 +37,7 @@ export interface Order {
   subtotal: Money;
   /** Null while it is still to be agreed on. */
   shipping: number | null;
-  /** Null when none was calculated. */
+  /** How much of the total is tax. Null when none was calculated. */
   tax: number | null;
   /** What was collected online. */
   total: Money;
@@ -71,6 +71,8 @@ export interface CheckoutState {
   /** With Stripe's test keys, which only admins can use. */
   test: boolean;
   asksForAddress: boolean;
+  /** Whether Stripe works out the tax that the prices include. */
+  taxIncluded: boolean;
   openCymbals: string[];
   /** Where this person pays something else than the shop shows, as after an offer. */
   ownPrices: { cymbalId: string; price: Money; agreed: boolean }[];

@@ -86,6 +86,7 @@ originals.
 | `CYMBAL_ORDER_NOTICE_TO` | Optional: where the shop hears about new orders. Without it, `CYMBAL_OWNER_EMAIL` |
 | `CYMBAL_STRIPE_SECRET_KEY`, `CYMBAL_STRIPE_WEBHOOK_SECRET` | Optional and **secret**: paying online, see [Paying online](#paying-online). Off without both |
 | `CYMBAL_CHECKOUT_COUNTRIES` | Optional: where the shop sends to, such as `MX,US`. The payment page asks for an address there. Without any, it asks for none |
+| `CYMBAL_CHECKOUT_TAX`, `CYMBAL_CHECKOUT_TAX_CODE` | Optional: `true` lets Stripe Tax work out the IVA within the prices, see [Paying online](#paying-online) |
 | `CYMBAL_CHECKOUT_LIVE` | `true` lets customers pay with live keys. Without it, live keys do nothing |
 | `CYMBAL_MEDIA_BUCKET`, `CYMBAL_MEDIA_REGION` | From the bucket |
 | `CYMBAL_MEDIA_ENDPOINT`, `CYMBAL_MEDIA_PATH_STYLE` | Only for services other than AWS. Path style is `false` unless set |
@@ -167,7 +168,18 @@ test order are really marked as sold and leave the shop. So never try it with th
 - **Shipping.** The application charges only the cymbals. The cart, the payment page and the emails say that shipping
   is not included and will be agreed on. If that is how you want to sell, set the countries that you send to in
   `CYMBAL_CHECKOUT_COUNTRIES`. Rates of any kind have to be built first.
-- **Taxes.** None are calculated or shown. Ask your accountant whether your prices need them.
+- **Taxes.** None are calculated or shown unless `CYMBAL_CHECKOUT_TAX` is `true`. Then Stripe Tax works out the IVA
+  that the prices include: the customer pays the price of the shop, and the order, its emails and the payment page say
+  how much of it is IVA. Set it up in Stripe first, in the sandbox and again in live mode, because settings are not
+  copied:
+  1. Under **Tax**, enter the address of the shop and add the registration for Mexico. Without it, Stripe finds no tax
+     and says nothing. The page of an order warns you then.
+  2. Set `CYMBAL_CHECKOUT_COUNTRIES=MX`, because the tax depends on the address.
+  3. Ask your accountant about the category, which is Stripe's *General - Tangible Goods* unless
+     `CYMBAL_CHECKOUT_TAX_CODE` says otherwise, and about IVA on used cymbals. Stripe Tax doesn't know the lower rate of
+     the border regions, charges a fee of its own, and files nothing with the SAT.
+
+  Shipping that you charge apart is not part of it, and neither is the factura: customers are told to ask you for one.
 
 **Go live:**
 

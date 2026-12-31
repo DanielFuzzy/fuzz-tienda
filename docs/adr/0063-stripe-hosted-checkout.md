@@ -230,6 +230,10 @@ Decisions that the direction above left open:
   page is closed at Stripe first; if it was paid a moment ago, that order counts and nothing is charged again.
 - **Another amount or currency than asked for** is never taken as paid. The order is marked for the owner and its
   cymbals stay held. If a cymbal is gone when a payment arrives, the order is paid and marked, to be refunded.
+- **Tax** is off unless `CYMBAL_CHECKOUT_TAX` is set, decided by the owner after the first version. Prices include it, so
+  what is charged stays the price of the shop and the check of the amount stays the same. Stripe Tax works it out from
+  the address, and the order keeps the result. A result of zero is shown to the owner as a warning, because that is what
+  Stripe answers when the shop's registration is missing.
 - **Refunds and disputes** are handled in Stripe, and the order shows them. An announcement only says that something
   changed: the application then asks Stripe for all refunds and disputes of that payment, so the order of announcements
   doesn't matter. Only refunds that succeeded count, and one that fails later is taken back. The cymbals stay sold.

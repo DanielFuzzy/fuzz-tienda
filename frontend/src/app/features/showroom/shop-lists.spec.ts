@@ -157,6 +157,7 @@ describe('ShopLists', () => {
       available: true,
       test: false,
       asksForAddress: true,
+      taxIncluded: false,
       openCymbals: [],
       ownPrices: [],
       ...state,

@@ -76,6 +76,7 @@ class EmailServiceTest {
             "1",
             List.of(new ShopEmail.Line("Ride", BigDecimal.TEN, "")),
             BigDecimal.ZERO,
+            null,
             BigDecimal.TEN,
             "MXN",
             List.of(),

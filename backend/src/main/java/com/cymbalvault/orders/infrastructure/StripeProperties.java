@@ -20,6 +20,9 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  *     keys do nothing without it
  * @param countries where the shop sends to, as codes such as MX. Without any, the payment page
  *     doesn't ask for an address
+ * @param tax whether Stripe works out the tax that the prices include. It needs the address and the
+ *     registrations of the shop in Stripe, and without them it finds none
+ * @param taxCode what the shop sells, in Stripe's list. Tangible goods unless set
  * @param url only for tests, which talk to a stand-in
  */
 @ConfigurationProperties("cymbal-vault.stripe")
@@ -28,6 +31,8 @@ record StripeProperties(
     String webhookSecret,
     @DefaultValue("false") boolean liveApproved,
     List<String> countries,
+    @DefaultValue("false") boolean tax,
+    @DefaultValue("txcd_99999999") String taxCode,
     @DefaultValue("https://api.stripe.com") URI url) {
 
   private static final Logger log = LoggerFactory.getLogger(StripeProperties.class);
@@ -88,6 +93,6 @@ record StripeProperties(
   /** Keeps the secrets out of logs. */
   @Override
   public String toString() {
-    return "StripeProperties[countries=" + countries + "]";
+    return "StripeProperties[countries=" + countries + ", tax=" + tax + "]";
   }
 }

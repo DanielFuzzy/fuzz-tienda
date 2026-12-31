@@ -98,7 +98,7 @@ class JdbcOrders implements Orders {
     }
   }
 
-  /** What was ordered and its amounts are never written again. */
+  /** What was ordered and for how much is never written again. The tax is only known later. */
   @Override
   public void save(CustomerOrder order) {
     Shipment shipment = order.shipment();
@@ -110,7 +110,8 @@ class JdbcOrders implements Orders {
                 payment_intent_id = :intent, paid_at = :paid, ship_name = :shipName,
                 ship_phone = :shipPhone, ship_address = :address, carrier = :carrier,
                 tracking = :tracking, tracking_url = :trackingUrl, shipped_at = :shipped,
-                refunded = :refunded, dispute = :dispute, returns_known_at = :known
+                refunded = :refunded, dispute = :dispute, returns_known_at = :known,
+                tax = :tax
             where id = :id
             """)
         .param("id", order.id())
@@ -129,6 +130,7 @@ class JdbcOrders implements Orders {
         .param("tracking", shipment == null ? null : shipment.tracking())
         .param("trackingUrl", shipment == null ? null : shipment.trackingUrl())
         .param("shipped", shipment == null ? null : utc(shipment.shippedAt()))
+        .param("tax", order.amounts().tax())
         .param("refunded", order.returns().refunded())
         .param(
             "dispute", order.returns().dispute() == null ? null : order.returns().dispute().name())

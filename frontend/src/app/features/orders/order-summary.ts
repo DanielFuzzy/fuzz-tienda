@@ -26,12 +26,12 @@ import { Order } from './orders.api';
             : formatMoney({ amount: one.shipping, currency: one.total.currency })
         }}
       </dd>
-      @if (one.tax !== null) {
-        <dt>{{ 'Tax' | t }}</dt>
-        <dd>{{ formatMoney({ amount: one.tax, currency: one.total.currency }) }}</dd>
-      }
       <dt class="total">{{ (one.payment === 'PAID' ? 'Paid online' : 'To pay online') | t }}</dt>
       <dd class="total">{{ formatMoney(one.total) }}</dd>
+      @if (one.tax) {
+        <dt>{{ 'IVA included' | t }}</dt>
+        <dd>{{ formatMoney({ amount: one.tax, currency: one.total.currency }) }}</dd>
+      }
       @if (one.refunded !== null) {
         <dt>{{ 'Refunded' | t }}</dt>
         <dd>{{ formatMoney({ amount: one.refunded, currency: one.total.currency }) }}</dd>

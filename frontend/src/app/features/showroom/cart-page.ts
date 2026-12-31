@@ -117,8 +117,10 @@ import { REASONS, ShopLists } from './shop-lists';
               </p>
               <p class="muted small">
                 {{
-                  'Only the cymbals. Shipping is not included: we will agree on it with you after the payment. No taxes are added.'
-                    | t
+                  (state.taxIncluded
+                    ? 'Only the cymbals, with IVA included. Shipping is not included: we will agree on it with you after the payment.'
+                    : 'Only the cymbals. Shipping is not included: we will agree on it with you after the payment. No taxes are added.'
+                  ) | t
                 }}
               </p>
             }
