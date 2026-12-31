@@ -93,10 +93,10 @@ class TemplatesTest {
         templates.render(
             new ShopEmail.Welcome(
                 new Recipient("a@example.com", "<script>alert(1)</script>", "es"),
-                "https://fuzztienda.com/cuenta/confirmar?token=a&b=\"c\""));
+                "https://fuzztienda.com/cuenta/confirmar?token=a&b='c'"));
     assertThat(email.html())
         .doesNotContain("<script>")
-        .contains("&lt;script&gt;", "token=a&amp;b=&quot;c&quot;");
+        .contains("&lt;script&gt;", "token=a&amp;b=&#39;c&#39;");
   }
 
   @Test
