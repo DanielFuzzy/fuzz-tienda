@@ -3,6 +3,8 @@ package com.cymbalvault.access;
 import static com.cymbalvault.CsrfCookie.csrfCookie;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.matchesPattern;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -112,6 +114,17 @@ class AccessIT {
                 .string(
                     "Content-Security-Policy",
                     containsString("connect-src 'self' " + bucketEndpoint)))
+        .andExpect(
+            header()
+                .string(
+                    "Content-Security-Policy",
+                    matchesPattern(
+                        ".*; img-src 'self' [^;]*"
+                            + bucketEndpoint
+                            + " https://i\\.ebayimg\\.com;.*")))
+        // Only pictures, and nothing else, may come from eBay.
+        .andExpect(
+            header().string("Content-Security-Policy", not(matchesPattern(".*ebayimg.*ebayimg.*"))))
         .andExpect(header().string("Permissions-Policy", containsString("microphone=(self)")))
         .andExpect(header().string("X-Content-Type-Options", "nosniff"))
         .andExpect(header().string("X-Frame-Options", "DENY"));

@@ -94,6 +94,12 @@ class SecurityConfiguration {
         .build();
   }
 
+  /**
+   * Finds of Gear Scout are shown with eBay's own pictures, which may not be copied (ADR 0056).
+   * Pictures only: nothing else may come from there or go there.
+   */
+  private static final String EBAY_PICTURES = "https://i.ebayimg.com";
+
   /** Pictures and recordings come straight from the bucket, and uploads go straight to it. */
   private static String policy(FileOrigins fileOrigins) {
     String files = String.join(" ", fileOrigins.all());
@@ -104,7 +110,7 @@ class SecurityConfiguration {
         // Angular adds the styles of its components while running.
         "style-src 'self' 'unsafe-inline'",
         "font-src 'self'",
-        "img-src 'self' blob: data: " + files,
+        "img-src 'self' blob: data: " + files + " " + EBAY_PICTURES,
         "media-src 'self' blob: " + files,
         "connect-src 'self' " + files,
         "base-uri 'self'",
