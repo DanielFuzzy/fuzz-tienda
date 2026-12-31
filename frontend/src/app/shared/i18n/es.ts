@@ -1575,8 +1575,7 @@ export const INTERFACE = {
     'Muy pronto podrás pagar en línea. Mientras tanto, tu carrito queda guardado.',
   'Sign in or create an account to keep your favorite cymbals.':
     'Entra o crea una cuenta para guardar tus platillos favoritos.',
-  'Sign in or create an account to use your cart.':
-    'Entra o crea una cuenta para usar tu carrito.',
+  'Sign in or create an account to use your cart.': 'Entra o crea una cuenta para usar tu carrito.',
 
   // Finding a place in the drawers
   'Registered. Now find its place.': 'Registrado. Ahora busca su sitio.',

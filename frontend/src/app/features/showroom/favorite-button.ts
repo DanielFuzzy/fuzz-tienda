@@ -11,7 +11,9 @@ import { ShopLists } from './shop-lists';
       type="button"
       [class.chosen]="chosen()"
       [attr.aria-pressed]="chosen()"
-      [attr.aria-label]="(chosen() ? 'Remove {0} from favorites' : 'Add {0} to favorites') | t: name()"
+      [attr.aria-label]="
+        (chosen() ? 'Remove {0} from favorites' : 'Add {0} to favorites') | t: name()
+      "
       [title]="(chosen() ? 'In your favorites' : 'Add to favorites') | t"
       [disabled]="lists.isBusy('favorites', cymbalId())"
       (click)="lists.toggle('favorites', cymbalId()); $event.stopPropagation()"

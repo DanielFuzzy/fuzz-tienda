@@ -102,9 +102,8 @@ describe('ShopLists', () => {
     const lists = await signedIn([], []);
     const added = lists.add('cart', CRASH);
     expect(lists.has('cart', CRASH)).toBe(true);
-    http
-      .expectOne({ method: 'PUT', url: `/api/me/cart/${CRASH}` })
-      .flush({ code: 'list_full' }, { status: 422, statusText: 'Unprocessable' });
+    const refused = http.expectOne({ method: 'PUT', url: `/api/me/cart/${CRASH}` });
+    refused.flush({ code: 'list_full' }, { status: 422, statusText: 'Unprocessable' });
     await added;
     expect(lists.has('cart', CRASH)).toBe(false);
     expect(lists.error()).toBe(true);
@@ -136,7 +135,7 @@ describe('ShopLists', () => {
     expect(sessionStorage.length).toBe(0);
   });
 
-  it('adds up only what can still be bought, and checkout only says that it is coming', async () => {
+  it('adds up only what can be bought, and checkout only says it is coming', async () => {
     await signedIn([], [CRASH, RIDE, HAT]);
     const harness = await RouterTestingHarness.create();
     const page = harness.routeNativeElement!;
@@ -157,10 +156,8 @@ describe('ShopLists', () => {
     expect(text).toContain('2 cymbals');
     expect(text).toMatch(/Total \$6,500\.00 MXN/);
 
-    const checkout = [...page.querySelectorAll('button')].find((each) =>
-      each.textContent!.includes('Proceed to checkout'),
-    )!;
-    checkout.click();
+    const buttons = [...page.querySelectorAll('button')];
+    buttons.find((each) => each.textContent!.includes('Proceed to checkout'))!.click();
     harness.detectChanges();
     expect(page.textContent).toContain('Paying online is coming soon.');
     http.expectNone(() => true);
@@ -173,9 +170,8 @@ describe('ShopLists', () => {
     await settle();
     const harness = await RouterTestingHarness.create('/catalogo/favoritos');
     harness.detectChanges();
-    expect(harness.routeNativeElement!.textContent).toContain(
-      'Sign in to keep your favorite cymbals here.',
-    );
+    const text = harness.routeNativeElement!.textContent;
+    expect(text).toContain('Sign in to keep your favorite cymbals here.');
     http.expectNone('/api/showroom/cymbals');
   });
 });

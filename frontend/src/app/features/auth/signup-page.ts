@@ -57,7 +57,9 @@ import { landing } from './login-page';
       <div class="links">
         <p>
           {{ 'Have an account already?' | t }}
-          <a routerLink="/login" [queryParams]="{ returnTo: returnTo(), para: para() }">{{ 'Sign in' | t }}</a>
+          <a routerLink="/login" [queryParams]="{ returnTo: returnTo(), para: para() }">{{
+            'Sign in' | t
+          }}</a>
         </p>
         <p>
           <a routerLink="/catalogo">{{ 'See the collection without signing in' | t }}</a>

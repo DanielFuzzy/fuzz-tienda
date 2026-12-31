@@ -174,10 +174,7 @@
                       <a class="button primary" [routerLink]="['/catalogo', cymbal.id]">{{
                         'See details' | t
                       }}</a>
-                      <cv-cart-button
-                        [cymbalId]="cymbal.id"
-                        [availability]="cymbal.availability"
-                      />
+                      <cv-cart-button [cymbalId]="cymbal.id" [availability]="cymbal.availability" />
                       <cv-favorite-button [cymbalId]="cymbal.id" [name]="nameOf(cymbal)" />
                     </div>
                   </section>
