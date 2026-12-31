@@ -1,0 +1,327 @@
+@let one = input();
+@let c = one.criteria;
+<form class="panel" (submit)="$event.preventDefault(); save()">
+  <h2>{{ (search() ? 'Change the search' : 'New search') | t }}</h2>
+
+  <div class="fields">
+    <div class="field wide">
+      <label for="search-name">{{ 'Name' | t }}</label>
+      <input
+        id="search-name"
+        #name
+        required
+        maxlength="120"
+        [value]="one.name"
+        (input)="write({ name: name.value })"
+      />
+    </div>
+    <div class="field">
+      <label for="search-category">{{ 'Kind of equipment' | t }}</label>
+      <select id="search-category" #categoryBox (change)="category(categoryBox.value)">
+        @for (option of categories; track option.value) {
+          <option [value]="option.value" [selected]="option.value === c.category">
+            {{ option.label }}
+          </option>
+        }
+      </select>
+    </div>
+    <div class="field">
+      <label for="search-brand">{{ 'Brand' | t }}</label>
+      <input
+        id="search-brand"
+        #brand
+        maxlength="80"
+        [value]="c.brand ?? ''"
+        (input)="text('brand', brand.value)"
+      />
+    </div>
+    <div class="field">
+      <label for="search-model">{{ 'Model' | t }}</label>
+      <input
+        id="search-model"
+        #model
+        maxlength="120"
+        [value]="c.model ?? ''"
+        (input)="text('model', model.value)"
+      />
+    </div>
+    <div class="field">
+      <label for="search-size">{{ 'Size' | t }}</label>
+      <input
+        id="search-size"
+        #size
+        maxlength="40"
+        [value]="c.size ?? ''"
+        (input)="text('size', size.value)"
+      />
+      <small>{{ 'Such as 18 in. Searched as words.' | t }}</small>
+    </div>
+    <div class="field wide">
+      <label for="search-keywords">{{ 'Keywords' | t }}</label>
+      <input
+        id="search-keywords"
+        #keywords
+        maxlength="200"
+        [value]="c.keywords ?? ''"
+        (input)="text('keywords', keywords.value)"
+      />
+      <small>{{ 'Enter keywords, a brand or a model.' | t }}</small>
+    </div>
+    <div class="field">
+      <label for="search-condition">{{ 'Condition at least' | t }}</label>
+      <select id="search-condition" #conditionBox (change)="condition(conditionBox.value)">
+        <option value="" [selected]="!c.minCondition">{{ 'Any' | t }}</option>
+        @for (option of conditions; track option.value) {
+          <option [value]="option.value" [selected]="option.value === c.minCondition">
+            {{ option.label }}
+          </option>
+        }
+      </select>
+    </div>
+    <div class="field">
+      <label for="search-min">{{ 'Lowest price' | t }}</label>
+      <input
+        id="search-min"
+        #min
+        type="number"
+        min="0"
+        step="0.01"
+        [value]="c.minPrice ?? ''"
+        (input)="price('minPrice', min.value)"
+      />
+    </div>
+    <div class="field">
+      <label for="search-max">{{ 'Highest price' | t }}</label>
+      <input
+        id="search-max"
+        #max
+        type="number"
+        min="0"
+        step="0.01"
+        [value]="c.maxPrice ?? ''"
+        (input)="price('maxPrice', max.value)"
+      />
+    </div>
+    <div class="field">
+      <label for="search-currency">{{ 'Currency of the prices' | t }}</label>
+      <input
+        id="search-currency"
+        #currency
+        maxlength="3"
+        [value]="c.currency ?? ''"
+        (input)="describe({ currency: currency.value.trim().toUpperCase() || null })"
+      />
+    </div>
+    <div class="field">
+      <label for="search-location">{{ 'Item location' | t }}</label>
+      <input
+        id="search-location"
+        #location
+        maxlength="2"
+        [placeholder]="'US'"
+        [value]="c.itemCountry ?? ''"
+        (input)="country('itemCountry', location.value)"
+      />
+      <small>{{ 'Two letters, empty for anywhere.' | t }}</small>
+    </div>
+    <div class="field">
+      <label for="search-ships">{{ 'Ships to' | t }}</label>
+      <input
+        id="search-ships"
+        #ships
+        maxlength="2"
+        [value]="c.shipsToCountry ?? ''"
+        (input)="country('shipsToCountry', ships.value)"
+      />
+    </div>
+    <div class="field">
+      <label for="search-postal">{{ 'Postal code' | t }}</label>
+      <input
+        id="search-postal"
+        #postal
+        maxlength="12"
+        [value]="c.shipsToPostalCode ?? ''"
+        (input)="text('shipsToPostalCode', postal.value)"
+      />
+      <small>{{ 'Optional. Makes shipping costs fit.' | t }}</small>
+    </div>
+    <fieldset class="field wide formats">
+      <legend>{{ 'Buying format' | t }}</legend>
+      @for (format of formats; track format.value) {
+        <label class="check">
+          <input
+            #box
+            type="checkbox"
+            [checked]="c.buyingFormats.includes(format.value)"
+            (change)="toggleFormat(format.value, box.checked)"
+          />
+          {{ format.label }}
+        </label>
+      }
+      <small>{{ 'None chosen means any.' | t }}</small>
+    </fieldset>
+    <div class="field">
+      <label for="search-priority">{{ 'Priority' | t }}</label>
+      <select id="search-priority" #priority (change)="write({ priority: $any(priority.value) })">
+        @for (option of priorities; track option.value) {
+          <option [value]="option.value" [selected]="option.value === one.priority">
+            {{ option.label }}
+          </option>
+        }
+      </select>
+    </div>
+    <div class="field wide">
+      <label for="search-notes">{{ 'Notes' | t }}</label>
+      <textarea
+        id="search-notes"
+        #notes
+        maxlength="2000"
+        (input)="write({ notes: notes.value || null })"
+        >{{ one.notes ?? '' }}</textarea>
+    </div>
+  </div>
+
+  <div class="actions">
+    <button type="button" class="text-button" (click)="check()">
+      {{ 'What can each source use?' | t }}
+    </button>
+  </div>
+  @if (support(); as found) {
+    @for (entry of found | keyvalue; track entry.key) {
+      <div class="support">
+        <strong>{{ nameOf(entry.key) }}</strong>
+        <ul>
+          @for (item of entry.value; track item.criterion) {
+            <li [class.weak]="item.support !== 'SUPPORTED'">
+              {{ criteriaNames[item.criterion] }}: {{ supportNames[item.support] }}
+              @if (item.note) {
+                <span class="muted">({{ item.note | fromServer }})</span>
+              }
+            </li>
+          }
+        </ul>
+      </div>
+    }
+  }
+
+  <h3>{{ 'Where and how often' | t }}</h3>
+  @if (!providerList().length) {
+    <p class="muted">{{ 'No source is available.' | t }}</p>
+  }
+  @for (source of sources(); track $index; let i = $index) {
+    @let provider = providerOf(source);
+    <div class="source">
+      <div class="fields">
+        <div class="field">
+          <label [for]="'source-provider-' + i">{{ 'Source' | t }}</label>
+          <select
+            [id]="'source-provider-' + i"
+            #providerBox
+            [disabled]="!!source.existing"
+            (change)="chooseProvider(i, providerBox.value)"
+          >
+            @for (option of providerList(); track option.key) {
+              <option [value]="option.key" [selected]="option.key === source.provider">
+                {{ option.name }}
+              </option>
+            }
+          </select>
+          @if (provider && provider.status !== 'READY') {
+            <small class="invalid">{{
+              'Not set up yet. It runs once its keys are on the server.' | t
+            }}</small>
+          }
+        </div>
+        <div class="field">
+          <label [for]="'source-market-' + i">{{ 'Marketplace' | t }}</label>
+          <select
+            [id]="'source-market-' + i"
+            #market
+            (change)="changeSource(i, { marketplace: market.value })"
+          >
+            @for (option of provider?.marketplaces ?? []; track option.id) {
+              <option [value]="option.id" [selected]="option.id === source.marketplace">
+                {{ option.name }}
+              </option>
+            }
+          </select>
+        </div>
+        @for (field of provider?.settings ?? []; track field.key) {
+          <div class="field">
+            <label [for]="'source-' + field.key + '-' + i">{{ field.label | fromServer }}</label>
+            <input
+              [id]="'source-' + field.key + '-' + i"
+              #settingBox
+              maxlength="60"
+              [value]="source.settings[field.key] ?? ''"
+              (input)="setting(i, field.key, settingBox.value)"
+            />
+            <small>{{ field.hint | fromServer }}</small>
+          </div>
+        }
+        <div class="field">
+          <label [for]="'source-kind-' + i">{{ 'How often' | t }}</label>
+          <select [id]="'source-kind-' + i" #kind (change)="timing(i, { kind: $any(kind.value) })">
+            <option value="EVERY_HOURS" [selected]="source.schedule.kind === 'EVERY_HOURS'">
+              {{ 'Every few hours' | t }}
+            </option>
+            <option value="DAILY" [selected]="source.schedule.kind === 'DAILY'">
+              {{ 'Once a day' | t }}
+            </option>
+          </select>
+        </div>
+        @if (source.schedule.kind === 'EVERY_HOURS') {
+          <div class="field">
+            <label [for]="'source-hours-' + i">{{ 'Hours between searches' | t }}</label>
+            <select
+              [id]="'source-hours-' + i"
+              #hoursBox
+              (change)="timing(i, { hours: +hoursBox.value })"
+            >
+              @for (h of hours; track h) {
+                <option [value]="h" [selected]="h === source.schedule.hours">{{ h }}</option>
+              }
+            </select>
+          </div>
+        } @else {
+          <div class="field">
+            <label [for]="'source-at-' + i">{{ 'At' | t }}</label>
+            <input
+              [id]="'source-at-' + i"
+              #at
+              type="time"
+              [value]="source.schedule.at?.slice(0, 5) ?? '08:00'"
+              (change)="timing(i, { at: at.value })"
+            />
+          </div>
+        }
+        <div class="field">
+          <label [for]="'source-zone-' + i">{{ 'Time zone' | t }}</label>
+          <input
+            [id]="'source-zone-' + i"
+            #zoneBox
+            maxlength="60"
+            [value]="source.schedule.zone"
+            (change)="timing(i, { zone: zoneBox.value.trim() })"
+          />
+        </div>
+      </div>
+      @if (!source.existing) {
+        <button type="button" class="text-button" (click)="removeNew(i)">
+          {{ 'Leave out this source' | t }}
+        </button>
+      }
+    </div>
+  }
+  @if (providerList().length) {
+    <button type="button" class="button" (click)="addSource()">{{ 'Add a source' | t }}</button>
+  }
+
+  @if (error(); as message) {
+    <p class="notice error" role="alert">{{ message }}</p>
+  }
+  <div class="actions end">
+    <button type="button" class="button" (click)="left.emit()">{{ 'Cancel' | t }}</button>
+    <button type="submit" class="button primary" [disabled]="busy()">{{ 'Save' | t }}</button>
+  </div>
+</form>

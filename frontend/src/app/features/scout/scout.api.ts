@@ -1,0 +1,449 @@
+import { HttpClient } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
+import { labels } from '../../shared/i18n/i18n';
+import { Money } from '../../shared/money';
+
+export const CATEGORIES = labels({
+  CYMBALS: 'Cymbals',
+  DRUMS: 'Drums',
+  PERCUSSION: 'Percussion',
+  ELECTRIC_GUITARS: 'Electric guitars',
+  ACOUSTIC_GUITARS: 'Acoustic guitars',
+  BASSES: 'Basses',
+  PEDALS: 'Effects pedals',
+  AMPLIFIERS: 'Amplifiers',
+  MICROPHONES: 'Microphones',
+  AUDIO_INTERFACES: 'Audio interfaces',
+  STUDIO_MONITORS: 'Studio monitors',
+  KEYBOARDS: 'Keyboards',
+  SYNTHESIZERS: 'Synthesizers',
+  OTHER: 'Other equipment',
+});
+export type Category = keyof typeof CATEGORIES;
+
+export const CONDITIONS = labels({
+  NEW: 'New',
+  OPEN_BOX: 'Open box',
+  EXCELLENT: 'Excellent',
+  VERY_GOOD: 'Very good',
+  GOOD: 'Good',
+  FAIR: 'Fair',
+  FOR_PARTS: 'For parts',
+  USED: 'condition|Used',
+});
+export type Condition = keyof typeof CONDITIONS;
+
+export const FORMATS = labels({
+  FIXED_PRICE: 'Buy it now',
+  AUCTION: 'Auction',
+  BEST_OFFER: 'Best offer',
+});
+export type Format = keyof typeof FORMATS;
+
+export const PRIORITIES = labels({ LOW: 'Low', NORMAL: 'Normal', HIGH: 'High' });
+export type Priority = keyof typeof PRIORITIES;
+
+export const SHELVES = labels({
+  NEW: 'New',
+  SAVED: 'Saved',
+  CONTACTED: 'Contacted',
+  PURCHASED: 'Purchased',
+  DISMISSED: 'Dismissed',
+  UNAVAILABLE: 'No longer for sale',
+  STALE: 'Too old to show',
+  ALL: 'All',
+});
+export type Shelf = keyof typeof SHELVES;
+
+export const REVIEW_STATES = labels({
+  NEW: 'New',
+  SAVED: 'Saved',
+  CONTACTED: 'Contacted',
+  PURCHASED: 'Purchased',
+  DISMISSED: 'Dismissed',
+});
+export type ReviewState = keyof typeof REVIEW_STATES;
+
+export const DECISIONS = labels({
+  SAVE: 'Saved',
+  CONTACT: 'Marked as contacted',
+  PURCHASE: 'Marked as purchased',
+  DISMISS: 'Dismissed',
+  RESTORE: 'Brought back',
+});
+export type DecisionAction = keyof typeof DECISIONS;
+
+export const RUN_STATUSES = labels({
+  QUEUED: 'Waiting',
+  RUNNING: 'Searching',
+  RETRYING: 'Trying again later',
+  SUCCEEDED: 'Done',
+  PARTIAL: 'Stopped early',
+  FAILED: 'Failed',
+  SKIPPED: 'Left out',
+  CANCELLED: 'Stopped',
+  NOT_CONFIGURED: 'Source not set up',
+});
+export type RunStatus = keyof typeof RUN_STATUSES;
+
+export const TRIGGERS = labels({ SCHEDULED: 'On schedule', MANUAL: 'By hand' });
+
+export const SUBSCRIPTION_STATES = labels({
+  ACTIVE: 'Running',
+  PAUSED: 'Paused',
+  ARCHIVED: 'Archived',
+});
+export type SubscriptionState = keyof typeof SUBSCRIPTION_STATES;
+
+export const CRITERIA = labels({
+  CATEGORY: 'Kind of equipment',
+  KEYWORDS: 'Keywords',
+  BRAND: 'Brand',
+  MODEL: 'Model',
+  SIZE: 'Size',
+  CONDITION: 'Condition',
+  PRICE: 'Price',
+  ITEM_LOCATION: 'Item location',
+  SHIPS_TO: 'Ships to',
+  POSTAL_CODE: 'Postal code',
+  BUYING_FORMAT: 'Buying format',
+});
+export type Criterion = keyof typeof CRITERIA;
+
+export const SUPPORT = labels({
+  SUPPORTED: 'Used as a filter',
+  APPROXIMATED: 'Approximated',
+  UNSUPPORTED: 'Not possible here',
+});
+export type Support = keyof typeof SUPPORT;
+
+export const AVAILABILITY = labels({
+  AVAILABLE: 'For sale',
+  ENDED: 'No longer for sale',
+  UNKNOWN: 'Unknown',
+});
+export type Availability = keyof typeof AVAILABILITY;
+
+export interface Criteria {
+  category: Category;
+  keywords: string | null;
+  brand: string | null;
+  model: string | null;
+  size: string | null;
+  minCondition: Condition | null;
+  minPrice: number | null;
+  maxPrice: number | null;
+  currency: string | null;
+  itemCountry: string | null;
+  shipsToCountry: string | null;
+  shipsToPostalCode: string | null;
+  buyingFormats: Format[];
+}
+
+export interface Schedule {
+  kind: 'EVERY_HOURS' | 'DAILY';
+  hours: number | null;
+  at: string | null;
+  zone: string;
+}
+
+export interface CriterionSupport {
+  criterion: Criterion;
+  support: Support;
+  note: string | null;
+}
+
+export interface Subscription {
+  id: string;
+  definitionId: string;
+  provider: string;
+  providerName: string;
+  providerReady: boolean;
+  marketplace: string;
+  settings: Record<string, string>;
+  schedule: Schedule;
+  state: SubscriptionState;
+  nextRunAt: string;
+  lastRunAt: string | null;
+  lastSuccessAt: string | null;
+  lastOutcome: RunStatus | null;
+  consecutiveFailures: number;
+  openExecutionId: string | null;
+  support: CriterionSupport[];
+  version: number;
+}
+
+export interface SearchDefinition {
+  id: string;
+  name: string;
+  notes: string | null;
+  priority: Priority;
+  criteria: Criteria;
+  archived: boolean;
+  createdAt: string;
+  updatedAt: string;
+  version: number;
+  subscriptions: Subscription[];
+  newOffers: number;
+}
+
+export interface Marketplace {
+  id: string;
+  name: string;
+  currency: string;
+  country: string;
+}
+
+export interface Execution {
+  id: string;
+  subscriptionId: string;
+  definitionId: string;
+  definitionName: string | null;
+  provider: string;
+  marketplace: string;
+  trigger: 'SCHEDULED' | 'MANUAL';
+  status: RunStatus;
+  queuedAt: string;
+  startedAt: string | null;
+  finishedAt: string | null;
+  attempts: number;
+  pages: number;
+  found: number;
+  newOffers: number;
+  updatedOffers: number;
+  duplicates: number;
+  rejected: number;
+  calls: number;
+  quotaRemaining: number | null;
+  errorCode: string | null;
+  errorDetail: string | null;
+  criteriaNotes: string[];
+}
+
+export interface Provider {
+  key: string;
+  name: string;
+  environment: string | null;
+  status: 'READY' | 'NOT_CONFIGURED';
+  missingSettings: string[];
+  marketplaces: Marketplace[];
+  capabilities: string[];
+  settings: { key: string; label: string; hint: string }[];
+  policy: {
+    freshnessMinutes: number;
+    keepsHistory: boolean;
+    retentionDays: number;
+    allowsAi: boolean;
+    allowsPricing: boolean;
+    attribution: string;
+    notes: string | null;
+  };
+  dailyCalls: number | null;
+  callsToday: number;
+  pagesPerRun: number;
+  subscriptions: number;
+  lastExecution: Execution | null;
+}
+
+export interface Offer {
+  id: string;
+  provider: string;
+  providerName: string;
+  attribution: string;
+  marketplace: string;
+  externalId: string;
+  url: string | null;
+  hidden: boolean;
+  removed: boolean;
+  title: string | null;
+  imageUrl: string | null;
+  category: Category | null;
+  condition: Condition | null;
+  conditionText: string | null;
+  price: Money | null;
+  shipping: Money | null;
+  buyingFormats: Format[];
+  itemCountry: string | null;
+  listedAt: string | null;
+  endsAt: string | null;
+  availability: Availability;
+  firstSeenAt: string;
+  lastSeenAt: string;
+  lastCheckedAt: string;
+  freshUntil: string;
+  canRefresh: boolean;
+  state: ReviewState;
+  note: string | null;
+  reviewVersion: number;
+}
+
+export interface OfferDetail {
+  offer: Offer;
+  snapshots: {
+    observedAt: string;
+    price: Money | null;
+    shipping: Money | null;
+    availability: Availability;
+  }[];
+  sightings: {
+    subscriptionId: string;
+    definitionId: string;
+    definitionName: string;
+    provider: string;
+    marketplace: string;
+    firstSeenAt: string;
+    lastSeenAt: string;
+  }[];
+  decisions: { action: DecisionAction; reason: string | null; decidedAt: string }[];
+}
+
+export interface Overview {
+  activeSubscriptions: number;
+  pausedSubscriptions: number;
+  failingSubscriptions: number;
+  searches: number;
+  offers: Record<ReviewState, number>;
+  nextRunAt: string | null;
+  providers: Provider[];
+  recentExecutions: Execution[];
+}
+
+export interface Page<T> {
+  items: T[];
+  total: number;
+  page: number;
+  size: number;
+}
+
+export interface SearchInput {
+  name: string;
+  notes: string | null;
+  priority: Priority;
+  criteria: Criteria;
+}
+
+export interface SubscriptionInput {
+  provider: string;
+  marketplace: string;
+  settings: Record<string, string>;
+  schedule: Schedule;
+}
+
+/** Only an address of the provider, and only https. Anything else is not shown as a link. */
+export function safeLink(address: string | null): string | null {
+  if (!address) {
+    return null;
+  }
+  try {
+    return new URL(address).protocol === 'https:' ? address : null;
+  } catch {
+    return null;
+  }
+}
+
+@Injectable({ providedIn: 'root' })
+export class ScoutApi {
+  private readonly http = inject(HttpClient);
+
+  create(search: SearchInput, subscriptions: SubscriptionInput[]): Promise<{ id: string }> {
+    return firstValueFrom(
+      this.http.post<{ id: string }>('/api/marketwatch/search-definitions', {
+        search,
+        subscriptions,
+      }),
+    );
+  }
+
+  edit(id: string, version: number, search: SearchInput): Promise<unknown> {
+    return firstValueFrom(
+      this.http.put(`/api/marketwatch/search-definitions/${id}`, { version, search }),
+    );
+  }
+
+  copy(id: string): Promise<{ id: string }> {
+    return firstValueFrom(
+      this.http.post<{ id: string }>(`/api/marketwatch/search-definitions/${id}/copy`, {}),
+    );
+  }
+
+  archive(search: SearchDefinition, step: 'archive' | 'restore'): Promise<unknown> {
+    return firstValueFrom(
+      this.http.post(`/api/marketwatch/search-definitions/${search.id}/${step}`, {
+        version: search.version,
+      }),
+    );
+  }
+
+  subscribe(id: string, subscription: SubscriptionInput): Promise<{ id: string }> {
+    return firstValueFrom(
+      this.http.post<{ id: string }>(
+        `/api/marketwatch/search-definitions/${id}/subscriptions`,
+        subscription,
+      ),
+    );
+  }
+
+  change(subscription: Subscription, input: SubscriptionInput): Promise<unknown> {
+    return firstValueFrom(
+      this.http.put(`/api/marketwatch/subscriptions/${subscription.id}`, {
+        version: subscription.version,
+        marketplace: input.marketplace,
+        settings: input.settings,
+        schedule: input.schedule,
+      }),
+    );
+  }
+
+  step(subscription: Subscription, step: 'pause' | 'resume' | 'archive'): Promise<unknown> {
+    return firstValueFrom(
+      this.http.post(`/api/marketwatch/subscriptions/${subscription.id}/${step}`, {
+        version: subscription.version,
+      }),
+    );
+  }
+
+  run(subscription: Subscription): Promise<{ id: string }> {
+    return firstValueFrom(
+      this.http.post<{ id: string }>(`/api/marketwatch/subscriptions/${subscription.id}/run`, {}),
+    );
+  }
+
+  translate(criteria: Criteria): Promise<Record<string, CriterionSupport[]>> {
+    return firstValueFrom(
+      this.http.post<Record<string, CriterionSupport[]>>('/api/marketwatch/translation', criteria),
+    );
+  }
+
+  test(provider: string): Promise<{ ok: boolean; message: string }> {
+    return firstValueFrom(
+      this.http.post<{ ok: boolean; message: string }>(
+        `/api/marketwatch/providers/${provider}/test`,
+        {},
+      ),
+    );
+  }
+
+  decide(offer: Offer, action: DecisionAction, reason: string | null): Promise<unknown> {
+    return firstValueFrom(
+      this.http.post(`/api/marketwatch/opportunities/${offer.id}/decisions`, {
+        version: offer.reviewVersion,
+        action,
+        reason,
+      }),
+    );
+  }
+
+  note(offer: Offer, note: string | null): Promise<unknown> {
+    return firstValueFrom(
+      this.http.put(`/api/marketwatch/opportunities/${offer.id}/note`, {
+        version: offer.reviewVersion,
+        note,
+      }),
+    );
+  }
+
+  refresh(offer: Offer): Promise<unknown> {
+    return firstValueFrom(this.http.post(`/api/marketwatch/opportunities/${offer.id}/refresh`, {}));
+  }
+}

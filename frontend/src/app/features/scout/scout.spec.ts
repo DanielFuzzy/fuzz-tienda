@@ -1,0 +1,271 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { Offer, Overview, Provider, SearchDefinition } from './scout.api';
+import { ScoutPage } from './scout-page';
+import { SearchForm } from './search-form';
+
+const EBAY: Provider = {
+  key: 'ebay',
+  name: 'eBay',
+  environment: 'sandbox',
+  status: 'NOT_CONFIGURED',
+  missingSettings: ['CYMBAL_EBAY_CLIENT_ID', 'CYMBAL_EBAY_CLIENT_SECRET'],
+  marketplaces: [{ id: 'EBAY_US', name: 'eBay United States', currency: 'USD', country: 'US' }],
+  capabilities: ['SEARCH', 'ITEM_DETAILS'],
+  settings: [{ key: 'categoryId', label: 'eBay category number', hint: 'Optional.' }],
+  policy: {
+    freshnessMinutes: 360,
+    keepsHistory: false,
+    retentionDays: 7,
+    allowsAi: false,
+    allowsPricing: false,
+    attribution: 'eBay',
+    notes: null,
+  },
+  dailyCalls: 4000,
+  callsToday: 12,
+  pagesPerRun: 2,
+  subscriptions: 1,
+  lastExecution: null,
+};
+
+const OFFER: Offer = {
+  id: 'o1',
+  provider: 'ebay',
+  providerName: 'eBay',
+  attribution: 'eBay',
+  marketplace: 'EBAY_US',
+  externalId: 'v1|1|0',
+  url: 'https://www.ebay.com/itm/1',
+  hidden: false,
+  removed: false,
+  title: 'Zildjian K Custom Dark Crash 18',
+  imageUrl: 'https://i.ebayimg.com/1.jpg',
+  category: 'CYMBALS',
+  condition: 'USED',
+  conditionText: 'Used',
+  price: { amount: 189.99, currency: 'USD' },
+  shipping: { amount: 35, currency: 'USD' },
+  buyingFormats: ['FIXED_PRICE'],
+  itemCountry: 'US',
+  listedAt: null,
+  endsAt: null,
+  availability: 'AVAILABLE',
+  firstSeenAt: '2026-12-30T10:00:00Z',
+  lastSeenAt: '2026-12-30T10:00:00Z',
+  lastCheckedAt: '2026-12-30T10:00:00Z',
+  freshUntil: '2026-12-30T16:00:00Z',
+  canRefresh: true,
+  state: 'NEW',
+  note: null,
+  reviewVersion: 2,
+};
+
+const SEARCH: SearchDefinition = {
+  id: 's1',
+  name: 'Dark crash',
+  notes: null,
+  priority: 'HIGH',
+  criteria: {
+    category: 'CYMBALS',
+    keywords: null,
+    brand: 'Zildjian',
+    model: 'K Custom Dark Crash',
+    size: '18 in',
+    minCondition: 'VERY_GOOD',
+    minPrice: null,
+    maxPrice: 220,
+    currency: 'USD',
+    itemCountry: 'US',
+    shipsToCountry: 'MX',
+    shipsToPostalCode: null,
+    buyingFormats: [],
+  },
+  archived: false,
+  createdAt: '2026-12-30T10:00:00Z',
+  updatedAt: '2026-12-30T10:00:00Z',
+  version: 0,
+  newOffers: 3,
+  subscriptions: [
+    {
+      id: 'sub1',
+      definitionId: 's1',
+      provider: 'ebay',
+      providerName: 'eBay',
+      providerReady: true,
+      marketplace: 'EBAY_US',
+      settings: {},
+      schedule: { kind: 'EVERY_HOURS', hours: 6, at: null, zone: 'America/Mazatlan' },
+      state: 'ACTIVE',
+      nextRunAt: '2026-12-30T16:00:00Z',
+      lastRunAt: null,
+      lastSuccessAt: null,
+      lastOutcome: null,
+      consecutiveFailures: 0,
+      openExecutionId: null,
+      support: [
+        { criterion: 'SIZE', support: 'APPROXIMATED', note: 'searched as words' },
+        { criterion: 'PRICE', support: 'SUPPORTED', note: null },
+      ],
+      version: 4,
+    },
+  ],
+};
+
+const OVERVIEW: Overview = {
+  activeSubscriptions: 1,
+  pausedSubscriptions: 0,
+  failingSubscriptions: 0,
+  searches: 1,
+  offers: { NEW: 3, SAVED: 1, CONTACTED: 0, PURCHASED: 0, DISMISSED: 2 },
+  nextRunAt: '2026-12-30T16:00:00Z',
+  providers: [EBAY],
+  recentExecutions: [],
+};
+
+describe('Gear Scout', () => {
+  let http: HttpTestingController;
+  let fixture: ComponentFixture<ScoutPage>;
+  let page: HTMLElement;
+
+  beforeEach(async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([{ path: '', children: [] }]),
+      ],
+    });
+    http = TestBed.inject(HttpTestingController);
+    fixture = TestBed.createComponent(ScoutPage);
+    page = fixture.nativeElement;
+    fixture.detectChanges();
+    (await vi.waitFor(() => http.expectOne('/api/marketwatch/overview'))).flush(OVERVIEW);
+    http.expectOne('/api/marketwatch/search-definitions?archived=false').flush([SEARCH]);
+    await fixture.whenStable();
+  });
+
+  const button = (label: string) =>
+    [...page.querySelectorAll('button')].find((each) => each.textContent!.trim() === label)!;
+
+  function open(tab: string): void {
+    button(tab).click();
+    fixture.detectChanges();
+  }
+
+  it('sums up finds, searches and sources', () => {
+    expect(page.textContent).toContain('new finds');
+    expect(page.querySelector('.number strong')!.textContent).toBe('3');
+    expect(page.textContent).toContain('Not set up');
+    expect(page.textContent).toContain('12 of 4000 calls today');
+  });
+
+  it('credits each find to its source and opens it only on the source', async () => {
+    open('Finds');
+    (
+      await vi.waitFor(() => http.expectOne((r) => r.url === '/api/marketwatch/opportunities'))
+    ).flush({ items: [OFFER], total: 1, page: 0, size: 24 });
+    await fixture.whenStable();
+    expect(page.textContent).toContain('From eBay');
+    expect(page.textContent).toContain('Zildjian K Custom Dark Crash 18');
+    expect(page.textContent).toContain('$189.99 · $35.00 shipping');
+    const link = page.querySelector<HTMLAnchorElement>('a.button')!;
+    expect(link.href).toBe('https://www.ebay.com/itm/1');
+    expect(link.rel).toContain('noopener');
+    expect(link.target).toBe('_blank');
+
+    button('Save').click();
+    const sent = http.expectOne('/api/marketwatch/opportunities/o1/decisions');
+    expect(sent.request.body).toEqual({ version: 2, action: 'SAVE', reason: null });
+  });
+
+  it('hides what is older than its source allows', async () => {
+    open('Finds');
+    (
+      await vi.waitFor(() => http.expectOne((r) => r.url === '/api/marketwatch/opportunities'))
+    ).flush({
+      items: [{ ...OFFER, hidden: true, title: null, price: null, imageUrl: null }],
+      total: 1,
+      page: 0,
+      size: 24,
+    });
+    await fixture.whenStable();
+    expect(page.textContent).toContain('Older than eBay allows to show');
+    expect(page.querySelector('.picture img')).toBeNull();
+  });
+
+  it('shows what a source can only approximate, and runs a search by hand', async () => {
+    open('Searches');
+    (await vi.waitFor(() => http.expectOne('/api/marketwatch/providers'))).flush([EBAY]);
+    http
+      .match('/api/marketwatch/search-definitions?archived=false')
+      .forEach((request) => request.flush([SEARCH]));
+    await fixture.whenStable();
+    expect(page.textContent).toContain('Dark crash');
+    expect(page.textContent).toContain('Every 6 hours');
+    expect(page.querySelector('.support')!.textContent).toContain('Size: Approximated');
+    expect(page.querySelector('.support')!.textContent).not.toContain('Price');
+
+    button('Run now').click();
+    http.expectOne('/api/marketwatch/subscriptions/sub1/run').flush({ id: 'e1' });
+  });
+
+  it('names the missing keys of a source without showing any value', async () => {
+    open('Sources');
+    (await vi.waitFor(() => http.expectOne('/api/marketwatch/providers'))).flush([EBAY]);
+    await fixture.whenStable();
+    expect(page.textContent).toContain('CYMBAL_EBAY_CLIENT_ID');
+    expect(page.textContent).toContain('Sandbox, with test listings only');
+    expect(page.textContent).toContain('Not kept');
+  });
+});
+
+describe('SearchForm', () => {
+  it('sends a search in common words with where and how often it runs', async () => {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
+    const http = TestBed.inject(HttpTestingController);
+    const fixture = TestBed.createComponent(SearchForm);
+    fixture.componentRef.setInput('providers', [{ ...EBAY, status: 'READY' }]);
+    fixture.detectChanges();
+    const form: HTMLElement = fixture.nativeElement;
+    const type = (id: string, value: string) => {
+      const field = form.querySelector<HTMLInputElement>(`#${id}`)!;
+      field.value = value;
+      field.dispatchEvent(new Event('input'));
+    };
+    type('search-name', 'Shure SM7B');
+    const category = form.querySelector<HTMLSelectElement>('#search-category')!;
+    category.value = 'MICROPHONES';
+    category.dispatchEvent(new Event('change'));
+    type('search-brand', 'Shure');
+    type('search-model', 'SM7B');
+    type('search-max', '300');
+    [...form.querySelectorAll('button')]
+      .find((b) => b.textContent!.trim() === 'Add a source')!
+      .click();
+    fixture.detectChanges();
+    form.querySelector('form')!.dispatchEvent(new Event('submit'));
+
+    const sent = http.expectOne('/api/marketwatch/search-definitions');
+    expect(sent.request.body.search.criteria).toMatchObject({
+      category: 'MICROPHONES',
+      brand: 'Shure',
+      model: 'SM7B',
+      maxPrice: 300,
+      currency: 'USD',
+      shipsToCountry: 'MX',
+    });
+    expect(sent.request.body.subscriptions).toEqual([
+      {
+        provider: 'ebay',
+        marketplace: 'EBAY_US',
+        settings: {},
+        schedule: expect.objectContaining({ kind: 'EVERY_HOURS', hours: 6 }),
+      },
+    ]);
+  });
+});

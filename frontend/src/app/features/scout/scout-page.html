@@ -1,0 +1,724 @@
+<div class="page-head">
+  <div>
+    <h1>{{ 'Gear Scout' | t }}</h1>
+    <p class="muted">
+      {{
+        'Saved searches on outside marketplaces, and what they found. Nothing is bought here.' | t
+      }}
+    </p>
+  </div>
+</div>
+
+<nav class="tabs" [attr.aria-label]="'Gear Scout' | t">
+  @for (one of tabs; track one) {
+    <button
+      type="button"
+      [class.chosen]="tab() === one"
+      [attr.aria-current]="tab() === one ? 'page' : null"
+      (click)="show(one)"
+    >
+      {{ tabNames[one] }}
+    </button>
+  }
+</nav>
+
+@if (error(); as problem) {
+  <p class="notice error" role="alert">{{ problem }}</p>
+}
+@if (message(); as text) {
+  <p class="notice" role="status">{{ text }}</p>
+}
+
+@switch (tab()) {
+  @case ('overview') {
+    @if (overview.error(); as problem) {
+      <p class="notice error" role="alert">{{ describeError(problem) }}</p>
+    } @else if (!overview.hasValue()) {
+      <p class="muted" role="status">{{ 'Loading…' | t }}</p>
+    } @else {
+      @let o = overview.value();
+      <div class="numbers">
+        <button type="button" class="number" (click)="show('finds')">
+          <strong>{{ o.offers.NEW }}</strong>
+          <span>{{ 'new finds' | t }}</span>
+        </button>
+        <button type="button" class="number" (click)="chooseShelf('SAVED'); show('finds')">
+          <strong>{{ o.offers.SAVED }}</strong>
+          <span>{{ 'saved' | t }}</span>
+        </button>
+        <button type="button" class="number" (click)="show('searches')">
+          <strong>{{ o.activeSubscriptions }}</strong>
+          <span>{{ 'searches running' | t }}</span>
+        </button>
+        <button
+          type="button"
+          class="number"
+          [class.warning]="o.failingSubscriptions > 0"
+          (click)="show('searches')"
+        >
+          <strong>{{ o.failingSubscriptions }}</strong>
+          <span>{{ 'failing or not set up' | t }}</span>
+        </button>
+      </div>
+      <p class="muted">
+        @if (o.nextRunAt) {
+          {{ 'Next search: {0}' | t: (o.nextRunAt | date: 'd MMM, HH:mm') }}
+        } @else {
+          {{ 'No search is scheduled.' | t }}
+        }
+        @if (o.pausedSubscriptions) {
+          · {{ '{0} paused' | t: o.pausedSubscriptions }}
+        }
+      </p>
+
+      <h2>{{ 'Sources' | t }}</h2>
+      <ul class="rows">
+        @for (provider of o.providers; track provider.key) {
+          <li>
+            <strong>{{ provider.name }}</strong>
+            <span
+              [class.good]="provider.status === 'READY'"
+              [class.bad]="provider.status !== 'READY'"
+            >
+              {{ (provider.status === 'READY' ? 'Ready' : 'Not set up') | t }}
+            </span>
+            <span class="muted">
+              @if (provider.dailyCalls) {
+                {{ '{0} of {1} calls today' | t: provider.callsToday : provider.dailyCalls }}
+              }
+            </span>
+          </li>
+        }
+      </ul>
+
+      <h2>{{ 'Recent runs' | t }}</h2>
+      @if (!o.recentExecutions.length) {
+        <p class="muted">{{ 'Nothing has run yet.' | t }}</p>
+      } @else {
+        <ul class="rows">
+          @for (run of o.recentExecutions; track run.id) {
+            <li>
+              <span>{{ run.definitionName }}</span>
+              <span [class.bad]="run.status === 'FAILED'">{{ runStatuses[run.status] }}</span>
+              <span class="muted">
+                {{ run.queuedAt | date: 'd MMM, HH:mm' }} ·
+                {{ '{0} new of {1}' | t: run.newOffers : run.found }}
+              </span>
+            </li>
+          }
+        </ul>
+      }
+    }
+  }
+
+  @case ('finds') {
+    <div class="filters">
+      <div class="chips" role="group" [attr.aria-label]="'Show' | t">
+        @for (one of shelfKeys; track one) {
+          <button
+            type="button"
+            [class.chosen]="shelf() === one"
+            [attr.aria-pressed]="shelf() === one"
+            (click)="chooseShelf(one)"
+          >
+            {{ shelves[one] }}
+          </button>
+        }
+      </div>
+      <div class="field">
+        <label for="scout-text">{{ 'Words in the title' | t }}</label>
+        <input
+          id="scout-text"
+          #words
+          type="search"
+          [value]="text()"
+          (change)="text.set(words.value); page.set(0)"
+        />
+      </div>
+    </div>
+
+    @if (offers.error(); as problem) {
+      <p class="notice error" role="alert">{{ describeError(problem) }}</p>
+    } @else if (!offers.hasValue()) {
+      <p class="muted" role="status">{{ 'Loading…' | t }}</p>
+    } @else if (!offers.value().items.length) {
+      <p class="muted">{{ 'Nothing here yet.' | t }}</p>
+    } @else {
+      <ul class="offers">
+        @for (offer of offers.value().items; track offer.id) {
+          <li class="panel offer" [class.open]="opened() === offer.id">
+            <div class="picture">
+              @if (!offer.hidden && safeLink(offer.imageUrl); as source) {
+                <img [src]="source" alt="" loading="lazy" referrerpolicy="no-referrer" />
+              }
+            </div>
+            <div class="what">
+              <p class="source">
+                {{ 'From {0}' | t: offer.attribution }} · {{ offer.marketplace }}
+                @if (offer.availability !== 'AVAILABLE') {
+                  · <strong class="bad">{{ availability[offer.availability] }}</strong>
+                }
+              </p>
+              @if (offer.hidden) {
+                <h2 class="muted">
+                  {{
+                    (offer.removed
+                      ? 'The content of this find may no longer be kept.'
+                      : 'Older than {0} allows to show. Check it again to see it.'
+                    ) | t: offer.providerName
+                  }}
+                </h2>
+              } @else {
+                <h2>{{ offer.title }}</h2>
+                <p>
+                  @if (price(offer); as amount) {
+                    <strong>{{ amount }}</strong>
+                  }
+                  @if (shipping(offer); as cost) {
+                    <span class="muted"> · {{ cost }}</span>
+                  }
+                  @if (offer.condition) {
+                    <span> · {{ conditions[offer.condition] }}</span>
+                  }
+                  @for (format of offer.buyingFormats; track format) {
+                    <span class="muted"> · {{ formats[format] }}</span>
+                  }
+                </p>
+              }
+              <p class="muted">
+                {{ reviewStates[offer.state] }} ·
+                {{ 'First seen {0}' | t: (offer.firstSeenAt | date: 'd MMM, HH:mm') }} ·
+                {{ 'checked {0}' | t: (offer.lastCheckedAt | date: 'd MMM, HH:mm') }}
+              </p>
+            </div>
+            <div class="actions">
+              @if (safeLink(offer.url); as link) {
+                <a class="button" [href]="link" target="_blank" rel="noopener noreferrer nofollow">
+                  {{ 'Open on {0}' | t: offer.providerName }}
+                </a>
+              }
+              @if (offer.state !== 'SAVED') {
+                <button
+                  type="button"
+                  class="button"
+                  [disabled]="busy()"
+                  (click)="decide(offer, 'SAVE')"
+                >
+                  {{ 'Save' | t }}
+                </button>
+              }
+              @if (offer.state !== 'DISMISSED') {
+                <button
+                  type="button"
+                  class="button"
+                  [disabled]="busy()"
+                  (click)="decide(offer, 'DISMISS')"
+                >
+                  {{ 'Dismiss' | t }}
+                </button>
+              } @else {
+                <button
+                  type="button"
+                  class="button"
+                  [disabled]="busy()"
+                  (click)="decide(offer, 'RESTORE')"
+                >
+                  {{ 'Bring back' | t }}
+                </button>
+              }
+              <button
+                type="button"
+                class="text-button"
+                [attr.aria-expanded]="opened() === offer.id"
+                (click)="opened.set(opened() === offer.id ? null : offer.id)"
+              >
+                {{ (opened() === offer.id ? 'Less' : 'More') | t }}
+              </button>
+            </div>
+
+            @if (
+              opened() === offer.id && detail.hasValue() && detail.value().offer.id === offer.id
+            ) {
+              @let d = detail.value();
+              <div class="detail">
+                <div class="actions">
+                  @if (offer.canRefresh) {
+                    <button
+                      type="button"
+                      class="button"
+                      [disabled]="busy()"
+                      (click)="refresh(offer)"
+                    >
+                      {{ 'Check it again' | t }}
+                    </button>
+                  }
+                  @if (offer.state !== 'CONTACTED') {
+                    <button
+                      type="button"
+                      class="button"
+                      [disabled]="busy()"
+                      (click)="decide(offer, 'CONTACT')"
+                    >
+                      {{ 'I contacted the seller' | t }}
+                    </button>
+                  }
+                  @if (offer.state !== 'PURCHASED') {
+                    <button
+                      type="button"
+                      class="button"
+                      [disabled]="busy()"
+                      (click)="decide(offer, 'PURCHASE')"
+                    >
+                      {{ 'I bought it' | t }}
+                    </button>
+                  }
+                </div>
+                @if (offer.state === 'PURCHASED' && offer.category === 'CYMBALS') {
+                  <p class="notice">
+                    {{
+                      'Nothing was registered. When the cymbal arrives, register it with Scan cymbals.'
+                        | t
+                    }}
+                  </p>
+                } @else if (offer.state === 'PURCHASED') {
+                  <p class="notice">
+                    {{ 'Nothing was registered. The vault keeps only cymbals.' | t }}
+                  </p>
+                }
+                <div class="field">
+                  <label [for]="'note-' + offer.id">{{ 'Private note' | t }}</label>
+                  <textarea [id]="'note-' + offer.id" #noteBox maxlength="2000">{{
+                    offer.note ?? ''
+                  }}</textarea>
+                </div>
+                <div class="actions">
+                  <button
+                    type="button"
+                    class="button"
+                    [disabled]="busy()"
+                    (click)="note(offer, noteBox.value)"
+                  >
+                    {{ 'Save the note' | t }}
+                  </button>
+                  @if (offer.state !== 'DISMISSED') {
+                    <input
+                      #reason
+                      class="reason"
+                      maxlength="500"
+                      [attr.aria-label]="'Why, optional' | t"
+                      [placeholder]="'Why, optional' | t"
+                    />
+                    <button
+                      type="button"
+                      class="button danger"
+                      [disabled]="busy()"
+                      (click)="decide(offer, 'DISMISS', reason.value)"
+                    >
+                      {{ 'Dismiss with a reason' | t }}
+                    </button>
+                  }
+                </div>
+                <h3>{{ 'Found by' | t }}</h3>
+                <ul class="plain">
+                  @for (seen of d.sightings; track seen.subscriptionId) {
+                    <li>
+                      {{ seen.definitionName }} · {{ seen.marketplace }} ·
+                      {{ 'last seen {0}' | t: (seen.lastSeenAt | date: 'd MMM, HH:mm') }}
+                    </li>
+                  }
+                </ul>
+                @if (d.snapshots.length) {
+                  <h3>{{ 'Price over time' | t }}</h3>
+                  <ul class="plain">
+                    @for (snapshot of d.snapshots; track snapshot.observedAt) {
+                      <li>
+                        {{ snapshot.observedAt | date: 'd MMM y, HH:mm' }} ·
+                        {{ snapshot.price ? formatMoney(snapshot.price) : '–' }} ·
+                        {{ availability[snapshot.availability] }}
+                      </li>
+                    }
+                  </ul>
+                } @else {
+                  <p class="muted">
+                    {{ '{0} allows no history of prices.' | t: offer.providerName }}
+                  </p>
+                }
+                @if (d.decisions.length) {
+                  <h3>{{ 'Your decisions' | t }}</h3>
+                  <ul class="plain">
+                    @for (decision of d.decisions; track $index) {
+                      <li>
+                        {{ decision.decidedAt | date: 'd MMM y, HH:mm' }} ·
+                        {{ decisions[decision.action] }}
+                        @if (decision.reason) {
+                          · {{ decision.reason }}
+                        }
+                      </li>
+                    }
+                  </ul>
+                }
+              </div>
+            }
+          </li>
+        }
+      </ul>
+      @if (pages() > 1) {
+        <div class="actions pager">
+          <button
+            type="button"
+            class="button"
+            [disabled]="page() === 0"
+            (click)="page.set(page() - 1)"
+          >
+            {{ 'Previous' | t }}
+          </button>
+          <span>{{ 'Page {0} of {1}' | t: page() + 1 : pages() }}</span>
+          <button
+            type="button"
+            class="button"
+            [disabled]="page() + 1 >= pages()"
+            (click)="page.set(page() + 1)"
+          >
+            {{ 'Next' | t }}
+          </button>
+        </div>
+      }
+    }
+  }
+
+  @case ('searches') {
+    <div class="actions top">
+      @if (editing() === null) {
+        <button type="button" class="button primary" (click)="editing.set('new')">
+          {{ 'New search' | t }}
+        </button>
+      }
+      <label class="check">
+        <input
+          type="checkbox"
+          [checked]="withArchived()"
+          (change)="withArchived.set(!withArchived())"
+        />
+        {{ 'Show archived searches' | t }}
+      </label>
+    </div>
+    @if (editing() === 'new') {
+      <cv-search-form
+        [providers]="providers.hasValue() ? providers.value() : []"
+        (saved)="saved()"
+        (left)="editing.set(null)"
+      />
+    }
+    @if (searches.error(); as problem) {
+      <p class="notice error" role="alert">{{ describeError(problem) }}</p>
+    } @else if (!searches.hasValue()) {
+      <p class="muted" role="status">{{ 'Loading…' | t }}</p>
+    } @else if (!searches.value().length && editing() !== 'new') {
+      <p class="muted">{{ 'No searches yet. Start with one thing you would like to buy.' | t }}</p>
+    }
+    @if (searches.hasValue()) {
+      @for (search of searches.value(); track search.id) {
+        @if (editing() === search.id) {
+          <cv-search-form
+            [search]="search"
+            [providers]="providers.hasValue() ? providers.value() : []"
+            (saved)="saved()"
+            (left)="editing.set(null)"
+          />
+        } @else {
+          <section class="panel search" [attr.aria-label]="search.name">
+            <div class="head">
+              <div>
+                <h2>{{ search.name }}</h2>
+                <p>
+                  <strong>{{ categories[search.criteria.category] }}</strong> · {{ words(search) }}
+                </p>
+                <p class="muted">
+                  @for (limit of limits(search); track limit) {
+                    <span class="limit">{{ limit }}</span>
+                  }
+                  @if (search.priority !== 'NORMAL') {
+                    <span class="limit">{{
+                      'Priority: {0}' | t: priorities[search.priority]
+                    }}</span>
+                  }
+                </p>
+                @if (search.notes) {
+                  <p class="muted">{{ search.notes }}</p>
+                }
+              </div>
+              <div class="actions">
+                @if (search.newOffers) {
+                  <button type="button" class="text-button" (click)="show('finds')">
+                    {{ '{0} new finds' | t: search.newOffers }}
+                  </button>
+                }
+                @if (!search.archived) {
+                  <button type="button" class="button" (click)="editing.set(search.id)">
+                    {{ 'Change' | t }}
+                  </button>
+                  <button type="button" class="button" [disabled]="busy()" (click)="copy(search)">
+                    {{ 'Copy' | t }}
+                  </button>
+                  <button
+                    type="button"
+                    class="button"
+                    [disabled]="busy()"
+                    (click)="archive(search, 'archive')"
+                  >
+                    {{ 'Archive' | t }}
+                  </button>
+                } @else {
+                  <button
+                    type="button"
+                    class="button"
+                    [disabled]="busy()"
+                    (click)="archive(search, 'restore')"
+                  >
+                    {{ 'Restore' | t }}
+                  </button>
+                }
+              </div>
+            </div>
+            @if (!search.subscriptions.length) {
+              <p class="muted">
+                {{ 'This search runs nowhere yet. Change it to add a source.' | t }}
+              </p>
+            }
+            <ul class="subscriptions">
+              @for (subscription of search.subscriptions; track subscription.id) {
+                <li>
+                  <div>
+                    <strong>{{ subscription.providerName }}</strong> ·
+                    {{ subscription.marketplace }} · {{ schedule(subscription) }} ·
+                    <span [class.bad]="subscription.state !== 'ACTIVE'">{{
+                      subscriptionStates[subscription.state]
+                    }}</span>
+                    @if (!subscription.providerReady) {
+                      · <span class="bad">{{ 'Source not set up' | t }}</span>
+                    }
+                  </div>
+                  <div class="muted">
+                    @if (subscription.openExecutionId) {
+                      {{ 'Searching now' | t }}
+                    } @else if (subscription.state === 'ACTIVE' && subscription.providerReady) {
+                      {{ 'Next: {0}' | t: (subscription.nextRunAt | date: 'd MMM, HH:mm') }}
+                    }
+                    @if (subscription.lastRunAt) {
+                      · {{ 'Last: {0}' | t: (subscription.lastRunAt | date: 'd MMM, HH:mm') }}
+                      @if (subscription.lastOutcome) {
+                        ({{ runStatuses[subscription.lastOutcome] }})
+                      }
+                    }
+                    @if (subscription.lastSuccessAt) {
+                      ·
+                      {{
+                        'Last success: {0}' | t: (subscription.lastSuccessAt | date: 'd MMM, HH:mm')
+                      }}
+                    }
+                    @if (subscription.consecutiveFailures > 1) {
+                      ·
+                      <span class="bad">{{
+                        '{0} failures in a row' | t: subscription.consecutiveFailures
+                      }}</span>
+                    }
+                  </div>
+                  @if (notSupported(subscription).length) {
+                    <ul class="support">
+                      @for (one of notSupported(subscription); track one.criterion) {
+                        <li>
+                          {{ criteria[one.criterion] }}: {{ support[one.support] }}
+                          @if (one.note) {
+                            <span class="muted">({{ one.note | fromServer }})</span>
+                          }
+                        </li>
+                      }
+                    </ul>
+                  }
+                  @if (subscription.state !== 'ARCHIVED' && !search.archived) {
+                    <div class="actions">
+                      <button
+                        type="button"
+                        class="button"
+                        [disabled]="
+                          busy() || !subscription.providerReady || !!subscription.openExecutionId
+                        "
+                        (click)="run(subscription)"
+                      >
+                        {{ 'Run now' | t }}
+                      </button>
+                      @if (subscription.state === 'ACTIVE') {
+                        <button
+                          type="button"
+                          class="button"
+                          [disabled]="busy()"
+                          (click)="step(subscription, 'pause')"
+                        >
+                          {{ 'Pause' | t }}
+                        </button>
+                      } @else {
+                        <button
+                          type="button"
+                          class="button"
+                          [disabled]="busy()"
+                          (click)="step(subscription, 'resume')"
+                        >
+                          {{ 'Resume' | t }}
+                        </button>
+                      }
+                      <button
+                        type="button"
+                        class="text-button"
+                        [disabled]="busy()"
+                        (click)="step(subscription, 'archive')"
+                      >
+                        {{ 'Remove this source' | t }}
+                      </button>
+                    </div>
+                  }
+                </li>
+              }
+            </ul>
+          </section>
+        }
+      }
+    }
+  }
+
+  @case ('sources') {
+    @if (providers.error(); as problem) {
+      <p class="notice error" role="alert">{{ describeError(problem) }}</p>
+    } @else if (!providers.hasValue()) {
+      <p class="muted" role="status">{{ 'Loading…' | t }}</p>
+    } @else {
+      @for (provider of providers.value(); track provider.key) {
+        <section class="panel source" [attr.aria-label]="provider.name">
+          <div class="head">
+            <div>
+              <h2>{{ provider.name }}</h2>
+              <p>
+                <strong
+                  [class.good]="provider.status === 'READY'"
+                  [class.bad]="provider.status !== 'READY'"
+                >
+                  {{ (provider.status === 'READY' ? 'Ready' : 'Not set up') | t }}
+                </strong>
+                @if (provider.environment) {
+                  ·
+                  {{
+                    (provider.environment === 'production'
+                      ? 'Production'
+                      : 'Sandbox, with test listings only'
+                    ) | t
+                  }}
+                }
+              </p>
+            </div>
+            <button type="button" class="button" [disabled]="busy()" (click)="test(provider)">
+              {{ 'Test connection' | t }}
+            </button>
+          </div>
+          @if (tests()[provider.key]; as result) {
+            <p class="notice" [class.error]="!result.ok" role="status">
+              {{ result.message | fromServer }}
+            </p>
+          }
+          @if (provider.missingSettings.length) {
+            <p>
+              {{ 'Missing on the server:' | t }}
+              @for (name of provider.missingSettings; track name) {
+                <code>{{ name }}</code>
+              }
+            </p>
+            <p class="muted">
+              {{ 'Keys are set as variables of the server and never shown here.' | t }}
+            </p>
+          }
+          <dl class="facts">
+            <dt>{{ 'Marketplaces' | t }}</dt>
+            <dd>{{ marketplaceIds(provider) }}</dd>
+            <dt>{{ 'Calls today' | t }}</dt>
+            <dd>
+              {{ provider.callsToday }}
+              @if (provider.dailyCalls) {
+                / {{ provider.dailyCalls }}
+              }
+            </dd>
+            <dt>{{ 'Searches using it' | t }}</dt>
+            <dd>{{ provider.subscriptions }}</dd>
+            <dt>{{ 'Last run' | t }}</dt>
+            <dd>
+              @if (provider.lastExecution; as last) {
+                {{ last.queuedAt | date: 'd MMM, HH:mm' }} · {{ runStatuses[last.status] }}
+              } @else {
+                –
+              }
+            </dd>
+            <dt>{{ 'Shown for' | t }}</dt>
+            <dd>
+              {{ 'at most {0} hours after a check' | t: provider.policy.freshnessMinutes / 60 }}
+            </dd>
+            <dt>{{ 'Kept for' | t }}</dt>
+            <dd>{{ '{0} days after it was last seen' | t: provider.policy.retentionDays }}</dd>
+            <dt>{{ 'History of prices' | t }}</dt>
+            <dd>{{ (provider.policy.keepsHistory ? 'Kept' : 'Not kept') | t }}</dd>
+            <dt>{{ 'Sent to an AI or used for prices' | t }}</dt>
+            <dd>
+              {{
+                (provider.policy.allowsAi || provider.policy.allowsPricing ? 'Allowed' : 'Never')
+                  | t
+              }}
+            </dd>
+          </dl>
+          @if (provider.policy.notes) {
+            <p class="muted">{{ provider.policy.notes | fromServer }}</p>
+          }
+        </section>
+      }
+    }
+  }
+
+  @case ('activity') {
+    @if (runs.error(); as problem) {
+      <p class="notice error" role="alert">{{ describeError(problem) }}</p>
+    } @else if (!runs.hasValue()) {
+      <p class="muted" role="status">{{ 'Loading…' | t }}</p>
+    } @else if (!runs.value().items.length) {
+      <p class="muted">{{ 'Nothing has run yet.' | t }}</p>
+    } @else {
+      <ul class="runs">
+        @for (run of runs.value().items; track run.id) {
+          <li class="panel">
+            <p>
+              <strong>{{ run.definitionName }}</strong> · {{ run.provider }} {{ run.marketplace }} ·
+              <span
+                [class.bad]="run.status === 'FAILED'"
+                [class.good]="run.status === 'SUCCEEDED'"
+                >{{ runStatuses[run.status] }}</span
+              >
+              · {{ triggers[run.trigger] }}
+            </p>
+            <p class="muted">
+              {{ run.queuedAt | date: 'd MMM y, HH:mm' }}
+              @if (run.finishedAt) {
+                – {{ run.finishedAt | date: 'HH:mm:ss' }}
+              }
+              ·
+              {{
+                '{0} found, {1} new, {2} changed, {3} twice, {4} left out'
+                  | t: run.found : run.newOffers : run.updatedOffers : run.duplicates : run.rejected
+              }}
+              · {{ '{0} pages, {1} calls' | t: run.pages : run.calls }}
+              @if (run.attempts > 1) {
+                · {{ '{0} attempts' | t: run.attempts }}
+              }
+            </p>
+            @if (run.errorDetail) {
+              <p class="bad">{{ run.errorDetail | fromServer }}</p>
+            }
+          </li>
+        }
+      </ul>
+    }
+  }
+}

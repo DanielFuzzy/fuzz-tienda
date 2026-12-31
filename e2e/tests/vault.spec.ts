@@ -1332,3 +1332,38 @@ test.describe('for somebody new', () => {
     await expect(page.locator('html')).toHaveAttribute('lang', 'es');
   });
 });
+
+test('Gear Scout keeps a search for any equipment, and says that eBay is not set up', async ({
+  page,
+}) => {
+  await signIn(page);
+  await page.goto('/scout?tab=sources');
+  const ebay = page.getByRole('region', { name: 'eBay' });
+  await expect(ebay).toContainText('Not set up');
+  await expect(ebay).toContainText('CYMBAL_EBAY_CLIENT_ID');
+  await expect(ebay).toContainText('Sandbox, with test listings only');
+
+  await page.getByRole('button', { name: 'Searches', exact: true }).click();
+  await page.getByRole('button', { name: 'New search' }).click();
+  await page.getByLabel('Name').fill('A dynamic microphone');
+  await page.getByLabel('Kind of equipment').selectOption('MICROPHONES');
+  await page.getByLabel('Brand').fill('Shure');
+  await page.getByLabel('Model').fill('SM7B');
+  await page.getByLabel('Highest price').fill('300');
+  await page.getByRole('button', { name: 'Add a source' }).click();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+
+  const search = page.getByRole('region', { name: 'A dynamic microphone' });
+  await expect(search).toContainText('Microphones');
+  await expect(search).toContainText('Shure SM7B');
+  await expect(search).toContainText('eBay');
+  await expect(search).toContainText('Source not set up');
+  await expect(search.getByRole('button', { name: 'Run now' })).toBeDisabled();
+  await expect(search).toContainText('Model: Approximated');
+
+  await page.setViewportSize({ width: 360, height: 740 });
+  await expect(search.getByRole('button', { name: 'Pause' })).toBeVisible();
+  await page.getByRole('button', { name: 'Finds', exact: true }).click();
+  await expect(page.getByText('Nothing here yet.')).toBeVisible();
+  expect(complaints).toEqual([]);
+});
