@@ -88,9 +88,35 @@ originals.
 | `CYMBAL_CUTOUT_URL`, `CYMBAL_CUTOUT_TOKEN` | Optional: the cut-out service, see below |
 | `CYMBAL_AI_PROVIDER`, `CYMBAL_AI_MODEL` | Optional: `openai` (the default) or `claude`, and a model other than the usual one |
 | `CYMBAL_AI_IMAGE_MODEL` | Optional: another model of OpenAI that paints empty rooms for photoshoots. It uses `CYMBAL_AI_API_KEY`, and only after a click |
+| `CYMBAL_EBAY_CLIENT_ID`, `CYMBAL_EBAY_CLIENT_SECRET`, `CYMBAL_EBAY_ENVIRONMENT` | Optional: Gear Scout searches eBay, see below. `sandbox` unless set |
+| `CYMBAL_EBAY_DAILY_CALLS`, `CYMBAL_EBAY_PAGES_PER_RUN` | Optional: at most 4,000 calls a day and 2 pages of 100 listings per run unless set |
 | `CYMBAL_SOUND_MOST_SECONDS`, `_MOST_MEGABYTES`, `_LEAD_SECONDS`, `_TAIL_SECONDS`, `_CEILING_DB`, `_MOST_GAIN_DB` | Optional: how recordings are prepared. `.env.example` has the usual values |
 
 Never set `SPRING_PROFILES_ACTIVE=dev` on a reachable host. That profile has a public password.
+
+## Gear Scout
+
+Gear Scout keeps searching marketplaces for equipment you might buy. Without keys it works, but finds nothing, and its
+**Sources** page says which variables are missing. It never signs in with your eBay account and never buys anything.
+
+**eBay** is searched with its Browse API, signed in as an application of yours:
+
+1. Create a free account at [developer.ebay.com](https://developer.ebay.com) and create an application. It gets a
+   sandbox and a production key set. The **App ID** is the client id and the **Cert ID** the client secret.
+2. Start with the sandbox: set `CYMBAL_EBAY_ENVIRONMENT=sandbox`, `CYMBAL_EBAY_CLIENT_ID` and
+   `CYMBAL_EBAY_CLIENT_SECRET` on Railway and seal the secret. The sandbox has only test listings.
+3. The Browse API in production is meant for eBay partners. eBay asks for an application through its Partner Network,
+   reviews it and may say no. Only after eBay approves it, put the production keys in and set
+   `CYMBAL_EBAY_ENVIRONMENT=production`.
+4. Press **Test connection** on the Sources page.
+
+What leaves the vault: the words of your searches, the countries and postal code you chose, and the application keys,
+to eBay only. What eBay returns stays in the database: never with a history of prices, never sent to an AI and never
+used for valuations or suggested prices. Listings are hidden when they are more than six hours old, until they are
+checked again, and their content is removed seven days after they were last seen; your own decisions stay. The licence
+is summarised in [ADR 0056](adr/0056-ebay-for-gear-scout.md).
+
+To change keys, change the variables and redeploy. To switch eBay off, remove them.
 
 ## The cut-out service
 

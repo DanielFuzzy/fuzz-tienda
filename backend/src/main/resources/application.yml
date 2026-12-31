@@ -101,6 +101,15 @@ cymbal-vault:
   contact:
     whatsapp: ${CYMBAL_CONTACT_WHATSAPP:}
     messenger: ${CYMBAL_CONTACT_MESSENGER:}
+  # Optional. Gear Scout searches eBay with the keys of a developer application, never as the owner.
+  # Off until both keys are set. sandbox or production, which have separate keys.
+  marketwatch:
+    ebay:
+      environment: ${CYMBAL_EBAY_ENVIRONMENT:sandbox}
+      client-id: ${CYMBAL_EBAY_CLIENT_ID:}
+      client-secret: ${CYMBAL_EBAY_CLIENT_SECRET:}
+      daily-calls: ${CYMBAL_EBAY_DAILY_CALLS:4000}
+      pages-per-run: ${CYMBAL_EBAY_PAGES_PER_RUN:2}
   # Optional. Emails about purchases, received by Resend. Off until all four are set.
   mail:
     api-key: ${CYMBAL_MAIL_API_KEY:}
