@@ -6,6 +6,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { BrandLogo } from '../../shared/brand-logo';
 import { TranslatePipe, t } from '../../shared/i18n/i18n';
 import { LanguageSwitch } from '../../shared/i18n/language-switch';
+import { PrivacyNote } from '../privacy/privacy-note';
 import { GoogleButton } from './google-button';
 import { SignInReason } from './sign-in-reason';
 import { landing } from './login-page';
@@ -20,6 +21,7 @@ import { landing } from './login-page';
     BrandLogo,
     LanguageSwitch,
     GoogleButton,
+    PrivacyNote,
     SignInReason,
   ],
   template: `
@@ -52,6 +54,7 @@ import { landing } from './login-page';
           />
           <p id="password-hint" class="hint">{{ 'At least 10 characters.' | t }}</p>
         </div>
+        <cv-privacy-note [open]="true" />
         <button class="button primary" [disabled]="busy()">{{ 'Create an account' | t }}</button>
       </form>
       <div class="links">

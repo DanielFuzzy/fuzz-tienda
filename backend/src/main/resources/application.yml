@@ -121,6 +121,11 @@ cymbal-vault:
   contact:
     whatsapp: ${CYMBAL_CONTACT_WHATSAPP:}
     messenger: ${CYMBAL_CONTACT_MESSENGER:}
+  # Public. Who answers for the data of clients. The privacy notice stays hidden until all are set.
+  privacy:
+    name: ${CYMBAL_PRIVACY_NAME:}
+    address: ${CYMBAL_PRIVACY_ADDRESS:}
+    email: ${CYMBAL_PRIVACY_EMAIL:}
   # Optional. Gear Scout searches eBay with the keys of a developer application, never as the owner.
   # Off until both keys are set. sandbox or production, which have separate keys.
   marketwatch:

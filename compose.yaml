@@ -84,6 +84,10 @@ services:
       # How visitors reach the shop. Both become public.
       CYMBAL_CONTACT_WHATSAPP: ${CYMBAL_CONTACT_WHATSAPP:-}
       CYMBAL_CONTACT_MESSENGER: ${CYMBAL_CONTACT_MESSENGER:-}
+      # Who answers for the data of clients. All three become public.
+      CYMBAL_PRIVACY_NAME: ${CYMBAL_PRIVACY_NAME:-}
+      CYMBAL_PRIVACY_ADDRESS: ${CYMBAL_PRIVACY_ADDRESS:-}
+      CYMBAL_PRIVACY_EMAIL: ${CYMBAL_PRIVACY_EMAIL:-}
       # The stand-in instead of AWS.
       CYMBAL_MEDIA_PATH_STYLE: "true"
       CYMBAL_MEDIA_ENDPOINT: http://files.localhost:${CYMBAL_S3_PORT:-7070}
