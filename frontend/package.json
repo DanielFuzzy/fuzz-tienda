@@ -20,7 +20,7 @@
     "@angular/forms": "^22.3.0",
     "@angular/platform-browser": "^22.3.0",
     "@angular/router": "^22.3.0",
-    "@fontsource-variable/archivo": "^5.3.1",
+    "@fontsource-variable/archivo": "^6.0.1",
     "jsqr": "^1.4.0",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0"
@@ -34,8 +34,8 @@
     "eslint": "^10.17.0",
     "jsdom": "^31.0.0",
     "prettier": "^3.8.1",
-    "typescript": "~6.0.2",
-    "typescript-eslint": "^8.77.0",
+    "typescript": "~7.1.2",
+    "typescript-eslint": "^8.79.0",
     "vitest": "^5.0.0"
   },
   "engines": {
