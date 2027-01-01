@@ -72,6 +72,11 @@ describe('Orders', () => {
       .expectOne('/api/me/orders/o1')
       .flush(order({ payment: 'PAID', status: 'CONFIRMED', paidAt: '2026-12-31T10:05:00Z' }));
     expect(await show()).toContain('Thank you! Your order is paid');
+    http.expectOne('/api/showroom/contact').flush({ whatsapp: '5215500000000', messenger: null });
+    expect(await show()).toContain('Do you need a factura?');
+    expect(page.querySelector<HTMLAnchorElement>('cv-factura-note a')!.href).toContain(
+      'FT-23456789',
+    );
     await show(10_000);
     http.expectNone('/api/me/orders/o1');
   });
@@ -91,6 +96,18 @@ describe('Orders', () => {
     expect(text).toContain('Emails about orders don’t go out yet');
     expect(text).toContain('Needs a look');
     expect(text).toContain('Test');
+  });
+
+  it('warns the owner when Stripe found no tax', async () => {
+    const fixture = TestBed.createComponent(OrderPage);
+    fixture.componentRef.setInput('id', 'o1');
+    fixture.detectChanges();
+    http.expectOne('/api/orders/o1').flush(forAdmins(order({ payment: 'PAID', tax: 0 })));
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const text = (fixture.nativeElement as HTMLElement).textContent;
+    expect(text).toContain('Stripe found no tax in this order');
+    expect(text).not.toContain('IVA included');
   });
 
   it('shows a dispute, and sends nothing that was refunded', async () => {

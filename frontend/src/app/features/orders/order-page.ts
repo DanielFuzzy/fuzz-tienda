@@ -39,6 +39,14 @@ import { AdminOrder, DISPUTES, OrdersApi, PAYMENTS, PROBLEMS } from './orders.ap
       @if (all.dispute; as dispute) {
         <p class="notice" [class.error]="dispute !== 'WON'">{{ disputes[dispute] }}</p>
       }
+      @if (one.payment === 'PAID' && one.tax === 0) {
+        <p class="notice error" role="alert">
+          {{
+            'Stripe found no tax in this order. Check in Stripe that the shop is registered for tax where this order goes.'
+              | t
+          }}
+        </p>
+      }
       @if (one.status === 'REFUNDED') {
         <p class="notice">
           {{

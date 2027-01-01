@@ -5,6 +5,7 @@ import com.cymbalvault.orders.domain.CustomerOrder.Contact;
 import com.cymbalvault.orders.domain.CustomerOrder.Delivery;
 import com.cymbalvault.orders.domain.CustomerOrder.Returns;
 import com.cymbalvault.shared.domain.Money;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
@@ -26,6 +27,9 @@ public interface PaymentGateway {
 
   /** Whether the payment page asks where the order goes. */
   boolean asksForAddress();
+
+  /** Whether the gateway works out the tax that the prices include. */
+  boolean calculatesTax();
 
   /** Asking again for the same order gives the same page. */
   Session open(CustomerOrder order);
@@ -63,6 +67,7 @@ public interface PaymentGateway {
    * @param orderId the order it was made for, null when it isn't one of ours
    * @param url null once nobody can pay there any more
    * @param collected the total of the page
+   * @param tax how much of it is tax, null when it wasn't calculated
    * @param paymentId null until there is a payment
    */
   record Session(
@@ -71,6 +76,7 @@ public interface PaymentGateway {
       String url,
       Outcome outcome,
       Money collected,
+      BigDecimal tax,
       String paymentId,
       Contact contact,
       Delivery delivery) {}

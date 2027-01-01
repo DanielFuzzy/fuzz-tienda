@@ -139,6 +139,9 @@ cymbal-vault:
     live-approved: ${CYMBAL_CHECKOUT_LIVE:false}
     # Where the shop sends to, such as MX,US. Without any, no address is asked for
     countries: ${CYMBAL_CHECKOUT_COUNTRIES:}
+    # Stripe Tax, for prices that include the tax. Only after setting it up in Stripe
+    tax: ${CYMBAL_CHECKOUT_TAX:false}
+    tax-code: ${CYMBAL_CHECKOUT_TAX_CODE:txcd_99999999}
   # Optional. Emails about purchases, received by Resend. Off until all four are set.
   mail:
     api-key: ${CYMBAL_MAIL_API_KEY:}

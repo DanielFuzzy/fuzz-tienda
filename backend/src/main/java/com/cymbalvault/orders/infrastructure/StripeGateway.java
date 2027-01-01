@@ -26,6 +26,7 @@ import com.stripe.param.DisputeListParams;
 import com.stripe.param.RefundListParams;
 import com.stripe.param.checkout.SessionCreateParams;
 import com.stripe.param.checkout.SessionCreateParams.AdaptivePricing;
+import com.stripe.param.checkout.SessionCreateParams.AutomaticTax;
 import com.stripe.param.checkout.SessionCreateParams.CustomText;
 import com.stripe.param.checkout.SessionCreateParams.LineItem;
 import com.stripe.param.checkout.SessionCreateParams.LineItem.PriceData;
@@ -105,6 +106,11 @@ class StripeGateway implements PaymentGateway {
   @Override
   public boolean asksForAddress() {
     return !settings.countries().isEmpty();
+  }
+
+  @Override
+  public boolean calculatesTax() {
+    return settings.tax();
   }
 
   /** The same key and the same content, so that Stripe answers with the same page. */
@@ -268,6 +274,9 @@ class StripeGateway implements PaymentGateway {
               .addAllAllowedCountry(settings.allowedCountries())
               .build());
     }
+    if (settings.tax()) {
+      page.setAutomaticTax(AutomaticTax.builder().setEnabled(true).build());
+    }
     order.lines().forEach(line -> page.addLineItem(item(line)));
     return page.build();
   }
@@ -278,14 +287,18 @@ class StripeGateway implements PaymentGateway {
     if (!picture.isEmpty()) {
       product.addImage(picture);
     }
+    PriceData.Builder price =
+        PriceData.builder()
+            .setCurrency(line.price().currency().toLowerCase(Locale.ROOT))
+            .setUnitAmount(cents(line.price()));
+    if (settings.tax()) {
+      // Whoever pays sees the price of the shop. The tax is a part of it.
+      price.setTaxBehavior(PriceData.TaxBehavior.INCLUSIVE);
+      product.setTaxCode(settings.taxCode());
+    }
     return LineItem.builder()
         .setQuantity(1L)
-        .setPriceData(
-            PriceData.builder()
-                .setCurrency(line.price().currency().toLowerCase(Locale.ROOT))
-                .setUnitAmount(cents(line.price()))
-                .setProductData(product.build())
-                .build())
+        .setPriceData(price.setProductData(product.build()).build())
         .build();
   }
 
@@ -328,9 +341,22 @@ class StripeGateway implements PaymentGateway {
             : new Money(
                 BigDecimal.valueOf(page.getAmountTotal(), 2),
                 page.getCurrency().toUpperCase(Locale.ROOT)),
+        tax(page),
         page.getPaymentIntent(),
         contact(page),
         delivery(page));
+  }
+
+  private static BigDecimal tax(com.stripe.model.checkout.Session page) {
+    var settings = page.getAutomaticTax();
+    var details = page.getTotalDetails();
+    boolean known =
+        settings != null
+            && Boolean.TRUE.equals(settings.getEnabled())
+            && "complete".equals(settings.getStatus())
+            && details != null
+            && details.getAmountTax() != null;
+    return known ? BigDecimal.valueOf(details.getAmountTax(), 2) : null;
   }
 
   private static Outcome outcome(com.stripe.model.checkout.Session page) {

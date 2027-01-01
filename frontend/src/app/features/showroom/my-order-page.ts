@@ -5,6 +5,7 @@ import { describeError } from '../../core/api/problem';
 import { LocalDatePipe, TranslatePipe } from '../../shared/i18n/i18n';
 import { OrderSummary } from '../orders/order-summary';
 import { Order } from '../orders/orders.api';
+import { FacturaNote } from './factura-note';
 import { ShopLists } from './shop-lists';
 
 const ASK_AGAIN_MS = 3000;
@@ -17,7 +18,7 @@ const MOST_TIMES = 40;
  */
 @Component({
   selector: 'cv-my-order-page',
-  imports: [LocalDatePipe, OrderSummary, RouterLink, TranslatePipe],
+  imports: [FacturaNote, LocalDatePipe, OrderSummary, RouterLink, TranslatePipe],
   template: `
     <p>
       <a routerLink="/catalogo/pedidos">← {{ 'My orders' | t }}</a>
@@ -91,6 +92,9 @@ const MOST_TIMES = 40;
       <section class="panel">
         <cv-order-summary [order]="one" />
       </section>
+      @if (one.payment === 'PAID' && one.status !== 'REFUNDED') {
+        <cv-factura-note [order]="one.number" />
+      }
       @if (one.address.length) {
         <section class="panel">
           <h2>{{ 'Address' | t }}</h2>

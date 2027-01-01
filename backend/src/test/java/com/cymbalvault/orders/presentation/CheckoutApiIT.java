@@ -96,6 +96,9 @@ class CheckoutApiIT {
         .containsEntry("mode", "payment")
         .containsEntry("ui_mode", "hosted_page")
         .containsKey("integration_identifier")
+        .containsEntry("automatic_tax[enabled]", "true")
+        .containsEntry("line_items[0][price_data][tax_behavior]", "inclusive")
+        .containsEntry("line_items[0][price_data][product_data][tax_code]", "txcd_99999999")
         .containsEntry("customer_email", anasEmail)
         .containsEntry("adaptive_pricing[enabled]", "false")
         .containsEntry("shipping_address_collection[allowed_countries][0]", "MX")
@@ -129,6 +132,7 @@ class CheckoutApiIT {
     assertThat(JsonPath.<String>read(seen, "$.status")).isEqualTo("CONFIRMED");
     assertThat(JsonPath.<Number>read(seen, "$.total.amount").doubleValue()).isEqualTo(3700);
     assertThat(JsonPath.<Object>read(seen, "$.shipping")).isNull();
+    assertThat(JsonPath.<Number>read(seen, "$.tax").doubleValue()).isEqualTo(510.34);
     assertThat(availability(ride)).isEqualTo("SOLD");
     assertThat(ana.get("/api/me/cart").body()).contains(later).doesNotContain(ride, second);
     assertThat(
@@ -141,7 +145,11 @@ class CheckoutApiIT {
     List<OutgoingStub.Sent> toAna = orderMails(anasEmail);
     assertThat(toAna).hasSize(1);
     assertThat(toAna.getFirst().email().text())
-        .contains("/catalogo/pedidos/" + order, "por confirmar", "Calle Uno 1");
+        .contains(
+            "/catalogo/pedidos/" + order,
+            "por confirmar",
+            "IVA incluido en el total: $510.34 MXN",
+            "Calle Uno 1");
     List<OutgoingStub.Sent> toShop = orderMails(OutgoingStub.SHOP);
     assertThat(toShop).hasSize(1);
     assertThat(toShop.getFirst().email().text()).contains("/orders/" + order);

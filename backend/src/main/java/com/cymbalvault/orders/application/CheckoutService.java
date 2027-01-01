@@ -47,6 +47,7 @@ public class CheckoutService {
    * @param available whether this account can pay online now
    * @param test whether it would only be a trial without money
    * @param asksForAddress whether the payment page asks where the order goes
+   * @param taxIncluded whether the payment page shows the tax that the prices include
    * @param openCymbals what a payment page is open for already, empty without one
    * @param ownPrices what this account pays for cymbals of its cart where the shop shows others
    *     something else
@@ -55,6 +56,7 @@ public class CheckoutService {
       boolean available,
       boolean test,
       boolean asksForAddress,
+      boolean taxIncluded,
       Set<UUID> openCymbals,
       List<OwnPrice> ownPrices) {}
 
@@ -68,6 +70,7 @@ public class CheckoutService {
         availableTo(accountId),
         gateway.mode() == Mode.TEST,
         gateway.asksForAddress(),
+        gateway.calculatesTax(),
         orders.payableOf(accountId).map(CustomerOrder::cymbalIds).orElse(Set.of()),
         book.ownPrices(accountId));
   }

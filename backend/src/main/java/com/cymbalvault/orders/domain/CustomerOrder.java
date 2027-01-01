@@ -51,7 +51,7 @@ public record CustomerOrder(
 
   /**
    * @param shipping null while it is not known
-   * @param tax null as long as nothing calculates it
+   * @param tax the part of the total that is tax. Null as long as nothing calculates it
    * @param total what is collected online
    */
   public record Amounts(Money subtotal, BigDecimal shipping, BigDecimal tax, Money total) {}
@@ -197,6 +197,29 @@ public record CustomerOrder(
         payment,
         problem,
         new Checkout(checkout.sessionId(), checkout.url(), paymentIntentId, checkout.expiresAt()),
+        paidAt);
+  }
+
+  /** Prices include the tax, so the total stays. Null changes nothing. */
+  public CustomerOrder taxed(BigDecimal tax) {
+    if (tax == null) {
+      return this;
+    }
+    return new CustomerOrder(
+        id,
+        number,
+        accountId,
+        contact,
+        live,
+        lines,
+        new Amounts(amounts.subtotal(), amounts.shipping(), tax, amounts.total()),
+        payment,
+        problem,
+        checkout,
+        delivery,
+        shipment,
+        returns,
+        createdAt,
         paidAt);
   }
 

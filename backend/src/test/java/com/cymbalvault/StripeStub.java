@@ -43,6 +43,7 @@ public class StripeStub {
         registry.add("cymbal-vault.stripe.secret-key", () -> "sk_live_" + "stub");
         registry.add("cymbal-vault.stripe.webhook-secret", () -> SECRET);
         registry.add("cymbal-vault.stripe.live-approved", () -> "true");
+        registry.add("cymbal-vault.stripe.tax", () -> "true");
         registry.add("cymbal-vault.stripe.countries", () -> "mx, US");
       };
     }
@@ -249,6 +250,7 @@ public class StripeStub {
       String[] parts = pair.split("=", 2);
       form.put(decoded(parts[0]), decoded(parts[1]));
     }
+    boolean taxed = "true".equals(form.get("automatic_tax[enabled]"));
     long total = 0;
     for (int i = 0; form.containsKey("line_items[" + i + "][quantity]"); i++) {
       total += Long.parseLong(form.get("line_items[" + i + "][price_data][unit_amount]"));
@@ -261,6 +263,11 @@ public class StripeStub {
     session.put("status", "open");
     session.put("payment_status", "unpaid");
     session.put("amount_total", total);
+    // As in Mexico, 16 % within the price.
+    session.put("total_details", Map.of("amount_tax", taxed ? total * 16 / 116 : 0));
+    session.put(
+        "automatic_tax",
+        taxed ? Map.of("enabled", true, "status", "complete") : Map.of("enabled", false));
     session.put("currency", form.get("line_items[0][price_data][currency]"));
     session.put("metadata", Map.of("order_id", form.get("metadata[order_id]")));
     sessions.put(id, session);

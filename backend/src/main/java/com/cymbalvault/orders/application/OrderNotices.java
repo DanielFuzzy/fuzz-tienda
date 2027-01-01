@@ -143,6 +143,7 @@ class OrderNotices implements OutboxHandler {
         order.number(),
         lines,
         order.amounts().shipping(),
+        order.amounts().tax(),
         order.amounts().total().amount(),
         order.amounts().total().currency(),
         order.delivery().address(),

@@ -75,6 +75,7 @@ class TemplatesTest {
             "7",
             List.of(new Line("Crash", new BigDecimal("99.5"), "")),
             null,
+            null,
             new BigDecimal("99.5"),
             "EUR",
             null,
@@ -83,7 +84,7 @@ class TemplatesTest {
         templates.render(
             new ShopEmail.OrderPlaced(new Recipient("a@example.com", "", "en"), order, true));
     assertThat(email.html()).contains("to be confirmed", "99.50 EUR", "Hello,");
-    assertThat(email.html()).doesNotContain("Ships to", "See my order");
+    assertThat(email.html()).doesNotContain("Ships to", "See my order", "IVA");
     assertThat(Templates.money(new BigDecimal("1234.5"), "mxn", false)).isEqualTo("$1,234.50 MXN");
   }
 

@@ -116,6 +116,7 @@ public class Previews {
             new Line("Zildjian K Custom Dark Ride 20\"", new BigDecimal("6800.00"), ""),
             new Line("Sabian HHX Evolution Crash 17\"", new BigDecimal("4950.00"), "")),
         new BigDecimal("250.00"),
+        new BigDecimal("1620.69"),
         new BigDecimal("12000.00"),
         "MXN",
         List.of("Ana Pérez", "Av. Ejemplo 123, Col. Centro", "06000 Ciudad de México, CDMX"),
