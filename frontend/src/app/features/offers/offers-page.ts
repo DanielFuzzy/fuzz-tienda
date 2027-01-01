@@ -1,8 +1,10 @@
 import { httpResource } from '@angular/common/http';
+import { Typed } from '../../shared/unsaved';
 import { Component, effect, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { describeError } from '../../core/api/problem';
+import { Questions } from '../../shared/questions';
 import { TranslatePipe, t } from '../../shared/i18n/i18n';
 import { dayOf, moneyOf } from '../showroom/offer-form';
 import { Answer, OFFER_STATES, OfferRules, OffersApi, ShopOffer } from './offers.api';
@@ -13,7 +15,7 @@ import { Answer, OFFER_STATES, OfferRules, OffersApi, ShopOffer } from './offers
  */
 @Component({
   selector: 'cv-offers-page',
-  imports: [ReactiveFormsModule, RouterLink, TranslatePipe],
+  imports: [Typed, ReactiveFormsModule, RouterLink, TranslatePipe],
   template: `
     <div class="page-head">
       <div>
@@ -88,7 +90,7 @@ import { Answer, OFFER_STATES, OfferRules, OffersApi, ShopOffer } from './offers
               <p class="muted small">{{ 'Your message: {0}' | t: offer.reply }}</p>
             }
             @if (offer.state === 'PENDING') {
-              <div class="answer">
+              <div cvTyped class="answer">
                 <div class="field">
                   <label [for]="'note-' + offer.id">{{ 'Your message' | t }}</label>
                   <textarea #note [id]="'note-' + offer.id" maxlength="500"></textarea>
@@ -220,6 +222,7 @@ import { Answer, OFFER_STATES, OfferRules, OffersApi, ShopOffer } from './offers
 })
 export class OffersPage {
   private readonly api = inject(OffersApi);
+  private readonly questions = inject(Questions);
 
   protected readonly describeError = describeError;
   protected readonly states = OFFER_STATES;
@@ -322,10 +325,45 @@ export class OffersPage {
       this.error.set(t('Enter your price first.'));
       return;
     }
+    if (!(await this.sure(offer, how, price))) {
+      return;
+    }
     await this.act(async () => {
       await this.api.answer(offer, how, note, how === 'counter' ? Number(price) : null);
       this.notice.set(t('Sent. The client sees your answer on their offers.'));
     });
+  }
+
+  /** The client reads the answer at once, so it can't be taken back. */
+  private sure(offer: ShopOffer, how: Answer, price: string | null): Promise<boolean> {
+    const client = offer.clientName || t('The client');
+    const asking = { yes: t('Send the answer'), no: t('Not yet') };
+    switch (how) {
+      case 'accept':
+        return this.questions.ask({
+          ...asking,
+          title: t('Accept {0} for {1}?', moneyOf(offer.amount, offer), offer.cymbalName),
+          detail: t(
+            '{0} can buy it at this price for {1} days. This can’t be undone.',
+            client,
+            this.rules.value()?.agreedDays ?? 7,
+          ),
+          yes: t('Accept {0}', moneyOf(offer.amount, offer)),
+        });
+      case 'counter':
+        return this.questions.ask({
+          ...asking,
+          title: t('Propose {0} for {1}?', moneyOf(Number(price), offer), offer.cymbalName),
+          detail: t('{0} can accept it at once. This can’t be undone.', client),
+        });
+      default:
+        return this.questions.ask({
+          ...asking,
+          title: t('Decline {0} for {1}?', moneyOf(offer.amount, offer), offer.cymbalName),
+          detail: t('{0} is told at once. This can’t be undone.', client),
+          danger: true,
+        });
+    }
   }
 
   protected async fixPrice(offer: ShopOffer, fixed: boolean): Promise<void> {

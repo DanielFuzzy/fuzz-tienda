@@ -1,4 +1,5 @@
 import { httpResource } from '@angular/common/http';
+import { Typed } from '../../shared/unsaved';
 import { Component, inject, input, linkedSignal, output, signal } from '@angular/core';
 import {
   AbstractControl,
@@ -54,7 +55,7 @@ type ListingGroup = ReturnType<typeof listingGroup>;
 /** A new estimate. The panel that shows the form does the saving. */
 @Component({
   selector: 'cv-valuation-form',
-  imports: [TranslatePipe, CurrencySelect, ReactiveFormsModule],
+  imports: [Typed, TranslatePipe, CurrencySelect, ReactiveFormsModule],
   templateUrl: './valuation-form.html',
   styleUrl: './valuation-form.scss',
 })

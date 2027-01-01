@@ -24,6 +24,7 @@ import { DeliveriesApi, OpenDelivery } from '../../features/deliveries/deliverie
 import { BrandLogo } from '../../shared/brand-logo';
 import { CurrencySwitch } from '../../shared/currency-switch';
 import { ReportingCurrency, reloadWithCurrency } from '../../shared/reporting-currency';
+import { Unsaved } from '../../shared/unsaved';
 import { TranslatePipe, text } from '../../shared/i18n/i18n';
 
 @Component({
@@ -38,6 +39,7 @@ import { TranslatePipe, text } from '../../shared/i18n/i18n';
 })
 export class Shell {
   private readonly router = inject(Router);
+  private readonly unsaved = inject(Unsaved);
   protected readonly auth = inject(AuthService);
   protected readonly error = signal<string | null>(null);
 
@@ -188,6 +190,10 @@ export class Shell {
   }
 
   protected async signOut(): Promise<void> {
+    // Afterwards nothing could be saved any more.
+    if (!(await this.unsaved.mayLeave())) {
+      return;
+    }
     try {
       await this.auth.signOut();
       await this.router.navigate(['/login']);

@@ -1,4 +1,5 @@
 import { httpResource } from '@angular/common/http';
+import { Typed } from '../../shared/unsaved';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { describeError } from '../../core/api/problem';
@@ -9,18 +10,22 @@ import {
   Manufacturer,
 } from '../collection/collection.api';
 import { ModelEditor } from '../collection/model-editor';
+import { Messages } from '../../shared/messages';
+import { Questions } from '../../shared/questions';
 import { LocalNumberPipe, TranslatePipe, t } from '../../shared/i18n/i18n';
 
 const NEW = 'new';
 
 @Component({
   selector: 'cv-catalog-page',
-  imports: [TranslatePipe, LocalNumberPipe, ModelEditor, ReactiveFormsModule],
+  imports: [Typed, TranslatePipe, LocalNumberPipe, ModelEditor, ReactiveFormsModule],
   templateUrl: './catalog-page.html',
   styleUrl: './catalog-page.scss',
 })
 export class CatalogPage {
   private readonly api = inject(CollectionApi);
+  private readonly questions = inject(Questions);
+  private readonly messages = inject(Messages);
 
   protected readonly types = CYMBAL_TYPES;
   protected readonly describeError = describeError;
@@ -61,19 +66,39 @@ export class CatalogPage {
         ? this.api.createManufacturer(input)
         : this.api.updateManufacturer(id!, input));
       this.editingManufacturer.set(null);
+      this.messages.say(t('Saved.'));
     });
   }
 
-  protected deleteManufacturer(id: string): Promise<void> {
-    return this.run(() => this.api.deleteManufacturer(id));
+  protected deleteManufacturer({ id, name }: Manufacturer): Promise<void> {
+    return this.delete(name, () => this.api.deleteManufacturer(id));
   }
 
-  protected deleteModel(id: string): Promise<void> {
-    return this.run(() => this.api.deleteModel(id));
+  protected deleteModel({ id, manufacturerName, productLine, name }: CymbalModel): Promise<void> {
+    return this.delete(`${manufacturerName} ${productLine} ${name}`, () =>
+      this.api.deleteModel(id),
+    );
+  }
+
+  private async delete(name: string, action: () => Promise<unknown>): Promise<void> {
+    const sure = await this.questions.ask({
+      title: t('Delete {0}?', name),
+      detail: t('This can’t be undone.'),
+      yes: t('Delete'),
+      no: t('Keep it'),
+      danger: true,
+    });
+    if (sure) {
+      await this.run(async () => {
+        await action();
+        this.messages.say(t('{0} is deleted.', name));
+      });
+    }
   }
 
   protected modelSaved(): void {
     this.editingModel.set(null);
+    this.messages.say(t('Saved.'));
     this.reload();
   }
 

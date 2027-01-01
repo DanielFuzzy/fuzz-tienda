@@ -1,3 +1,4 @@
+import { Typed } from '../../../shared/unsaved';
 import { Component, OnInit, input, output } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { TranslatePipe } from '../../../shared/i18n/i18n';
@@ -14,9 +15,9 @@ const inGrams = (kilograms: number) => Math.round(kilograms * 1000);
 /** How much a drawer holds, and whether the owner has verified it. */
 @Component({
   selector: 'cv-drawer-form',
-  imports: [TranslatePipe, ReactiveFormsModule],
+  imports: [Typed, TranslatePipe, ReactiveFormsModule],
   template: `
-    <form [formGroup]="form" (ngSubmit)="submit()">
+    <form cvTyped [formGroup]="form" (ngSubmit)="submit()">
       <div class="fields">
         <div class="field">
           <label for="drawer-limit">{{ 'Weight limit (kg)' | t }}</label>
@@ -95,9 +96,9 @@ export class DrawerForm implements OnInit {
 /** Limits of one column. Whatever is left empty stays unknown and is not checked. */
 @Component({
   selector: 'cv-column-form',
-  imports: [TranslatePipe, ReactiveFormsModule],
+  imports: [Typed, TranslatePipe, ReactiveFormsModule],
   template: `
-    <form [formGroup]="form" (ngSubmit)="submit()">
+    <form cvTyped [formGroup]="form" (ngSubmit)="submit()">
       <p class="muted">
         {{ 'Fill in only what you have measured or verified. Empty means unknown.' | t }}
       </p>

@@ -1,3 +1,4 @@
+import { Typed as TypedInput, Unsaved, protectUnsaved } from '../../shared/unsaved';
 import { httpResource } from '@angular/common/http';
 import {
   Component,
@@ -49,6 +50,7 @@ import {
 import { ModelEditor, ModelSuggestion, sameText } from './model-editor';
 import { WeightReasons } from './weight-reasons';
 import { suggestedWeight } from './weight-suggestion';
+import { Messages } from '../../shared/messages';
 import { LocalNumberPipe, TranslatePipe, t, fromServer } from '../../shared/i18n/i18n';
 
 const KEEP_MILLISECONDS = 1000;
@@ -92,6 +94,7 @@ interface Typed {
 @Component({
   selector: 'cv-cymbal-form-page',
   imports: [
+    TypedInput,
     TranslatePipe,
     AcquisitionForm,
     AssessmentFields,
@@ -112,6 +115,8 @@ export class CymbalFormPage {
   private readonly ingestions = inject(IngestionApi);
   private readonly batches = inject(BatchApi);
   private readonly router = inject(Router);
+  private readonly unsaved = inject(Unsaved);
+  private readonly messages = inject(Messages);
 
   readonly id = input<string>();
   readonly draft = input<string>();
@@ -239,6 +244,8 @@ export class CymbalFormPage {
   });
 
   constructor() {
+    // A draft keeps itself, unless the server can't be reached.
+    protectUnsaved(() => (this.id() ? this.form.dirty : this.kept() === false));
     effect(() => {
       if (this.session.hasValue() && !this.restored) {
         this.restored = true;
@@ -293,6 +300,7 @@ export class CymbalFormPage {
           markings: cymbal.markings ?? '',
           notes: cymbal.notes ?? '',
         });
+        this.form.markAsPristine();
       }
     });
   }
@@ -637,6 +645,7 @@ export class CymbalFormPage {
       this.error.set(fromServer(result.problem));
       this.panel()?.label()?.reload();
     } else {
+      this.unsaved.settle();
       await this.router.navigate(['/scan', batch]);
     }
   }
@@ -683,7 +692,9 @@ export class CymbalFormPage {
       const details = this.details();
       if (id) {
         await this.api.update(id, this.cymbal.value()!.version, details);
+        this.unsaved.settle();
         await this.router.navigate(['/cymbals', id]);
+        this.messages.say(t('Saved.'));
       } else if (this.batch()) {
         const checked = this.confirmation(details, purchase, delivery);
         await this.registerScanned(this.batch()!, this.draft()!, checked);
@@ -692,6 +703,7 @@ export class CymbalFormPage {
           this.draft()!,
           this.confirmation(details, purchase, delivery),
         );
+        this.unsaved.settle();
         if (confirmed.listingId) {
           await this.router.navigate(['/sales', confirmed.listingId]);
         } else if (delivery) {

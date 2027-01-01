@@ -1,3 +1,4 @@
+import { Typed } from '../../shared/unsaved';
 import { httpResource } from '@angular/common/http';
 import {
   Component,
@@ -47,7 +48,7 @@ function local(instant: string): string {
 /** Describes a gift, and shows at once where visitors will see it. */
 @Component({
   selector: 'cv-gift-form',
-  imports: [DisplayCase, TranslatePipe],
+  imports: [Typed, DisplayCase, TranslatePipe],
   templateUrl: './gift-form.html',
   styleUrl: './gift-form.scss',
 })

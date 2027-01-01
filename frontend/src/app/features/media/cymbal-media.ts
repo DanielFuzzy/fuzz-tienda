@@ -18,6 +18,7 @@ import { PhotoOrientationControl } from './photo-orientation';
 import { UploadList } from './upload-list';
 import { Upload, UploadQueue } from './upload-queue';
 import { watchProcessing } from './watch-processing';
+import { Questions } from '../../shared/questions';
 import {
   FromServerPipe,
   LocalDatePipe,
@@ -25,6 +26,7 @@ import {
   Phrase,
   TranslatePipe,
   text,
+  t,
 } from '../../shared/i18n/i18n';
 
 const SOUNDS = 'audio/*,.wav,.flac,.aif,.aiff,.mp3,.m4a,.ogg,.opus,.webm';
@@ -83,6 +85,7 @@ const SECTIONS: {
 })
 export class CymbalMedia {
   private readonly api = inject(MediaApi);
+  private readonly questions = inject(Questions);
 
   readonly cymbalId = input.required<string>();
   /** Nothing can be added to an archived cymbal. */
@@ -194,6 +197,19 @@ export class CymbalMedia {
 
   protected retry(item: MediaItem): Promise<void> {
     return this.run(() => this.api.retry(item.id));
+  }
+
+  /** Without a picture to look at, so it asks with the name. */
+  protected async removeBroken(item: MediaItem): Promise<void> {
+    const sure = await this.questions.ask({
+      title: t('Remove {0}?', item.fileName),
+      yes: t('Remove'),
+      no: t('Keep it'),
+      danger: true,
+    });
+    if (sure) {
+      await this.remove(item);
+    }
   }
 
   protected async remove(item: MediaItem): Promise<void> {

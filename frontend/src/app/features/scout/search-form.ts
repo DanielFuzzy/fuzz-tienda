@@ -1,4 +1,5 @@
 import { KeyValuePipe } from '@angular/common';
+import { Typed } from '../../shared/unsaved';
 import { Component, computed, inject, input, linkedSignal, output, signal } from '@angular/core';
 import { describeError } from '../../core/api/problem';
 import { FromServerPipe, TranslatePipe, t } from '../../shared/i18n/i18n';
@@ -72,7 +73,7 @@ const amount = (value: string) => (value.trim() === '' ? null : Number(value));
 /** Describes a search in words of no marketplace, and where and how often it runs. */
 @Component({
   selector: 'cv-search-form',
-  imports: [FromServerPipe, KeyValuePipe, TranslatePipe],
+  imports: [Typed, FromServerPipe, KeyValuePipe, TranslatePipe],
   templateUrl: './search-form.html',
   styleUrl: './search-form.scss',
 })

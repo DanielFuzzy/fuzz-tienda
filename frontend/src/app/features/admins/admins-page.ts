@@ -2,6 +2,7 @@ import { httpResource } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { describeError } from '../../core/api/problem';
+import { Questions } from '../../shared/questions';
 import { LocalDatePipe, TranslatePipe, t } from '../../shared/i18n/i18n';
 import { Admins, AdminsApi } from './admins.api';
 
@@ -146,6 +147,7 @@ import { Admins, AdminsApi } from './admins.api';
 })
 export class AdminsPage {
   private readonly api = inject(AdminsApi);
+  private readonly questions = inject(Questions);
 
   protected readonly describeError = describeError;
   protected readonly list = httpResource<Admins>(() => '/api/admins');
@@ -176,6 +178,16 @@ export class AdminsPage {
   }
 
   protected async revoke(email: string): Promise<void> {
+    const sure = await this.questions.ask({
+      title: t('Take the admin rights from {0}?', email),
+      detail: t('You can give them back later.'),
+      yes: t('Take them away'),
+      no: t('Cancel'),
+      danger: true,
+    });
+    if (!sure) {
+      return;
+    }
     await this.act(async () => {
       await this.api.revoke(email);
       this.notice.set(t('{0} is no admin any more.', email));

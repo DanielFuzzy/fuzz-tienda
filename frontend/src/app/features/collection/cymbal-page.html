@@ -158,7 +158,7 @@
           }
         </div>
         @if (draft(); as group) {
-          <form (submit)="$event.preventDefault(); saveAssessment(group)">
+          <form cvTyped (submit)="$event.preventDefault(); saveAssessment(group)">
             <cv-assessment-fields [group]="group" />
             <div class="actions">
               <button class="button primary" [disabled]="busy()">

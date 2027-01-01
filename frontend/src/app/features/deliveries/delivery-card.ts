@@ -1,3 +1,4 @@
+import { Typed } from '../../shared/unsaved';
 import { Component, computed, inject, input, output, signal, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { describeError } from '../../core/api/problem';
@@ -15,7 +16,7 @@ import { DeliveryFields } from './delivery-fields';
 /** One purchase on its way, and the button for the moment it is here. */
 @Component({
   selector: 'cv-delivery-card',
-  imports: [DeliveryFields, LocalDatePipe, RouterLink, TranslatePipe],
+  imports: [Typed, DeliveryFields, LocalDatePipe, RouterLink, TranslatePipe],
   template: `
     @let item = open();
     @let delivery = item.delivery;
@@ -58,7 +59,7 @@ import { DeliveryFields } from './delivery-fields';
         <p class="notice error" role="alert">{{ message }}</p>
       }
       @if (editing()) {
-        <form (submit)="$event.preventDefault(); save()">
+        <form cvTyped (submit)="$event.preventDefault(); save()">
           <cv-delivery-fields [suggestion]="values()" />
           <div class="actions">
             <button class="button primary" [disabled]="busy()">{{ 'Save' | t }}</button>

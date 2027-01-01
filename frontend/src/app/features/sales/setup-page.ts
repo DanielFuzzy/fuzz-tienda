@@ -2,6 +2,7 @@ import { httpResource } from '@angular/common/http';
 import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { describeError } from '../../core/api/problem';
+import { protectUnsaved } from '../../shared/unsaved';
 import { TranslatePipe } from '../../shared/i18n/i18n';
 import { options } from '../collection/collection.api';
 import { EXPORT_FIELDS, ExportField, REQUIRED_FIELDS, SalesApi, SellingSetup } from './sales.api';
@@ -36,6 +37,12 @@ export class SetupPage {
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly done = signal(false);
+
+  constructor() {
+    protectUnsaved(
+      () => JSON.stringify(this.setup()) !== JSON.stringify(this.saved.value() ?? EMPTY),
+    );
+  }
 
   protected write(key: 'location' | 'category' | 'photoFolder', value: string): void {
     this.done.set(false);
@@ -76,7 +83,9 @@ export class SetupPage {
 
   protected save(): Promise<void> {
     return this.run(async () => {
-      await this.api.saveSetup(this.setup());
+      const setup = this.setup();
+      await this.api.saveSetup(setup);
+      this.saved.set(setup);
       this.done.set(true);
     });
   }

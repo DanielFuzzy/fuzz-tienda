@@ -41,6 +41,7 @@
     <h2 id="model-heading">{{ 'Model' | t }}</h2>
     @if (addingModel()) {
       <cv-model-editor
+        [cvTyped]="!!id()"
         [manufacturers]="manufacturers.value()!"
         [suggestion]="suggestedModel()"
         (saved)="modelSaved($event)"

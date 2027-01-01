@@ -34,6 +34,7 @@ import {
   ProposedField,
   describeValue,
 } from './ingestion.api';
+import { Questions } from '../../shared/questions';
 import { FromServerPipe, TranslatePipe, t } from '../../shared/i18n/i18n';
 
 const POLL_MILLISECONDS = 2000;
@@ -63,6 +64,7 @@ export class DraftPanel {
   private readonly api = inject(IngestionApi);
   private readonly batches = inject(BatchApi);
   private readonly mediaApi = inject(MediaApi);
+  private readonly questions = inject(Questions);
   private readonly router = inject(Router);
 
   private readonly pending = inject(PendingScan);
@@ -261,6 +263,15 @@ export class DraftPanel {
   }
 
   protected async remove(item: MediaItem): Promise<void> {
+    const sure = await this.questions.ask({
+      title: t('Remove {0}?', item.fileName),
+      yes: t('Remove'),
+      no: t('Keep it'),
+      danger: true,
+    });
+    if (!sure) {
+      return;
+    }
     await this.run(() => this.mediaApi.remove(item.id));
     this.files.reload();
   }

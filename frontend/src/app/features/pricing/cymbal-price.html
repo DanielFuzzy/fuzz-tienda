@@ -43,6 +43,7 @@
           } @else if (made.price !== null && !readOnly()) {
             @if (changing() === made.id) {
               <form
+                cvTyped
                 class="row"
                 (submit)="$event.preventDefault(); decide(made.id, 'CHANGED', other.value)"
               >
@@ -193,6 +194,7 @@
 
         @if (entering() === each.market) {
           <form
+            cvTyped
             (submit)="
               $event.preventDefault();
               enter(

@@ -2,6 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { describeError } from '../../core/api/problem';
 import { AuthService } from '../../core/auth/auth.service';
+import { Questions } from '../../shared/questions';
 import { TranslatePipe, t } from '../../shared/i18n/i18n';
 import { ClientOffer, OFFER_STATES, OffersApi } from '../offers/offers.api';
 import { OFFER_REASON, dayOf, moneyOf, statusOf } from './offer-form';
@@ -163,6 +164,7 @@ import { OFFER_REASON, dayOf, moneyOf, statusOf } from './offer-form';
 })
 export class MyOffersPage {
   private readonly api = inject(OffersApi);
+  private readonly questions = inject(Questions);
   private readonly auth = inject(AuthService);
 
   protected readonly reason = OFFER_REASON;
@@ -190,6 +192,9 @@ export class MyOffersPage {
 
   /** Takes the shop's price, or says no: to it, or to the offer that waits. */
   protected async act(offer: ClientOffer, how: 'take' | 'refuse'): Promise<void> {
+    if (!(await this.sure(offer, how))) {
+      return;
+    }
     this.busy.set(true);
     this.error.set(null);
     try {
@@ -202,6 +207,29 @@ export class MyOffersPage {
     } finally {
       this.busy.set(false);
     }
+  }
+
+  private sure(offer: ClientOffer, how: 'take' | 'refuse'): Promise<boolean> {
+    const no = t('Not yet');
+    if (how === 'take') {
+      const price = moneyOf(offer.counter, offer);
+      return this.questions.ask({
+        title: t('Accept {0} for {1}?', price, offer.cymbalName),
+        detail: t('You agree on this price with the shop. You pay later.'),
+        yes: t('Accept {0}', price),
+        no,
+      });
+    }
+    const waits = offer.state === 'PENDING';
+    return this.questions.ask({
+      title: waits
+        ? t('Take back your offer for {0}?', offer.cymbalName)
+        : t('Turn down the price for {0}?', offer.cymbalName),
+      detail: t('This can’t be undone.'),
+      yes: waits ? t('Take the offer back') : t('Turn it down'),
+      no,
+      danger: true,
+    });
   }
 
   private send(offer: ClientOffer, how: 'take' | 'refuse'): Promise<ClientOffer> {

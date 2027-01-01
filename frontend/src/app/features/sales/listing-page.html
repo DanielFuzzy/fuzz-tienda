@@ -354,7 +354,7 @@
             @if (live()) {
               <dd>
                 @if (repricing()) {
-                  <form (submit)="$event.preventDefault(); reprice(listing, amount.value)">
+                  <form cvTyped (submit)="$event.preventDefault(); reprice(listing, amount.value)">
                     <label for="new-price">
                       {{ 'New price on Facebook, in {0}' | t: price.currency }}
                     </label>
@@ -432,7 +432,7 @@
         {{ 'It is sold, but I don’t know the amount' | t }}
       </button>
     } @else if (reporting(); as next) {
-      <form (submit)="$event.preventDefault(); report(listing, address.value, note.value)">
+      <form cvTyped (submit)="$event.preventDefault(); report(listing, address.value, note.value)">
         <div class="fields">
           <div class="field" [hidden]="next !== 'PUBLISHED'">
             <label for="report-url">{{ 'Address on Facebook, if you have it' | t }}</label>

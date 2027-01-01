@@ -1,4 +1,5 @@
 import { httpResource } from '@angular/common/http';
+import { Typed } from '../../shared/unsaved';
 import { Component, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { describeError } from '../../core/api/problem';
@@ -13,7 +14,7 @@ const today = () => new Date().toLocaleDateString('sv');
 /** What a cymbal cost and what it can bring in, for each market by itself. */
 @Component({
   selector: 'cv-cymbal-profit',
-  imports: [CurrencySelect, LocalDatePipe, ProfitFigures, RouterLink, TranslatePipe],
+  imports: [Typed, CurrencySelect, LocalDatePipe, ProfitFigures, RouterLink, TranslatePipe],
   templateUrl: './cymbal-profit.html',
   styleUrl: './cymbal-profit.scss',
 })
