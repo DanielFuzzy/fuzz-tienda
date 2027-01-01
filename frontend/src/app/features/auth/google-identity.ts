@@ -22,6 +22,7 @@ export interface GoogleAccountsId {
       size?: 'large' | 'medium' | 'small';
       text?: 'signin_with' | 'signup_with' | 'continue_with' | 'signin';
       shape?: 'rectangular' | 'pill';
+      logo_alignment?: 'left' | 'center';
       width?: number;
       locale?: string;
     },

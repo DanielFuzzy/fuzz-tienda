@@ -20,4 +20,24 @@ describe("Google's button", () => {
     expect(fixture.nativeElement.textContent.trim()).toBe('');
     expect(document.querySelector('script[src*="accounts.google.com"]')).toBeNull();
   });
+
+  it('is drawn by Google, never wider than Google allows', async () => {
+    const renderButton = vi.fn();
+    vi.stubGlobal('google', { accounts: { id: { initialize: vi.fn(), renderButton } } });
+    const width = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(900);
+    try {
+      const fixture = TestBed.createComponent(GoogleButton);
+      TestBed.inject(HttpTestingController)
+        .expectOne('/api/auth/providers')
+        .flush({ google: true, googleClientId: 'shop.apps.googleusercontent.com' });
+      await vi.waitFor(() => {
+        fixture.detectChanges();
+        expect(renderButton).toHaveBeenCalledOnce();
+      });
+      expect(renderButton.mock.lastCall![1]).toMatchObject({ width: 400, text: 'continue_with' });
+    } finally {
+      width.mockRestore();
+      vi.unstubAllGlobals();
+    }
+  });
 });

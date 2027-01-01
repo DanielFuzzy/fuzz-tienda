@@ -42,9 +42,18 @@ import { GoogleAccountsId, loadGoogle } from './google-identity';
       color-scheme: light;
     }
     .or {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
       margin: 0;
-      text-align: center;
-      color: var(--muted);
+      color: var(--ink-muted);
+
+      &::before,
+      &::after {
+        content: '';
+        flex: 1;
+        border-top: 1px solid var(--line);
+      }
     }
     .notice {
       margin: 0;
@@ -74,9 +83,11 @@ export class GoogleButton {
         google.renderButton(element, {
           theme: 'outline',
           size: 'large',
-          shape: 'pill',
+          shape: 'rectangular',
+          logo_alignment: 'center',
           text: this.signUp() ? 'signup_with' : 'continue_with',
-          width: 280,
+          // As wide as the form, within what Google allows.
+          width: Math.round(Math.min(400, Math.max(200, element.clientWidth))),
           locale: language(),
         });
       }
