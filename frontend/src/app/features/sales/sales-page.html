@@ -43,7 +43,7 @@
             @if (cover(listing); as photo) {
               <img [src]="photo" alt="" />
             } @else {
-              <span class="no-photo"></span>
+              <img src="/case/cymbal-face.webp" alt="" />
             }
             <div>
               <a [routerLink]="['/sales', listing.id]">{{ listing.content.title }}</a>

@@ -3,8 +3,21 @@
     >← {{ 'Back to the collection' | t }}</a
   >
 </p>
-@if (detail.error(); as problem) {
-  <p class="notice error" role="alert">{{ describeError(problem) }}</p>
+@if (unknown()) {
+  <section class="notice" role="alert">
+    <h1>{{ 'We can’t find this cymbal' | t }}</h1>
+    <p>{{ 'The link may be incomplete, or the cymbal is no longer on show.' | t }}</p>
+    <a class="button primary" routerLink="/catalogo/platillos">{{
+      'See the whole collection' | t
+    }}</a>
+  </section>
+} @else if (detail.error(); as problem) {
+  <p class="notice error" role="alert">
+    {{ describeError(problem) }}
+    <button type="button" class="text-button" (click)="detail.reload()">
+      {{ 'Try again' | t }}
+    </button>
+  </p>
 } @else if (detail.hasValue()) {
   @let about = detail.value();
   @let one = shown()!;
@@ -67,7 +80,7 @@
           'Ask or buy on Facebook' | t
         }}</a>
       }
-      <cv-contact-buttons [exhibit]="one" />
+      <cv-contact-buttons [exhibits]="[one]" [heading]="'Are you interested?' | t" />
       <dl>
         <div>
           <dt>{{ 'Brand' | t }}</dt>

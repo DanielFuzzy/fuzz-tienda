@@ -35,7 +35,15 @@ import { SignInReason } from './sign-in-reason';
         }
         <div class="field">
           <label for="username">{{ 'Email' | t }}</label>
-          <input id="username" formControlName="username" autocomplete="username" />
+          <!-- Not of type email, because the owner has a username. -->
+          <input
+            id="username"
+            formControlName="username"
+            autocomplete="username"
+            inputmode="email"
+            autocapitalize="none"
+            spellcheck="false"
+          />
         </div>
         <div class="field">
           <label for="password">{{ 'Password' | t }}</label>

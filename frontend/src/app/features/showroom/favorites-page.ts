@@ -3,6 +3,7 @@ import { Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { describeError } from '../../core/api/problem';
 import { TranslatePipe } from '../../shared/i18n/i18n';
+import { Disc } from '../../shared/disc';
 import { AvailabilityBadge } from './availability-badge';
 import { CartButton } from './cart-button';
 import { FavoriteButton } from './favorite-button';
@@ -16,7 +17,7 @@ import { REASONS, ShopLists } from './shop-lists';
  */
 @Component({
   selector: 'cv-favorites-page',
-  imports: [AvailabilityBadge, CartButton, FavoriteButton, RouterLink, TranslatePipe],
+  imports: [AvailabilityBadge, CartButton, Disc, FavoriteButton, RouterLink, TranslatePipe],
   template: `
     <p>
       <a routerLink="/catalogo/platillos">← {{ 'Back to the collection' | t }}</a>
@@ -38,7 +39,12 @@ import { REASONS, ShopLists } from './shop-lists';
         >
       </div>
     } @else if (exhibits.error(); as problem) {
-      <p class="notice error" role="alert">{{ describeError(problem) }}</p>
+      <p class="notice error" role="alert">
+        {{ describeError(problem) }}
+        <button type="button" class="text-button" (click)="exhibits.reload()">
+          {{ 'Try again' | t }}
+        </button>
+      </p>
     } @else if (lists.signedIn() === null || !exhibits.hasValue()) {
       <p class="muted" role="status">{{ 'Loading…' | t }}</p>
     } @else if (!entries().length) {
@@ -55,9 +61,16 @@ import { REASONS, ShopLists } from './shop-lists';
         @for (entry of entries(); track entry.id) {
           @if (entry.exhibit; as one) {
             <li>
-              <a class="picture" [routerLink]="['/catalogo', one.id]" tabindex="-1">
+              <a
+                class="picture"
+                [routerLink]="['/catalogo', one.id]"
+                tabindex="-1"
+                aria-hidden="true"
+              >
                 @if (pictureOf(one); as picture) {
                   <img [class.photo]="!one.cutOut" [src]="picture" alt="" loading="lazy" />
+                } @else {
+                  <cv-disc [inches]="one.diameterInches" />
                 }
               </a>
               <div class="about">

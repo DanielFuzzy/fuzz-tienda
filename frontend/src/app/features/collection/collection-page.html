@@ -6,7 +6,12 @@
 <form [formGroup]="filters" role="search">
   <div class="field search">
     <label for="q">{{ 'Search' | t }}</label>
-    <input id="q" type="search" formControlName="q" placeholder="Paiste 2002 18, or a serial" />
+    <input
+      id="q"
+      type="search"
+      formControlName="q"
+      [placeholder]="'Paiste 2002 18, or a serial' | t"
+    />
   </div>
   <button
     type="button"
@@ -88,12 +93,7 @@
     <cv-cymbal-list [cymbals]="found.items" />
     @if (pageCount() > 1) {
       <nav class="actions pages" [attr.aria-label]="'Pages' | t">
-        <button
-          type="button"
-          class="button"
-          [disabled]="page() === 0"
-          (click)="page.set(page() - 1)"
-        >
+        <button type="button" class="button" [disabled]="page() === 0" (click)="turn(page() - 1)">
           {{ 'Previous' | t }}
         </button>
         <span>{{ 'Page {0} of {1}' | t: page() + 1 : pageCount() }}</span>
@@ -101,7 +101,7 @@
           type="button"
           class="button"
           [disabled]="page() + 1 >= pageCount()"
-          (click)="page.set(page() + 1)"
+          (click)="turn(page() + 1)"
         >
           {{ 'Next' | t }}
         </button>

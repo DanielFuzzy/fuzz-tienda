@@ -267,6 +267,7 @@ export const INTERFACE = {
   'In collection': 'En la colección',
   Archived: 'Archivados',
   'Sort by': 'Ordenar por',
+  'Paiste 2002 18, or a serial': 'Paiste 2002 18, o un número de serie',
   'Newest first': 'Más recientes primero',
   'Largest first': 'Más grandes primero',
   '1 cymbal': '1 platillo',
@@ -1600,8 +1601,13 @@ export const INTERFACE = {
   'Any availability': 'Cualquier disponibilidad',
   'Any price': 'Cualquier precio',
   'Nothing here fits your search.': 'Aquí no hay nada que coincida con tu búsqueda.',
-  'Ask about this cymbal': 'Preguntar por este platillo',
   'Are you interested?': '¿Te interesa?',
+  'Write to us to buy': 'Escríbenos para comprar',
+  "Hi, I'm interested in these cymbals. Could you tell me more?":
+    'Hola, me interesan estos platillos. ¿Me pueden dar más información?',
+  'We can’t find this cymbal': 'No encontramos este platillo',
+  'The link may be incomplete, or the cymbal is no longer on show.':
+    'Puede que el enlace esté incompleto o que el platillo ya no esté en exhibición.',
   'If Messenger opens without a message, copy it here and paste it there.':
     'Si Messenger se abre sin mensaje, cópialo aquí y pégalo allí.',
   'Copy the message': 'Copiar el mensaje',
