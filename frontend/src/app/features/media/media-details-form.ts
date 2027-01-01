@@ -1,3 +1,4 @@
+import { Typed } from '../../shared/unsaved';
 import { Component, OnInit, input, output } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { MediaDetails, MediaItem } from './media.api';
@@ -6,9 +7,9 @@ import { TranslatePipe } from '../../shared/i18n/i18n';
 /** What the owner says about a photo or recording. The panel that shows it does the saving. */
 @Component({
   selector: 'cv-media-details-form',
-  imports: [TranslatePipe, ReactiveFormsModule],
+  imports: [Typed, TranslatePipe, ReactiveFormsModule],
   template: `
-    <form [formGroup]="form" (ngSubmit)="submit()">
+    <form cvTyped [formGroup]="form" (ngSubmit)="submit()">
       <div class="fields">
         <div class="field wide">
           <label for="media-caption">{{ 'Caption' | t }}</label>

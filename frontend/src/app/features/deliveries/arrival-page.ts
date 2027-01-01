@@ -1,4 +1,5 @@
 import { httpResource } from '@angular/common/http';
+import { Typed } from '../../shared/unsaved';
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { describeError } from '../../core/api/problem';
@@ -21,7 +22,15 @@ const localDay = (time: string) => new Date(time).toLocaleDateString('sv');
  */
 @Component({
   selector: 'cv-arrival-page',
-  imports: [AssessmentFields, CymbalLabel, CymbalMedia, LocalDatePipe, RouterLink, TranslatePipe],
+  imports: [
+    Typed,
+    AssessmentFields,
+    CymbalLabel,
+    CymbalMedia,
+    LocalDatePipe,
+    RouterLink,
+    TranslatePipe,
+  ],
   templateUrl: './arrival-page.html',
   styleUrl: './arrival-page.scss',
 })

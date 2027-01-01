@@ -128,7 +128,10 @@
         }
       </ul>
       @if (spending()) {
-        <form (submit)="$event.preventDefault(); spend(purpose.value, amount.value, day.value)">
+        <form
+          cvTyped
+          (submit)="$event.preventDefault(); spend(purpose.value, amount.value, day.value)"
+        >
           <div class="fields">
             <div class="field">
               <label for="expense-purpose">{{ 'What for' | t }}</label>

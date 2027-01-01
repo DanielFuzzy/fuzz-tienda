@@ -154,7 +154,7 @@
                     class="text-button"
                     [disabled]="busy()"
                     [attr.aria-label]="'Remove {0}' | t: item.fileName"
-                    (click)="remove(item)"
+                    (click)="removeBroken(item)"
                   >
                     {{ 'Remove' | t }}
                   </button>

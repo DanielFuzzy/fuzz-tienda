@@ -1,4 +1,5 @@
 import { httpResource } from '@angular/common/http';
+import { Typed } from '../../shared/unsaved';
 import { Component, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { describeError } from '../../core/api/problem';
@@ -9,7 +10,7 @@ import { AdminOrder, DISPUTES, OrdersApi, PAYMENTS, PROBLEMS } from './orders.ap
 /** One order, for whoever packs and sends it. */
 @Component({
   selector: 'cv-order-page',
-  imports: [LocalDatePipe, OrderSummary, RouterLink, TranslatePipe],
+  imports: [Typed, LocalDatePipe, OrderSummary, RouterLink, TranslatePipe],
   template: `
     <p>
       <a routerLink="/orders">← {{ 'Orders' | t }}</a>
@@ -115,7 +116,11 @@ import { AdminOrder, DISPUTES, OrdersApi, PAYMENTS, PROBLEMS } from './orders.ap
           }
         </section>
       } @else if (one.payment === 'PAID' && one.status !== 'REFUNDED') {
-        <form class="panel" (submit)="$event.preventDefault(); ship(one.id, $any($event.target))">
+        <form
+          cvTyped
+          class="panel"
+          (submit)="$event.preventDefault(); ship(one.id, $any($event.target))"
+        >
           <h2>{{ 'Send it' | t }}</h2>
           <div class="field">
             <label for="carrier">{{ 'Carrier' | t }}</label>

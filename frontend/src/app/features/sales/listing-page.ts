@@ -1,8 +1,10 @@
 import { httpResource } from '@angular/common/http';
+import { Typed, protectUnsaved } from '../../shared/unsaved';
 import { Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { describeError } from '../../core/api/problem';
-import { LocalDatePipe, TranslatePipe } from '../../shared/i18n/i18n';
+import { Messages } from '../../shared/messages';
+import { LocalDatePipe, TranslatePipe, t } from '../../shared/i18n/i18n';
 import { Money, formatMoney, inBoth } from '../../shared/money';
 import { reloadWithCurrency } from '../../shared/reporting-currency';
 import { CurrencySelect } from '../acquisitions/currency-select';
@@ -36,12 +38,13 @@ interface Draft extends Omit<ListingContent, 'price'> {
 /** One listing: written here, approved here, and followed until it is sold. */
 @Component({
   selector: 'cv-listing-page',
-  imports: [CurrencySelect, LocalDatePipe, RouterLink, SaleForm, TranslatePipe],
+  imports: [Typed, CurrencySelect, LocalDatePipe, RouterLink, SaleForm, TranslatePipe],
   templateUrl: './listing-page.html',
   styleUrl: './listing-page.scss',
 })
 export class ListingPage {
   private readonly api = inject(SalesApi);
+  private readonly messages = inject(Messages);
 
   readonly id = input.required<string>();
 
@@ -109,6 +112,8 @@ export class ListingPage {
   protected readonly changed = computed(
     () => JSON.stringify(this.draft()) !== JSON.stringify(this.saved()),
   );
+  /** A price that was only filled in is no reason to hold anybody back. */
+  private readonly written = linkedSignal({ source: this.saved, computation: () => false });
   protected readonly margin = signal(10);
   protected readonly suggested = computed(() => {
     const estimate = this.detail.value()?.estimate?.amount;
@@ -142,6 +147,7 @@ export class ListingPage {
   protected readonly error = signal<string | null>(null);
 
   constructor() {
+    protectUnsaved(() => this.written() && this.changed());
     reloadWithCurrency(() => {
       // Loading it again would throw away what is being written.
       if (!this.changed()) {
@@ -160,6 +166,7 @@ export class ListingPage {
 
   protected write(change: Partial<Draft>): void {
     this.draft.update((draft) => draft && { ...draft, ...change });
+    this.written.set(true);
   }
 
   protected chooseCondition(value: string): void {
@@ -185,7 +192,10 @@ export class ListingPage {
   }
 
   protected save(listing: Listing): Promise<void> {
-    return this.run(() => this.send(listing));
+    return this.run(async () => {
+      await this.send(listing);
+      this.messages.say(t('Saved.'));
+    });
   }
 
   protected approve(listing: Listing): Promise<void> {
@@ -257,6 +267,7 @@ export class ListingPage {
       if (now) {
         this.detail.set(now);
         this.draft.set(typed);
+        this.written.set(true);
       }
     }
     this.busy.set(false);

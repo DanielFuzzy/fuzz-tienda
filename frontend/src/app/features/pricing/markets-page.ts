@@ -2,6 +2,7 @@ import { httpResource } from '@angular/common/http';
 import { Component, inject, linkedSignal, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { describeError } from '../../core/api/problem';
+import { protectUnsaved } from '../../shared/unsaved';
 import { Phrase, TranslatePipe, text } from '../../shared/i18n/i18n';
 import { MARKETS, MARKET_CURRENCIES, MarketRules, PricingApi } from './pricing.api';
 
@@ -110,6 +111,14 @@ export class MarketsPage {
   protected readonly done = signal(false);
   protected readonly error = signal<string | null>(null);
 
+  constructor() {
+    protectUnsaved(
+      () =>
+        this.saved.hasValue() &&
+        JSON.stringify(this.rules()) !== JSON.stringify(this.saved.value()),
+    );
+  }
+
   protected write(market: MarketRules['market'], key: Field, value: string): void {
     this.done.set(false);
     this.rules.update((all) =>
@@ -124,9 +133,11 @@ export class MarketsPage {
     this.error.set(null);
     this.done.set(false);
     try {
-      for (const each of this.rules()) {
+      const rules = this.rules();
+      for (const each of rules) {
         await this.api.saveRules(each);
       }
+      this.saved.set(rules);
       this.done.set(true);
     } catch (error) {
       this.error.set(describeError(error));

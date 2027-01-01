@@ -62,7 +62,7 @@
       @if (steps.condition) {
         <p>{{ 'Assessed since it arrived.' | t }}</p>
       } @else {
-        <form (submit)="$event.preventDefault(); assess()">
+        <form cvTyped (submit)="$event.preventDefault(); assess()">
           <cv-assessment-fields [group]="assessment()" />
           <button class="button" [disabled]="busy()">{{ 'Save assessment' | t }}</button>
         </form>

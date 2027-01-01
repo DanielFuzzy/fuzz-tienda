@@ -1,3 +1,4 @@
+import { Typed } from '../../shared/unsaved';
 import { Component, OnInit, input, output } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { options } from '../collection/collection.api';
@@ -7,9 +8,9 @@ import { TranslatePipe } from '../../shared/i18n/i18n';
 /** Describes a storage unit. The page that shows it does the saving. */
 @Component({
   selector: 'cv-unit-form',
-  imports: [TranslatePipe, ReactiveFormsModule],
+  imports: [Typed, TranslatePipe, ReactiveFormsModule],
   template: `
-    <form [formGroup]="form" (ngSubmit)="submit()">
+    <form cvTyped [formGroup]="form" (ngSubmit)="submit()">
       <div class="fields">
         <div class="field">
           <label for="unit-name">{{ 'Name' | t }}</label>

@@ -1,4 +1,5 @@
 import { httpResource } from '@angular/common/http';
+import { Typed } from '../../shared/unsaved';
 import { Component, OnInit, input, linkedSignal, output, signal } from '@angular/core';
 import {
   AbstractControl,
@@ -18,9 +19,9 @@ const cost = () => new FormControl<number | null>(null, Validators.min(0));
 /** What a cymbal was really sold for. Whoever shows the form does the saving. */
 @Component({
   selector: 'cv-sale-form',
-  imports: [CurrencySelect, ReactiveFormsModule, TranslatePipe],
+  imports: [Typed, CurrencySelect, ReactiveFormsModule, TranslatePipe],
   template: `
-    <form [formGroup]="form" (ngSubmit)="submit()">
+    <form cvTyped [formGroup]="form" (ngSubmit)="submit()">
       <div class="fields">
         <div class="field">
           <label for="sale-price">{{ 'What the buyer paid' | t }}</label>

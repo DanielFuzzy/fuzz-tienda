@@ -1,3 +1,4 @@
+import { Typed } from '../../shared/unsaved';
 import { httpResource } from '@angular/common/http';
 import {
   Component,
@@ -39,7 +40,7 @@ const amount = () => new FormControl<number | null>(null, Validators.min(0));
 /** Everything known about a purchase. The panel that shows the form does the saving. */
 @Component({
   selector: 'cv-acquisition-form',
-  imports: [TranslatePipe, CurrencySelect, ReactiveFormsModule],
+  imports: [Typed, TranslatePipe, CurrencySelect, ReactiveFormsModule],
   templateUrl: './acquisition-form.html',
   styleUrl: './acquisition-form.scss',
 })

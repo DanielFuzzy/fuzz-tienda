@@ -25,6 +25,7 @@
     </div>
     @if (editingModel() === 'new') {
       <cv-model-editor
+        cvTyped
         [manufacturers]="manufacturers.value()"
         (saved)="modelSaved()"
         (cancelled)="editingModel.set(null)"
@@ -35,6 +36,7 @@
         <li>
           @if (editingModel() === model.id) {
             <cv-model-editor
+              cvTyped
               [manufacturers]="manufacturers.value()"
               [model]="model"
               (saved)="modelSaved()"
@@ -66,7 +68,7 @@
                   class="text-button"
                   [disabled]="busy()"
                   [attr.aria-label]="'Delete {0}' | t: model.productLine + ' ' + model.name"
-                  (click)="deleteModel(model.id)"
+                  (click)="deleteModel(model)"
                 >
                   {{ 'Delete' | t }}
                 </button>
@@ -90,7 +92,7 @@
       }
     </div>
     @if (editingManufacturer()) {
-      <form [formGroup]="manufacturerForm" (ngSubmit)="saveManufacturer()">
+      <form cvTyped [formGroup]="manufacturerForm" (ngSubmit)="saveManufacturer()">
         <div class="fields">
           <div class="field">
             <label for="manufacturer-name">{{ 'Name' | t }}</label>
@@ -133,7 +135,7 @@
               class="text-button"
               [disabled]="busy()"
               [attr.aria-label]="'Delete {0}' | t: item.name"
-              (click)="deleteManufacturer(item.id)"
+              (click)="deleteManufacturer(item)"
             >
               {{ 'Delete' | t }}
             </button>

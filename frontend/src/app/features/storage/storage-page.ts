@@ -15,7 +15,9 @@ import {
   UnitInput,
 } from './storage.api';
 import { UnitForm } from './unit-form';
-import { LocalNumberPipe, TranslatePipe } from '../../shared/i18n/i18n';
+import { Messages } from '../../shared/messages';
+import { Questions } from '../../shared/questions';
+import { LocalNumberPipe, TranslatePipe, t } from '../../shared/i18n/i18n';
 
 const NEW = 'new';
 
@@ -28,6 +30,8 @@ const NEW = 'new';
 })
 export class StoragePage {
   private readonly api = inject(StorageApi);
+  private readonly questions = inject(Questions);
+  private readonly messages = inject(Messages);
 
   protected readonly describeError = describeError;
   protected readonly kinds = UNIT_KINDS;
@@ -61,7 +65,7 @@ export class StoragePage {
   }
 
   protected removeUnit(unit: StorageUnit): Promise<void> {
-    return this.run(() => this.api.removeUnit(unit.id));
+    return this.remove(unit.name, () => this.api.removeUnit(unit.id));
   }
 
   protected addStack(unit: StorageUnit, input: StackInput): Promise<void> {
@@ -73,11 +77,29 @@ export class StoragePage {
   }
 
   protected removeStack(unit: StorageUnit, stack: Stack): Promise<void> {
-    return this.run(() => this.api.removeStack(unit.id, stack.id));
+    return this.remove(`${unit.name} · ${stack.name}`, () =>
+      this.api.removeStack(unit.id, stack.id),
+    );
   }
 
   protected move(unit: StorageUnit, stack: Stack, id: string, position: number): Promise<void> {
     return this.run(() => this.api.confirmMove(id, stack.id, position, unit.version));
+  }
+
+  private async remove(name: string, action: () => Promise<unknown>): Promise<void> {
+    const sure = await this.questions.ask({
+      title: t('Remove {0}?', name),
+      detail: t('This can’t be undone.'),
+      yes: t('Remove'),
+      no: t('Keep it'),
+      danger: true,
+    });
+    if (sure) {
+      await this.run(async () => {
+        await action();
+        this.messages.say(t('{0} is removed.', name));
+      });
+    }
   }
 
   private async run(action: () => Promise<unknown>): Promise<void> {

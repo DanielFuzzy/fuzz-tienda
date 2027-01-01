@@ -1,6 +1,14 @@
 import { Routes } from '@angular/router';
 import { adminGuard, ownerGuard, signedInGuard } from './core/auth/signed-in.guard';
 import { text } from './shared/i18n/i18n';
+import { unsavedGuard } from './shared/unsaved';
+
+/** Every page for admins asks before something typed is lost. */
+function askingBeforeLoss(pages: Routes): Routes {
+  return pages.map((page) =>
+    page.redirectTo === undefined ? { ...page, canDeactivate: [unsavedGuard] } : page,
+  );
+}
 
 export const routes: Routes = [
   {
@@ -115,7 +123,7 @@ export const routes: Routes = [
     path: '',
     canActivate: [adminGuard],
     loadComponent: () => import('./core/layout/shell').then((m) => m.Shell),
-    children: [
+    children: askingBeforeLoss([
       {
         path: 'offers',
         title: text('Offers'),
@@ -324,6 +332,6 @@ export const routes: Routes = [
         title: text('Page not found'),
         loadComponent: () => import('./core/layout/not-found').then((m) => m.NotFound),
       },
-    ],
+    ]),
   },
 ];

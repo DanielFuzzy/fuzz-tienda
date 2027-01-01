@@ -1,4 +1,5 @@
 import { httpResource } from '@angular/common/http';
+import { Typed } from '../../shared/unsaved';
 import { Component, effect, inject, input, signal } from '@angular/core';
 import { describeError } from '../../core/api/problem';
 import { LocalDatePipe, TranslatePipe } from '../../shared/i18n/i18n';
@@ -22,7 +23,7 @@ import {
 /** Suggests what to ask, with the evidence. The owner accepts, changes or rejects it. */
 @Component({
   selector: 'cv-cymbal-price',
-  imports: [LocalDatePipe, PriceEvidence, TranslatePipe],
+  imports: [Typed, LocalDatePipe, PriceEvidence, TranslatePipe],
   templateUrl: './cymbal-price.html',
   styleUrl: './cymbal-price.scss',
 })

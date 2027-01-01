@@ -1,6 +1,6 @@
 @let one = input();
 @let c = one.criteria;
-<form class="panel" (submit)="$event.preventDefault(); save()">
+<form cvTyped class="panel" (submit)="$event.preventDefault(); save()">
   <h2>{{ (search() ? 'Change the search' : 'New search') | t }}</h2>
 
   @if (!search()) {
