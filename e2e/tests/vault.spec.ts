@@ -460,9 +460,9 @@ test('a cymbal goes from photo and receipt to label, value and archive', async (
   await visitor.getByRole('link', { name: 'Back to the collection' }).click();
   await expect(visitor.locator('#wish-text')).toHaveValue(`${line} 18"`);
   // WhatsApp and others read the page without running it.
-  const preview = await (await visitor.request.get(`/catalogo/${id}`)).text();
-  expect(preview).toMatch(new RegExp(`og:title" content="[^"]*${line}`));
-  expect(preview).toContain('Disponible en Fuzz Tienda por 198 EUR.');
+  const link = await (await visitor.request.get(`/catalogo/${id}`)).text();
+  expect(link).toMatch(new RegExp(`og:title" content="[^"]*${line}`));
+  expect(link).toContain('Disponible en Fuzz Tienda por 198 EUR.');
   const told = await (await visitor.request.get(`/api/showroom/cymbals/${id}`)).text();
   expect(told).not.toMatch(/:(150|180)\b|receipt|drawer|compartment|X-Amz|payload/i);
   expect((await visitor.request.get(`/api/cymbals/${id}`)).status()).toBe(401);
