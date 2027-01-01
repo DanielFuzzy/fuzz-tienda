@@ -8,6 +8,8 @@ import { OrderSummary } from './order-summary';
 import { AdminOrder, DISPUTES, OrdersApi, PAYMENTS, PROBLEMS } from './orders.api';
 
 /** One order, for whoever packs and sends it. */
+import { Todo } from '../todo/todo';
+
 @Component({
   selector: 'cv-order-page',
   imports: [Typed, LocalDatePipe, OrderSummary, RouterLink, TranslatePipe],
@@ -184,6 +186,7 @@ export class OrderPage {
   readonly id = input.required<string>();
 
   private readonly api = inject(OrdersApi);
+  private readonly todo = inject(Todo);
   protected readonly describeError = describeError;
   protected readonly payments = PAYMENTS;
   protected readonly problems = PROBLEMS;
@@ -204,6 +207,7 @@ export class OrderPage {
         trackingUrl: text('trackingUrl'),
       });
       this.found.reload();
+      this.todo.reload();
     } catch (problem) {
       this.error.set(describeError(problem));
     } finally {

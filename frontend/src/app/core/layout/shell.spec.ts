@@ -35,6 +35,10 @@ describe('the currency in the header', () => {
       });
       http.match('/api/deliveries').forEach((each) => each.flush([]));
       http
+        .match((each) => /offers|price-suggestions/.test(each.url))
+        .forEach((each) => each.flush([]));
+      http.match('/api/orders').forEach((each) => each.flush({ mode: 'OFF', orders: [] }));
+      http
         .match('/api/currencies')
         .forEach((each) => each.flush({ reporting: currency, known: ['MXN', 'USD'] }));
       http.expectOne('/api/acquisitions/summary').flush({

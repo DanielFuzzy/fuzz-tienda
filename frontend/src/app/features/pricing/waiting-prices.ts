@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import { describeError } from '../../core/api/problem';
 import { TranslatePipe } from '../../shared/i18n/i18n';
 import { formatMoney } from '../../shared/money';
+import { Todo } from '../todo/todo';
 import { CONFIDENCES, PricingApi, REASONS, WaitingPrice } from './pricing.api';
 
 /** Prices suggested without being asked. Nothing is asked for a cymbal until the owner says so. */
@@ -83,6 +84,7 @@ import { CONFIDENCES, PricingApi, REASONS, WaitingPrice } from './pricing.api';
 })
 export class WaitingPrices {
   private readonly api = inject(PricingApi);
+  private readonly todo = inject(Todo);
 
   protected readonly confidences = CONFIDENCES;
   protected readonly reasons = REASONS;
@@ -113,6 +115,7 @@ export class WaitingPrices {
     } finally {
       this.busy.set(false);
       this.found.reload();
+      this.todo.reload();
     }
   }
 }

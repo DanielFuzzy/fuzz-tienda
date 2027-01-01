@@ -42,6 +42,7 @@ import {
 } from './drawers.api';
 import { FlightCase } from './flight-case';
 import { DrawerForm } from './limits-form';
+import { Todo } from '../../todo/todo';
 
 /** The home page: the two flight cases with their real contents, and the ways to scan. */
 @Component({
@@ -63,6 +64,7 @@ import { DrawerForm } from './limits-form';
 })
 export class DrawersPage {
   private readonly api = inject(DrawersApi);
+  protected readonly todo = inject(Todo);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly injector = inject(Injector);
@@ -114,6 +116,12 @@ export class DrawersPage {
         }
       : null;
   });
+  protected readonly anything = computed(
+    () =>
+      !!this.unfinished() ||
+      !!this.waiting() ||
+      this.todo.toShip() + this.todo.toLookAt() + this.todo.toAnswer() + this.todo.toApprove() > 0,
+  );
   /** Whether the camera is looking for a label. */
   protected readonly reading = signal(false);
   /** Null unless all labels are known, because a missing one would be reported as none. */

@@ -35,7 +35,8 @@ nav {
   }
 }
 
-nav a {
+nav a,
+.more-button {
   position: relative;
 }
 
@@ -254,6 +255,10 @@ nav svg {
       right: 0;
       bottom: 100%;
       min-width: 12rem;
+      /* It is taller than a phone. */
+      max-height: calc(100dvh - 3.75rem - env(safe-area-inset-bottom));
+      overflow-y: auto;
+      overscroll-behavior: contain;
       border-radius: var(--radius) 0 0;
       background: var(--vault);
 
@@ -261,12 +266,22 @@ nav svg {
         flex-direction: row;
         gap: 0.9rem;
         justify-content: start;
+        /* None of them gets smaller to fit. */
+        flex: none;
         padding: 0 1.25rem;
         font-size: 1rem;
 
         &.active {
           box-shadow: inset 3px 0 0 var(--violet-bright);
         }
+      }
+
+      .count {
+        position: static;
+        min-width: 1.5rem;
+        margin-left: auto;
+        font-size: 0.8125rem;
+        line-height: 1.5rem;
       }
     }
   }

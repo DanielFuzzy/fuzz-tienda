@@ -65,6 +65,29 @@ export interface AdminOrders {
   orders: AdminOrder[];
 }
 
+/**
+ * What an admin has to do. A test order only counts while the shop is being tried out: later it
+ * would wait forever for a parcel that nobody sends.
+ */
+export function turnsOf({ mode, orders }: AdminOrders): {
+  toShip: AdminOrder[];
+  toLookAt: AdminOrder[];
+} {
+  const open = orders.filter(({ order }) => mode === 'TEST' || !order.test);
+  const needsLook = ({ order, problem, dispute }: AdminOrder) =>
+    dispute === 'OPEN' || (!!problem && order.status !== 'REFUNDED' && !order.shipment);
+  return {
+    toLookAt: open.filter(needsLook),
+    toShip: open.filter(
+      (each) =>
+        !needsLook(each) &&
+        each.order.payment === 'PAID' &&
+        each.order.status !== 'REFUNDED' &&
+        !each.order.shipment,
+    ),
+  };
+}
+
 /** Whether this account can pay online, and what a payment page is open for already. */
 export interface CheckoutState {
   available: boolean;
