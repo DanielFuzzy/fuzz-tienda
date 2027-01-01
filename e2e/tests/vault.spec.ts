@@ -145,6 +145,7 @@ test('cymbals are approved one by one while others are still being read', async 
     return (await fetch(`/api/cymbals/${id}/media`)).json();
   });
   expect(media).toHaveLength(2);
+  await openSection(page, 'Money');
   await expect(page.getByText('You want to ask MX$2,500.00.')).toBeVisible();
   expect(media.find((each: { cover: boolean }) => each.cover).fileName).toBe('whole.png');
   expect(complaints).toEqual([]);
@@ -320,9 +321,10 @@ test('a cymbal goes from photo and receipt to label, value and archive', async (
   await page.getByRole('button', { name: 'Generate a QR label' }).click();
   await expect(page.locator('cv-cymbal-label img, cv-cymbal-label svg').first()).toBeVisible();
 
-  await openSection(page, 'Photos and sound');
+  await openSection(page, 'Money');
   await expect(page.getByText('receipt.pdf')).toBeVisible();
 
+  await openSection(page, 'Photos and sound');
   const studio = page.locator('cv-cymbal-studio');
   // The main photo is cut out and put in front of a background without being asked.
   await expect(studio.getByRole('img', { name: 'cymbal.png, finished picture' })).toBeVisible();
