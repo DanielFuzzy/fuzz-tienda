@@ -63,7 +63,7 @@ export const OFFER_REASON = 'oferta';
           <p class="muted small">
             {{ 'It is a used cymbal, so you can propose your own price.' | t }}
           </p>
-          <button type="button" class="button primary" (click)="start()">
+          <button type="button" class="button" (click)="start()">
             {{ 'Make an offer' | t }}
           </button>
         }

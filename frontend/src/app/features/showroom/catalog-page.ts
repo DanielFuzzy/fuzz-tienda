@@ -52,6 +52,7 @@ import {
   Wishes,
   activeIn,
   addressOfSearch,
+  availableFirst,
   matching,
   orderFrom,
   sorted,
@@ -154,9 +155,12 @@ export class CatalogPage {
   private readonly gifts = computed(() =>
     this.giftsShown.hasValue() ? this.giftsShown.value() : [],
   );
-  protected readonly found = computed(() =>
-    sorted(matching(this.all(), this.wishes()), this.view().order, this.visit.seed()),
-  );
+  protected readonly found = computed(() => {
+    const { order, grid } = this.view();
+    const found = sorted(matching(this.all(), this.wishes()), order, this.visit.seed());
+    // Mixed means no order was asked for, and who looks through the grid mostly wants to buy.
+    return grid && order === 'MIXED' ? availableFirst(found) : found;
+  });
   protected readonly foundIds = computed(() => new Set(this.found().map((each) => each.id)));
 
   protected readonly pages = computed(() => Math.ceil(this.found().length / PER_PAGE));

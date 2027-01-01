@@ -1621,7 +1621,9 @@ export const INTERFACE = {
   'Cymbals without a price are left out meanwhile.':
     'Mientras tanto no se muestran los platillos sin precio.',
   'Condition and availability': 'Estado y disponibilidad',
-  'More filters': 'Más filtros',
+  'Filters and sorting': 'Filtros y orden',
+  'Filters and sorting ({0})': 'Filtros y orden ({0})',
+  'Available only': 'Solo disponibles',
   'Without the words': 'Sin las palabras',
   'Any brand': 'Cualquier marca',
   'Any size': 'Cualquier tamaño',

@@ -21,7 +21,7 @@
 } @else if (detail.hasValue()) {
   @let about = detail.value();
   @let one = shown()!;
-  <article>
+  <article [class.buyable]="one.availability === 'AVAILABLE_FOR_PURCHASE'">
     <div class="pictures">
       <cv-presentation-card
         [detail]="about"
@@ -67,16 +67,40 @@
           </p>
         }
       }
+      <!-- It decides about a used cymbal, so it stands beside the price. -->
+      <p class="condition">
+        <span class="muted">{{ 'Condition' | t }}:</span>
+        <strong>{{ one.grade ? grades[one.grade] : ('Condition not assessed' | t) }}</strong>
+      </p>
       @if (one.availability === 'AVAILABLE_FOR_PURCHASE') {
         <div class="buy">
+          @if (priceOf(one); as price) {
+            <strong class="again" aria-hidden="true">{{ price }}</strong>
+          }
           <cv-cart-button [cymbalId]="one.id" [availability]="one.availability" />
         </div>
-        @if (about.exhibit.price; as asked) {
-          <cv-offer-form [cymbalId]="one.id" [price]="asked" />
-        }
+      }
+      @if (about.defects.length) {
+        <section class="defects" aria-labelledby="defects-title">
+          <h2 id="defects-title">{{ 'Wear and damage you should know about' | t }}</h2>
+          <ul>
+            @for (each of about.defects; track $index) {
+              <li>
+                <strong>{{ defects[each.type] }}</strong>
+                @if (each.description) {
+                  <span>{{ each.description }}</span>
+                }
+              </li>
+            }
+          </ul>
+          <p class="muted small">{{ 'Checked by the shop before it was put on show.' | t }}</p>
+        </section>
+      }
+      @if (one.availability === 'AVAILABLE_FOR_PURCHASE' && about.exhibit.price; as asked) {
+        <cv-offer-form [cymbalId]="one.id" [price]="asked" />
       }
       @if (one.availability === 'AVAILABLE_FOR_PURCHASE' && about.offerUrl) {
-        <a class="button primary" [href]="about.offerUrl" target="_blank" rel="noopener">{{
+        <a class="button" [href]="about.offerUrl" target="_blank" rel="noopener">{{
           'Ask or buy on Facebook' | t
         }}</a>
       }
@@ -126,27 +150,7 @@
             <dd>{{ about.productionYear }}</dd>
           </div>
         }
-        <div>
-          <dt>{{ 'Condition' | t }}</dt>
-          <dd>{{ one.grade ? grades[one.grade] : ('Condition not assessed' | t) }}</dd>
-        </div>
       </dl>
-      @if (about.defects.length) {
-        <section class="defects" aria-labelledby="defects-title">
-          <h2 id="defects-title">{{ 'Wear and damage you should know about' | t }}</h2>
-          <ul>
-            @for (each of about.defects; track $index) {
-              <li>
-                <strong>{{ defects[each.type] }}</strong>
-                @if (each.description) {
-                  <span>{{ each.description }}</span>
-                }
-              </li>
-            }
-          </ul>
-          <p class="muted small">{{ 'Checked by the shop before it was put on show.' | t }}</p>
-        </section>
-      }
       @if (about.description) {
         <p class="description">{{ about.description }}</p>
       }
