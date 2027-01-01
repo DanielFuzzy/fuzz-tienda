@@ -314,6 +314,15 @@ class ShowroomApiIT {
   }
 
   @Test
+  void tellsNobodyInsteadOfAnIncompleteResponsibleForPersonalData() throws Exception {
+    visit("/privacy")
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.name").doesNotExist())
+        .andExpect(jsonPath("$.address").doesNotExist())
+        .andExpect(jsonPath("$.email").doesNotExist());
+  }
+
+  @Test
   void everyCymbalShowsItsOwnPicturesAndNoOthers() throws Exception {
     // Seen from an angle, so nothing is shown before the owner has looked at it.
     cutter.wholeCymbal(0.8);

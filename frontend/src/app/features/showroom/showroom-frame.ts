@@ -4,6 +4,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { BrandLogo } from '../../shared/brand-logo';
 import { TranslatePipe } from '../../shared/i18n/i18n';
 import { CurrencySwitch } from '../../shared/currency-switch';
+import { Privacy } from '../privacy/privacy';
 import { ShopCurrency } from './shop-currency';
 import { ShopLists } from './shop-lists';
 import { ShopSounds } from './shop-sounds';
@@ -101,6 +102,11 @@ import { ShowroomVisit } from './wishes';
       </div>
     }
     <main id="main" tabindex="-1"><router-outlet /></main>
+    @if (privacy.responsible()) {
+      <footer>
+        <a routerLink="/privacidad">{{ 'Privacy notice' | t }}</a>
+      </footer>
+    }
   `,
   styles: `
     /* Always one line of the same height. Where room is short, things get smaller instead. */
@@ -218,6 +224,12 @@ import { ShowroomVisit } from './wishes';
       padding: clamp(1.25rem, 4vw, 2.5rem) clamp(1rem, 4vw, 3rem) 4rem;
       outline: none;
     }
+    footer {
+      padding: 1.25rem clamp(1rem, 4vw, 3rem);
+      border-top: 1px solid var(--line);
+      font-size: 0.9375rem;
+      text-align: center;
+    }
     .skip {
       position: absolute;
       left: -100vw;
@@ -234,6 +246,7 @@ import { ShowroomVisit } from './wishes';
 export class ShowroomFrame {
   protected readonly currency = inject(ShopCurrency);
   protected readonly auth = inject(AuthService);
+  protected readonly privacy = inject(Privacy);
   protected readonly router = inject(Router);
   /** Only decides which links are offered. Without an answer, they are the ones for visitors. */
   protected readonly visitor = signal<'visitor' | 'client' | 'admin'>('visitor');

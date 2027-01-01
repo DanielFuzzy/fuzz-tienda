@@ -14,6 +14,12 @@ export const routes: Routes = [
     loadComponent: () => import('./features/auth/signup-page').then((m) => m.SignupPage),
   },
   {
+    // In Google's settings of the sign-in, and in links. Never change this address.
+    path: 'privacidad',
+    title: text('Privacy notice'),
+    loadComponent: () => import('./features/privacy/privacy-page').then((m) => m.PrivacyPage),
+  },
+  {
     // A person's own account, for clients and admins.
     path: 'cuenta',
     pathMatch: 'full',

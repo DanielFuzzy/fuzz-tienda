@@ -295,8 +295,13 @@ describe('the currency of the shop', () => {
   it('comes with the language, in one choice that is remembered', async () => {
     await useLanguage('es');
     const fixture = TestBed.createComponent(ShowroomFrame);
+    fixture.detectChanges();
+    TestBed.inject(HttpTestingController)
+      .expectOne('/api/showroom/privacy')
+      .flush({ name: 'Shop', address: 'Street 1', email: 'privacy@shop.example' });
     await fixture.whenStable();
     const frame: HTMLElement = fixture.nativeElement;
+    expect(frame.querySelector('footer a')!.getAttribute('href')).toBe('/privacidad');
     const buttons = [...frame.querySelectorAll<HTMLButtonElement>('cv-currency-switch button')];
     const pressed = () =>
       buttons

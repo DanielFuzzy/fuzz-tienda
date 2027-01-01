@@ -7,6 +7,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { LanguageSwitch } from '../../shared/i18n/language-switch';
 import { BrandLogo } from '../../shared/brand-logo';
 import { TranslatePipe, t } from '../../shared/i18n/i18n';
+import { PrivacyNote } from '../privacy/privacy-note';
 import { GoogleButton } from './google-button';
 import { SignInReason } from './sign-in-reason';
 
@@ -19,6 +20,7 @@ import { SignInReason } from './sign-in-reason';
     BrandLogo,
     LanguageSwitch,
     GoogleButton,
+    PrivacyNote,
     SignInReason,
   ],
   template: `
@@ -48,6 +50,7 @@ import { SignInReason } from './sign-in-reason';
           </p>
         </div>
         <button class="button primary" [disabled]="busy()">{{ 'Sign in' | t }}</button>
+        <cv-privacy-note />
       </form>
       <div class="links">
         <p>

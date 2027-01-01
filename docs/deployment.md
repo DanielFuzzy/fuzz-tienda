@@ -95,6 +95,7 @@ originals.
 | `CYMBAL_AI_API_KEY` | Optional, turns on "Scan cymbals" and, with OpenAI, speaking a note |
 | `CYMBAL_MAIL_API_KEY`, `_WEBHOOK_SECRET`, `_ADDRESS`, `_APPROVED_SENDERS` | Optional: purchases by email, see below |
 | `CYMBAL_CONTACT_WHATSAPP`, `CYMBAL_CONTACT_MESSENGER` | Optional and **public**: how visitors reach the shop. An international number such as `+52` and ten digits, and the name of the Facebook page or its m.me link. Without one, its button is hidden |
+| `CYMBAL_PRIVACY_NAME`, `CYMBAL_PRIVACY_ADDRESS`, `CYMBAL_PRIVACY_EMAIL` | **Public**: who answers for the data of clients, in the privacy notice at `/privacidad`. A full name or company, a postal address, and an email that somebody reads. Visitors see the notice and its links once all three are set; admins see it as a draft before |
 | `CYMBAL_CUTOUT_URL`, `CYMBAL_CUTOUT_TOKEN` | Optional: the cut-out service, see below |
 | `CYMBAL_AI_PROVIDER`, `CYMBAL_AI_MODEL` | Optional: `openai` (the default) or `claude`, and a model other than the usual one |
 | `CYMBAL_AI_IMAGE_MODEL` | Optional: another model of OpenAI that paints empty rooms for photoshoots. It uses `CYMBAL_AI_API_KEY`, and only after a click |
