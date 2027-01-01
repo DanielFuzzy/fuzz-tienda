@@ -22,7 +22,7 @@ import { GoogleAccountsId, loadGoogle } from './google-identity';
   imports: [TranslatePipe],
   template: `
     @if (shown()) {
-      <div class="button" #button></div>
+      <div class="google" #button></div>
       @if (error(); as message) {
         <p class="notice error" role="alert">{{ message }}</p>
       }
@@ -34,15 +34,26 @@ import { GoogleAccountsId, loadGoogle } from './google-identity';
       display: grid;
       gap: 0.75rem;
     }
-    .button {
+    .google {
       display: flex;
       justify-content: center;
       min-height: 44px;
+      /* Google's frame is light. In a dark page browsers would put a white box behind it. */
+      color-scheme: light;
     }
     .or {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
       margin: 0;
-      text-align: center;
-      color: var(--muted);
+      color: var(--ink-muted);
+
+      &::before,
+      &::after {
+        content: '';
+        flex: 1;
+        border-top: 1px solid var(--line);
+      }
     }
     .notice {
       margin: 0;
@@ -72,9 +83,11 @@ export class GoogleButton {
         google.renderButton(element, {
           theme: 'outline',
           size: 'large',
-          shape: 'pill',
+          shape: 'rectangular',
+          logo_alignment: 'center',
           text: this.signUp() ? 'signup_with' : 'continue_with',
-          width: 280,
+          // As wide as the form, within what Google allows.
+          width: Math.round(Math.min(400, Math.max(200, element.clientWidth))),
           locale: language(),
         });
       }
