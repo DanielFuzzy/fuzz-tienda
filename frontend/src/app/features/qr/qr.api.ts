@@ -39,6 +39,11 @@ export class QrApi {
     return firstValueFrom(this.http.get<QrLabel>(`/api/qr-labels/${id}`));
   }
 
+  /** The one on this cymbal, or null. */
+  labelOf(cymbalId: string): Promise<QrLabel | null> {
+    return firstValueFrom(this.http.get<QrLabel | null>(`/api/cymbals/${cymbalId}/qr-label`));
+  }
+
   generate(count: number): Promise<QrLabel[]> {
     return this.post<QrLabel[]>('/api/qr-labels/generated', { count });
   }

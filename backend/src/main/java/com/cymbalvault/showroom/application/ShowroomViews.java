@@ -102,5 +102,11 @@ public final class ShowroomViews {
       String offerUrl,
       List<Defect> defects) {}
 
+  /** What an admin sees of every cymbal in the collection, also of those that are not on show. */
+  public record Selling(UUID cymbalId, Availability availability, Asked price) {}
+
+  /** As the owner has set it. */
+  public record Asked(BigDecimal amount, String currency) {}
+
   private ShowroomViews() {}
 }

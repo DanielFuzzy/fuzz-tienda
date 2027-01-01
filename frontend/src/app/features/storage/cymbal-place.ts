@@ -55,6 +55,9 @@ import { CymbalStorage as StorageOfCymbal, describePosition } from './storage.ap
       display: block;
       margin-bottom: 1.25rem;
     }
+    :host([hidden]) {
+      display: none;
+    }
     section {
       padding: 1rem 1.25rem;
       border-left: 4px solid var(--bronze);
@@ -90,6 +93,16 @@ export class CymbalPlace {
   protected readonly drawers = httpResource<CymbalInDrawers>(() => this.ask('drawer'));
   protected readonly stacks = httpResource<StorageOfCymbal>(() => this.ask('storage'));
   protected readonly problem = computed(() => this.drawers.error() ?? this.stacks.error());
+
+  /** Known, and there is none. */
+  readonly homeless = computed(
+    () =>
+      this.drawers.hasValue() &&
+      this.stacks.hasValue() &&
+      !this.drawers.value().place &&
+      !this.drawers.value().takenOut &&
+      !this.stacks.value().location,
+  );
 
   /** After the owner confirmed a movement elsewhere on the page. */
   reload(): void {

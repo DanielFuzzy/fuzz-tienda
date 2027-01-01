@@ -53,6 +53,25 @@
       </select>
     </div>
     <div class="field">
+      <label for="sale">{{ 'Sale' | t }}</label>
+      <select id="sale" formControlName="sale">
+        <option value="">{{ 'Any' | t }}</option>
+        @for (item of sales; track item.value) {
+          <option [value]="item.value">{{ item.label }}</option>
+        }
+        <option [value]="noPrice">{{ 'Without a price' | t }}</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="place">{{ 'Place' | t }}</label>
+      <select id="place" formControlName="place">
+        <option value="">{{ 'Any' | t }}</option>
+        @for (item of placeKinds; track item.value) {
+          <option [value]="item.value">{{ item.label }}</option>
+        }
+      </select>
+    </div>
+    <div class="field">
       <label for="min">{{ 'From (inches)' | t }}</label>
       <input id="min" type="number" inputmode="decimal" formControlName="minDiameter" />
     </div>
@@ -78,10 +97,10 @@
   </div>
 </form>
 
-@if (results.error(); as error) {
+@if (failure(); as error) {
   <p class="notice error" role="alert">
     {{ describeError(error) }}
-    <button type="button" class="text-button" (click)="results.reload()">
+    <button type="button" class="text-button" (click)="tryAgain()">
       {{ 'Try again' | t }}
     </button>
   </p>
@@ -90,7 +109,27 @@
     <p class="muted" role="status">
       {{ found.total === 1 ? ('1 cymbal' | t) : ('{0} cymbals' | t: found.total) }}
     </p>
-    <cv-cymbal-list [cymbals]="found.items" />
+    @if (chosen().size; as count) {
+      <div class="notice chosen">
+        <strong role="status">{{ 'Chosen: {0}' | t: count }}</strong>
+        <button type="button" class="button primary" [disabled]="busy()" (click)="printLabels()">
+          {{ 'Print labels' | t }}
+        </button>
+        <button type="button" class="text-button" (click)="chosen.set(none)">
+          {{ 'Choose none' | t }}
+        </button>
+        <span class="muted">{{ 'Cymbals without a label get one.' | t }}</span>
+      </div>
+    }
+    @if (problem(); as message) {
+      <p class="notice error" role="alert">{{ message }}</p>
+    }
+    <cv-cymbal-table
+      [cymbals]="found.items"
+      [selling]="selling()"
+      [places]="places()"
+      [(chosen)]="chosen"
+    />
     @if (pageCount() > 1) {
       <nav class="actions pages" [attr.aria-label]="'Pages' | t">
         <button type="button" class="button" [disabled]="page() === 0" (click)="turn(page() - 1)">

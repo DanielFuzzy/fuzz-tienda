@@ -94,7 +94,9 @@ export class Shell {
   }));
   /** What waits behind the three dots, so that nobody has to look there first. */
   protected readonly hidden = computed(() =>
-    this.moreLinks.reduce((sum, link) => sum + (this.counts()[link.path] ?? 0), 0),
+    this.groups()
+      .flatMap((group) => group.links)
+      .reduce((sum, link) => sum + (this.counts()[link.path] ?? 0), 0),
   );
   /** The home page is only itself, also with a column chosen. */
   protected readonly match = (path: string): IsActiveMatchOptions => ({
@@ -103,82 +105,117 @@ export class Shell {
     matrixParams: 'ignored',
     fragment: 'ignored',
   });
-  /** These wait behind the three dots. */
-  protected readonly moreLinks = [
-    {
-      path: '/dashboard',
-      label: text('Dashboard'),
-      icon: 'M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z',
-    },
-    {
-      path: '/movements',
-      label: text('Movements'),
-      icon: 'M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4',
-    },
-    {
-      path: '/acquisitions',
-      label: text('Acquisitions'),
-      icon: 'M6 8h12l1 12H5zM9 8a3 3 0 0 1 6 0',
-    },
-    {
-      path: '/valuation',
-      label: text('Valuation'),
-      icon: 'M4 20V10M10 20V4M16 20v-8M21 20H3',
-    },
-    {
-      path: '/qr',
-      label: text('QR labels'),
-      icon: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h3v3h-3zM18 18h2v2h-2z',
-    },
-    {
-      path: '/sounds',
-      label: text('Sound library'),
-      icon: 'M4 14v-4M8 17V7M12 20V4M16 17V7M20 14v-4',
-    },
-    {
-      path: '/orders',
-      label: text('Orders'),
-      icon: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6',
-    },
-    {
-      path: '/sales',
-      label: text('Sales'),
-      icon: 'M4 4h8l8 8-8 8-8-8zM8.5 8.5v.01',
-    },
-    {
-      path: '/offers',
-      label: text('Offers'),
-      icon: 'M4 6h11l5 6-5 6H4zM8 12h5',
-    },
-    {
-      path: '/scout',
-      label: text('Gear Scout'),
-      icon: 'M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14M20 20l-4-4M8 11h6M11 8v6',
-    },
-    {
-      path: '/gifts',
-      label: text('Gifts'),
-      icon: 'M4 9h16v4H4zM6 13h12v7H6zM12 9v11M12 9C8 9 6 4 9 4s3 5 3 5 0-5 3-5 1 5-3 5',
-    },
-    {
-      path: '/catalogo',
-      label: text('Public collection'),
-      icon: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6',
-    },
-    {
-      path: '/catalog',
-      label: text('Catalog'),
-      icon: 'M5 4h13v16H5zM9 8h5M9 12h5M9 16h5',
-    },
-    {
-      path: '/emails',
-      label: text('Emails'),
-      icon: 'M3 6h18v12H3zM3 7l9 6 9-6',
-    },
-  ];
-  protected readonly adminsIcon =
-    'M9 11a4 4 0 1 0 0-8a4 4 0 1 0 0 8M2 21v-1a7 7 0 0 1 11-5.7M17 14l1.5 3 3.5.5-2.5 2.4.6 3.4-3.1-1.6-3.1 1.6.6-3.4-2.5-2.4 3.5-.5z';
-  protected readonly accountIcon = 'M12 12a4 4 0 1 0 0-8a4 4 0 1 0 0 8M4 21v-1a8 8 0 0 1 16 0v1';
+  /** In the side bar on a wide screen. On a phone they wait behind the three dots. */
+  protected readonly groups = computed(() =>
+    [
+      {
+        title: null,
+        links: [
+          {
+            path: '/scan',
+            label: text('Scan cymbals'),
+            icon: 'M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M4 12h16',
+          },
+          {
+            path: '/dashboard',
+            label: text('Dashboard'),
+            icon: 'M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z',
+          },
+        ],
+      },
+      {
+        title: text('Selling'),
+        links: [
+          {
+            path: '/orders',
+            label: text('Orders'),
+            icon: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6',
+          },
+          { path: '/offers', label: text('Offers'), icon: 'M4 6h11l5 6-5 6H4zM8 12h5' },
+          { path: '/sales', label: text('Sales'), icon: 'M4 4h8l8 8-8 8-8-8zM8.5 8.5v.01' },
+          {
+            path: '/gifts',
+            label: text('Gifts'),
+            icon: 'M4 9h16v4H4zM6 13h12v7H6zM12 9v11M12 9C8 9 6 4 9 4s3 5 3 5 0-5 3-5 1 5-3 5',
+          },
+          {
+            path: '/catalogo',
+            label: text('See the shop'),
+            icon: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6',
+          },
+        ],
+      },
+      {
+        title: text('Money'),
+        links: [
+          {
+            path: '/acquisitions',
+            label: text('Acquisitions'),
+            icon: 'M6 8h12l1 12H5zM9 8a3 3 0 0 1 6 0',
+          },
+          {
+            path: '/valuation',
+            label: text('Valuation'),
+            icon: 'M4 20V10M10 20V4M16 20v-8M21 20H3',
+          },
+        ],
+      },
+      {
+        title: text('Workshop'),
+        links: [
+          {
+            path: '/qr',
+            label: text('QR labels'),
+            icon: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h3v3h-3zM18 18h2v2h-2z',
+          },
+          {
+            path: '/sounds',
+            label: text('Sound library'),
+            icon: 'M4 14v-4M8 17V7M12 20V4M16 17V7M20 14v-4',
+          },
+          {
+            path: '/studio',
+            label: text('Backgrounds and logo'),
+            icon: 'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15 8.5v.01',
+          },
+          {
+            path: '/movements',
+            label: text('Movements'),
+            icon: 'M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4',
+          },
+          {
+            path: '/scout',
+            label: text('Gear Scout'),
+            icon: 'M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14M20 20l-4-4M8 11h6M11 8v6',
+          },
+        ],
+      },
+      {
+        title: text('Settings'),
+        links: [
+          {
+            path: '/catalog',
+            label: text('Models and brands'),
+            icon: 'M5 4h13v16H5zM9 8h5M9 12h5M9 16h5',
+          },
+          { path: '/emails', label: text('Emails'), icon: 'M3 6h18v12H3zM3 7l9 6 9-6' },
+          {
+            path: '/admins',
+            label: text('Admins'),
+            icon: 'M9 11a4 4 0 1 0 0-8a4 4 0 1 0 0 8M2 21v-1a7 7 0 0 1 11-5.7M17 14l1.5 3 3.5.5-2.5 2.4.6 3.4-3.1-1.6-3.1 1.6.6-3.4-2.5-2.4 3.5-.5z',
+          },
+          {
+            path: '/cuenta',
+            label: text('My account'),
+            icon: 'M12 12a4 4 0 1 0 0-8a4 4 0 1 0 0 8M4 21v-1a8 8 0 0 1 16 0v1',
+          },
+        ],
+      },
+    ].map((group) => ({
+      ...group,
+      links: group.links.filter((link) => link.path !== '/admins' || this.auth.owner()),
+    })),
+  );
   protected readonly menuOpen = signal(false);
   private readonly more = viewChild.required<ElementRef<HTMLElement>>('more');
 
