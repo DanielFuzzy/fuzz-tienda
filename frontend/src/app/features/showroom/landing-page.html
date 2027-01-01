@@ -23,7 +23,14 @@
 
 <section class="collection" aria-labelledby="open">
   <h2 id="open">{{ 'Open the case to see the catalog' | t }}</h2>
-  @if (count() === 0) {
+  @if (exhibits.error(); as problem) {
+    <p class="notice error" role="alert">
+      {{ describeError(problem) }}
+      <button type="button" class="text-button" (click)="exhibits.reload()">
+        {{ 'Try again' | t }}
+      </button>
+    </p>
+  } @else if (count() === 0) {
     <p role="status">{{ 'There is nothing on show yet.' | t }}</p>
   } @else {
     <p>
@@ -68,6 +75,3 @@
     }
   }
 </section>
-@if (exhibits.error(); as problem) {
-  <p class="notice error" role="alert">{{ describeError(problem) }}</p>
-}

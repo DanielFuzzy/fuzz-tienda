@@ -6,7 +6,9 @@ import { TranslatePipe } from '../../shared/i18n/i18n';
 import { formatMoney } from '../../shared/money';
 import { leaveTo } from '../../shared/leave';
 import { CheckoutState, OrdersApi } from '../orders/orders.api';
+import { Disc } from '../../shared/disc';
 import { AvailabilityBadge } from './availability-badge';
+import { ContactButtons } from './contact-buttons';
 import { Exhibit, captionOf, countOf, nameOf, pictureOf, priceOf } from './showroom.api';
 import { ShopCurrency, pricedIn } from './shop-currency';
 import { REASONS, ShopLists } from './shop-lists';
@@ -17,7 +19,7 @@ import { REASONS, ShopLists } from './shop-lists';
  */
 @Component({
   selector: 'cv-cart-page',
-  imports: [AvailabilityBadge, RouterLink, TranslatePipe],
+  imports: [AvailabilityBadge, ContactButtons, Disc, RouterLink, TranslatePipe],
   host: { '(window:pageshow)': 'cameBack($event)' },
   template: `
     <p>
@@ -37,7 +39,12 @@ import { REASONS, ShopLists } from './shop-lists';
         >
       </div>
     } @else if (exhibits.error(); as problem) {
-      <p class="notice error" role="alert">{{ describeError(problem) }}</p>
+      <p class="notice error" role="alert">
+        {{ describeError(problem) }}
+        <button type="button" class="text-button" (click)="exhibits.reload()">
+          {{ 'Try again' | t }}
+        </button>
+      </p>
     } @else if (lists.signedIn() === null || !exhibits.hasValue()) {
       <p class="muted" role="status">{{ 'Loading…' | t }}</p>
     } @else if (!entries().length) {
@@ -54,9 +61,16 @@ import { REASONS, ShopLists } from './shop-lists';
           @for (entry of entries(); track entry.id) {
             @if (entry.exhibit; as one) {
               <li>
-                <a class="picture" [routerLink]="['/catalogo', one.id]" tabindex="-1">
+                <a
+                  class="picture"
+                  [routerLink]="['/catalogo', one.id]"
+                  tabindex="-1"
+                  aria-hidden="true"
+                >
                   @if (pictureOf(one); as picture) {
                     <img [class.photo]="!one.cutOut" [src]="picture" alt="" loading="lazy" />
+                  } @else {
+                    <cv-disc [inches]="one.diameterInches" />
                   }
                 </a>
                 <div class="about">
@@ -168,6 +182,9 @@ import { REASONS, ShopLists } from './shop-lists';
             </p>
           } @else if (checkout.error(); as failed) {
             <p class="notice error" role="alert">{{ describeError(failed) }}</p>
+          }
+          @if (askInstead()) {
+            <cv-contact-buttons [exhibits]="buyable()" [heading]="'Write to us to buy' | t" />
           }
         </section>
       </div>
@@ -297,6 +314,15 @@ export class CartPage {
   });
 
   protected readonly unpriced = computed(() => this.buyable().some((one) => !one.price));
+
+  /** Whatever can't be paid here can still be bought by writing to the shop. */
+  protected readonly askInstead = computed(
+    () =>
+      this.buyable().length > 0 &&
+      (this.unpriced() ||
+        !!this.checkout.error() ||
+        (this.checkout.hasValue() && !this.checkout.value().available)),
+  );
 
   /**
    * Only added up within one currency. Where a price had to be converted, the sum is only

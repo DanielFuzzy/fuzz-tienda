@@ -1,8 +1,17 @@
-import { httpResource } from '@angular/common/http';
-import { Component, computed, effect, inject, input, linkedSignal } from '@angular/core';
+import { HttpErrorResponse, httpResource } from '@angular/common/http';
+import {
+  Component,
+  DestroyRef,
+  computed,
+  effect,
+  inject,
+  input,
+  linkedSignal,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { describeError } from '../../core/api/problem';
 import { LocalDatePipe, LocalNumberPipe, TranslatePipe, t } from '../../shared/i18n/i18n';
+import { PageSubject } from '../../shared/i18n/page-titles';
 import { formatMoney } from '../../shared/money';
 import { CYMBAL_TYPES, DEFECTS, GRADES } from '../collection/collection.api';
 import { AvailabilityBadge } from './availability-badge';
@@ -11,7 +20,7 @@ import { ContactButtons } from './contact-buttons';
 import { FavoriteButton } from './favorite-button';
 import { OfferForm } from './offer-form';
 import { Mode, PresentationCard } from './presentation-card';
-import { ExhibitDetail, captionOf, nameOf, photoOf, priceOf, sideOf } from './showroom.api';
+import { ExhibitDetail, captionOf, inches, nameOf, photoOf, priceOf, sideOf } from './showroom.api';
 import { ShareButton } from './share-button';
 import { ShopCurrency, pricedIn } from './shop-currency';
 import { ShopSounds } from './shop-sounds';
@@ -53,6 +62,11 @@ export class ExhibitPage {
   protected readonly detail = httpResource<ExhibitDetail>(
     () => `/api/showroom/cymbals/${this.id()}`,
   );
+  /** A mistyped or old link. Trying again would not help. */
+  protected readonly unknown = computed(() => {
+    const problem = this.detail.error();
+    return problem instanceof HttpErrorResponse && [400, 404].includes(problem.status);
+  });
   protected readonly shown = computed(() =>
     this.detail.hasValue() ? pricedIn(this.detail.value().exhibit, this.currency.code()) : null,
   );
@@ -85,6 +99,12 @@ export class ExhibitPage {
   });
 
   constructor() {
+    const subject = inject(PageSubject);
+    effect(() => {
+      const one = this.detail.hasValue() ? this.detail.value().exhibit : null;
+      subject.name.set(one && `${nameOf(one)} ${inches(one.diameterInches)}`);
+    });
+    inject(DestroyRef).onDestroy(() => subject.name.set(null));
     effect(() => {
       if (this.detail.hasValue()) {
         this.sounds.hold(this.detail.value().exhibit);

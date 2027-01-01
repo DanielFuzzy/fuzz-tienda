@@ -19,6 +19,7 @@ import { Gift } from './gifts.api';
 import { LandingPage } from './landing-page';
 import { ShowroomFrame } from './showroom-frame';
 import { language, useLanguage } from '../../shared/i18n/i18n';
+import { PageSubject } from '../../shared/i18n/page-titles';
 import { ShopCurrency, pricedIn } from './shop-currency';
 import { Exhibit, ShopContact, priceOf } from './showroom.api';
 import {
@@ -335,6 +336,24 @@ describe('LandingPage', () => {
     http.expectOne('/api/showroom/cymbals').flush(COLLECTION);
     await harness.fixture.whenStable();
   }
+
+  it('can try again after a failure', async () => {
+    harness = await RouterTestingHarness.create('/catalogo');
+    page = harness.routeNativeElement!;
+    http
+      .expectOne('/api/showroom/cymbals')
+      .flush(null, { status: 503, statusText: 'Service Unavailable' });
+    await harness.fixture.whenStable();
+    expect(page.querySelector('[role=alert]')!.textContent).toContain("can't be reached");
+    button('Try again').click();
+    await vi.waitFor(() => {
+      harness.fixture.detectChanges();
+      http.expectOne('/api/showroom/cymbals').flush(COLLECTION);
+    });
+    await harness.fixture.whenStable();
+    expect(page.querySelector('[role=alert]')).toBeNull();
+    expect(page.textContent).toContain('cymbals in our collection');
+  });
 
   it('has two ways in, and the number of cymbals from the server', async () => {
     await open();
@@ -680,6 +699,37 @@ describe('ExhibitPage', () => {
     await fixture.whenStable();
     return fixture.nativeElement;
   }
+
+  async function failing(status: number): Promise<HTMLElement> {
+    const fixture = TestBed.createComponent(ExhibitPage);
+    fixture.componentRef.setInput('id', 'nope');
+    fixture.detectChanges();
+    http
+      .expectOne('/api/showroom/cymbals/nope')
+      .flush({ detail: 'Failed to convert' }, { status, statusText: 'No' });
+    await fixture.whenStable();
+    return fixture.nativeElement;
+  }
+
+  it('explains a wrong link, and only offers to try again where that can help', async () => {
+    for (const status of [400, 404]) {
+      const page = await failing(status);
+      expect(page.querySelector('h1')!.textContent).toBe('We can’t find this cymbal');
+      expect(page.textContent).not.toContain('Failed to convert');
+      expect(page.textContent).not.toContain('Try again');
+    }
+    const broken = await failing(500);
+    expect(broken.querySelector('h1')).toBeNull();
+    expect(broken.textContent).toContain('Try again');
+  });
+
+  it('tells the browser tab which cymbal it is, until it is left', async () => {
+    const { name } = TestBed.inject(PageSubject);
+    await open(COLLECTION[0]);
+    expect(name()).toBe('Zildjian K Crash a 18″');
+    TestBed.resetTestingModule();
+    expect(name()).toBeNull();
+  });
 
   it('leads to the offer only when the cymbal is for sale there', async () => {
     const offerUrl = 'https://www.facebook.com/marketplace/item/1';
