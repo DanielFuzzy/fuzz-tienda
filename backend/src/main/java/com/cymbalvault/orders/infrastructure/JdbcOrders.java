@@ -5,7 +5,9 @@ import com.cymbalvault.orders.domain.CustomerOrder.Amounts;
 import com.cymbalvault.orders.domain.CustomerOrder.Checkout;
 import com.cymbalvault.orders.domain.CustomerOrder.Contact;
 import com.cymbalvault.orders.domain.CustomerOrder.Delivery;
+import com.cymbalvault.orders.domain.CustomerOrder.Dispute;
 import com.cymbalvault.orders.domain.CustomerOrder.Problem;
+import com.cymbalvault.orders.domain.CustomerOrder.Returns;
 import com.cymbalvault.orders.domain.CustomerOrder.Shipment;
 import com.cymbalvault.orders.domain.NoticeKind;
 import com.cymbalvault.orders.domain.OrderLine;
@@ -107,7 +109,8 @@ class JdbcOrders implements Orders {
                 problem = :problem, session_id = :session, session_url = :url,
                 payment_intent_id = :intent, paid_at = :paid, ship_name = :shipName,
                 ship_phone = :shipPhone, ship_address = :address, carrier = :carrier,
-                tracking = :tracking, tracking_url = :trackingUrl, shipped_at = :shipped
+                tracking = :tracking, tracking_url = :trackingUrl, shipped_at = :shipped,
+                refunded = :refunded, dispute = :dispute, returns_known_at = :known
             where id = :id
             """)
         .param("id", order.id())
@@ -126,6 +129,10 @@ class JdbcOrders implements Orders {
         .param("tracking", shipment == null ? null : shipment.tracking())
         .param("trackingUrl", shipment == null ? null : shipment.trackingUrl())
         .param("shipped", shipment == null ? null : utc(shipment.shippedAt()))
+        .param("refunded", order.returns().refunded())
+        .param(
+            "dispute", order.returns().dispute() == null ? null : order.returns().dispute().name())
+        .param("known", order.returns().knownAt() == null ? null : utc(order.returns().knownAt()))
         .update();
   }
 
@@ -137,6 +144,15 @@ class JdbcOrders implements Orders {
   @Override
   public Optional<CustomerOrder> findAndLock(UUID id) {
     return query("where id = :value for update", id).stream().findFirst();
+  }
+
+  @Override
+  public Optional<CustomerOrder> ofPayment(String paymentIntentId) {
+    return jdbc.sql("select id from orders.customer_order where payment_intent_id = :payment")
+        .param("payment", paymentIntentId)
+        .query(UUID.class)
+        .optional()
+        .flatMap(this::find);
   }
 
   @Override
@@ -303,6 +319,7 @@ class JdbcOrders implements Orders {
         order.checkout(),
         order.delivery(),
         order.shipment(),
+        order.returns(),
         order.createdAt(),
         order.paidAt());
   }
@@ -310,6 +327,7 @@ class JdbcOrders implements Orders {
   private static CustomerOrder order(ResultSet rs) throws SQLException {
     String currency = rs.getString("currency");
     String problem = rs.getString("problem");
+    String dispute = rs.getString("dispute");
     Instant shipped = instant(rs, "shipped_at");
     return new CustomerOrder(
         rs.getObject("id", UUID.class),
@@ -342,6 +360,10 @@ class JdbcOrders implements Orders {
                 rs.getString("tracking"),
                 rs.getString("tracking_url"),
                 shipped),
+        new Returns(
+            rs.getBigDecimal("refunded").stripTrailingZeros(),
+            dispute == null ? null : Dispute.valueOf(dispute),
+            instant(rs, "returns_known_at")),
         instant(rs, "created_at"),
         instant(rs, "paid_at"));
   }

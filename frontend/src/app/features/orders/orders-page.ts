@@ -67,10 +67,16 @@ import { AdminOrders, PAYMENTS } from './orders.api';
                 }
               </span>
               <span>
-                @if (each.problem) {
+                @if (each.problem || each.dispute === 'OPEN') {
                   <strong class="problem">{{ 'Needs a look' | t }}</strong>
                 } @else {
-                  {{ one.shipment ? ('Shipped' | t) : payments[one.payment] }}
+                  {{
+                    one.status === 'REFUNDED'
+                      ? ('Refunded' | t)
+                      : one.shipment
+                        ? ('Shipped' | t)
+                        : payments[one.payment]
+                  }}
                 }
               </span>
             </a>

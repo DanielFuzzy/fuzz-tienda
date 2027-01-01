@@ -6,7 +6,9 @@ import { Money } from '../../shared/money';
 
 export type Payment = 'STARTING' | 'OPEN' | 'PROCESSING' | 'PAID' | 'FAILED' | 'EXPIRED';
 /** What becomes of the order itself. It follows from the payment and the shipment. */
-export type OrderStatus = 'PENDING' | 'CONFIRMED' | 'SHIPPED' | 'CLOSED';
+export type OrderStatus = 'PENDING' | 'CONFIRMED' | 'SHIPPED' | 'REFUNDED' | 'CLOSED';
+
+export type Dispute = 'OPEN' | 'WON' | 'LOST';
 
 export interface OrderLine {
   cymbalId: string;
@@ -39,6 +41,8 @@ export interface Order {
   tax: number | null;
   /** What was collected online. */
   total: Money;
+  /** What went back of it, confirmed by Stripe. Null without any. */
+  refunded: number | null;
   address: string[];
   shipment: Shipment | null;
 }
@@ -49,6 +53,8 @@ export interface AdminOrder {
   delivery: { name: string | null; phone: string | null; address: string[] };
   /** What the owner has to look at in Stripe. */
   problem: 'AMOUNT_DIFFERS' | 'CYMBAL_NOT_AVAILABLE' | null;
+  /** Whether the customer's bank took the payment back. */
+  dispute: Dispute | null;
   paymentId: string | null;
 }
 
@@ -77,6 +83,12 @@ export const PAYMENTS = labels<Payment>({
   PAID: 'Paid',
   FAILED: 'Not paid',
   EXPIRED: 'Not paid',
+});
+
+export const DISPUTES = labels<Dispute>({
+  OPEN: 'The customer’s bank disputes this payment. Answer in Stripe before the deadline shown there.',
+  WON: 'The bank disputed this payment, and the money stays with you.',
+  LOST: 'The bank gave this payment back to the customer.',
 });
 
 export const PROBLEMS = labels({

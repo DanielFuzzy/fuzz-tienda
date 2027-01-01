@@ -5,6 +5,8 @@ import com.cymbalvault.orders.application.ShopPictures;
 import com.cymbalvault.orders.domain.CustomerOrder;
 import com.cymbalvault.orders.domain.CustomerOrder.Contact;
 import com.cymbalvault.orders.domain.CustomerOrder.Delivery;
+import com.cymbalvault.orders.domain.CustomerOrder.Dispute;
+import com.cymbalvault.orders.domain.CustomerOrder.Returns;
 import com.cymbalvault.orders.domain.OrderLine;
 import com.cymbalvault.shared.domain.Money;
 import com.cymbalvault.shared.domain.RuleViolationException;
@@ -14,9 +16,14 @@ import com.stripe.exception.InvalidRequestException;
 import com.stripe.exception.SignatureVerificationException;
 import com.stripe.exception.StripeException;
 import com.stripe.model.Address;
+import com.stripe.model.Charge;
 import com.stripe.model.PaymentIntent;
+import com.stripe.model.Refund;
+import com.stripe.model.StripeObject;
 import com.stripe.net.RequestOptions;
 import com.stripe.net.Webhook;
+import com.stripe.param.DisputeListParams;
+import com.stripe.param.RefundListParams;
 import com.stripe.param.checkout.SessionCreateParams;
 import com.stripe.param.checkout.SessionCreateParams.AdaptivePricing;
 import com.stripe.param.checkout.SessionCreateParams.CustomText;
@@ -28,12 +35,14 @@ import com.stripe.param.checkout.SessionCreateParams.ShippingAddressCollection;
 import com.stripe.param.checkout.SessionRetrieveParams;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
+import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
@@ -53,6 +62,19 @@ class StripeGateway implements PaymentGateway {
           "checkout.session.async_payment_failed", Outcome.FAILED,
           "checkout.session.expired", Outcome.EXPIRED);
   private static final String COMPLETED = "checkout.session.completed";
+
+  /** They only say that something about the money changed. What it is now is asked for. */
+  private static final Set<String> RETURNS =
+      Set.of(
+          "charge.refunded",
+          "refund.updated",
+          "refund.failed",
+          "charge.dispute.created",
+          "charge.dispute.updated",
+          "charge.dispute.closed");
+
+  /** Tells the payments of this checkout apart in Stripe's dashboard. */
+  private static final String CHECKOUT = "fuzz_tienda_cart_qmzkwtbh";
 
   private final StripeProperties settings;
   private final Mode mode;
@@ -102,6 +124,47 @@ class StripeGateway implements PaymentGateway {
   }
 
   @Override
+  public Returns returnsOf(String paymentId, Instant now) {
+    try {
+      long refunded =
+          stripe
+              .v1()
+              .refunds()
+              .list(RefundListParams.builder().setPaymentIntent(paymentId).setLimit(100L).build())
+              .getData()
+              .stream()
+              .filter(each -> "succeeded".equals(each.getStatus()))
+              .mapToLong(Refund::getAmount)
+              .sum();
+      Set<Dispute> disputes =
+          stripe
+              .v1()
+              .disputes()
+              .list(DisputeListParams.builder().setPaymentIntent(paymentId).setLimit(100L).build())
+              .getData()
+              .stream()
+              .map(each -> dispute(each.getStatus()))
+              .collect(Collectors.toSet());
+      Dispute worst =
+          Stream.of(Dispute.OPEN, Dispute.LOST, Dispute.WON)
+              .filter(disputes::contains)
+              .findFirst()
+              .orElse(null);
+      return new Returns(BigDecimal.valueOf(refunded, 2), worst, now);
+    } catch (StripeException exception) {
+      throw unavailable(exception);
+    }
+  }
+
+  private static Dispute dispute(String status) {
+    return switch (status) {
+      case "lost" -> Dispute.LOST;
+      case "won", "warning_closed", "prevented" -> Dispute.WON;
+      default -> Dispute.OPEN;
+    };
+  }
+
+  @Override
   public Session close(String sessionId) {
     try {
       return session(stripe.v1().checkout().sessions().expire(sessionId));
@@ -128,20 +191,33 @@ class StripeGateway implements PaymentGateway {
     } catch (SignatureVerificationException _) {
       throw new UntrustedEventException();
     }
-    if (!COMPLETED.equals(event.getType()) && !EVENTS.containsKey(event.getType())) {
+    String type = event.getType();
+    if (!COMPLETED.equals(type) && !EVENTS.containsKey(type) && !RETURNS.contains(type)) {
       return Optional.empty();
     }
-    com.stripe.model.checkout.Session page;
+    StripeObject about;
     try {
       // Also when the account's version of the API is another one than the library's.
-      page =
-          (com.stripe.model.checkout.Session) event.getDataObjectDeserializer().deserializeUnsafe();
+      about = event.getDataObjectDeserializer().deserializeUnsafe();
     } catch (EventDataObjectDeserializationException _) {
       // Without the cause, which repeats what was sent, such as names and addresses.
       throw new IllegalStateException("Stripe announced something unreadable");
     }
-    Outcome outcome = EVENTS.getOrDefault(event.getType(), outcome(page));
-    return Optional.of(new Event(event.getId(), event.getType(), session(page, outcome)));
+    if (RETURNS.contains(type)) {
+      return Optional.of(new Event(event.getId(), type, null, paymentOf(about)));
+    }
+    var page = (com.stripe.model.checkout.Session) about;
+    Outcome outcome = EVENTS.getOrDefault(type, outcome(page));
+    return Optional.of(new Event(event.getId(), type, session(page, outcome), null));
+  }
+
+  private static String paymentOf(StripeObject about) {
+    return switch (about) {
+      case Charge charge -> charge.getPaymentIntent();
+      case Refund refund -> refund.getPaymentIntent();
+      case com.stripe.model.Dispute dispute -> dispute.getPaymentIntent();
+      default -> null;
+    };
   }
 
   private SessionCreateParams page(CustomerOrder order) {
@@ -156,6 +232,7 @@ class StripeGateway implements PaymentGateway {
             .setMode(SessionCreateParams.Mode.PAYMENT)
             .setUiMode(SessionCreateParams.UiMode.HOSTED_PAGE)
             .setLocale(english ? SessionCreateParams.Locale.EN : SessionCreateParams.Locale.ES_419)
+            .setIntegrationIdentifier(CHECKOUT)
             .setClientReferenceId(order.id().toString())
             .putMetadata(ORDER, order.id().toString())
             .putMetadata("order_number", order.number())

@@ -2,6 +2,7 @@ package com.cymbalvault.orders.application;
 
 import com.cymbalvault.access.api.AccountDirectory;
 import com.cymbalvault.orders.application.OrderBook.Prepared;
+import com.cymbalvault.orders.application.PaymentGateway.Event;
 import com.cymbalvault.orders.application.PaymentGateway.Mode;
 import com.cymbalvault.orders.application.PaymentGateway.Outcome;
 import com.cymbalvault.orders.application.PaymentGateway.Session;
@@ -12,6 +13,7 @@ import com.cymbalvault.orders.domain.Orders;
 import com.cymbalvault.shared.domain.ConflictException;
 import com.cymbalvault.shared.domain.Money;
 import com.cymbalvault.shared.domain.RuleViolationException;
+import java.time.Clock;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -30,12 +32,15 @@ public class CheckoutService {
   private final Orders orders;
   private final AccountDirectory people;
   private final PaymentGateway gateway;
+  private final Clock clock;
 
-  CheckoutService(OrderBook book, Orders orders, AccountDirectory people, PaymentGateway gateway) {
+  CheckoutService(
+      OrderBook book, Orders orders, AccountDirectory people, PaymentGateway gateway, Clock clock) {
     this.book = book;
     this.orders = orders;
     this.people = people;
     this.gateway = gateway;
+    this.clock = clock;
   }
 
   /**
@@ -93,7 +98,22 @@ public class CheckoutService {
 
   /** What the gateway announces. Nothing else says that an order is paid. */
   public void receive(byte[] body, String signature) throws UntrustedEventException {
-    gateway.read(body, signature).ifPresent(book::receive);
+    Event event = gateway.read(body, signature).orElse(null);
+    if (event == null) {
+      return;
+    }
+    if (event.session() != null) {
+      book.receive(event);
+      return;
+    }
+    CustomerOrder order =
+        event.paymentId() == null ? null : orders.ofPayment(event.paymentId()).orElse(null);
+    if (order == null) {
+      log.info("Money goes back from a payment that belongs to no order here, so it is ignored");
+      return;
+    }
+    // If Stripe doesn't answer, this fails, and Stripe announces it again later.
+    book.returned(order.id(), event, gateway.returnsOf(event.paymentId(), clock.instant()));
   }
 
   public boolean on() {

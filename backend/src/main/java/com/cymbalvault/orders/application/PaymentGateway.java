@@ -3,7 +3,9 @@ package com.cymbalvault.orders.application;
 import com.cymbalvault.orders.domain.CustomerOrder;
 import com.cymbalvault.orders.domain.CustomerOrder.Contact;
 import com.cymbalvault.orders.domain.CustomerOrder.Delivery;
+import com.cymbalvault.orders.domain.CustomerOrder.Returns;
 import com.cymbalvault.shared.domain.Money;
+import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -29,6 +31,13 @@ public interface PaymentGateway {
   Session open(CustomerOrder order);
 
   Session find(String sessionId);
+
+  /**
+   * What of a payment went back to the customer by now.
+   *
+   * @param now kept with the answer
+   */
+  Returns returnsOf(String paymentId, Instant now);
 
   /** Nobody can pay on the page any more, unless somebody just has. The answer tells. */
   Session close(String sessionId);
@@ -66,7 +75,11 @@ public interface PaymentGateway {
       Contact contact,
       Delivery delivery) {}
 
-  record Event(String id, String type, Session session) {}
+  /**
+   * @param session null when it is about money that goes back
+   * @param paymentId the payment that money goes back from. What exactly has to be asked
+   */
+  record Event(String id, String type, Session session, String paymentId) {}
 
   final class UntrustedEventException extends Exception {}
 

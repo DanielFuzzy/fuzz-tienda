@@ -32,6 +32,10 @@ import { Order } from './orders.api';
       }
       <dt class="total">{{ (one.payment === 'PAID' ? 'Paid online' : 'To pay online') | t }}</dt>
       <dd class="total">{{ formatMoney(one.total) }}</dd>
+      @if (one.refunded !== null) {
+        <dt>{{ 'Refunded' | t }}</dt>
+        <dd>{{ formatMoney({ amount: one.refunded, currency: one.total.currency }) }}</dd>
+      }
     </dl>
   `,
   styles: `

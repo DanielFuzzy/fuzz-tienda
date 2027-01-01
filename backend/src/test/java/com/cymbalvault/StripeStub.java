@@ -59,12 +59,19 @@ public class StripeStub {
 
   private final Map<String, Map<String, Object>> sessions = new ConcurrentHashMap<>();
   private final Map<String, String> byKey = new ConcurrentHashMap<>();
+
+  /** By what they are about and their own id. */
+  private final Map<String, Map<String, Object>> refunds = new ConcurrentHashMap<>();
+
+  private final Map<String, Map<String, Object>> disputes = new ConcurrentHashMap<>();
   private final HttpServer server;
 
   public StripeStub() throws IOException {
     server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
     server.setExecutor(Executors.newVirtualThreadPerTaskExecutor());
     server.createContext("/v1/checkout/sessions", this::reply);
+    server.createContext("/v1/refunds", exchange -> list(exchange, refunds));
+    server.createContext("/v1/disputes", exchange -> list(exchange, disputes));
     server.start();
   }
 
@@ -74,6 +81,8 @@ public class StripeStub {
     closed.clear();
     sessions.clear();
     byKey.clear();
+    refunds.clear();
+    disputes.clear();
     down = false;
   }
 
@@ -108,12 +117,51 @@ public class StripeStub {
     sessions.get(session).put(field, value);
   }
 
+  /** The owner gives money back in Stripe, or what became of it changes. */
+  public void refund(String id, String payment, long cents, String status) {
+    refunds.put(id, money("refund", id, payment, cents, status));
+  }
+
+  /** The customer's bank takes the payment back, or decides on it. */
+  public void dispute(String id, String payment, String status) {
+    disputes.put(id, money("dispute", id, payment, 1, status));
+  }
+
+  /** An announcement about money that goes back. */
+  public static String moneyEvent(String id, String type, String object, String payment) {
+    return announcement(id, type, money(object, "about_" + id, payment, 1, "pending"));
+  }
+
+  private static Map<String, Object> money(
+      String object, String id, String payment, long cents, String status) {
+    return Map.of(
+        "id", id, "object", object, "payment_intent", payment, "amount", cents, "status", status);
+  }
+
+  private void list(HttpExchange exchange, Map<String, Map<String, Object>> all)
+      throws IOException {
+    String query = exchange.getRequestURI().getQuery();
+    if (down) {
+      answer(exchange, 402, Map.of("error", Map.of("type", "api_error", "code", "broken")));
+      return;
+    }
+    List<Map<String, Object>> found =
+        all.values().stream()
+            .filter(each -> query.contains("payment_intent=" + each.get("payment_intent")))
+            .toList();
+    answer(exchange, 200, Map.of("object", "list", "has_more", false, "data", found));
+  }
+
   /** An announcement about a payment page as it is now. */
   public String event(String id, String type, String session) {
     Map<String, Object> page = new LinkedHashMap<>(sessions.get(session));
     if (page.get("payment_intent") instanceof Map<?, ?> payment) {
       page.put("payment_intent", payment.get("id"));
     }
+    return announcement(id, type, page);
+  }
+
+  private static String announcement(String id, String type, Map<String, Object> about) {
     return JsonMapper.shared()
         .writeValueAsString(
             Map.of(
@@ -129,7 +177,7 @@ public class StripeStub {
                 "type",
                 type,
                 "data",
-                Map.of("object", page)));
+                Map.of("object", about)));
   }
 
   public static String signature(String body) throws Exception {

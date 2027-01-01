@@ -10,6 +10,7 @@ import com.cymbalvault.orders.application.PaymentGateway.Session;
 import com.cymbalvault.orders.domain.CustomerOrder;
 import com.cymbalvault.orders.domain.CustomerOrder.Contact;
 import com.cymbalvault.orders.domain.CustomerOrder.Problem;
+import com.cymbalvault.orders.domain.CustomerOrder.Returns;
 import com.cymbalvault.orders.domain.NoticeKind;
 import com.cymbalvault.orders.domain.OrderLine;
 import com.cymbalvault.orders.domain.Orders;
@@ -197,6 +198,20 @@ class OrderBook {
     }
   }
 
+  /** The cymbals stay sold: only the owner knows whether they come back. */
+  void returned(UUID id, Event event, Returns found) {
+    if (!orders.firstTime(event.id(), event.type(), clock.instant())) {
+      return;
+    }
+    CustomerOrder before = require(id);
+    CustomerOrder now = before.returned(found);
+    orders.save(now);
+    // The email says that the order won't be sent, which is wrong for one that came back.
+    if (now.refundedInFull() && !before.refundedInFull() && now.shipment() == null) {
+      notify(now, NoticeKind.REFUNDED);
+    }
+  }
+
   private void pay(CustomerOrder order, Session session) {
     if (order.payment() == Payment.PAID) {
       return;
@@ -204,7 +219,7 @@ class OrderBook {
     if (!order.amounts().total().equals(session.collected())) {
       // Should never happen. The cymbals stay reserved until the owner has looked at it.
       log.error("Stripe collected another amount than order {} asked for", order.number());
-      orders.save(order.flagged(Problem.AMOUNT_DIFFERS));
+      orders.save(order.flagged(Problem.AMOUNT_DIFFERS).charged(session.paymentId()));
       return;
     }
     Map<UUID, Money> prices =

@@ -230,6 +230,9 @@ Decisions that the direction above left open:
   page is closed at Stripe first; if it was paid a moment ago, that order counts and nothing is charged again.
 - **Another amount or currency than asked for** is never taken as paid. The order is marked for the owner and its
   cymbals stay held. If a cymbal is gone when a payment arrives, the order is paid and marked, to be refunded.
+- **Refunds and disputes** are handled in Stripe, and the order shows them. An announcement only says that something
+  changed: the application then asks Stripe for all refunds and disputes of that payment, so the order of announcements
+  doesn't matter. Only refunds that succeeded count, and one that fails later is taken back. The cymbals stay sold.
 - **An agreed price** ([ADR 0061](0061-price-offers.md)) is charged to the client who has it, unless the price asked is
   lower by then. The offer is closed as bought once the order is paid. An agreed price doesn't reserve the cymbal: until
   the client pays, others can still buy it at the price asked.

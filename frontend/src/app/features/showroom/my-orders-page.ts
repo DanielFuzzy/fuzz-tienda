@@ -29,7 +29,13 @@ import { Order, PAYMENTS } from '../orders/orders.api';
               <strong>{{ one.number }}</strong>
               <span>{{ formatMoney(one.total) }}</span>
               <span class="muted">{{ one.createdAt | date: 'longDate' }}</span>
-              <span>{{ one.shipment ? ('Shipped' | t) : payments[one.payment] }}</span>
+              <span>{{
+                one.status === 'REFUNDED'
+                  ? ('Refunded' | t)
+                  : one.shipment
+                    ? ('Shipped' | t)
+                    : payments[one.payment]
+              }}</span>
             </a>
           </li>
         } @empty {

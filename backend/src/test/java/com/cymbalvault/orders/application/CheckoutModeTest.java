@@ -27,7 +27,8 @@ class CheckoutModeTest {
   private final Orders orders = mock();
   private final AccountDirectory people = mock();
   private final PaymentGateway gateway = mock();
-  private final CheckoutService checkout = new CheckoutService(book, orders, people, gateway);
+  private final CheckoutService checkout =
+      new CheckoutService(book, orders, people, gateway, java.time.Clock.systemUTC());
 
   @ParameterizedTest
   @CsvSource({
