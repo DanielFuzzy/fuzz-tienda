@@ -22,7 +22,7 @@ import { GoogleAccountsId, loadGoogle } from './google-identity';
   imports: [TranslatePipe],
   template: `
     @if (shown()) {
-      <div class="button" #button></div>
+      <div class="google" #button></div>
       @if (error(); as message) {
         <p class="notice error" role="alert">{{ message }}</p>
       }
@@ -34,10 +34,12 @@ import { GoogleAccountsId, loadGoogle } from './google-identity';
       display: grid;
       gap: 0.75rem;
     }
-    .button {
+    .google {
       display: flex;
       justify-content: center;
       min-height: 44px;
+      /* Google's frame is light. In a dark page browsers would put a white box behind it. */
+      color-scheme: light;
     }
     .or {
       margin: 0;
