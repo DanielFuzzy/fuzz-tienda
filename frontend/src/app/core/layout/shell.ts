@@ -1,11 +1,14 @@
 import { httpResource } from '@angular/common/http';
 import {
   Component,
+  DestroyRef,
   ElementRef,
   computed,
+  effect,
   inject,
   linkedSignal,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import {
@@ -20,6 +23,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { filter, map } from 'rxjs';
 import { describeError } from '../api/problem';
 import { AuthService } from '../auth/auth.service';
+import { Todo } from '../../features/todo/todo';
 import { DeliveriesApi, OpenDelivery } from '../../features/deliveries/deliveries.api';
 import { BrandLogo } from '../../shared/brand-logo';
 import { CurrencySwitch } from '../../shared/currency-switch';
@@ -35,11 +39,13 @@ import { TranslatePipe, text } from '../../shared/i18n/i18n';
   host: {
     '(document:keydown.escape)': 'menuOpen.set(false)',
     '(document:click)': 'closeOutside($event)',
+    '(document:visibilitychange)': 'lookAgain()',
   },
 })
 export class Shell {
   private readonly router = inject(Router);
   private readonly unsaved = inject(Unsaved);
+  private readonly todo = inject(Todo);
   protected readonly auth = inject(AuthService);
   protected readonly error = signal<string | null>(null);
 
@@ -83,7 +89,13 @@ export class Shell {
   });
   protected readonly counts = computed<Record<string, number>>(() => ({
     '/deliveries': this.onTheirWay(),
+    '/orders': this.todo.toShip() + this.todo.toLookAt(),
+    '/offers': this.todo.toAnswer(),
   }));
+  /** What waits behind the three dots, so that nobody has to look there first. */
+  protected readonly hidden = computed(() =>
+    this.moreLinks.reduce((sum, link) => sum + (this.counts()[link.path] ?? 0), 0),
+  );
   /** The home page is only itself, also with a column chosen. */
   protected readonly match = (path: string): IsActiveMatchOptions => ({
     paths: path === '/storage' ? 'exact' : 'subset',
@@ -172,6 +184,13 @@ export class Shell {
 
   constructor() {
     reloadWithCurrency(() => this.currencies.reload());
+    inject(DestroyRef).onDestroy(() => this.todo.leave());
+    // On every page, because a client can buy or offer at any time.
+    effect(() => {
+      if (this.page()) {
+        untracked(() => this.todo.look());
+      }
+    });
   }
 
   protected async chooseCurrency(code: string): Promise<void> {
@@ -180,6 +199,12 @@ export class Shell {
       await this.reporting.choose(code);
     } catch (error) {
       this.error.set(describeError(error));
+    }
+  }
+
+  protected lookAgain(): void {
+    if (!document.hidden) {
+      this.todo.reload();
     }
   }
 

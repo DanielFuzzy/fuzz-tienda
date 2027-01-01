@@ -7,6 +7,7 @@ import { describeError } from '../../core/api/problem';
 import { Questions } from '../../shared/questions';
 import { TranslatePipe, t } from '../../shared/i18n/i18n';
 import { dayOf, moneyOf } from '../showroom/offer-form';
+import { Todo } from '../todo/todo';
 import { Answer, OFFER_STATES, OfferRules, OffersApi, ShopOffer } from './offers.api';
 
 /**
@@ -222,6 +223,7 @@ import { Answer, OFFER_STATES, OfferRules, OffersApi, ShopOffer } from './offers
 })
 export class OffersPage {
   private readonly api = inject(OffersApi);
+  private readonly todo = inject(Todo);
   private readonly questions = inject(Questions);
 
   protected readonly describeError = describeError;
@@ -389,6 +391,7 @@ export class OffersPage {
     } finally {
       this.busy.set(false);
       this.offers.reload();
+      this.todo.reload();
     }
   }
 }

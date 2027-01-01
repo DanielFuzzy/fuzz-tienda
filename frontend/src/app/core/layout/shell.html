@@ -27,6 +27,9 @@
       >
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12v.01M12 12v.01M19 12v.01" /></svg
         >{{ 'More' | t }}
+        @if (!menuOpen() && hidden(); as count) {
+          <span class="count">{{ count }}</span>
+        }
       </button>
       <div id="more-links" class="more" [class.open]="menuOpen()">
         @for (link of moreLinks; track link.path) {
@@ -37,8 +40,11 @@
             ariaCurrentWhenActive="page"
             [routerLinkActiveOptions]="match(link.path)"
             ><svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="link.icon" /></svg
-            >{{ link.label | t }}</a
-          >
+            >{{ link.label | t }}
+            @if (counts()[link.path]; as count) {
+              <span class="count">{{ count }}</span>
+            }
+          </a>
         }
         @if (auth.owner()) {
           <a

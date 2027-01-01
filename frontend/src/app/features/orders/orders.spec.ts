@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { MyOrderPage } from '../showroom/my-order-page';
 import { OrderPage } from './order-page';
-import { AdminOrder, Order } from './orders.api';
+import { AdminOrder, AdminOrders, Order, turnsOf } from './orders.api';
 import { OrdersPage } from './orders-page';
 
 const order = (more: Partial<Order> = {}): Order => ({
@@ -87,7 +87,11 @@ describe('Orders', () => {
     http.expectOne('/api/orders').flush({
       mode: 'LIVE_NOT_APPROVED',
       emails: false,
-      orders: [forAdmins(order({ test: true }), { problem: 'AMOUNT_DIFFERS' })],
+      orders: [forAdmins(order(), { problem: 'AMOUNT_DIFFERS' }), forAdmins(order({ test: true }))],
+    });
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      http.expectOne((each) => each.url.startsWith('/api/media/covers')).flush([]);
     });
     await fixture.whenStable();
     fixture.detectChanges();
@@ -96,6 +100,78 @@ describe('Orders', () => {
     expect(text).toContain('Emails about orders don’t go out yet');
     expect(text).toContain('Needs a look');
     expect(text).toContain('Test');
+  });
+
+  const sold = (id: string, name: string, more: Partial<Order> = {}) =>
+    order({
+      id,
+      number: `FT-${id}`,
+      payment: 'PAID',
+      status: 'CONFIRMED',
+      lines: [{ cymbalId: `c-${id}`, name, price: { amount: 1, currency: 'MXN' }, photoId: null }],
+      ...more,
+    });
+  const shipment = { carrier: null, tracking: null, trackingUrl: null, shippedAt: '2026-12-31' };
+
+  it('knows what has to be done, and when it is over', () => {
+    const all = [
+      forAdmins(sold('ship', 'A')),
+      forAdmins(sold('test', 'B', { test: true })),
+      forAdmins(sold('sent', 'C', { shipment })),
+      forAdmins(sold('back', 'D', { status: 'REFUNDED' }), { problem: 'CYMBAL_NOT_AVAILABLE' }),
+      forAdmins(sold('look', 'E'), { problem: 'AMOUNT_DIFFERS' }),
+      forAdmins(sold('bank', 'F', { shipment }), { dispute: 'OPEN' }),
+      forAdmins(order({ id: 'unpaid' })),
+    ];
+    const ids = (mode: AdminOrders['mode']) => {
+      const { toShip, toLookAt } = turnsOf({ mode, emails: true, orders: all });
+      return [toShip, toLookAt].map((each) => each.map((one) => one.order.id));
+    };
+    expect(ids('LIVE')).toEqual([['ship'], ['look', 'bank']]);
+    expect(ids('TEST')).toEqual([
+      ['ship', 'test'],
+      ['look', 'bank'],
+    ]);
+  });
+
+  it('starts with what has to be sent, and finds the others', async () => {
+    const fixture = TestBed.createComponent(OrdersPage);
+    fixture.detectChanges();
+    http.expectOne('/api/orders').flush({
+      mode: 'LIVE',
+      emails: true,
+      orders: [
+        forAdmins(sold('1', 'K Ride 20″')),
+        forAdmins(sold('2', 'Années Crash', { shipment })),
+      ],
+    });
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      http
+        .expectOne('/api/media/covers?cymbalIds=c-1,c-2')
+        .flush([{ cymbalId: 'c-1', thumbnail: '/thumb.webp' }]);
+    });
+    await fixture.whenStable();
+    const page = fixture.nativeElement as HTMLElement;
+    const numbers = () =>
+      [...page.querySelectorAll('li a')].map((each) =>
+        each.getAttribute('href')!.split('/').at(-1),
+      );
+    const look = async (show: string, q: string) => {
+      fixture.componentRef.setInput('show', show);
+      fixture.componentRef.setInput('q', q);
+      await fixture.whenStable();
+    };
+    expect(numbers()).toEqual(['1']);
+    expect(page.querySelector('li img')!.getAttribute('src')).toBe('/thumb.webp');
+    expect(page.querySelector('[aria-pressed=true]')!.textContent.trim()).toBe('To ship (1)');
+    await look('all', 'annees ana');
+    expect(numbers()).toEqual(['2']);
+    expect(page.querySelector('li img')!.getAttribute('src')).toBe('/case/cymbal-face.webp');
+    await look('look', '');
+    expect(page.querySelector('li')!.textContent).toBe('No orders here.');
+    await look('nonsense', '');
+    expect(numbers()).toEqual(['1']);
   });
 
   it('warns the owner when Stripe found no tax', async () => {

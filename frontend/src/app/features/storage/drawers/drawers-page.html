@@ -18,21 +18,51 @@
     <cv-qr-lookup (closed)="reading.set(false)" />
   </section>
 }
-@if (unfinished() || waiting()) {
-  <p class="notice open">
-    @if (unfinished(); as left) {
-      <span>
-        {{ 'Scans and emails you have not finished: {0}.' | t: left.count }}
-        <a [routerLink]="left.link">{{ 'Continue' | t }}</a>
-      </span>
-    }
-    @if (waiting(); as left) {
-      <span>
-        {{ 'Registered cymbals still to be put away: {0}.' | t: left.count }}
-        <a [routerLink]="left.link">{{ 'Show me where' | t }}</a>
-      </span>
-    }
-  </p>
+@if (anything()) {
+  <section class="notice todo" aria-labelledby="todo-heading">
+    <h2 id="todo-heading">{{ 'To do' | t }}</h2>
+    <ul>
+      @if (todo.toLookAt(); as count) {
+        <li>
+          {{ 'Orders that need a look: {0}.' | t: count }}
+          <a routerLink="/orders" [queryParams]="{ show: 'look' }">{{ 'See what is wrong' | t }}</a>
+        </li>
+      }
+      @if (todo.toShip(); as count) {
+        <li>
+          {{ 'Paid orders to ship: {0}.' | t: count }}
+          <a routerLink="/orders" [queryParams]="{ show: 'ship' }">{{ 'Ship them' | t }}</a>
+        </li>
+      }
+      @if (todo.toAnswer(); as count) {
+        <li>
+          {{
+            'Offers to answer: {0}. The first expires on {1}.'
+              | t: count : (todo.answerBy() | date: 'mediumDate')
+          }}
+          <a routerLink="/offers">{{ 'Answer them' | t }}</a>
+        </li>
+      }
+      @if (todo.toApprove(); as count) {
+        <li>
+          {{ 'Prices to approve: {0}.' | t: count }}
+          <a routerLink="/sales">{{ 'See the prices' | t }}</a>
+        </li>
+      }
+      @if (unfinished(); as left) {
+        <li>
+          {{ 'Scans and emails you have not finished: {0}.' | t: left.count }}
+          <a [routerLink]="left.link">{{ 'Continue' | t }}</a>
+        </li>
+      }
+      @if (waiting(); as left) {
+        <li>
+          {{ 'Registered cymbals still to be put away: {0}.' | t: left.count }}
+          <a [routerLink]="left.link">{{ 'Show me where' | t }}</a>
+        </li>
+      }
+    </ul>
+  </section>
 }
 
 @if (error(); as message) {
