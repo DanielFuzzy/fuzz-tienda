@@ -269,3 +269,43 @@ cv-cymbal-row {
 .quick .actions {
   gap: 0.5rem;
 }
+
+/* It can't be bought, so its price is only for orientation. */
+.quiet {
+  color: var(--ink-muted);
+  font-weight: 500;
+}
+
+/* As in the filter bar: there the order is in the sheet with the filters. */
+@media (max-width: 52rem) {
+  .intro,
+  .result + cv-order-buttons {
+    display: none;
+  }
+
+  .page-head h1 {
+    font-size: 1.35rem;
+  }
+
+  .result {
+    min-height: 0;
+    margin: 0.5rem 0;
+  }
+
+  .cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.6rem;
+    margin-top: 0.5rem;
+
+    li {
+      gap: 0.5rem;
+      padding: 0.5rem;
+      font-size: 0.875rem;
+    }
+  }
+
+  .heart {
+    top: 0.7rem;
+    right: 0.7rem;
+  }
+}

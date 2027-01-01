@@ -1,7 +1,7 @@
 <div class="page-head">
   <div>
     <h1>{{ 'Explore our cymbal collection' | t }}</h1>
-    <p class="muted">
+    <p class="muted intro">
       {{ 'Open the case, look around and pick what you need.' | t }}
     </p>
   </div>
@@ -28,7 +28,14 @@
   <p class="notice" role="status">{{ 'There is nothing on show yet.' | t }}</p>
 } @else {
   <div class="browse">
-    <cv-filter-bar [all]="all()" [wishes]="wishes()" (changed)="wish($event)" />
+    <cv-filter-bar
+      [all]="all()"
+      [wishes]="wishes()"
+      [order]="view().order"
+      [found]="found().length"
+      (changed)="wish($event)"
+      (sorted)="sort($event)"
+    />
     <div>
       <div class="result">
         <p>
@@ -77,7 +84,9 @@
                 }}</span>
               </a>
               <div class="state">
-                <strong>{{ priceOf(one) }}</strong>
+                <strong [class.quiet]="one.availability !== 'AVAILABLE_FOR_PURCHASE'">{{
+                  priceOf(one)
+                }}</strong>
                 <cv-availability-badge [availability]="one.availability" />
               </div>
             </li>

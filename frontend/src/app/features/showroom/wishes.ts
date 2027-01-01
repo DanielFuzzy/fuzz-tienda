@@ -180,6 +180,16 @@ export const without = (wishes: Wishes, facet: Facet): Wishes => ({
 export const byName = (a: Exhibit, b: Exhibit) =>
   nameOf(a).localeCompare(nameOf(b), language()) || a.id.localeCompare(b.id);
 
+/** The one wish that most visitors have, which gets a switch of its own. */
+export const AVAILABLE: Availability = 'AVAILABLE_FOR_PURCHASE';
+export const onlyAvailable = ({ availabilities }: Wishes) =>
+  availabilities.length === 1 && availabilities[0] === AVAILABLE;
+
+export const availableFirst = (found: readonly Exhibit[]): Exhibit[] => [
+  ...found.filter((each) => each.availability === AVAILABLE),
+  ...found.filter((each) => each.availability !== AVAILABLE),
+];
+
 /** Always the same for the same seed, and a new cymbal doesn't move the others around. */
 function shuffled(id: string, seed: number): number {
   let hash = seed | 0;

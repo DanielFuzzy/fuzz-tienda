@@ -11,23 +11,70 @@
     />
   </div>
 
-  @for (group of groups().first; track group.facet) {
+  <div class="tools">
+    @if (narrow()) {
+      <button type="button" class="button" aria-haspopup="dialog" (click)="openSheet()">
+        {{ inUse() ? ('Filters and sorting ({0})' | t: inUse()) : ('Filters and sorting' | t) }}
+      </button>
+    }
+    @if (anyAvailable() || available()) {
+      <div class="chips">
+        <button type="button" [attr.aria-pressed]="available()" (click)="switchAvailable()">
+          {{ 'Available only' | t }}
+        </button>
+      </div>
+    }
+  </div>
+
+  @if (narrow()) {
+    <dialog #sheet aria-labelledby="sheet-title">
+      <div class="sheet">
+        <div class="head">
+          <h2 id="sheet-title">{{ 'Filters and sorting' | t }}</h2>
+          @if (inUse()) {
+            <button type="button" class="text-button" (click)="clear()">
+              {{ 'Clear filters' | t }}
+            </button>
+          }
+        </div>
+        <div class="inside">
+          <cv-order-buttons [whole]="true" [order]="order()" (chosen)="sorted.emit($event)" />
+          <ng-container
+            [ngTemplateOutlet]="groupsOf"
+            [ngTemplateOutletContext]="{ $implicit: groups().first }"
+          />
+          <ng-container [ngTemplateOutlet]="price" />
+          <ng-container
+            [ngTemplateOutlet]="groupsOf"
+            [ngTemplateOutletContext]="{ $implicit: groups().more }"
+          />
+        </div>
+        <button type="button" class="button primary" (click)="closeSheet()">
+          {{ 'Show {0}' | t: countOf(found()) }}
+        </button>
+      </div>
+    </dialog>
+  } @else {
+    <ng-container
+      [ngTemplateOutlet]="groupsOf"
+      [ngTemplateOutletContext]="{ $implicit: groups().first }"
+    />
+    <ng-container [ngTemplateOutlet]="price" />
+    <details [open]="moreInUse()">
+      <summary>{{ 'Condition and availability' | t }}</summary>
+      <ng-container
+        [ngTemplateOutlet]="groupsOf"
+        [ngTemplateOutletContext]="{ $implicit: groups().more }"
+      />
+    </details>
+  }
+</form>
+
+<ng-template #groupsOf let-groups>
+  @for (group of groups; track group.facet) {
     <ng-container [ngTemplateOutlet]="chips" [ngTemplateOutletContext]="{ $implicit: group }" />
   }
-  @if (!narrow()) {
-    <ng-container [ngTemplateOutlet]="price" />
-  }
-
-  <details [open]="moreInUse()">
-    <summary>{{ (narrow() ? 'More filters' : 'Condition and availability') | t }}</summary>
-    @if (narrow()) {
-      <ng-container [ngTemplateOutlet]="price" />
-    }
-    @for (group of groups().more; track group.facet) {
-      <ng-container [ngTemplateOutlet]="chips" [ngTemplateOutletContext]="{ $implicit: group }" />
-    }
-  </details>
-</form>
+</ng-template>
 
 <ng-template #chips let-group>
   <fieldset>

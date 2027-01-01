@@ -3,25 +3,33 @@ import {
   Component,
   DOCUMENT,
   DestroyRef,
+  ElementRef,
   computed,
   inject,
   input,
   linkedSignal,
   output,
   signal,
+  viewChild,
 } from '@angular/core';
 import { LocalNumberPipe, TranslatePipe, t } from '../../shared/i18n/i18n';
 import { CYMBAL_TYPES, GRADES } from '../collection/collection.api';
 import { formatMoney } from '../../shared/money';
-import { AVAILABILITIES, Exhibit, inches } from './showroom.api';
+import { OrderButtons } from './order-buttons';
+import { AVAILABILITIES, Exhibit, countOf, inches } from './showroom.api';
 import {
+  AVAILABLE,
   Choice,
+  NOTHING,
+  Order,
   PriceRange,
   Wishes,
+  activeIn,
   choicesOf,
   currenciesOf,
   isActive,
   matching,
+  onlyAvailable,
   priceRanges,
   without,
 } from './wishes';
@@ -34,16 +42,27 @@ const listed = (names: object) => (a: string, b: string) =>
 /** Everything visitors can ask for, as buttons with the number of cymbals behind each. */
 @Component({
   selector: 'cv-filter-bar',
-  imports: [LocalNumberPipe, NgTemplateOutlet, TranslatePipe],
+  imports: [LocalNumberPipe, NgTemplateOutlet, OrderButtons, TranslatePipe],
   templateUrl: './filter-bar.html',
   styleUrl: './filter-bar.scss',
+  host: {
+    '(click)': 'closeOutside($event)',
+    '(keydown.escape)': 'keepInSheet($event)',
+  },
 })
 export class FilterBar {
   protected readonly narrow = signal(false);
 
   readonly all = input.required<readonly Exhibit[]>();
   readonly wishes = input.required<Wishes>();
+  readonly order = input.required<Order>();
+  /** How many cymbals fit right now. */
+  readonly found = input.required<number>();
   readonly changed = output<Partial<Wishes>>();
+  readonly sorted = output<Order>();
+
+  /** On a phone, so that the cymbals are in sight soon. */
+  private readonly sheet = viewChild<ElementRef<HTMLDialogElement>>('sheet');
 
   protected readonly groups = computed(() => {
     const [all, wishes] = [this.all(), this.wishes()];
@@ -101,8 +120,7 @@ export class FilterBar {
         (state) => AVAILABILITIES[state],
       ),
     ].filter((each) => each.choices.length);
-    // On a phone the case shall be in sight soon.
-    const always = this.narrow() ? ['brands'] : ['brands', 'sizes', 'types'];
+    const always = ['brands', 'sizes', 'types'];
     return {
       first: groups.filter((each) => always.includes(each.facet)),
       more: groups.filter((each) => !always.includes(each.facet)),
@@ -110,9 +128,22 @@ export class FilterBar {
   });
   protected readonly moreInUse = computed(
     () =>
-      this.groups().more.some((each) => isActive(this.wishes(), each.facet)) ||
-      (this.narrow() && isActive(this.wishes(), 'price')),
+      isActive(this.wishes(), 'grades') ||
+      // That one has its own switch, in sight.
+      (isActive(this.wishes(), 'availabilities') && !this.available()),
   );
+  protected readonly available = computed(() => onlyAvailable(this.wishes()));
+  protected readonly anyAvailable = computed(() =>
+    this.all().some((each) => each.availability === AVAILABLE),
+  );
+  /** What is set in the sheet, and can't be seen while it is closed. */
+  protected readonly inUse = computed(
+    () =>
+      activeIn(this.wishes()).filter(
+        (each) => each !== 'text' && !(each === 'availabilities' && this.available()),
+      ).length + +(this.order() !== 'MIXED'),
+  );
+  protected readonly countOf = countOf;
 
   protected readonly currencies = computed(() => currenciesOf(this.all()));
   protected readonly currency = linkedSignal(
@@ -138,6 +169,37 @@ export class FilterBar {
       query.addEventListener('change', follow);
       inject(DestroyRef).onDestroy(() => query.removeEventListener('change', follow));
     }
+  }
+
+  protected openSheet(): void {
+    this.sheet()?.nativeElement.showModal();
+  }
+
+  protected closeSheet(): void {
+    this.sheet()?.nativeElement.close();
+  }
+
+  /** A tap beside the sheet reaches the dialog itself, which the sheet fills. */
+  protected closeOutside(event: Event): void {
+    if (event.target === this.sheet()?.nativeElement) {
+      this.closeSheet();
+    }
+  }
+
+  /** Escape closes the sheet, and not also the column of the case behind it. */
+  protected keepInSheet(event: Event): void {
+    if (this.sheet()?.nativeElement.open) {
+      event.stopPropagation();
+    }
+  }
+
+  protected switchAvailable(): void {
+    this.changed.emit({ availabilities: this.available() ? [] : [AVAILABLE] });
+  }
+
+  /** The words stay: they are in sight above. */
+  protected clear(): void {
+    this.changed.emit({ ...NOTHING, text: this.wishes().text });
   }
 
   protected toggle(facet: ListFacet, value: string | number): void {

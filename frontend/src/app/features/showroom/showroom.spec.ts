@@ -469,6 +469,52 @@ describe('CatalogPage', () => {
     expect(url()).toBe('/catalogo/platillos?sort=NEWEST&view=grid');
   });
 
+  it('shows what can be bought first, or nothing else', async () => {
+    const forSale = exhibit('e', { availability: 'AVAILABLE_FOR_PURCHASE', price: pesos(900) });
+    await open([...COLLECTION, forSale], '?view=grid');
+    expect(cards()).toHaveLength(5);
+    const states = [...page.querySelectorAll('.state cv-availability-badge')];
+    const sellable = states.map((each) => each.textContent === 'Available to buy');
+    expect(sellable).toEqual([...sellable].sort((a, b) => +b - +a));
+    expect(sellable[0]).toBe(true);
+    await press('Available only');
+    expect(cards()).toHaveLength(sellable.filter(Boolean).length);
+    expect(url()).toBe('/catalogo/platillos?status=AVAILABLE_FOR_PURCHASE&view=grid');
+    expect(page.querySelector('details')!.open).toBe(false);
+    await press('Available only');
+    expect(cards()).toHaveLength(5);
+  });
+
+  it('keeps filters and sorting in a sheet on a phone', async () => {
+    vi.stubGlobal('matchMedia', () => ({
+      matches: true,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+    // The test browser can't open one.
+    HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
+      this.open = true;
+    };
+    HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) {
+      this.open = false;
+      this.dispatchEvent(new Event('close'));
+    };
+    await open(COLLECTION, '?view=grid&q=zildjian&size=14&sort=NEWEST');
+    const sheet = page.querySelector('dialog')!;
+    expect(sheet.open).toBe(false);
+    await press('Filters and sorting (2)');
+    expect(sheet.open).toBe(true);
+    const show = () => sheet.querySelector('.primary')!.textContent.trim();
+    expect(show()).toBe('Show 1 cymbal');
+    sheet.querySelector<HTMLElement>('.head button')!.click();
+    await harness.fixture.whenStable();
+    // The words are in sight above, so they stay.
+    expect(url()).toBe('/catalogo/platillos?q=zildjian&sort=NEWEST&view=grid');
+    expect(show()).toBe('Show 2 cymbals');
+    sheet.querySelector<HTMLElement>('.primary')!.click();
+    expect(sheet.open).toBe(false);
+  });
+
   it('says what a price is, or to ask for it, and nothing for what is sold', async () => {
     await open(COLLECTION, '?view=grid&sort=NAME');
     const states = [...page.querySelectorAll('.state strong')].map((each) => each.textContent);
