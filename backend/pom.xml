@@ -20,7 +20,7 @@
     <java.version>25</java.version>
     <springdoc.version>3.3.1</springdoc.version>
     <zxing.version>3.6.0</zxing.version>
-    <awssdk.version>2.61.7</awssdk.version>
+    <awssdk.version>2.61.8</awssdk.version>
     <openai.version>5.12.1</openai.version>
     <anthropic.version>3.27.0</anthropic.version>
     <stripe.version>35.0.0</stripe.version>
