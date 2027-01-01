@@ -209,7 +209,7 @@ export const routes: Routes = [
       },
       {
         path: 'catalog',
-        title: text('Catalog'),
+        title: text('Models and brands'),
         loadComponent: () => import('./features/catalog/catalog-page').then((m) => m.CatalogPage),
       },
       {

@@ -32,34 +32,31 @@
         }
       </button>
       <div id="more-links" class="more" [class.open]="menuOpen()">
-        @for (link of moreLinks; track link.path) {
-          <a
-            (click)="menuOpen.set(false)"
-            [routerLink]="link.path"
-            routerLinkActive="active"
-            ariaCurrentWhenActive="page"
-            [routerLinkActiveOptions]="match(link.path)"
-            ><svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="link.icon" /></svg
-            >{{ link.label | t }}
-            @if (counts()[link.path]; as count) {
-              <span class="count">{{ count }}</span>
-            }
-          </a>
-        }
-        @if (auth.owner()) {
-          <a
-            (click)="menuOpen.set(false)"
-            routerLink="/admins"
-            routerLinkActive="active"
-            ariaCurrentWhenActive="page"
-            ><svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="adminsIcon" /></svg
-            >{{ 'Admins' | t }}</a
+        @for (group of groups(); track group.title; let i = $index) {
+          <div
+            role="group"
+            class="group"
+            [attr.aria-labelledby]="group.title ? 'nav-group-' + i : null"
           >
+            @if (group.title; as title) {
+              <p [id]="'nav-group-' + i">{{ title | t }}</p>
+            }
+            @for (link of group.links; track link.path) {
+              <a
+                (click)="menuOpen.set(false)"
+                [routerLink]="link.path"
+                routerLinkActive="active"
+                ariaCurrentWhenActive="page"
+                [routerLinkActiveOptions]="match(link.path)"
+                ><svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="link.icon" /></svg
+                >{{ link.label | t }}
+                @if (counts()[link.path]; as count) {
+                  <span class="count">{{ count }}</span>
+                }
+              </a>
+            }
+          </div>
         }
-        <a (click)="menuOpen.set(false)" routerLink="/cuenta"
-          ><svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="accountIcon" /></svg
-          >{{ 'My account' | t }}</a
-        >
       </div>
     </div>
   </nav>

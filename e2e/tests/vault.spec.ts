@@ -44,6 +44,14 @@ const picture = (name: string) => ({
   buffer: readFileSync(PHOTO),
 });
 
+/** The page of a cymbal shows one of its sections at a time. */
+async function openSection(page: Page, name: string): Promise<void> {
+  await page
+    .getByRole('navigation', { name: 'About this cymbal' })
+    .getByRole('link', { name, exact: true })
+    .click();
+}
+
 async function scan(page: Page, ...names: string[]): Promise<void> {
   await page.locator('cv-scan-button input').first().setInputFiles(names.map(picture));
   await expect(page).toHaveURL(/\/scan\/[0-9a-f-]+$/);
@@ -309,10 +317,11 @@ test('a cymbal goes from photo and receipt to label, value and archive', async (
   await expect(page).toHaveURL(/\/cymbals\/[0-9a-f-]+$/);
   const address = page.url();
   await expect(page.getByRole('heading', { level: 1 })).toContainText(line);
-  await expect(page.getByText('receipt.pdf')).toBeVisible();
-
   await page.getByRole('button', { name: 'Generate a QR label' }).click();
   await expect(page.locator('cv-cymbal-label img, cv-cymbal-label svg').first()).toBeVisible();
+
+  await openSection(page, 'Photos and sound');
+  await expect(page.getByText('receipt.pdf')).toBeVisible();
 
   const studio = page.locator('cv-cymbal-studio');
   // The main photo is cut out and put in front of a background without being asked.
@@ -327,6 +336,7 @@ test('a cymbal goes from photo and receipt to label, value and archive', async (
     .poll(() => finished.evaluate((img: HTMLImageElement) => img.naturalWidth))
     .toBeGreaterThan(0);
 
+  await openSection(page, 'Money');
   const value = page.locator('cv-cymbal-valuation');
   await value.getByRole('button', { name: 'Estimate its value' }).click();
   await value.getByLabel('What it is worth').fill('180');
@@ -475,6 +485,7 @@ test('a cymbal goes from photo and receipt to label, value and archive', async (
   await expect(page.getByRole('heading', { level: 1 })).toContainText(line);
 
   // Sold by hand for less than was asked. The listing ends with it.
+  await openSection(page, 'Money');
   await page.getByRole('button', { name: 'Record a sale' }).click();
   await expect(page.getByText('This also ends its listing in the vault.')).toBeVisible();
   await page.locator('#sale-price').fill('170');
@@ -495,6 +506,7 @@ test('a cymbal goes from photo and receipt to label, value and archive', async (
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.getByText('Saved.')).toBeVisible();
   await page.goto(address);
+  await openSection(page, 'Money');
   const profit = page.getByRole('region', { name: 'Profit' });
   await expect(profit.getByRole('heading', { name: 'Your sale for €170.00' })).toBeVisible();
   // Bought for 150 €, and 12.50 € of fees.
@@ -666,6 +678,7 @@ test('a cymbal is stored, found, taken out and returned in the drawers', async (
   expect(await load()).toEqual(stored);
 
   await page.goto(`/cymbals/${id}`);
+  await openSection(page, 'Place');
   const place = page.locator('cv-cymbal-drawer');
   await expect(place.getByText(`Drawer ${drawer}, C${column}`).first()).toBeVisible();
   await expect(place.locator('cv-movement-list strong')).toHaveText([
@@ -720,6 +733,7 @@ test('a cymbal is photographed in a studio, recorded, and heard by a visitor', a
   await page.getByRole('button', { name: "It's there now" }).click();
   await expect(page.getByRole('heading', { name: /^Stored in drawer/ })).toBeVisible();
   await page.goto(address);
+  await openSection(page, 'Photos and sound');
   await expect(page.locator('cv-cymbal-studio').getByText('Cut out by itself')).toBeVisible();
   await page.reload();
 
@@ -1289,6 +1303,7 @@ test('a scanned label opens its cymbal and tells where it is now', async ({ page
   await expect(place).toContainText(`Flight case ${drawer} · Column C${column}`);
 
   // Taking it out on the page itself is seen at the top right away.
+  await openSection(page, 'Place');
   await page.getByRole('button', { name: 'Take it out' }).click();
   await page.getByRole('button', { name: 'I took it out' }).click();
   await expect(place).toContainText('Taken out for now');

@@ -79,46 +79,69 @@
     </section>
   }
 
-  <cv-cymbal-place #place [cymbalId]="item.id" [archived]="archived" />
-
-  @if (!archived) {
-    @for (item of onItsWay(); track item.acquisitionId) {
-      <cv-delivery-card class="delivery" [open]="item" (changed)="deliveryChanged()" />
+  <nav class="sections" [attr.aria-label]="'About this cymbal' | t">
+    @for (each of sections; track each.key) {
+      <a
+        [routerLink]="[]"
+        [queryParams]="{ section: each.key === 'summary' ? null : each.key }"
+        [class.active]="current() === each.key"
+        [attr.aria-current]="current() === each.key ? 'true' : null"
+        >{{ each.label | t }}</a
+      >
     }
-  }
+  </nav>
 
-  <cv-cymbal-media
-    #pictures
+  <cv-cymbal-place
+    #place
+    [hidden]="current() !== 'summary' && current() !== 'place'"
     [cymbalId]="item.id"
-    [readOnly]="archived"
-    (coverChanged)="cover.set($event)"
-    (loaded)="media.set($event)"
+    [archived]="archived"
   />
-  @if (media(); as files) {
-    <cv-cymbal-studio
-      [cymbalId]="item.id"
-      [hiHat]="item.model.type === 'HI_HAT'"
-      [readOnly]="archived"
-      [media]="files"
-      (approved)="pictures.reload()"
-      (accepted)="cutOuts.set(cutOuts() + 1)"
-    />
-    <cv-cymbal-shoots
-      [cymbalId]="item.id"
-      [readOnly]="archived"
-      [media]="files"
-      [cutOuts]="cutOuts()"
-    />
-    <cv-cymbal-sounds
-      [cymbalId]="item.id"
-      [readOnly]="archived"
-      [media]="files"
-      (recorded)="pictures.reload()"
-    />
-  }
 
-  <div class="columns">
-    <div class="side">
+  <!-- Hidden and not removed, so that nothing typed is lost on the way to another section. -->
+  <div class="section" [hidden]="current() !== 'summary'">
+    @if (!archived) {
+      <section class="panel" aria-labelledby="glance-heading">
+        <h2 id="glance-heading">{{ 'At a glance' | t }}</h2>
+        <dl>
+          @if (selling(); as sale) {
+            <div>
+              <dt>{{ 'Price' | t }}</dt>
+              <dd>{{ sale.price ? formatMoney(sale.price) : ('No price' | t) }}</dd>
+            </div>
+            <div>
+              <dt>{{ 'Sale' | t }}</dt>
+              <dd>{{ states[sale.availability] }}</dd>
+            </div>
+          }
+          @if (history.hasValue()) {
+            <div>
+              <dt>{{ 'Condition' | t }}</dt>
+              <dd>
+                {{ history.value()[0] ? grades[history.value()[0].grade] : ('Not assessed' | t) }}
+              </dd>
+            </div>
+          }
+        </dl>
+        @if (missing().length) {
+          <h3 id="missing-heading">{{ 'Still missing' | t }}</h3>
+          <ul class="missing" aria-labelledby="missing-heading">
+            @for (each of missing(); track each.label) {
+              <li>
+                <a [routerLink]="each.link" [queryParams]="each.params">{{ each.label | t }}</a>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+    }
+    @if (!archived) {
+      @for (item of onItsWay(); track item.acquisitionId) {
+        <cv-delivery-card class="delivery" [open]="item" (changed)="deliveryChanged()" />
+      }
+    }
+
+    <div class="columns">
       <section class="panel" aria-labelledby="specs-heading">
         <h2 id="specs-heading">{{ 'Specifications' | t }}</h2>
         <dl>
@@ -139,80 +162,118 @@
       </section>
       <cv-cymbal-label [cymbalId]="item.id" [readOnly]="archived" />
     </div>
+  </div>
 
-    <div class="side">
-      <cv-cymbal-drawer [cymbalId]="item.id" [readOnly]="archived" (changed)="place.reload()" />
-      <cv-cymbal-storage
+  <div class="section" [hidden]="current() !== 'photos'">
+    <cv-cymbal-media
+      #pictures
+      [cymbalId]="item.id"
+      [readOnly]="archived"
+      (coverChanged)="cover.set($event)"
+      (loaded)="media.set($event)"
+    />
+    @if (media(); as files) {
+      <cv-cymbal-studio
+        [cymbalId]="item.id"
+        [hiHat]="item.model.type === 'HI_HAT'"
+        [readOnly]="archived"
+        [media]="files"
+        (approved)="pictures.reload()"
+        (accepted)="cutOuts.set(cutOuts() + 1)"
+      />
+      <cv-cymbal-shoots
         [cymbalId]="item.id"
         [readOnly]="archived"
-        [offered]="hasStacks()"
-        (changed)="place.reload()"
+        [media]="files"
+        [cutOuts]="cutOuts()"
       />
-      <section class="panel" aria-labelledby="history-heading">
-        <div class="history-head">
-          <h2 id="history-heading">{{ 'Condition history' | t }}</h2>
-          @if (!archived && !draft()) {
-            <button type="button" class="button" (click)="startAssessment()">
-              {{ 'Assess condition' | t }}
+      <cv-cymbal-sounds
+        [cymbalId]="item.id"
+        [readOnly]="archived"
+        [media]="files"
+        (recorded)="pictures.reload()"
+      />
+    }
+  </div>
+
+  <div class="section" [hidden]="current() !== 'condition'">
+    <section class="panel" aria-labelledby="history-heading">
+      <div class="history-head">
+        <h2 id="history-heading">{{ 'Condition history' | t }}</h2>
+        @if (!archived && !draft()) {
+          <button type="button" class="button" (click)="startAssessment()">
+            {{ 'Assess condition' | t }}
+          </button>
+        }
+      </div>
+      @if (draft(); as group) {
+        <form cvTyped (submit)="$event.preventDefault(); saveAssessment(group)">
+          <cv-assessment-fields [group]="group" />
+          <div class="actions">
+            <button class="button primary" [disabled]="busy()">
+              {{ 'Save assessment' | t }}
             </button>
+            <button type="button" class="button" (click)="draft.set(null)">
+              {{ 'Cancel' | t }}
+            </button>
+          </div>
+        </form>
+      }
+      @if (history.error(); as problem) {
+        <p class="notice error" role="alert">{{ describeError(problem) }}</p>
+      } @else if (history.hasValue()) {
+        <ol>
+          @for (entry of history.value(); track entry.id) {
+            <li>
+              <h3>{{ grades[entry.grade] }}</h3>
+              <p class="muted">{{ entry.assessedOn | date: 'longDate' }}</p>
+              @if (entry.defects.length) {
+                <ul>
+                  @for (defect of entry.defects; track $index) {
+                    <li>
+                      {{ defects[defect.type]
+                      }}{{ defect.description ? ': ' + defect.description : '' }}
+                    </li>
+                  }
+                </ul>
+              }
+              @if (entry.notes) {
+                <p class="notes">{{ entry.notes }}</p>
+              }
+            </li>
+          } @empty {
+            <li class="muted">{{ 'Not assessed yet.' | t }}</li>
           }
-        </div>
-        @if (draft(); as group) {
-          <form cvTyped (submit)="$event.preventDefault(); saveAssessment(group)">
-            <cv-assessment-fields [group]="group" />
-            <div class="actions">
-              <button class="button primary" [disabled]="busy()">
-                {{ 'Save assessment' | t }}
-              </button>
-              <button type="button" class="button" (click)="draft.set(null)">
-                {{ 'Cancel' | t }}
-              </button>
-            </div>
-          </form>
-        }
-        @if (history.error(); as problem) {
-          <p class="notice error" role="alert">{{ describeError(problem) }}</p>
-        } @else if (history.hasValue()) {
-          <ol>
-            @for (entry of history.value(); track entry.id) {
-              <li>
-                <h3>{{ grades[entry.grade] }}</h3>
-                <p class="muted">{{ entry.assessedOn | date: 'longDate' }}</p>
-                @if (entry.defects.length) {
-                  <ul>
-                    @for (defect of entry.defects; track $index) {
-                      <li>
-                        {{ defects[defect.type]
-                        }}{{ defect.description ? ': ' + defect.description : '' }}
-                      </li>
-                    }
-                  </ul>
-                }
-                @if (entry.notes) {
-                  <p class="notes">{{ entry.notes }}</p>
-                }
-              </li>
-            } @empty {
-              <li class="muted">{{ 'Not assessed yet.' | t }}</li>
-            }
-          </ol>
-        }
-      </section>
-      <cv-cymbal-acquisition
-        [cymbalId]="item.id"
-        [readOnly]="archived"
-        (deliveryChanged)="deliveries.reload()"
-        (changed)="profit.reload()"
-      />
-      <cv-cymbal-valuation [cymbalId]="item.id" [readOnly]="archived" />
-      <cv-cymbal-profit #profit [cymbalId]="item.id" />
-      <cv-cymbal-price
-        [cymbalId]="item.id"
-        [readOnly]="archived"
-        [registeredAt]="item.registeredAt"
-      />
-      <cv-cymbal-sales [cymbalId]="item.id" (changed)="profit.reload()" />
-    </div>
+        </ol>
+      }
+    </section>
+  </div>
+
+  <div class="section" [hidden]="current() !== 'place'">
+    <cv-cymbal-drawer [cymbalId]="item.id" [readOnly]="archived" (changed)="place.reload()" />
+    <cv-cymbal-storage
+      [cymbalId]="item.id"
+      [readOnly]="archived"
+      [offered]="hasStacks()"
+      (changed)="place.reload()"
+    />
+  </div>
+
+  <div class="section" [hidden]="current() !== 'money'">
+    <cv-cymbal-acquisition
+      [cymbalId]="item.id"
+      [readOnly]="archived"
+      (deliveryChanged)="deliveries.reload()"
+      (changed)="profit.reload()"
+    />
+    <cv-cymbal-valuation [cymbalId]="item.id" [readOnly]="archived" />
+    <cv-cymbal-profit #profit [cymbalId]="item.id" />
+    <cv-cymbal-price
+      [cymbalId]="item.id"
+      [readOnly]="archived"
+      [registeredAt]="item.registeredAt"
+    />
+    <cv-cymbal-sales [cymbalId]="item.id" (changed)="profit.reload()" />
   </div>
 } @else {
   <p class="muted" role="status">{{ 'Loading…' | t }}</p>

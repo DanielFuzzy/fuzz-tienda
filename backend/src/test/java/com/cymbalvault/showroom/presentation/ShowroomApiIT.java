@@ -167,6 +167,34 @@ class ShowroomApiIT {
   }
 
   @Test
+  void tellsAdminsThePriceAndStateOfEveryCymbalAndNobodyElse() throws Exception {
+    String forSale = stored(1);
+    String reserved = stored(2);
+    String elsewhere = cymbal();
+    listing(forSale, "PUBLISHED");
+    listing(reserved, "RESERVED");
+
+    String all = body(mvc.perform(get("/api/selling-overview")).andExpect(status().isOk()));
+    assertThat(JsonPath.<List<String>>read(all, "$[*].cymbalId"))
+        .containsExactlyInAnyOrder(cymbal, forSale, reserved, elsewhere);
+    String of = "$[?(@.cymbalId == '%s')]";
+    assertThat(JsonPath.<List<String>>read(all, of.formatted(forSale) + ".availability"))
+        .containsExactly("AVAILABLE_FOR_PURCHASE");
+    assertThat(JsonPath.<List<Number>>read(all, of.formatted(forSale) + ".price.amount"))
+        .singleElement()
+        .satisfies(amount -> assertThat(amount.doubleValue()).isEqualTo(2500));
+    assertThat(JsonPath.<List<Object>>read(all, of.formatted(reserved) + ".price"))
+        .containsOnlyNulls();
+    // Not in the cases, so visitors don't see it. The owner does.
+    assertThat(JsonPath.<List<Number>>read(all, of.formatted(elsewhere) + ".price.amount"))
+        .singleElement()
+        .satisfies(amount -> assertThat(amount.doubleValue()).isEqualTo(2000));
+
+    mvc.perform(get("/api/selling-overview").with(anonymous()))
+        .andExpect(status().isUnauthorized());
+  }
+
+  @Test
   void showsNoDamageWhereNoneWasRecorded() throws Exception {
     visit("/cymbals/" + cymbal).andExpect(jsonPath("$.defects").isEmpty());
     send(

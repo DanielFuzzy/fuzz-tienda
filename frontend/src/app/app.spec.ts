@@ -72,24 +72,28 @@ describe('access to the application', () => {
       'Home',
       'Collection',
       'On their way',
+      'Scan cymbals',
       'Dashboard',
-      'Movements',
+      'Orders',
+      'Offers',
+      'Sales',
+      'Gifts',
+      'See the shop',
       'Acquisitions',
       'Valuation',
       'QR labels',
       'Sound library',
-      'Orders',
-      'Sales',
-      'Offers',
+      'Backgrounds and logo',
+      'Movements',
       'Gear Scout',
-      'Gifts',
-      'Public collection',
-      'Catalog',
+      'Models and brands',
       'Emails',
       'Admins',
       'My account',
     ]);
-    expect(page.querySelector('nav a[aria-current="page"]')?.textContent.trim()).toBe('Catalog');
+    expect(page.querySelector('nav a[aria-current="page"]')?.textContent.trim()).toBe(
+      'Models and brands',
+    );
 
     // Only the first three are in sight. The rest waits behind the three dots.
     const more = page.querySelector<HTMLElement>('.more')!;

@@ -9,11 +9,13 @@ import com.cymbalvault.sales.api.SaleOffers.Offer;
 import com.cymbalvault.shared.domain.Money;
 import com.cymbalvault.shared.domain.NotFoundException;
 import com.cymbalvault.showroom.api.ShopWindow;
+import com.cymbalvault.showroom.application.ShowroomViews.Asked;
 import com.cymbalvault.showroom.application.ShowroomViews.Availability;
 import com.cymbalvault.showroom.application.ShowroomViews.Defect;
 import com.cymbalvault.showroom.application.ShowroomViews.Exhibit;
 import com.cymbalvault.showroom.application.ShowroomViews.ExhibitDetail;
 import com.cymbalvault.showroom.application.ShowroomViews.Price;
+import com.cymbalvault.showroom.application.ShowroomViews.Selling;
 import com.cymbalvault.showroom.application.ShowroomViews.Sound;
 import com.cymbalvault.showroom.application.ShowroomViews.Stage;
 import com.cymbalvault.sounds.api.ApprovedSounds;
@@ -108,6 +110,23 @@ public class ShowroomService implements ShopWindow {
                 prices.get(cymbal.id()),
                 sides.getOrDefault(cymbal.id(), Map.of()).containsKey(Side.FRONT),
                 pictures.getOrDefault(cymbal.id(), List.of())))
+        .toList();
+  }
+
+  /** By the same rules as in the shop, but wherever a cymbal is kept. Only for admins. */
+  public List<Selling> selling() {
+    List<UUID> ids = cymbals.inCollection().stream().map(CymbalShowcase.Exhibit::id).toList();
+    Map<UUID, Offer> offered = offers.current();
+    Map<UUID, Money> prices = approved.inMexico(ids);
+    return ids.stream()
+        .map(id -> {
+          Offer offer = offered.get(id);
+          Money price = priceOf(offer, prices.get(id));
+          return new Selling(
+              id,
+              availability(offer),
+              price == null ? null : new Asked(price.amount(), price.currency()));
+        })
         .toList();
   }
 

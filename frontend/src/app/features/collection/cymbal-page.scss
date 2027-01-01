@@ -6,11 +6,11 @@ header {
   margin-bottom: 1.75rem;
 
   cv-disc {
-    width: clamp(8rem, 24vw, 13rem);
+    width: clamp(6rem, 18vw, 10rem);
   }
 
   .portrait {
-    width: clamp(9rem, 30vw, 17rem);
+    width: clamp(7rem, 20vw, 12rem);
     aspect-ratio: 1;
     border-radius: var(--radius);
     object-fit: cover;
@@ -143,4 +143,63 @@ ol {
 .delivery {
   display: block;
   margin-bottom: 1.25rem;
+}
+
+.sections {
+  display: flex;
+  gap: 0.25rem;
+  margin-bottom: 1.25rem;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--line);
+  scrollbar-width: none;
+
+  a {
+    flex: none;
+    display: flex;
+    align-items: center;
+    min-height: 2.75rem;
+    padding: 0 0.9rem;
+    color: var(--ink-muted);
+    font-weight: 600;
+    text-decoration: none;
+
+    &:hover {
+      color: var(--ink);
+    }
+
+    &.active {
+      color: var(--ink);
+      box-shadow: inset 0 -3px 0 var(--violet-bright);
+    }
+  }
+}
+
+.section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+
+  &[hidden] {
+    display: none;
+  }
+
+  > * {
+    min-width: 0;
+    margin: 0;
+  }
+}
+
+.missing {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.25rem;
+  margin: 0.25rem 0 0;
+  padding: 0;
+  list-style: none;
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+  }
 }

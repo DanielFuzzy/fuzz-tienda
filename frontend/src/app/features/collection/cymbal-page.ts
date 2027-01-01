@@ -1,8 +1,21 @@
 import { httpResource } from '@angular/common/http';
 import { Typed } from '../../shared/unsaved';
-import { Component, computed, inject, input, signal, viewChild } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  computed,
+  effect,
+  inject,
+  input,
+  linkedSignal,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, Params, RouterLink } from '@angular/router';
 import { describeError } from '../../core/api/problem';
 import { OpenDelivery } from '../deliveries/deliveries.api';
 import { DeliveryCard } from '../deliveries/delivery-card';
@@ -40,8 +53,62 @@ import {
   GRADES,
   options,
 } from './collection.api';
+import { SELLING_OVERVIEW, SELLING_STATES, Selling } from './selling';
+import { formatMoney } from '../../shared/money';
 import { WeightEstimatePanel } from './weight-estimate';
-import { LocalDatePipe, LocalNumberPipe, TranslatePipe, t } from '../../shared/i18n/i18n';
+import {
+  LocalDatePipe,
+  LocalNumberPipe,
+  Phrase,
+  TranslatePipe,
+  t,
+  text,
+} from '../../shared/i18n/i18n';
+
+const SECTIONS = {
+  summary: text('Summary'),
+  photos: text('Photos and sound'),
+  condition: text('Condition'),
+  place: text('Place'),
+  money: text('Money'),
+} satisfies Record<string, Phrase>;
+type Section = keyof typeof SECTIONS;
+
+/** Other pages link straight to these. */
+const WHERE: Record<string, Section> = {
+  sounds: 'photos',
+  storage: 'place',
+  acquisition: 'money',
+  valuation: 'money',
+  profit: 'money',
+  price: 'money',
+  sale: 'money',
+};
+
+/** As long as the parts of the page above it take to load. */
+const SETTLING = 3000;
+
+/**
+ * Goes to the anchor, which the browser has looked for before it was there. The parts above it
+ * still grow, so it stays in sight until the visitor does something, or everything should be there.
+ */
+function keepInSight(host: HTMLElement, anchor: string): () => void {
+  const show = () => document.getElementById(anchor)?.scrollIntoView();
+  show();
+  const grown = new ResizeObserver(show);
+  const acts = ['wheel', 'touchstart', 'pointerdown', 'keydown'];
+  const stop = () => {
+    grown.disconnect();
+    clearTimeout(timer);
+    acts.forEach((each) => removeEventListener(each, stop));
+  };
+  const timer = setTimeout(stop, SETTLING);
+  acts.forEach((each) => addEventListener(each, stop, { passive: true }));
+  for (const part of host.children) {
+    grown.observe(part);
+  }
+  return stop;
+}
 
 @Component({
   selector: 'cv-cymbal-page',
@@ -78,6 +145,76 @@ export class CymbalPage {
   private readonly api = inject(CollectionApi);
 
   readonly id = input.required<string>();
+  /** Query parameter. */
+  readonly section = input<string>();
+
+  private readonly fragment = toSignal(inject(ActivatedRoute).fragment);
+  protected readonly sections = (Object.keys(SECTIONS) as Section[]).map((key) => ({
+    key,
+    label: SECTIONS[key],
+  }));
+  protected readonly current = computed<Section>(() => {
+    const wanted = this.section();
+    return wanted && Object.hasOwn(SECTIONS, wanted)
+      ? (wanted as Section)
+      : (WHERE[this.fragment() ?? ''] ?? 'summary');
+  });
+
+  protected readonly states = SELLING_STATES;
+  protected readonly formatMoney = formatMoney;
+  /** Asked for again with each section, because a price or a sale may be decided in one. */
+  private readonly overview = httpResource<Selling[]>(() => {
+    this.current();
+    return SELLING_OVERVIEW;
+  });
+  private readonly everySale = linkedSignal<Selling[] | undefined, Selling[]>({
+    source: () => (this.overview.hasValue() ? this.overview.value() : undefined),
+    computation: (now, before) => now ?? before?.value ?? [],
+  });
+  protected readonly selling = computed(() =>
+    this.everySale().find((each) => each.cymbalId === this.id()),
+  );
+  private readonly where = viewChild(CymbalPlace);
+
+  /** What a buyer would ask for, each with the place to add it. Only once it is certain. */
+  protected readonly missing = computed(() => {
+    const open = (label: Phrase, section: Section) => ({
+      label,
+      link: ['/cymbals', this.id()],
+      params: { section } as Params,
+    });
+    const files = this.media();
+    const sale = this.selling();
+    return [
+      ...(files && !files.some((each) => each.kind === 'PHOTO')
+        ? [open(text('A photo'), 'photos')]
+        : []),
+      ...(this.history.hasValue() && !this.history.value().length
+        ? [open(text('The condition'), 'condition')]
+        : []),
+      ...(this.cymbal.hasValue() && this.cymbal.value().weightSource !== 'MEASURED'
+        ? [
+            {
+              label: text('A measured weight'),
+              link: ['/cymbals', this.id(), 'edit'],
+              params: {} as Params,
+            },
+          ]
+        : []),
+      ...(sale && !sale.price && sale.availability !== 'RESERVED' && sale.availability !== 'SOLD'
+        ? [open(text('A price'), 'money')]
+        : []),
+      ...(this.where()?.homeless()
+        ? [
+            {
+              label: text('A storage place'),
+              link: ['/storage/place', this.id()],
+              params: {} as Params,
+            },
+          ]
+        : []),
+    ];
+  });
 
   protected readonly types = CYMBAL_TYPES;
   protected readonly grades = GRADES;
@@ -138,6 +275,19 @@ export class CymbalPage {
       { label: t('Logos and markings'), value: cymbal.markings },
     ].filter((row) => row.value);
   });
+
+  constructor() {
+    const injector = inject(Injector);
+    const host: HTMLElement = inject(ElementRef).nativeElement;
+    effect((onCleanup) => {
+      const anchor = this.fragment();
+      if (anchor && this.cymbal.hasValue()) {
+        let stop: (() => void) | undefined;
+        onCleanup(() => stop?.());
+        afterNextRender(() => (stop = keepInSight(host, anchor)), { injector });
+      }
+    });
+  }
 
   protected deliveryChanged(): void {
     this.deliveries.reload();
