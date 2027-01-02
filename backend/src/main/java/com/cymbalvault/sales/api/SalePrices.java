@@ -27,4 +27,9 @@ public interface SalePrices {
 
   /** The latest first. */
   List<Sold> sold(UUID cymbalId);
+
+  record SoldCymbal(UUID cymbalId, Sold sold) {}
+
+  /** Every recorded sale, the latest first. */
+  List<SoldCymbal> allSold();
 }

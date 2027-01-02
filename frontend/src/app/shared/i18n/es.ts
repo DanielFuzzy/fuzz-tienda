@@ -3015,8 +3015,6 @@ export const INTERFACE = {
   'Estimated profit': 'Ganancia estimada',
   'At this price it pays no Mexican import tax.':
     'A este precio no paga impuesto de importación en México.',
-  'Press “Estimate profit” above to see the profit too.':
-    'Presiona «Estimar ganancia» arriba para ver también la ganancia.',
   'If the seller accepts, you have to buy it. Offer only what you are ready to pay.':
     'Si el vendedor acepta, tienes que comprarlo. Ofrece solo lo que estés listo para pagar.',
   'Copy {0} and open {1}': 'Copiar {0} y abrir {1}',
@@ -3029,6 +3027,27 @@ export const INTERFACE = {
   '{0} is copied. Paste it as your offer.': '{0} está copiado. Pégalo como tu oferta.',
   'It couldn’t be copied. Type {0} as your offer.':
     'No se pudo copiar. Escribe {0} como tu oferta.',
+  // The owner's own price of a find
+  'Same model': 'Mismo modelo',
+  'Same line': 'Misma línea',
+  'Same maker': 'Misma marca',
+  'Same type and size': 'Mismo tipo y tamaño',
+  'Your own selling price': 'Tu propio precio de venta',
+  'Like this one, from your sales. Press one to use its price.':
+    'Parecidos a este, de tus ventas. Presiona uno para usar su precio.',
+  'sold {0}': 'vendido en {0}',
+  'your price, not a sale, {0}': 'tu precio, no es una venta, {0}',
+  'None of your sales is like this one yet. Enter the price that you know.':
+    'Ninguna de tus ventas se parece a este todavía. Escribe el precio que conoces.',
+  'Looking through your sales…': 'Buscando en tus ventas…',
+  'I would sell it for, in MXN': 'Lo vendería en, MXN',
+  'It would leave': 'Dejaría',
+  'without all your costs of selling': 'sin todos tus costos de venta',
+  'Remove my price': 'Quitar mi precio',
+  'Your selling price': 'Tu precio de venta',
+  'Set my own price': 'Definir mi propio precio',
+  'Press “Estimate profit” or set your own price above to see the profit too.':
+    'Presiona «Estimar ganancia» o define tu propio precio arriba para ver también la ganancia.',
 } as const;
 
 /**

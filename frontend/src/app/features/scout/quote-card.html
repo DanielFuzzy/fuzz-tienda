@@ -45,7 +45,10 @@
 </div>
 
 @if (q.totalInPesos) {
-  <cv-find-profit [offer]="offer()" />
+  <div class="selling">
+    <cv-find-profit [offer]="offer()" />
+    <cv-own-price [offer]="offer()" />
+  </div>
 }
 
 @if (link()) {

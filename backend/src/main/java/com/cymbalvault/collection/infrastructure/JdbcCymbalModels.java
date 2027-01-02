@@ -26,7 +26,8 @@ class JdbcCymbalModels implements CymbalModels {
     return jdbc
         .sql(
             """
-            select m.id, m.type, m.diameter_inches,
+            select m.id, m.type, m.diameter_inches, m.product_line, m.name as model_name,
+              f.name as manufacturer,
               concat(f.name, ' ', m.product_line, ' ', m.name, ' ', trim_scale(m.diameter_inches),
                 '″') as name
             from collection.cymbal_model m
@@ -38,6 +39,9 @@ class JdbcCymbalModels implements CymbalModels {
             new ModelFacts(
                 rs.getObject("id", UUID.class),
                 rs.getString("name"),
+                rs.getString("manufacturer"),
+                rs.getString("product_line"),
+                rs.getString("model_name"),
                 rs.getString("type"),
                 rs.getBigDecimal("diameter_inches")))
         .list()

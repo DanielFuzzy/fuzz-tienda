@@ -41,6 +41,17 @@ p {
   }
 }
 
+.selling {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+
+  > .wide {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+}
+
 .marks {
   display: flex;
   flex-wrap: wrap;
