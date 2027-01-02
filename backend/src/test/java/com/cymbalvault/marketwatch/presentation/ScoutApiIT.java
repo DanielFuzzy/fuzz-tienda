@@ -16,6 +16,7 @@ import com.cymbalvault.marketwatch.api.OpportunityPurchased;
 import com.cymbalvault.marketwatch.application.ProviderException;
 import com.cymbalvault.marketwatch.application.ProviderException.Kind;
 import com.cymbalvault.marketwatch.application.ScoutScheduler;
+import com.cymbalvault.marketwatch.domain.EstafetaRates;
 import com.cymbalvault.marketwatch.domain.OfferRepository;
 import com.cymbalvault.shared.infrastructure.OutboxWorker;
 import com.jayway.jsonpath.JsonPath;
@@ -354,6 +355,58 @@ class ScoutApiIT {
     send(post(API + "/opportunities/" + offer + "/refresh"), "{}")
         .andExpect(status().isNoContent());
     owner(get(API + "/opportunities?shelf=UNAVAILABLE")).andExpect(jsonPath("$.total").value(1));
+  }
+
+  @Test
+  void quotesACymbalDeliveredInMexicoAndAsksEbayForShippingToLaredo() throws Exception {
+    market.pages.add(List.of(listing("q1", "200.00")));
+    run(subscriptionOf(create(stub())));
+    worker.drain();
+    String offer = offerId("q1");
+
+    owner(get(API + "/opportunities/" + offer))
+        .andExpect(jsonPath("$.offer.quote.status").value("QUOTED"))
+        .andExpect(jsonPath("$.offer.quote.diameterInches").value(18.0))
+        .andExpect(jsonPath("$.offer.quote.type").value("CRASH"))
+        .andExpect(jsonPath("$.offer.quote.shippingFor").value("MX"))
+        .andExpect(jsonPath("$.offer.quote.withoutShipping").value(true))
+        .andExpect(jsonPath("$.offer.quote.importTaxPercent").value(33.5));
+
+    market.lookup = listing("q1", "200.00");
+    send(post(API + "/opportunities/" + offer + "/refresh"), "{}")
+        .andExpect(status().isNoContent());
+    assertThat(market.deliveredTo).isEqualTo(EstafetaRates.WAREHOUSE);
+
+    send(
+            put(API + "/opportunities/" + offer + "/quote"),
+            "{'diameterInches':20,'grams':2500,'boxLength':55,'boxWidth':55,'boxHeight':8,"
+                + "'madeIn':'us'}")
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.quote.shippingForLaredo").value(true))
+        .andExpect(jsonPath("$.quote.diameterFrom").value("OWNER"))
+        .andExpect(jsonPath("$.quote.madeIn").value("US"))
+        .andExpect(jsonPath("$.quote.total.amount").value(302.44));
+
+    send(put(API + "/opportunities/" + offer + "/quote"), "{'boxLength':55}")
+        .andExpect(status().isUnprocessableContent());
+
+    jdbc.update("update marketwatch.offer set last_seen_at = now() - interval '40 days'");
+    scheduler.forget();
+    owner(get(API + "/opportunities/" + offer))
+        .andExpect(jsonPath("$.offer.removed").value(true))
+        .andExpect(jsonPath("$.offer.quote").doesNotExist());
+    assertThat(
+            jdbc.queryForObject(
+                "select made_in from marketwatch.quote_correction where offer_id = ?::uuid",
+                String.class,
+                offer))
+        .as("the owner's corrections stay when eBay's content goes")
+        .isEqualTo("US");
+
+    send(put(API + "/opportunities/" + offer + "/quote"), "{}").andExpect(status().isOk());
+    assertThat(
+            jdbc.queryForObject("select count(*) from marketwatch.quote_correction", Integer.class))
+        .isZero();
   }
 
   @Test

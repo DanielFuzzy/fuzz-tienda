@@ -9,6 +9,7 @@ import com.cymbalvault.marketwatch.application.ScoutViews.Amount;
 import com.cymbalvault.marketwatch.application.ScoutViews.CriteriaView;
 import com.cymbalvault.marketwatch.application.ScoutViews.OfferView;
 import com.cymbalvault.marketwatch.application.ScoutViews.PolicyView;
+import com.cymbalvault.marketwatch.application.ScoutViews.QuoteView;
 import com.cymbalvault.marketwatch.application.ScoutViews.ScheduleView;
 import com.cymbalvault.marketwatch.application.ScoutViews.VerdictView;
 import com.cymbalvault.marketwatch.domain.DiscoveredOffer;
@@ -21,6 +22,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.Function;
 
 /** Turns stored things into what the pages read. */
 final class Mapping {
@@ -83,7 +85,11 @@ final class Mapping {
    * address and the owner's own decisions always stay.
    */
   static OfferView offer(
-      OfferRow row, ProviderDescription provider, boolean canRefresh, Instant now) {
+      OfferRow row,
+      ProviderDescription provider,
+      boolean canRefresh,
+      Instant now,
+      Function<OfferRow, QuoteView> quote) {
     DiscoveredOffer offer = row.offer();
     Duration freshness = provider == null ? UNKNOWN_FRESHNESS : provider.policy().freshness();
     Instant freshUntil = offer.lastCheckedAt().plus(freshness);
@@ -121,7 +127,9 @@ final class Mapping {
         row.state(),
         row.note(),
         verdict(row.verdict()),
-        row.reviewVersion());
+        row.reviewVersion(),
+        // Only together with the content it is worked out from (ADR 0056).
+        hidden ? null : quote.apply(row));
   }
 
   private static VerdictView verdict(Verdict verdict) {

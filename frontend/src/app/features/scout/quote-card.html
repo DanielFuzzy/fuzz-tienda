@@ -1,0 +1,258 @@
+@let q = quote();
+<div class="total">
+  @if (q.total; as total) {
+    <p>
+      <span class="label">{{ 'Delivered in Mexico' | t }}</span>
+      <strong class="amount">{{ formatMoney(total) }}</strong>
+      @if (q.totalInPesos; as pesos) {
+        <span class="muted">{{ approximately(pesos, true) }}</span>
+      }
+    </p>
+    <p class="marks">
+      @if (q.withoutShipping) {
+        <span class="mark warn">{{ 'without shipping' | t }}</span>
+      }
+      @if (q.auction) {
+        <span class="mark">{{ 'with the current bid' | t }}</span>
+      }
+      @if (estimated()) {
+        <span class="mark">{{ 'partly estimated' | t }}</span>
+      }
+    </p>
+  } @else {
+    <p class="muted">{{ missing() }}</p>
+  }
+  @if (q.outsideUs) {
+    <p class="notice">
+      {{
+        'The item is in {0}, so the United States may charge import duties before it reaches Laredo.'
+          | t: q.itemCountry
+      }}
+    </p>
+  }
+  @if (!q.shippingForLaredo) {
+    <p class="muted">
+      {{
+        (q.shippingFor
+          ? 'eBay gave the shipping for {0}, not for Laredo. Check it again to ask for Laredo.'
+          : 'eBay gave no shipping for Laredo. Check it again to ask for it.'
+        ) | t: q.shippingFor
+      }}
+    </p>
+  }
+</div>
+
+@if (q.status === 'NEEDS_DIAMETER' && !correcting()) {
+  <button type="button" class="button" [disabled]="busy()" (click)="correcting.set(true)">
+    {{ 'Give the diameter' | t }}
+  </button>
+}
+
+@if (q.price) {
+  <details>
+    <summary>{{ 'How it adds up' | t }}</summary>
+    <dl class="parts">
+      <dt>
+        {{ (q.auction ? 'Current bid on eBay' : 'Price on eBay') | t }}
+        @if (q.original; as original) {
+          <small>{{
+            'converted from {0} with the rate of {1}'
+              | t: formatMoney(original) : (q.originalRateDate | date: 'd MMM y')
+          }}</small>
+        }
+      </dt>
+      <dd>{{ money(q.price) }}</dd>
+      <dt>{{ 'eBay shipping to Laredo' | t }}</dt>
+      <dd>{{ q.shipping ? money(q.shipping) : ('not known' | t) }}</dd>
+      @if (q.total) {
+        <dt>{{ 'Texas sales tax, {0}%' | t: (q.salesTaxPercent | number: '1.0-2') }}</dt>
+        <dd>{{ money(q.salesTax) }}</dd>
+        <dt>
+          {{ "Estafeta's fee, with delivery in Mexico" | t }}
+          <small>{{ '{0} kg counted' | t: (q.chargeableKilos | number: '1.0-2') }}</small>
+        </dt>
+        <dd>{{ money(q.fee) }}</dd>
+        <dt>
+          {{ 'Mexican import tax, {0}%' | t: (q.importTaxPercent | number: '1.0-1') }}
+          <small>{{
+            q.madeIn
+              ? ('made in {0}' | t: q.madeIn)
+              : ('country of manufacture not known, the higher rate counts' | t)
+          }}</small>
+        </dt>
+        <dd>{{ money(q.importTax) }}</dd>
+        <dt>{{ 'IVA on the fee' | t }}</dt>
+        <dd>{{ money(q.iva) }}</dd>
+        <dt class="sum">{{ 'Total' | t }}</dt>
+        <dd class="sum">{{ money(q.total) }}</dd>
+      }
+    </dl>
+    <ul class="estimates">
+      <li>
+        {{ 'Diameter' | t }}:
+        @if (q.diameterInches !== null) {
+          {{ '{0} in' | t: (q.diameterInches | number: '1.0-1') }}
+        } @else {
+          {{ 'not known' | t }}
+        }
+        ·
+        @switch (q.diameterFrom) {
+          @case ('OWNER') {
+            {{ 'yours' | t }}
+          }
+          @case ('TITLE') {
+            {{ 'read from the title' | t }}
+          }
+          @case ('SEARCH') {
+            {{ 'from the search' | t }}
+          }
+        }
+        @if (q.type) {
+          · {{ types[q.type] }}
+          @if (q.pair) {
+            ({{ 'a pair' | t }})
+          }
+        }
+      </li>
+      <li>
+        {{ 'Weight' | t }}:
+        @if (q.grams !== null) {
+          {{ '{0} g' | t: (q.grams | number) }} ·
+          {{ (q.gramsFrom === 'OWNER' ? 'yours' : 'estimated') | t }}
+        } @else {
+          {{ 'not known, the box decides' | t }}
+        }
+      </li>
+      @if (q.box; as box) {
+        <li>
+          {{ 'Box' | t }}:
+          {{
+            '{0} × {1} × {2} cm'
+              | t
+                : (box.length | number: '1.0-1')
+                : (box.width | number: '1.0-1')
+                : (box.height | number: '1.0-1')
+          }}
+          ·
+          {{ (q.boxFrom === 'OWNER' ? 'yours' : 'from the diameter') | t }}
+          @if (q.volumetricKilos !== null) {
+            · {{ '{0} kg by size' | t: (q.volumetricKilos | number: '1.0-2') }}
+          }
+        </li>
+      }
+      <li class="muted">
+        {{
+          "Estafeta Members' rates as checked in {0}."
+            | t: (q.ratesChecked + '-01' | date: 'MMMM y')
+        }}
+      </li>
+    </ul>
+    @if (!correcting()) {
+      <button type="button" class="button" [disabled]="busy()" (click)="correcting.set(true)">
+        {{ 'Correct the estimates' | t }}
+      </button>
+    }
+  </details>
+}
+
+@if (correcting()) {
+  @let c = q.correction;
+  <form class="correction" (submit)="$event.preventDefault()">
+    <p class="muted">{{ 'Leave a field empty to use the estimate.' | t }}</p>
+    <div class="field">
+      <label [for]="'quote-diameter-' + offer().id">{{ 'Diameter, inches' | t }}</label>
+      <input
+        #diameter
+        [id]="'quote-diameter-' + offer().id"
+        type="number"
+        min="4"
+        max="40"
+        step="0.5"
+        inputmode="decimal"
+        [value]="c?.diameterInches ?? ''"
+        [placeholder]="q.diameterInches ?? ''"
+      />
+    </div>
+    <div class="field">
+      <label [for]="'quote-grams-' + offer().id">{{ 'Weight, grams' | t }}</label>
+      <input
+        #grams
+        [id]="'quote-grams-' + offer().id"
+        type="number"
+        min="10"
+        max="100000"
+        step="1"
+        inputmode="numeric"
+        [value]="c?.grams ?? ''"
+        [placeholder]="q.grams ?? ''"
+      />
+    </div>
+    <fieldset class="field box">
+      <legend>{{ 'Box, cm' | t }}</legend>
+      <input
+        #length
+        type="number"
+        min="1"
+        max="300"
+        step="0.1"
+        inputmode="decimal"
+        [attr.aria-label]="'Length' | t"
+        [value]="c?.box?.length ?? ''"
+        [placeholder]="q.box?.length ?? ''"
+      />
+      <input
+        #width
+        type="number"
+        min="1"
+        max="300"
+        step="0.1"
+        inputmode="decimal"
+        [attr.aria-label]="'Width' | t"
+        [value]="c?.box?.width ?? ''"
+        [placeholder]="q.box?.width ?? ''"
+      />
+      <input
+        #height
+        type="number"
+        min="1"
+        max="300"
+        step="0.1"
+        inputmode="decimal"
+        [attr.aria-label]="'Height' | t"
+        [value]="c?.box?.height ?? ''"
+        [placeholder]="q.box?.height ?? ''"
+      />
+    </fieldset>
+    <div class="field">
+      <label [for]="'quote-made-' + offer().id">{{ 'Made in' | t }}</label>
+      <input
+        #madeIn
+        [id]="'quote-made-' + offer().id"
+        maxlength="2"
+        [value]="c?.madeIn ?? ''"
+        [placeholder]="'US, CA, TR…' | t"
+      />
+      <small>{{ 'Two letters. The United States and Canada pay less import tax.' | t }}</small>
+    </div>
+    <div class="actions">
+      <button
+        type="submit"
+        class="button"
+        [disabled]="busy()"
+        (click)="
+          save(diameter.value, grams.value, length.value, width.value, height.value, madeIn.value)
+        "
+      >
+        {{ 'Save' | t }}
+      </button>
+      @if (c) {
+        <button type="button" class="button" [disabled]="busy()" (click)="reset()">
+          {{ 'Use the estimates again' | t }}
+        </button>
+      }
+      <button type="button" class="text-button" (click)="correcting.set(false)">
+        {{ 'Cancel' | t }}
+      </button>
+    </div>
+  </form>
+}

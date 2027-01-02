@@ -34,6 +34,9 @@ public interface OfferRepository {
 
   void add(Decision decision);
 
+  /** Keeps what the owner says about the quote of an offer, or forgets it when it is empty. */
+  void correct(QuoteCorrection correction);
+
   /**
    * Saved or contacted offers of a provider that are still available and were last checked before
    * the given moment, the oldest first.

@@ -15,6 +15,7 @@ import java.util.Set;
  *
  * @param externalId the provider's own stable id, unique within its marketplace
  * @param url the provider's page, only when it is https on one of the provider's hosts
+ * @param shippingTo where the shipping cost was asked for, or null when the provider wasn't told
  */
 public record Listing(
     String externalId,
@@ -31,7 +32,44 @@ public record Listing(
     String itemCountry,
     Instant listedAt,
     Instant endsAt,
-    Availability availability) {
+    Availability availability,
+    Destination shippingTo) {
+
+  /** Without a place of delivery, so that its shipping cost is for no place in particular. */
+  public Listing(
+      String externalId,
+      String url,
+      String title,
+      String imageUrl,
+      ItemCondition condition,
+      String conditionText,
+      BigDecimal price,
+      String currency,
+      BigDecimal shippingCost,
+      String shippingCurrency,
+      Set<BuyingFormat> buyingFormats,
+      String itemCountry,
+      Instant listedAt,
+      Instant endsAt,
+      Availability availability) {
+    this(
+        externalId,
+        url,
+        title,
+        imageUrl,
+        condition,
+        conditionText,
+        price,
+        currency,
+        shippingCost,
+        shippingCurrency,
+        buyingFormats,
+        itemCountry,
+        listedAt,
+        endsAt,
+        availability,
+        null);
+  }
 
   public Listing {
     externalId = Text.shortened(externalId, 200);
@@ -45,6 +83,27 @@ public record Listing(
     itemCountry = itemCountry == null ? null : Text.shortened(itemCountry, 2);
     currency = currency == null ? null : currency.toUpperCase(Locale.ROOT);
     shippingCurrency = shippingCurrency == null ? null : shippingCurrency.toUpperCase(Locale.ROOT);
+  }
+
+  /** The same listing, with its shipping cost asked for this place. */
+  public Listing shippedTo(Destination place) {
+    return new Listing(
+        externalId,
+        url,
+        title,
+        imageUrl,
+        condition,
+        conditionText,
+        price,
+        currency,
+        shippingCost,
+        shippingCurrency,
+        buyingFormats,
+        itemCountry,
+        listedAt,
+        endsAt,
+        availability,
+        place);
   }
 
   /**

@@ -9,8 +9,10 @@ import com.cymbalvault.marketwatch.application.ScoutViews.OfferView;
 import com.cymbalvault.marketwatch.application.ScoutViews.VerdictsView;
 import com.cymbalvault.marketwatch.domain.Decision;
 import com.cymbalvault.marketwatch.domain.DecisionAction;
+import com.cymbalvault.marketwatch.domain.EquipmentCategory;
 import com.cymbalvault.marketwatch.domain.OfferRepository;
 import com.cymbalvault.marketwatch.domain.Purchase;
+import com.cymbalvault.marketwatch.domain.QuoteCorrection;
 import com.cymbalvault.marketwatch.domain.Review;
 import com.cymbalvault.marketwatch.domain.ReviewState;
 import com.cymbalvault.marketwatch.domain.Verdict;
@@ -56,6 +58,15 @@ public class ScoutInbox {
   public record VerdictCommand(
       boolean good, Set<VerdictReason> reasons, String item, BigDecimal most, String currency) {}
 
+  /** What the owner says about the quote of a find. Empty fields count as estimated again. */
+  public record CorrectionCommand(
+      BigDecimal diameterInches,
+      Integer grams,
+      BigDecimal boxLength,
+      BigDecimal boxWidth,
+      BigDecimal boxHeight,
+      String madeIn) {}
+
   private static final int MOST_PER_PAGE = 100;
 
   private final ScoutQueries queries;
@@ -63,6 +74,7 @@ public class ScoutInbox {
   private final ProviderRegistry providers;
   private final OfferChecks checks;
   private final DomainEventPublisher events;
+  private final DeliveredCosts costs;
   private final Clock clock;
 
   ScoutInbox(
@@ -71,12 +83,14 @@ public class ScoutInbox {
       ProviderRegistry providers,
       OfferChecks checks,
       DomainEventPublisher events,
+      DeliveredCosts costs,
       Clock clock) {
     this.queries = queries;
     this.offers = offers;
     this.providers = providers;
     this.checks = checks;
     this.events = events;
+    this.costs = costs;
     this.clock = clock;
   }
 
@@ -117,8 +131,9 @@ public class ScoutInbox {
                 words),
             Math.max(0, page),
             Math.clamp(size, 1, MOST_PER_PAGE));
+    DeliveredCosts.Memo memo = new DeliveredCosts.Memo();
     return new PageResult<>(
-        rows.items().stream().map(row -> view(row, now)).toList(),
+        rows.items().stream().map(row -> view(row, now, memo)).toList(),
         rows.total(),
         rows.page(),
         rows.size());
@@ -192,6 +207,28 @@ public class ScoutInbox {
     offers.update(review.write(note, clock.instant()));
   }
 
+  /**
+   * Keeps what the owner says about the quote of a cymbal, in place of what was read or estimated.
+   * The owner's own data, so it stays when the provider's content is removed.
+   */
+  @Transactional
+  public OfferView correct(UUID offerId, CorrectionCommand command) {
+    OfferRow row = queries.offer(offerId).orElseThrow(ScoutInbox::noOffer);
+    if (row.offer().category() != EquipmentCategory.CYMBALS) {
+      throw new RuleViolationException(
+          "scout_quote_cymbals_only", "Only cymbals are quoted delivered in Mexico");
+    }
+    offers.correct(
+        new QuoteCorrection(
+            offerId,
+            command.diameterInches(),
+            command.grams(),
+            QuoteCorrection.box(command.boxLength(), command.boxWidth(), command.boxHeight()),
+            command.madeIn(),
+            clock.instant()));
+    return view(queries.offer(offerId).orElseThrow(ScoutInbox::noOffer), clock.instant());
+  }
+
   /** Asks the provider at once. Fails with a clear message when it can't. */
   public void refresh(UUID offerId) {
     try {
@@ -211,6 +248,10 @@ public class ScoutInbox {
   }
 
   private OfferView view(OfferRow row, Instant now) {
+    return view(row, now, new DeliveredCosts.Memo());
+  }
+
+  private OfferView view(OfferRow row, Instant now, DeliveredCosts.Memo memo) {
     DiscoveryProvider provider = providers.find(row.offer().provider()).orElse(null);
     ProviderDescription description = provider == null ? null : provider.describe();
     boolean canRefresh =
@@ -218,7 +259,7 @@ public class ScoutInbox {
             && provider.connection().ready()
             && description.capabilities().contains(Capability.ITEM_DETAILS)
             && row.offer().listing() != null;
-    return Mapping.offer(row, description, canRefresh, now);
+    return Mapping.offer(row, description, canRefresh, now, each -> costs.quote(each, memo));
   }
 
   private static NotFoundException noOffer() {

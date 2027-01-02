@@ -199,6 +199,13 @@
                     <span class="muted"> · {{ formats[format] }}</span>
                   }
                 </p>
+                @if (offer.quote) {
+                  <cv-quote-card
+                    [offer]="offer"
+                    [busy]="busy()"
+                    (corrected)="correct(offer, $event)"
+                  />
+                }
               }
               <p class="muted">
                 {{ reviewStates[offer.state] }} ·

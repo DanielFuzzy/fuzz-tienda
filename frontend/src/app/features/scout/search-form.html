@@ -180,7 +180,12 @@
         [value]="c.shipsToPostalCode ?? ''"
         (input)="text('shipsToPostalCode', postal.value)"
       />
-      <small>{{ 'Optional. Makes shipping costs fit.' | t }}</small>
+      <small>{{
+        (c.category === 'CYMBALS'
+          ? "Estafeta's address in Laredo is US 78041. Only shipping there counts in the cost delivered in Mexico."
+          : 'Optional. Makes shipping costs fit.'
+        ) | t
+      }}</small>
     </div>
     <fieldset class="field wide formats">
       <legend>{{ 'Buying format' | t }}</legend>

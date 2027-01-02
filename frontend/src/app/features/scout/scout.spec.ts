@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { Offer, Overview, Provider, SearchDefinition } from './scout.api';
+import { Offer, Overview, Provider, Quote, SearchDefinition } from './scout.api';
 import { ScoutPage } from './scout-page';
 import { SearchForm } from './search-form';
 
@@ -62,6 +62,44 @@ const OFFER: Offer = {
   note: null,
   verdict: null,
   reviewVersion: 2,
+  quote: null,
+};
+
+const QUOTE: Quote = {
+  status: 'QUOTED',
+  total: { amount: 302.44, currency: 'USD' },
+  totalInPesos: { amount: 5443.92, currency: 'MXN' },
+  pesoRateDate: '2027-01-02',
+  price: { amount: 200, currency: 'USD' },
+  shipping: { amount: 25, currency: 'USD' },
+  salesTax: { amount: 18.56, currency: 'USD' },
+  fee: { amount: 18, currency: 'USD' },
+  importTax: { amount: 38, currency: 'USD' },
+  iva: { amount: 2.88, currency: 'USD' },
+  importTaxPercent: 19,
+  salesTaxPercent: 8.25,
+  withoutShipping: false,
+  original: null,
+  originalRateDate: null,
+  diameterInches: 20,
+  diameterFrom: 'TITLE',
+  type: 'RIDE',
+  typeFrom: 'TITLE',
+  pair: false,
+  grams: 2500,
+  gramsFrom: 'ESTIMATE',
+  box: { length: 55.8, width: 55.8, height: 8 },
+  boxFrom: 'DIAMETER',
+  volumetricKilos: 4.98,
+  chargeableKilos: 4.98,
+  madeIn: 'US',
+  auction: false,
+  outsideUs: false,
+  itemCountry: 'US',
+  shippingForLaredo: true,
+  shippingFor: 'US 78041',
+  ratesChecked: '2026-12',
+  correction: null,
 };
 
 const SEARCH: SearchDefinition = {
@@ -242,6 +280,58 @@ describe('Gear Scout', () => {
     expect(next.request.params.get('page')).toBe('0');
   });
 
+  it('shows what a cymbal costs delivered in Mexico, with its parts', async () => {
+    await openFinds({ items: [{ ...OFFER, quote: QUOTE }], total: 1, page: 0, size: 24 });
+
+    expect(page.textContent).toContain('Delivered in Mexico');
+    expect(page.textContent).toContain('$302.44');
+    expect(page.textContent).toContain('≈ MX$5,443.92');
+    expect(page.textContent).toContain('partly estimated');
+    expect(page.textContent).not.toContain('without shipping');
+    expect(page.textContent).toContain('Texas sales tax, 8.25%');
+    expect(page.textContent).toContain('Mexican import tax, 19%');
+    expect(page.textContent).toContain('IVA on the fee');
+    expect(page.textContent).toContain('read from the title');
+
+    button('Correct the estimates').click();
+    fixture.detectChanges();
+    const made = page.querySelector<HTMLInputElement>('#quote-made-o1')!;
+    made.value = 'ca';
+    button('Save').click();
+    const sent = http.expectOne('/api/marketwatch/opportunities/o1/quote');
+    expect(sent.request.method).toBe('PUT');
+    expect(sent.request.body).toEqual({
+      diameterInches: null,
+      grams: null,
+      boxLength: null,
+      boxWidth: null,
+      boxHeight: null,
+      madeIn: 'CA',
+    });
+  });
+
+  it('asks for the diameter and never counts unknown shipping as free', async () => {
+    const without: Quote = {
+      ...QUOTE,
+      status: 'NEEDS_DIAMETER',
+      total: null,
+      totalInPesos: null,
+      shipping: null,
+      shippingForLaredo: false,
+      shippingFor: 'MX',
+      diameterInches: null,
+      diameterFrom: 'UNKNOWN',
+    };
+    await openFinds({ items: [{ ...OFFER, quote: without }], total: 1, page: 0, size: 24 });
+
+    expect(page.textContent).toContain(
+      'Give the diameter to see what it costs delivered in Mexico.',
+    );
+    expect(page.textContent).toContain('eBay gave the shipping for MX, not for Laredo.');
+    expect(page.textContent).not.toContain('Delivered in Mexico');
+    expect(button('Give the diameter')).toBeTruthy();
+  });
+
   it('hides what is older than its source allows', async () => {
     await openFinds({
       items: [{ ...OFFER, hidden: true, title: null, price: null, imageUrl: null }],
@@ -326,6 +416,19 @@ describe('SearchForm', () => {
     ]);
   });
 
+  it('asks eBay for shipping to Laredo for a new search for cymbals', () => {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
+    const fixture = TestBed.createComponent(SearchForm);
+    fixture.componentRef.setInput('providers', [{ ...EBAY, status: 'READY' }]);
+    fixture.detectChanges();
+    const form: HTMLElement = fixture.nativeElement;
+    expect(form.querySelector<HTMLInputElement>('#search-ships')!.value).toBe('US');
+    expect(form.querySelector<HTMLInputElement>('#search-postal')!.value).toBe('78041');
+    expect(form.textContent).toContain("Estafeta's address in Laredo is US 78041.");
+  });
+
   it('fills itself in from a link of eBay and saves only when asked', () => {
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting()],
@@ -359,7 +462,8 @@ describe('SearchForm', () => {
       keywords: 'cymbal',
       maxPrice: 850,
       currency: 'USD',
-      shipsToCountry: 'MX',
+      shipsToCountry: 'US',
+      shipsToPostalCode: '78041',
       buyingFormats: ['FIXED_PRICE'],
     });
     expect(sources).toHaveLength(1);

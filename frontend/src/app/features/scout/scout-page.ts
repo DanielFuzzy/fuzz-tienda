@@ -9,6 +9,7 @@ import {
   CATEGORIES,
   CONDITIONS,
   CRITERIA,
+  CorrectionInput,
   DECISIONS,
   DecisionAction,
   Execution,
@@ -34,6 +35,7 @@ import {
   safeLink,
 } from './scout.api';
 import { SearchForm } from './search-form';
+import { QuoteCard } from './quote-card';
 import { VerdictForm } from './verdict-form';
 
 type Tab = 'overview' | 'finds' | 'searches' | 'sources' | 'activity';
@@ -45,7 +47,7 @@ const TABS: Tab[] = ['overview', 'finds', 'searches', 'sources', 'activity'];
  */
 @Component({
   selector: 'cv-scout-page',
-  imports: [FromServerPipe, LocalDatePipe, SearchForm, TranslatePipe, VerdictForm],
+  imports: [FromServerPipe, LocalDatePipe, QuoteCard, SearchForm, TranslatePipe, VerdictForm],
   templateUrl: './scout-page.html',
   styleUrl: './scout-page.scss',
 })
@@ -264,6 +266,27 @@ export class ScoutPage {
   }
 
   /** Keeps the verdict and changes only this find on the page. */
+  /** The owner's own diameter, weight, box or country of manufacture, and the total follows. */
+  protected async correct(offer: Offer, correction: CorrectionInput): Promise<void> {
+    this.busy.set(true);
+    this.error.set(null);
+    this.message.set(null);
+    try {
+      const corrected = await this.api.correct(offer, correction);
+      this.offers.update(
+        (page) =>
+          page && {
+            ...page,
+            items: page.items.map((each) => (each.id === corrected.id ? corrected : each)),
+          },
+      );
+    } catch (error) {
+      this.error.set(describeError(error));
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
   protected async judge(offer: Offer, verdict: VerdictInput): Promise<void> {
     this.busy.set(true);
     this.error.set(null);

@@ -6,10 +6,13 @@ import static com.cymbalvault.marketwatch.infrastructure.Sql.uuid;
 
 import com.cymbalvault.marketwatch.domain.Decision;
 import com.cymbalvault.marketwatch.domain.DiscoveredOffer;
+import com.cymbalvault.marketwatch.domain.ImportQuote.Box;
 import com.cymbalvault.marketwatch.domain.Listing;
 import com.cymbalvault.marketwatch.domain.OfferRepository;
+import com.cymbalvault.marketwatch.domain.QuoteCorrection;
 import com.cymbalvault.marketwatch.domain.Review;
 import com.cymbalvault.marketwatch.domain.ReviewState;
+import java.sql.Types;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -58,11 +61,12 @@ class JdbcOfferRepository implements OfferRepository {
                   image_url, category, condition, condition_text, price, currency, shipping_cost,
                   shipping_currency, buying_formats, item_country, listed_at, ends_at, availability,
                   first_seen_at, last_seen_at, last_checked_at, first_execution_id,
-                  content_removed_at)
+                  content_removed_at, shipping_to_country, shipping_to_postal_code)
                 values (:id, :provider, :marketplace, :externalId, :url, :title, :imageUrl,
                   :category, :condition, :conditionText, :price, :currency, :shippingCost,
                   :shippingCurrency, :formats, :itemCountry, :listedAt, :endsAt, :availability,
-                  :firstSeen, :lastSeen, :lastChecked, :firstExecution, :removed)
+                  :firstSeen, :lastSeen, :lastChecked, :firstExecution, :removed,
+                  :shippingToCountry, :shippingToPostalCode)
                 on conflict (provider, marketplace, external_id) do nothing
                 """)
             .params(OfferRows.values(offer))
@@ -80,7 +84,9 @@ class JdbcOfferRepository implements OfferRepository {
               shipping_currency = :shippingCurrency, buying_formats = :formats,
               item_country = :itemCountry, listed_at = :listedAt, ends_at = :endsAt,
               availability = :availability, last_seen_at = :lastSeen,
-              last_checked_at = :lastChecked, content_removed_at = :removed
+              last_checked_at = :lastChecked, content_removed_at = :removed,
+              shipping_to_country = :shippingToCountry,
+              shipping_to_postal_code = :shippingToPostalCode
             where id = :id
             """)
         .params(OfferRows.values(offer))
@@ -131,6 +137,36 @@ class JdbcOfferRepository implements OfferRepository {
         .param("id", executionId)
         .query(Integer.class)
         .single();
+  }
+
+  @Override
+  public void correct(QuoteCorrection correction) {
+    if (correction.empty()) {
+      jdbc.sql("delete from marketwatch.quote_correction where offer_id = :offer")
+          .param("offer", correction.offerId())
+          .update();
+      return;
+    }
+    Box box = correction.box();
+    jdbc.sql(
+            """
+            insert into marketwatch.quote_correction (offer_id, diameter_inches, weight_grams,
+              box_length_cm, box_width_cm, box_height_cm, made_in, changed_at)
+            values (:offer, :diameter, :grams, :length, :width, :height, :madeIn, :changed)
+            on conflict (offer_id) do update set diameter_inches = excluded.diameter_inches,
+              weight_grams = excluded.weight_grams, box_length_cm = excluded.box_length_cm,
+              box_width_cm = excluded.box_width_cm, box_height_cm = excluded.box_height_cm,
+              made_in = excluded.made_in, changed_at = excluded.changed_at
+            """)
+        .param("offer", correction.offerId())
+        .param("diameter", correction.diameterInches(), Types.NUMERIC)
+        .param("grams", correction.grams(), Types.INTEGER)
+        .param("length", box == null ? null : box.length(), Types.NUMERIC)
+        .param("width", box == null ? null : box.width(), Types.NUMERIC)
+        .param("height", box == null ? null : box.height(), Types.NUMERIC)
+        .param("madeIn", correction.madeIn())
+        .param("changed", utc(correction.changedAt()))
+        .update();
   }
 
   @Override
@@ -234,7 +270,8 @@ class JdbcOfferRepository implements OfferRepository {
             update marketwatch.offer set url = null, title = null, image_url = null,
               condition = null, condition_text = null, price = null, currency = null,
               shipping_cost = null, shipping_currency = null, buying_formats = '',
-              item_country = null, listed_at = null, ends_at = null, content_removed_at = :now
+              item_country = null, listed_at = null, ends_at = null, shipping_to_country = null,
+              shipping_to_postal_code = null, content_removed_at = :now
             where provider = :provider and last_seen_at < :since and content_removed_at is null
             """)
         .param("provider", provider)

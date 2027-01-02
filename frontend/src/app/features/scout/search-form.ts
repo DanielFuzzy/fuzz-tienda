@@ -39,6 +39,16 @@ function zone(): string {
   }
 }
 
+/**
+ * Cymbals are priced delivered in Mexico through Estafeta's address in Laredo, so eBay is asked for
+ * the shipping there. Other equipment is shipped to Mexico.
+ */
+const LAREDO = { shipsToCountry: 'US', shipsToPostalCode: '78041' } as const;
+const MEXICO = { shipsToCountry: 'MX', shipsToPostalCode: null } as const;
+
+const at = (c: Criteria, place: typeof LAREDO | typeof MEXICO) =>
+  c.shipsToCountry === place.shipsToCountry && c.shipsToPostalCode === place.shipsToPostalCode;
+
 function fresh(): SearchInput {
   return {
     name: '',
@@ -55,8 +65,7 @@ function fresh(): SearchInput {
       maxPrice: null,
       currency: 'USD',
       itemCountry: null,
-      shipsToCountry: 'MX',
-      shipsToPostalCode: null,
+      ...LAREDO,
       buyingFormats: [],
     },
   };
@@ -190,8 +199,17 @@ export class SearchForm {
     this.describe({ [field]: amount(value) });
   }
 
+  /** Moves the place of delivery along while it is still the one that the form suggested. */
   protected category(value: string): void {
-    this.describe({ category: value as Category });
+    const before = this.criteria();
+    const category = value as Category;
+    const place =
+      category === 'CYMBALS' && at(before, MEXICO)
+        ? LAREDO
+        : category !== 'CYMBALS' && at(before, LAREDO)
+          ? MEXICO
+          : {};
+    this.describe({ category, ...place });
   }
 
   protected condition(value: string): void {

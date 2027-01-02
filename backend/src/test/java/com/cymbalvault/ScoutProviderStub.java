@@ -4,6 +4,7 @@ import com.cymbalvault.marketwatch.application.DiscoveryProvider;
 import com.cymbalvault.marketwatch.application.ProviderException;
 import com.cymbalvault.marketwatch.domain.Availability;
 import com.cymbalvault.marketwatch.domain.BuyingFormat;
+import com.cymbalvault.marketwatch.domain.Destination;
 import com.cymbalvault.marketwatch.domain.ItemCondition;
 import com.cymbalvault.marketwatch.domain.Listing;
 import com.cymbalvault.marketwatch.domain.SearchCriteria;
@@ -40,6 +41,7 @@ public class ScoutProviderStub implements DiscoveryProvider {
 
   public volatile ProviderException failure;
   public volatile Listing lookup;
+  public volatile Destination deliveredTo;
   public final List<String> cursors = new CopyOnWriteArrayList<>();
 
   public void reset() {
@@ -49,6 +51,7 @@ public class ScoutProviderStub implements DiscoveryProvider {
     pages.clear();
     failure = null;
     lookup = null;
+    deliveredTo = null;
     cursors.clear();
   }
 
@@ -130,16 +133,22 @@ public class ScoutProviderStub implements DiscoveryProvider {
       throw failure;
     }
     int page = cursor == null ? 0 : Integer.parseInt(cursor);
-    List<Listing> items = page < pages.size() ? pages.get(page) : List.of();
+    Destination place = Destination.of(criteria.shipsToCountry(), criteria.shipsToPostalCode());
+    List<Listing> items =
+        (page < pages.size() ? pages.get(page) : List.<Listing>of())
+            .stream()
+                .map(item -> item.shippingTo() == null ? item.shippedTo(place) : item)
+                .toList();
     String next = page + 1 < pages.size() ? String.valueOf(page + 1) : null;
     return new SearchPage(items, next, 1, null);
   }
 
   @Override
-  public Lookup lookup(String marketplace, String externalId) {
+  public Lookup lookup(String marketplace, String externalId, Destination deliverTo) {
+    deliveredTo = deliverTo;
     if (failure != null) {
       throw failure;
     }
-    return new Lookup(lookup, 1);
+    return new Lookup(lookup == null ? null : lookup.shippedTo(deliverTo), 1);
   }
 }

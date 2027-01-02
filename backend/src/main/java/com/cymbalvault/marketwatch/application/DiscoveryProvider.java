@@ -1,5 +1,6 @@
 package com.cymbalvault.marketwatch.application;
 
+import com.cymbalvault.marketwatch.domain.Destination;
 import com.cymbalvault.marketwatch.domain.Listing;
 import com.cymbalvault.marketwatch.domain.SearchCriteria;
 import java.time.Duration;
@@ -48,9 +49,10 @@ public interface DiscoveryProvider {
   /**
    * Asks again about one item, where {@link Capability#ITEM_DETAILS} allows it.
    *
+   * @param deliverTo where the shipping cost is asked for, or null for none in particular
    * @throws ProviderException when the provider refuses or can't be reached
    */
-  Lookup lookup(String marketplace, String externalId);
+  Lookup lookup(String marketplace, String externalId, Destination deliverTo);
 
   enum Capability {
     SEARCH,

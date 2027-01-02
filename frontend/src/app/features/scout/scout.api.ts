@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { labels } from '../../shared/i18n/i18n';
 import { Money } from '../../shared/money';
+import type { CymbalType } from '../collection/collection.api';
 
 export const CATEGORIES = labels({
   CYMBALS: 'Cymbals',
@@ -299,6 +300,71 @@ export interface Offer {
   note: string | null;
   verdict: Verdict | null;
   reviewVersion: number;
+  /** Only for cymbals with a price, and only while the content is shown. */
+  quote: Quote | null;
+}
+
+export type QuoteStatus =
+  'QUOTED' | 'NEEDS_DIAMETER' | 'NO_RATE' | 'ASK_ESTAFETA' | 'TOO_HEAVY' | 'TOO_LARGE';
+
+export interface Box {
+  length: number;
+  width: number;
+  height: number;
+}
+
+/** What a cymbal costs delivered in Mexico, imported with Estafeta. Amounts in US dollars. */
+export interface Quote {
+  status: QuoteStatus;
+  total: Money | null;
+  totalInPesos: Money | null;
+  pesoRateDate: string | null;
+  price: Money | null;
+  shipping: Money | null;
+  salesTax: Money | null;
+  fee: Money | null;
+  importTax: Money | null;
+  iva: Money | null;
+  importTaxPercent: number | null;
+  salesTaxPercent: number;
+  withoutShipping: boolean;
+  original: Money | null;
+  originalRateDate: string | null;
+  diameterInches: number | null;
+  diameterFrom: 'OWNER' | 'TITLE' | 'SEARCH' | 'UNKNOWN';
+  type: CymbalType | null;
+  typeFrom: 'TITLE' | 'SEARCH' | 'UNKNOWN';
+  pair: boolean;
+  grams: number | null;
+  gramsFrom: 'OWNER' | 'ESTIMATE' | 'UNKNOWN';
+  box: Box | null;
+  boxFrom: 'OWNER' | 'DIAMETER' | null;
+  volumetricKilos: number | null;
+  chargeableKilos: number | null;
+  madeIn: string | null;
+  auction: boolean;
+  outsideUs: boolean;
+  itemCountry: string | null;
+  shippingForLaredo: boolean;
+  shippingFor: string | null;
+  ratesChecked: string;
+  correction: {
+    diameterInches: number | null;
+    grams: number | null;
+    box: Box | null;
+    madeIn: string | null;
+    changedAt: string;
+  } | null;
+}
+
+/** What the owner says instead of what was read or estimated. Empty means estimated again. */
+export interface CorrectionInput {
+  diameterInches: number | null;
+  grams: number | null;
+  boxLength: number | null;
+  boxWidth: number | null;
+  boxHeight: number | null;
+  madeIn: string | null;
 }
 
 /** What the owner decided about a deal, in the owner's own words. */
@@ -495,6 +561,12 @@ export class ScoutApi {
         version: offer.reviewVersion,
         note,
       }),
+    );
+  }
+
+  correct(offer: Offer, correction: CorrectionInput): Promise<Offer> {
+    return firstValueFrom(
+      this.http.put<Offer>(`/api/marketwatch/opportunities/${offer.id}/quote`, correction),
     );
   }
 

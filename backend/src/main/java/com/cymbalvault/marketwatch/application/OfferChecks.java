@@ -2,7 +2,10 @@ package com.cymbalvault.marketwatch.application;
 
 import com.cymbalvault.marketwatch.application.DiscoveryProvider.Capability;
 import com.cymbalvault.marketwatch.application.DiscoveryProvider.Lookup;
+import com.cymbalvault.marketwatch.domain.Destination;
 import com.cymbalvault.marketwatch.domain.DiscoveredOffer;
+import com.cymbalvault.marketwatch.domain.EquipmentCategory;
+import com.cymbalvault.marketwatch.domain.EstafetaRates;
 import com.cymbalvault.marketwatch.domain.OfferRepository;
 import com.cymbalvault.shared.domain.NotFoundException;
 import com.cymbalvault.shared.domain.RuleViolationException;
@@ -56,7 +59,7 @@ class OfferChecks {
     }
     Lookup lookup;
     try {
-      lookup = provider.lookup(offer.marketplace(), offer.externalId());
+      lookup = provider.lookup(offer.marketplace(), offer.externalId(), deliverTo(offer));
     } catch (ProviderException e) {
       usage.count(offer.provider(), e.calls());
       throw e;
@@ -77,5 +80,16 @@ class OfferChecks {
         offers.addSnapshot(current.id(), lookup.listing(), now);
       }
     });
+  }
+
+  /**
+   * A cymbal is quoted delivered in Mexico through Estafeta's address in Laredo, so eBay is asked
+   * for shipping there. Anything else keeps the place its search asked for.
+   */
+  static Destination deliverTo(DiscoveredOffer offer) {
+    if (offer.category() == EquipmentCategory.CYMBALS) {
+      return EstafetaRates.WAREHOUSE;
+    }
+    return offer.listing() == null ? null : offer.listing().shippingTo();
   }
 }

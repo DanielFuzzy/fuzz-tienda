@@ -8,12 +8,16 @@ import static com.cymbalvault.marketwatch.infrastructure.Sql.uuid;
 
 import com.cymbalvault.marketwatch.domain.Availability;
 import com.cymbalvault.marketwatch.domain.BuyingFormat;
+import com.cymbalvault.marketwatch.domain.Destination;
 import com.cymbalvault.marketwatch.domain.DiscoveredOffer;
 import com.cymbalvault.marketwatch.domain.EquipmentCategory;
+import com.cymbalvault.marketwatch.domain.ImportQuote.Box;
 import com.cymbalvault.marketwatch.domain.ItemCondition;
 import com.cymbalvault.marketwatch.domain.Listing;
+import com.cymbalvault.marketwatch.domain.QuoteCorrection;
 import com.cymbalvault.marketwatch.domain.Verdict;
 import com.cymbalvault.marketwatch.domain.VerdictReason;
+import java.math.BigDecimal;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.EnumSet;
@@ -47,7 +51,9 @@ final class OfferRows {
                 rs.getString("item_country"),
                 instant(rs, "listed_at"),
                 instant(rs, "ends_at"),
-                availability);
+                availability,
+                Destination.of(
+                    rs.getString("shipping_to_country"), rs.getString("shipping_to_postal_code")));
     return new DiscoveredOffer(
         uuid(rs, "id"),
         rs.getString("provider"),
@@ -82,6 +88,9 @@ final class OfferRows {
     values.put("shippingCurrency", l == null ? null : l.shippingCurrency());
     values.put("formats", l == null ? "" : BuyingFormat.write(l.buyingFormats()));
     values.put("itemCountry", l == null ? null : l.itemCountry());
+    Destination to = l == null ? null : l.shippingTo();
+    values.put("shippingToCountry", to == null ? null : to.country());
+    values.put("shippingToPostalCode", to == null ? null : to.postalCode());
     values.put("listedAt", l == null ? null : utc(l.listedAt()));
     values.put("endsAt", l == null ? null : utc(l.endsAt()));
     values.put("availability", o.availability().name());
@@ -91,6 +100,24 @@ final class OfferRows {
     values.put("firstExecution", o.firstExecutionId());
     values.put("removed", utc(o.contentRemovedAt()));
     return values;
+  }
+
+  /** The owner's correction of the quote, in a row joined with marketwatch.quote_correction. */
+  static QuoteCorrection correction(ResultSet rs) throws SQLException {
+    if (rs.getObject("qc_changed_at") == null) {
+      return null;
+    }
+    BigDecimal length = rs.getBigDecimal("qc_box_length_cm");
+    return new QuoteCorrection(
+        uuid(rs, "id"),
+        rs.getBigDecimal("qc_diameter_inches"),
+        Sql.integer(rs, "qc_weight_grams"),
+        length == null
+            ? null
+            : new Box(
+                length, rs.getBigDecimal("qc_box_width_cm"), rs.getBigDecimal("qc_box_height_cm")),
+        rs.getString("qc_made_in"),
+        instant(rs, "qc_changed_at"));
   }
 
   /** The owner's verdict in a row that has the columns of marketwatch.review. */

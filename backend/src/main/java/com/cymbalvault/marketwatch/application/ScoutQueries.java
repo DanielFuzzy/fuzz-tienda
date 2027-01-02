@@ -5,6 +5,7 @@ import com.cymbalvault.marketwatch.application.ScoutViews.ExecutionView;
 import com.cymbalvault.marketwatch.application.ScoutViews.SightingView;
 import com.cymbalvault.marketwatch.application.ScoutViews.SnapshotView;
 import com.cymbalvault.marketwatch.domain.DiscoveredOffer;
+import com.cymbalvault.marketwatch.domain.QuoteCorrection;
 import com.cymbalvault.marketwatch.domain.ReviewState;
 import com.cymbalvault.marketwatch.domain.Verdict;
 import com.cymbalvault.marketwatch.domain.VerdictReason;
@@ -18,8 +19,21 @@ import java.util.UUID;
 /** Reads for the pages, across the tables of Gear Scout. */
 public interface ScoutQueries {
 
+  /**
+   * @param search the words of the search that found the offer first, or null when it is gone
+   * @param correction what the owner says about its quote, or null
+   */
   record OfferRow(
-      DiscoveredOffer offer, ReviewState state, String note, Verdict verdict, long reviewVersion) {}
+      DiscoveredOffer offer,
+      ReviewState state,
+      String note,
+      Verdict verdict,
+      long reviewVersion,
+      SearchWords search,
+      QuoteCorrection correction) {}
+
+  /** What the search that found an offer first says about the item. */
+  record SearchWords(String brand, String model, String size, String keywords) {}
 
   /**
    * @param state only offers in this state, or null for all
