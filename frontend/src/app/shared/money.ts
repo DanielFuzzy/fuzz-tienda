@@ -18,7 +18,7 @@ export function formatMoney(money: Money, round = false): string {
     ...(round ? { trailingZeroDisplay: 'stripIfInteger' } : {}),
   }).format(money.amount);
   // Alone, the sign could also mean dollars.
-  return written.startsWith('$') && money.currency !== 'USD'
+  return /^-?\$/.test(written) && money.currency !== 'USD'
     ? `${written} ${money.currency}`
     : written;
 }

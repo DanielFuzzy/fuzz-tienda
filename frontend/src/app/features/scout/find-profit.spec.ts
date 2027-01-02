@@ -165,10 +165,18 @@ describe('FindProfit', () => {
     sent.flush(price(2400));
     await profits('price=2400&price=1500&price=3000', 2400, 1500, 3000);
 
-    expect(page.textContent).toContain(
-      'You would earn about MX$800.00 if it sells for MX$2,400.00',
+    expect(page.querySelector('.verdict.unsure')!.textContent).toMatch(
+      /It depends on the price you get\s*\+MX\$800\s*if it sells for MX\$2,400/,
     );
-    expect(page.textContent).toContain('but you would lose money at the low price');
+    const bars = [...page.querySelectorAll('.bars li')].map((each) => each.textContent);
+    expect(bars.map((each) => /[+-]MX\$[\d,]+/.exec(each)?.[0])).toEqual([
+      '-MX$100',
+      '+MX$800',
+      '+MX$1,400',
+    ]);
+    // 100 of the longest bar, which is the high price of 3,000.
+    const lost = page.querySelector<HTMLElement>('.bars .lost')!;
+    expect(parseFloat(lost.style.width)).toBeCloseTo(3.33, 1);
     expect(page.textContent).toContain('it has to sell for at least MX$2,300.00');
     expect(page.textContent).toContain('Your costs of selling are not all entered');
     expect(page.textContent).not.toContain('What it cost is not known');
@@ -182,7 +190,7 @@ describe('FindProfit', () => {
     own.value = '1400';
     own.dispatchEvent(new Event('input'));
     await profits('price=1400', 1400);
-    expect(page.querySelector('.verdict.loss')!.textContent).toContain('It would not pay');
+    expect(page.querySelector('.verdict.loss')!.textContent).toContain('You would lose money');
   });
 
   it('asks only for what the listing leaves open, and takes a note for it', async () => {
