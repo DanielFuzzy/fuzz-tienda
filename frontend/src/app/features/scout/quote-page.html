@@ -160,4 +160,9 @@
 
 @if (quote(); as q) {
   <cv-quote-steps [quote]="q" />
+  @if (q.total) {
+    <p class="actions">
+      <button type="button" class="button" (click)="follow(q)">{{ 'I bought it' | t }}</button>
+    </p>
+  }
 }

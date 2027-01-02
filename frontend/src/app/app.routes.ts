@@ -202,6 +202,17 @@ export const routes: Routes = [
           import('./features/deliveries/deliveries-page').then((m) => m.DeliveriesPage),
       },
       {
+        path: 'imports/new',
+        title: text('Follow a purchase'),
+        loadComponent: () =>
+          import('./features/imports/new-import-page').then((m) => m.NewImportPage),
+      },
+      {
+        path: 'imports/:id',
+        title: text('Purchase on its way'),
+        loadComponent: () => import('./features/imports/import-page').then((m) => m.ImportPage),
+      },
+      {
         path: 'cymbals/:id/edit',
         title: text('Edit cymbal'),
         loadComponent: () =>

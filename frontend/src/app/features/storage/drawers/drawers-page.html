@@ -43,6 +43,12 @@
           <a routerLink="/offers">{{ 'Answer them' | t }}</a>
         </li>
       }
+      @if (todo.toImport(); as count) {
+        <li>
+          {{ 'Purchases from the United States that need you: {0}.' | t: count }}
+          <a routerLink="/deliveries">{{ 'See the next step' | t }}</a>
+        </li>
+      }
       @if (todo.toApprove(); as count) {
         <li>
           {{ 'Prices to approve: {0}.' | t: count }}

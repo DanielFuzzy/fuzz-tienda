@@ -88,7 +88,7 @@ export class Shell {
     computation: (now, before) => now ?? before?.value ?? 0,
   });
   protected readonly counts = computed<Record<string, number>>(() => ({
-    '/deliveries': this.onTheirWay(),
+    '/deliveries': this.onTheirWay() + this.todo.imports(),
     '/orders': this.todo.toShip() + this.todo.toLookAt(),
     '/offers': this.todo.toAnswer(),
   }));

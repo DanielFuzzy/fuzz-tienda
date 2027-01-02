@@ -1,8 +1,9 @@
 import { Component, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { describeError } from '../../core/api/problem';
 import { TranslatePipe } from '../../shared/i18n/i18n';
 import { CYMBAL_TYPES, CymbalType } from '../collection/collection.api';
+import { expectedOf } from '../imports/imports.api';
 import { QuoteSteps } from './quote-steps';
 import { DescribedCymbal, Quote, ScoutApi } from './scout.api';
 
@@ -39,6 +40,7 @@ export const EXAMPLE: DescribedCymbal = {
 })
 export class QuotePage {
   private readonly api = inject(ScoutApi);
+  private readonly router = inject(Router);
 
   protected readonly types = (Object.keys(CYMBAL_TYPES) as CymbalType[])
     .filter((type) => type !== 'OTHER')
@@ -50,6 +52,11 @@ export class QuotePage {
 
   constructor() {
     void this.work(EXAMPLE);
+  }
+
+  /** To a purchase that begins with these amounts. */
+  protected follow(quote: Quote): void {
+    void this.router.navigate(['/imports/new'], { state: { expected: expectedOf(quote) } });
   }
 
   protected send(form: HTMLFormElement): void {

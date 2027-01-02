@@ -5,16 +5,19 @@ import { describeError } from '../../core/api/problem';
 import { TranslatePipe } from '../../shared/i18n/i18n';
 import { OpenDelivery } from './deliveries.api';
 import { DeliveryCard } from './delivery-card';
+import { ImportList } from '../imports/import-list';
 
 /** Everything that was bought and is not here yet. What is late or due comes first. */
 @Component({
   selector: 'cv-deliveries-page',
-  imports: [DeliveryCard, RouterLink, TranslatePipe],
+  imports: [DeliveryCard, ImportList, RouterLink, TranslatePipe],
   template: `
     <div class="page-head">
       <h1>{{ 'On their way' | t }}</h1>
       <a class="button" routerLink="/scan">{{ 'Scan cymbals' | t }}</a>
     </div>
+    <cv-import-list />
+    <h2>{{ 'Cymbals that are registered already' | t }}</h2>
     @if (deliveries.error(); as problem) {
       <p class="notice error" role="alert">{{ describeError(problem) }}</p>
     } @else if (deliveries.hasValue()) {

@@ -13,7 +13,8 @@ It is not customs or legal advice. Amounts are in US dollars.
 - **Calculation:** `ImportQuote`, with `DeliveredCosts` for the weight, the exchange rate and the owner's corrections.
   Tests: `ImportQuoteTest`, `DeliveredCostsTest`, `ScoutApiIT`.
 - **Pages:** `/scout/finds/{id}` shows each step of a find, `/scout/quote` works out any cymbal by hand.
-- **Not built:** saving the total with a purchase. It was left for a later pull request.
+- **After buying:** `/imports/{id}` follows the purchase to the vault and keeps the quote next to what was really paid
+  ([ADR 0067](adr/0067-follow-an-import.md)).
 
 ## The service
 
@@ -24,6 +25,25 @@ the package and delivers it to the client in Mexico.
 2. Estafeta weighs, measures and opens it, and compares it with the eBay receipt. This takes 1 to 2 working days.
 3. The client pays the fee and the import tax with PayPal.
 4. Estafeta clears customs and delivers, 2 to 5 working days after the border. All of it takes about two weeks.
+
+### After buying, step by step
+
+| Step | Who acts | What happens | Money |
+|---|---|---|---|
+| Bought | Owner | Pays on ebay.com, with the Laredo address | 1. To eBay: price, shipping, Texas sales tax |
+| Sent | Seller | Sends it with the client number on the label, best with the eBay receipt inside | |
+| In Laredo | Estafeta | Tells by email or SMS, with an operation number. Opens, measures and weighs it | |
+| Receipt, only if asked | Owner | Answers Estafeta's email with the eBay receipt | |
+| Charged | Estafeta | Sends the amounts by email | |
+| Paid | Owner | Pays in US dollars with PayPal inside the Estafeta account | 2. To Estafeta: fee, import tax, IVA |
+| In Mexico | Estafeta | Clears customs (pedimento T1) and hands it to its own delivery, with a tracking number | |
+| Delivered | Estafeta | After a failed visit it waits 10 calendar days at a pick-up point | |
+
+- **No email opens the process.** Estafeta writes first. The owner only answers when the receipt is missing.
+- **Before the first purchase** there is a question worth sending to informes.ebay@estafeta.com, the address that the
+  site gives for goods on none of its lists. The app has the text ready. The owner sends it.
+- Damage or loss has to be claimed in writing within 24 working hours of the delivery.
+- A package without the client number on its label may be destroyed or donated.
 
 The address has this form. The client number has to be on the label. **Never put a real one in this repository.**
 

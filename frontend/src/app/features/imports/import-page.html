@@ -1,0 +1,583 @@
+<p>
+  <a routerLink="/deliveries">{{ '← On their way' | t }}</a>
+</p>
+
+@if (journey.error(); as problem) {
+  <p class="notice error" role="alert">{{ describeError(problem) }}</p>
+} @else if (!journey.hasValue()) {
+  <p class="muted" role="status">{{ 'Loading…' | t }}</p>
+} @else {
+  @let one = journey.value();
+  <h1>{{ one.name }}</h1>
+
+  <section class="panel now" [class.mine]="one.waitingFor === 'OWNER'" aria-labelledby="now">
+    <p class="turn">{{ one.cancellation ? ('Cancelled' | t) : waiting[one.waitingFor] }}</p>
+
+    @if (one.cancellation; as cancelled) {
+      <h2 id="now">{{ 'This purchase is not coming' | t }}</h2>
+      <p>{{ cancelled.on | date: 'd MMM y' }} {{ cancelled.reason }}</p>
+      <div class="actions">
+        <button type="button" class="button" [disabled]="busy()" (click)="reopen(one)">
+          {{ 'It is coming after all' | t }}
+        </button>
+      </div>
+    } @else {
+      @switch (one.step) {
+        @case ('BOUGHT') {
+          <h2 id="now">{{ 'Next: the seller sends it to Laredo' | t }}</h2>
+          <p>
+            {{
+              'Send this message to the seller on eBay. A package without your client number can’t be matched to you, and one without a receipt waits longer.'
+                | t
+            }}
+          </p>
+          <blockquote lang="en">{{ sellerMessage }}</blockquote>
+          <div class="actions">
+            <button type="button" class="button" (click)="copy(sellerMessage)">
+              {{ 'Copy the message' | t }}
+            </button>
+            <a class="button" [href]="ebayPurchases" target="_blank" rel="noopener noreferrer">
+              {{ 'Open my eBay purchases' | t }}
+            </a>
+          </div>
+          <form #form cvTyped (submit)="$event.preventDefault(); advance(form, one, 'SHIPPED')">
+            <div class="fields">
+              <ng-container [ngTemplateOutlet]="date" [ngTemplateOutletContext]="{ one }" />
+              <div class="field">
+                <label for="carrier">{{ 'Carrier (optional)' | t }}</label>
+                <input id="carrier" name="carrier" maxlength="100" placeholder="USPS" />
+              </div>
+              <div class="field">
+                <label for="tracking">{{ 'Tracking number to Laredo (optional)' | t }}</label>
+                <input id="tracking" name="tracking" maxlength="100" autocomplete="off" />
+              </div>
+            </div>
+            <button type="submit" class="button primary" [disabled]="busy()">
+              {{ 'The seller has sent it' | t }}
+            </button>
+          </form>
+        }
+        @case ('SHIPPED') {
+          <h2 id="now">{{ 'Next: it arrives at Estafeta in Laredo' | t }}</h2>
+          <p>
+            {{
+              'You don’t have to write to Estafeta. It tells you by email or SMS that the package is there, with an operation number.'
+                | t
+            }}
+          </p>
+          @if (tracking(); as page) {
+            <div class="actions">
+              <a class="button" [href]="page" target="_blank" rel="noopener noreferrer">
+                {{ 'Where is the parcel?' | t }}
+              </a>
+            </div>
+          }
+          <form #form cvTyped (submit)="$event.preventDefault(); advance(form, one, 'IN_LAREDO')">
+            <div class="fields">
+              <ng-container [ngTemplateOutlet]="date" [ngTemplateOutletContext]="{ one }" />
+              <div class="field">
+                <label for="operation">{{ 'Operation number (optional)' | t }}</label>
+                <input id="operation" name="operation" maxlength="100" autocomplete="off" />
+              </div>
+            </div>
+            <button type="submit" class="button primary" [disabled]="busy()">
+              {{ 'It is in Laredo' | t }}
+            </button>
+          </form>
+        }
+        @case ('IN_LAREDO') {
+          @if (one.receipt.askedOn && !one.receipt.sentOn) {
+            <h2 id="now">{{ 'Next: send the eBay receipt to Estafeta' | t }}</h2>
+            <p>
+              {{
+                'Answer Estafeta’s email with the receipt of your eBay purchase, where the price can be seen. Nothing goes on until they have it.'
+                  | t
+              }}
+            </p>
+            <div class="actions">
+              <a class="button" [href]="ebayPurchases" target="_blank" rel="noopener noreferrer">
+                {{ 'Open my eBay purchases' | t }}
+              </a>
+            </div>
+            <form #form (submit)="$event.preventDefault(); receipt(form, one, 'sent')">
+              <div class="fields">
+                <ng-container [ngTemplateOutlet]="date" [ngTemplateOutletContext]="{ one }" />
+              </div>
+              <button type="submit" class="button primary" [disabled]="busy()">
+                {{ 'I have sent the receipt' | t }}
+              </button>
+            </form>
+          } @else {
+            <h2 id="now">{{ 'Next: Estafeta says what to pay' | t }}</h2>
+            <p>
+              {{
+                'Estafeta opens, measures and weighs it, which takes 1 or 2 working days, and sends an email with the amounts. Enter them as they are written there.'
+                  | t
+              }}
+            </p>
+            <form #form cvTyped (submit)="$event.preventDefault(); advance(form, one, 'CHARGED')">
+              <div class="fields">
+                <ng-container [ngTemplateOutlet]="date" [ngTemplateOutletContext]="{ one }" />
+                @for (part of estafetaAmounts; track part) {
+                  <div class="field">
+                    <label [for]="part">{{ amountNames[part] }} (USD)</label>
+                    <input
+                      [id]="part"
+                      [name]="part"
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      inputmode="decimal"
+                      [required]="part !== 'other'"
+                    />
+                    @if (one.expected[part] !== null) {
+                      <small>{{ 'The quote said {0}' | t: usd(one.expected[part]) }}</small>
+                    }
+                  </div>
+                }
+              </div>
+              <div class="actions">
+                <button type="submit" class="button primary" [disabled]="busy()">
+                  {{ 'This is what Estafeta charges' | t }}
+                </button>
+                @if (one.expected.fee !== null) {
+                  <button type="button" class="button" (click)="asQuoted(form, one)">
+                    {{ 'Fill in the amounts of the quote' | t }}
+                  </button>
+                }
+              </div>
+            </form>
+            @if (!one.receipt.askedOn) {
+              @if (askedForReceipt()) {
+                <form #asked (submit)="$event.preventDefault(); receipt(asked, one, 'request')">
+                  <div class="field">
+                    <label for="asked-on">{{ 'Asked on' | t }}</label>
+                    <input
+                      id="asked-on"
+                      name="on"
+                      type="date"
+                      required
+                      [value]="day"
+                      [min]="earliest(one)"
+                      [max]="day"
+                    />
+                  </div>
+                  <div class="actions">
+                    <button type="submit" class="button" [disabled]="busy()">
+                      {{ 'Estafeta asks for the receipt' | t }}
+                    </button>
+                    <button type="button" class="text-button" (click)="askedForReceipt.set(false)">
+                      {{ 'Cancel' | t }}
+                    </button>
+                  </div>
+                </form>
+              } @else {
+                <button type="button" class="text-button" (click)="askedForReceipt.set(true)">
+                  {{ 'Did Estafeta ask for the eBay receipt instead?' | t }}
+                </button>
+              }
+            }
+          }
+        }
+        @case ('CHARGED') {
+          <h2 id="now">{{ 'Next: pay Estafeta {0}' | t: usd(one.paid.toEstafeta) }}</h2>
+          <p>
+            {{
+              'Pay with PayPal inside your Estafeta account. Open it from here, never from a link in an email. Nothing crosses the border before it is paid.'
+                | t
+            }}
+          </p>
+          @if (difference(one.paid.toEstafeta, one.expected.toEstafeta); as more) {
+            <p class="notice">
+              {{ 'This is {0} compared with the quote. Check the weight and the box.' | t: more }}
+            </p>
+          }
+          <div class="actions">
+            <a class="button" [href]="estafetaAccount" target="_blank" rel="noopener noreferrer">
+              {{ 'Open my Estafeta account' | t }}
+            </a>
+          </div>
+          <form #form (submit)="$event.preventDefault(); advance(form, one, 'PAID')">
+            <div class="fields">
+              <ng-container [ngTemplateOutlet]="date" [ngTemplateOutletContext]="{ one }" />
+            </div>
+            <button type="submit" class="button primary" [disabled]="busy()">
+              {{ 'I have paid it' | t }}
+            </button>
+          </form>
+        }
+        @case ('PAID') {
+          <h2 id="now">{{ 'Next: customs, and across the border' | t }}</h2>
+          <p>
+            {{
+              'Estafeta clears customs for you. There is nothing to send. Its tracking number is in the email with the amounts, or comes after the payment.'
+                | t
+            }}
+          </p>
+          <form #form cvTyped (submit)="$event.preventDefault(); advance(form, one, 'IN_MEXICO')">
+            <div class="fields">
+              <ng-container [ngTemplateOutlet]="date" [ngTemplateOutletContext]="{ one }" />
+              <div class="field">
+                <label for="estafeta">{{ 'Estafeta’s tracking number (optional)' | t }}</label>
+                <input id="estafeta" name="estafeta" maxlength="100" autocomplete="off" />
+              </div>
+            </div>
+            <button type="submit" class="button primary" [disabled]="busy()">
+              {{ 'It is on its way in Mexico' | t }}
+            </button>
+          </form>
+        }
+        @case ('IN_MEXICO') {
+          <h2 id="now">{{ 'Next: Estafeta brings it to you' | t }}</h2>
+          <p>
+            {{
+              'Mostly 2 to 5 working days. If nobody is there, it waits 10 days at a pick-up point.'
+                | t
+            }}
+          </p>
+          <div class="actions">
+            @if (one.numbers.estafeta; as number) {
+              <button type="button" class="button" (click)="copy(number)">
+                {{ 'Copy {0}' | t: number }}
+              </button>
+            }
+            <a class="button" [href]="estafetaTracking" target="_blank" rel="noopener noreferrer">
+              {{ 'Open Estafeta’s tracking' | t }}
+            </a>
+          </div>
+          <form #form (submit)="$event.preventDefault(); advance(form, one, 'DELIVERED')">
+            <div class="fields">
+              <ng-container [ngTemplateOutlet]="date" [ngTemplateOutletContext]="{ one }" />
+            </div>
+            <button type="submit" class="button primary" [disabled]="busy()">
+              {{ 'I have it' | t }}
+            </button>
+          </form>
+        }
+        @case ('DELIVERED') {
+          <h2 id="now">{{ 'Next: check it and register it' | t }}</h2>
+          <p>
+            <strong>
+              {{
+                'Look for damage today. Estafeta only accepts a written claim within 24 working hours of the delivery.'
+                  | t
+              }}
+            </strong>
+          </p>
+          <p>
+            {{
+              'Register the cymbal with its photos, without a purchase, and then choose it here. The app adds the purchase with {0}, which is what it really cost.'
+                | t: usd(one.paid.total)
+            }}
+          </p>
+          @if (cymbal(); as chosen) {
+            <form #form (submit)="$event.preventDefault(); register(form, one)">
+              <p>
+                <strong>{{ nameOf(chosen) }}</strong>
+                <button type="button" class="text-button" (click)="choose(null)">
+                  {{ 'Choose another one' | t }}
+                </button>
+              </p>
+              <div class="fields">
+                <ng-container [ngTemplateOutlet]="date" [ngTemplateOutletContext]="{ one }" />
+              </div>
+              <button type="submit" class="button primary" [disabled]="busy()">
+                {{
+                  (onlyLink() ? 'Only link it, without a second purchase' : 'This is the cymbal')
+                    | t
+                }}
+              </button>
+            </form>
+          } @else {
+            <div class="actions">
+              <a class="button" routerLink="/scan">{{ 'Scan cymbals' | t }}</a>
+            </div>
+            <cv-cymbal-picker
+              question="Which cymbal is it?"
+              [canCancel]="false"
+              (picked)="choose($event)"
+            />
+          }
+        }
+        @case ('REGISTERED') {
+          <h2 id="now">{{ 'Done' | t }}</h2>
+          <p>
+            {{ 'It cost {0} in your hands.' | t: usd(one.paid.total) }}
+            @if (one.cymbal; as registered) {
+              <a [routerLink]="['/cymbals', registered.id]">{{ registered.displayName }}</a>
+            }
+          </p>
+        }
+      }
+    }
+    @if (one.freeUntil && one.answerBy) {
+      <ul class="deadlines">
+        <li [class.urgent]="urgent(one.freeUntil)">
+          {{ 'Free storage in Laredo until {0}' | t: (one.freeUntil | date: 'd MMM y') }}
+          ({{ days(one.freeUntil) }}).
+          {{ 'After that 0.50 USD a day, plus IVA.' | t }}
+        </li>
+        <li [class.urgent]="urgent(one.answerBy)">
+          {{ 'Pay by {0} at the latest' | t: (one.answerBy | date: 'd MMM y') }}
+          ({{ days(one.answerBy) }}).
+          {{ 'Estafeta may destroy or donate what nobody answers for.' | t }}
+        </li>
+      </ul>
+    }
+    @if (error(); as problem) {
+      <p class="notice error" role="alert">{{ problem }}</p>
+    }
+  </section>
+
+  <div class="columns">
+    <section class="panel" aria-labelledby="way">
+      <h2 id="way">{{ 'The whole way' | t }}</h2>
+      <ol class="way">
+        @for (step of steps; track step) {
+          @let on = dayOf(one, step);
+          <li
+            [class.done]="on"
+            [class.next]="step === one.next"
+            [attr.aria-current]="step === one.next ? 'step' : null"
+          >
+            <span>{{ stepNames[step] }}</span>
+            <small>{{ on ? (on | date: 'd MMM y') : step === one.next ? ('next' | t) : '' }}</small>
+          </li>
+        }
+      </ol>
+      @if (one.open && one.step !== 'BOUGHT') {
+        <button type="button" class="text-button" [disabled]="busy()" (click)="undo(one)">
+          {{ 'The last step was a mistake' | t }}
+        </button>
+      }
+    </section>
+
+    <section class="panel" aria-labelledby="money">
+      <h2 id="money">{{ 'The two payments' | t }}</h2>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">USD</th>
+              <th scope="col">{{ 'Quote' | t }}</th>
+              <th scope="col">{{ 'Really' | t }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (part of ebayAmounts; track part) {
+              <tr>
+                <th scope="row">{{ amountNames[part] }}</th>
+                <td>{{ usd(one.expected[part]) }}</td>
+                <td>{{ usd(one.paid[part]) }}</td>
+              </tr>
+            }
+            <tr class="sum">
+              <th scope="row">{{ '1. To eBay' | t }}</th>
+              <td>{{ usd(one.expected.toEbay) }}</td>
+              <td>{{ usd(one.paid.toEbay) }}</td>
+            </tr>
+            @for (part of estafetaAmounts; track part) {
+              <tr>
+                <th scope="row">{{ amountNames[part] }}</th>
+                <td>{{ usd(one.expected[part]) }}</td>
+                <td>{{ usd(one.paid[part]) }}</td>
+              </tr>
+            }
+            <tr class="sum">
+              <th scope="row">{{ '2. To Estafeta, with PayPal' | t }}</th>
+              <td>{{ usd(one.expected.toEstafeta) }}</td>
+              <td>{{ usd(one.paid.toEstafeta) }}</td>
+            </tr>
+            <tr class="sum total">
+              <th scope="row">{{ 'Total' | t }}</th>
+              <td>{{ usd(one.expected.total) }}</td>
+              <td>{{ usd(one.paid.total) }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      @if (!one.paid.complete) {
+        <p class="muted">{{ 'The real total is not complete yet: "–" is not known.' | t }}</p>
+      } @else if (difference(one.paid.total, one.expected.total); as more) {
+        <p>{{ '{0} compared with the quote' | t: more }}</p>
+      }
+    </section>
+  </div>
+
+  <section class="panel" aria-labelledby="details">
+    <h2 id="details">{{ 'Details' | t }}</h2>
+    @if (editing()) {
+      <form #form cvTyped (submit)="$event.preventDefault(); save(form, one)">
+        <div class="fields">
+          <div class="field wide">
+            <label for="edit-name">{{ 'What did you buy?' | t }}</label>
+            <input id="edit-name" name="name" required maxlength="200" [value]="one.name" />
+          </div>
+          <div class="field">
+            <label for="edit-order">{{ 'eBay order number (optional)' | t }}</label>
+            <input id="edit-order" name="order" maxlength="100" [value]="one.orderNumber ?? ''" />
+          </div>
+          <div class="field">
+            <label for="edit-carrier">{{ 'Carrier (optional)' | t }}</label>
+            <input
+              id="edit-carrier"
+              name="carrier"
+              maxlength="100"
+              [value]="one.numbers.carrier ?? ''"
+            />
+          </div>
+          <div class="field">
+            <label for="edit-tracking">{{ 'Tracking number to Laredo (optional)' | t }}</label>
+            <input
+              id="edit-tracking"
+              name="tracking"
+              maxlength="100"
+              [value]="one.numbers.tracking ?? ''"
+            />
+          </div>
+          <div class="field">
+            <label for="edit-operation">{{ 'Operation number (optional)' | t }}</label>
+            <input
+              id="edit-operation"
+              name="operation"
+              maxlength="100"
+              [value]="one.numbers.operation ?? ''"
+            />
+          </div>
+          <div class="field">
+            <label for="edit-estafeta">{{ 'Estafeta’s tracking number (optional)' | t }}</label>
+            <input
+              id="edit-estafeta"
+              name="estafeta"
+              maxlength="100"
+              [value]="one.numbers.estafeta ?? ''"
+            />
+          </div>
+          @for (part of charged(one) ? allAmounts : ebayAmounts; track part) {
+            <div class="field">
+              <label [for]="'edit-' + part">{{ amountNames[part] }} (USD)</label>
+              <input
+                [id]="'edit-' + part"
+                [name]="part"
+                type="number"
+                min="0"
+                step="0.01"
+                inputmode="decimal"
+                [required]="part !== 'other' && part !== 'shipping' && part !== 'salesTax'"
+                [value]="one.paid[part] ?? ''"
+              />
+            </div>
+          }
+          <div class="field wide">
+            <label for="edit-note">{{ 'Note (optional)' | t }}</label>
+            <textarea
+              id="edit-note"
+              name="note"
+              maxlength="2000"
+              [value]="one.note ?? ''"
+            ></textarea>
+          </div>
+        </div>
+        <div class="actions">
+          <button type="submit" class="button primary" [disabled]="busy()">
+            {{ 'Save changes' | t }}
+          </button>
+          <button type="button" class="button" (click)="editing.set(false)">
+            {{ 'Cancel' | t }}
+          </button>
+        </div>
+      </form>
+    } @else {
+      <dl>
+        @if (one.orderNumber; as value) {
+          <dt>{{ 'eBay order number' | t }}</dt>
+          <dd>{{ value }}</dd>
+        }
+        @if (one.numbers.tracking; as value) {
+          <dt>{{ 'Tracking number to Laredo' | t }}</dt>
+          <dd>{{ one.numbers.carrier }} {{ value }}</dd>
+        }
+        @if (one.numbers.operation; as value) {
+          <dt>{{ 'Operation number' | t }}</dt>
+          <dd>{{ value }}</dd>
+        }
+        @if (one.numbers.estafeta; as value) {
+          <dt>{{ 'Estafeta’s tracking number' | t }}</dt>
+          <dd>{{ value }}</dd>
+        }
+        @if (one.note; as value) {
+          <dt>{{ 'Note' | t }}</dt>
+          <dd class="note">{{ value }}</dd>
+        }
+      </dl>
+      @if (one.open) {
+        <div class="actions">
+          <button type="button" class="button" (click)="editing.set(true)">
+            {{ 'Correct the details' | t }}
+          </button>
+          @if (one.offerId; as offer) {
+            <a class="text-button link" [routerLink]="['/scout/finds', offer]">
+              {{ 'See the find' | t }}
+            </a>
+          }
+          @if (!cancelling()) {
+            <button type="button" class="text-button" (click)="cancelling.set(true)">
+              {{ 'It is not coming' | t }}
+            </button>
+          }
+        </div>
+      }
+    }
+    @if (cancelling() && one.open) {
+      <form #form cvTyped (submit)="$event.preventDefault(); cancel(form, one)">
+        <p>
+          {{
+            'For a purchase that was refunded, sent back or lost. It stays in the list. This doesn’t ask eBay for your money.'
+              | t
+          }}
+        </p>
+        <div class="fields">
+          <div class="field">
+            <label for="cancel-on">{{ 'Since' | t }}</label>
+            <input
+              id="cancel-on"
+              name="on"
+              type="date"
+              required
+              [value]="day"
+              [min]="earliest(one)"
+              [max]="day"
+            />
+          </div>
+          <div class="field">
+            <label for="cancel-reason">{{ 'Why? (optional)' | t }}</label>
+            <input id="cancel-reason" name="reason" maxlength="500" />
+          </div>
+        </div>
+        <div class="actions">
+          <button type="submit" class="button danger" [disabled]="busy()">
+            {{ 'It is not coming' | t }}
+          </button>
+          <button type="button" class="button" (click)="cancelling.set(false)">
+            {{ 'Cancel' | t }}
+          </button>
+        </div>
+      </form>
+    }
+  </section>
+}
+
+<ng-template #date let-one="one">
+  <div class="field">
+    <label for="step-on">{{ 'When' | t }}</label>
+    <input
+      id="step-on"
+      name="on"
+      type="date"
+      required
+      [value]="day"
+      [min]="earliest(one)"
+      [max]="day"
+    />
+  </div>
+</ng-template>

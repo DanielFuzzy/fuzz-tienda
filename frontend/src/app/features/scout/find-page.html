@@ -44,6 +44,11 @@
             {{ 'Open on {0}' | t: o.providerName }}
           </a>
         }
+        @if (o.category === 'CYMBALS') {
+          <a class="button" routerLink="/imports/new" [queryParams]="{ offer: o.id }">
+            {{ (o.state === 'PURCHASED' ? 'Follow the purchase' : 'I bought it') | t }}
+          </a>
+        }
         @if (o.canRefresh) {
           <button type="button" class="button" [disabled]="busy()" (click)="refresh()">
             {{ 'Check it again' | t }}
