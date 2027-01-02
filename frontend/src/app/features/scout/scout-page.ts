@@ -1,6 +1,6 @@
 import { httpResource } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { describeError } from '../../core/api/problem';
 import { FromServerPipe, LocalDatePipe, TranslatePipe, t } from '../../shared/i18n/i18n';
 import { formatMoney } from '../../shared/money';
@@ -47,7 +47,15 @@ const TABS: Tab[] = ['overview', 'finds', 'searches', 'sources', 'activity'];
  */
 @Component({
   selector: 'cv-scout-page',
-  imports: [FromServerPipe, LocalDatePipe, QuoteCard, SearchForm, TranslatePipe, VerdictForm],
+  imports: [
+    FromServerPipe,
+    LocalDatePipe,
+    QuoteCard,
+    RouterLink,
+    SearchForm,
+    TranslatePipe,
+    VerdictForm,
+  ],
   templateUrl: './scout-page.html',
   styleUrl: './scout-page.scss',
 })

@@ -243,6 +243,59 @@ class DeliveredCostsTest {
   }
 
   @Test
+  void aCymbalDescribedByHandIsQuotedLikeAFind() {
+    QuoteView quote =
+        costs.quote(
+            new DeliveredCosts.Described(
+                new BigDecimal("200"),
+                "usd",
+                new BigDecimal("25"),
+                false,
+                null,
+                "Zildjian",
+                "A Custom",
+                "RIDE",
+                new BigDecimal("20"),
+                2500,
+                EXAMPLE_BOX,
+                "US"));
+    assertThat(quote.status()).isEqualTo(Status.QUOTED);
+    assertThat(quote.total().amount()).isEqualByComparingTo("302.44");
+    assertThat(quote.type()).isEqualTo("RIDE");
+    assertThat(quote.shippingForLaredo()).isTrue();
+    assertThat(quote.itemCountry()).isEqualTo("US");
+
+    QuoteView unknown =
+        costs.quote(
+            new DeliveredCosts.Described(
+                new BigDecimal("200"),
+                null,
+                null,
+                true,
+                "DE",
+                null,
+                null,
+                "CRASH",
+                new BigDecimal("18"),
+                null,
+                null,
+                null));
+    assertThat(unknown.withoutShipping()).isTrue();
+    assertThat(unknown.auction()).isTrue();
+    assertThat(unknown.outsideUs()).isTrue();
+    assertThat(unknown.importTaxPercent()).isEqualByComparingTo("33.5");
+  }
+
+  @Test
+  void aCymbalFoundByASearchForPercussionOrOtherEquipmentIsQuotedToo() {
+    assertThat(DeliveredCosts.cymbal(EquipmentCategory.PERCUSSION, "Zildjian 20\" Ride Cymbal"))
+        .isTrue();
+    assertThat(DeliveredCosts.cymbal(EquipmentCategory.OTHER, "Sabian 14\" HHX hi-hats")).isTrue();
+    assertThat(DeliveredCosts.cymbal(EquipmentCategory.PERCUSSION, "Tama snare drum")).isFalse();
+    assertThat(DeliveredCosts.cymbal(EquipmentCategory.DRUMS, "Drum kit with cymbals")).isFalse();
+  }
+
+  @Test
   void otherInstrumentsGetNoQuote() {
     Listing guitar = listing("Fender Stratocaster 2019", "900.00", "USD", "50.00");
     DiscoveredOffer offer =

@@ -2711,8 +2711,6 @@ export const INTERFACE = {
   'Longest side up to {0} cm': 'Lado más largo de hasta {0} cm',
   'No real weight is known, so the volumetric weight counts':
     'No se sabe el peso real, así que cuenta el peso volumétrico',
-  'Only cymbals with a price get a cost delivered in Mexico.':
-    'Solo los platillos con precio tienen un costo entregado en México.',
   'Sales tax is charged on the shipping too. Not confirmed yet.':
     'El impuesto sobre ventas también se cobra sobre el envío. Aún no está confirmado.',
   'See every step': 'Ver cada paso',
@@ -2777,6 +2775,41 @@ export const INTERFACE = {
   '{0} × {1}%, on the price {2}': '{0} × {1}%, sobre el precio {2}',
   '{0}% for {1}': '{0}% para {1}',
   '← Gear Scout': '← Gear Scout',
+  // A delivered cost worked out by hand
+  'Any cymbal, also one that Gear Scout has not found. It starts with the example of issue #138. Change what you like and press Work it out. Nothing is saved.':
+    'Cualquier platillo, también uno que Gear Scout no encontró. Empieza con el ejemplo del issue #138. Cambia lo que quieras y presiona Calcularlo. No se guarda nada.',
+  'Empty to estimate it.': 'Vacío para estimarlo.',
+  'Empty to work it out from the diameter.': 'Vacío para calcularla según el diámetro.',
+  'Empty when it is not known.': 'Vacío cuando no se sabe.',
+  'Empty when it is not known: the higher import tax counts.':
+    'Vacío cuando no se sabe: cuenta el impuesto de importación más alto.',
+  IVA: 'IVA',
+  'It is an auction': 'Es una subasta',
+  'Made in {0}: 0% up to {1}, {2}% up to {3}, {4}% above. Anywhere else: {5}%.':
+    'Hecho en {0}: 0% hasta {1}, {2}% hasta {3}, {4}% arriba. En cualquier otro lugar: {5}%.',
+  'Mexican import tax (tariff)': 'Impuesto de importación de México (arancel)',
+  'None, it is already in the United States.': 'Ninguno, ya está en Estados Unidos.',
+  "Only on Estafeta's fee.": 'Solo sobre la tarifa de Estafeta.',
+  'Origin, taxes and prices': 'Origen, impuestos y precios',
+  'Possible, because it starts outside the United States. Not included.':
+    'Posibles, porque sale de fuera de Estados Unidos. No están incluidos.',
+  'Price on eBay or the current bid': 'Precio en eBay o puja actual',
+  'See every step: origin, tariffs, IVA and prices':
+    'Ver cada paso: origen, aranceles, IVA y precios',
+  'Texas sales tax': 'Impuesto sobre ventas de Texas',
+  'Total delivered in Mexico': 'Total entregado en México',
+  'United States import duties': 'Impuestos de importación de Estados Unidos',
+  'Where it was made': 'Dónde se fabricó',
+  'Where the item is': 'Dónde está el artículo',
+  'Work it out': 'Calcularlo',
+  'Work out a delivered cost': 'Calcular un costo entregado',
+  'current bid': 'puja actual',
+  'not known, so the higher import tax counts':
+    'no se sabe, así que cuenta el impuesto de importación más alto',
+  'This find is not a cymbal search, so it gets no cost delivered in Mexico. Search it as cymbals, or work it out by hand.':
+    'Este hallazgo no es de una búsqueda de platillos, así que no tiene costo entregado en México. Búscalo como platillos o calcúlalo a mano.',
+  'The listing gives no price, so there is nothing to work out yet. Check it again.':
+    'La publicación no da precio, así que todavía no hay nada que calcular. Revísala de nuevo.',
 } as const;
 
 /**
@@ -3492,4 +3525,9 @@ export const SERVER: Readonly<Record<string, string>> = {
     'El país de fabricación necesita un código de dos letras',
   'Only cymbals are quoted delivered in Mexico':
     'Solo los platillos se cotizan entregados en México',
+  'Enter the price of the cymbal': 'Escribe el precio del platillo',
+  "Shipping can't be negative": 'El envío no puede ser negativo',
+  'Choose a type of cymbal': 'Elige un tipo de platillo',
+  'Where the item is needs a two-letter code':
+    'Dónde está el artículo necesita un código de dos letras',
 };

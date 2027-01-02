@@ -4,6 +4,7 @@ import com.cymbalvault.marketwatch.application.DiscoveryProvider.ConnectionTest;
 import com.cymbalvault.marketwatch.application.DiscoveryProvider.CriterionSupport;
 import com.cymbalvault.marketwatch.application.ScoutInbox;
 import com.cymbalvault.marketwatch.application.ScoutInbox.CorrectionCommand;
+import com.cymbalvault.marketwatch.application.ScoutInbox.DescribedCymbal;
 import com.cymbalvault.marketwatch.application.ScoutInbox.Shelf;
 import com.cymbalvault.marketwatch.application.ScoutInbox.VerdictCommand;
 import com.cymbalvault.marketwatch.application.ScoutService;
@@ -15,6 +16,7 @@ import com.cymbalvault.marketwatch.application.ScoutViews.OfferDetail;
 import com.cymbalvault.marketwatch.application.ScoutViews.OfferView;
 import com.cymbalvault.marketwatch.application.ScoutViews.OverviewView;
 import com.cymbalvault.marketwatch.application.ScoutViews.ProviderView;
+import com.cymbalvault.marketwatch.application.ScoutViews.QuoteView;
 import com.cymbalvault.marketwatch.application.ScoutViews.VerdictsView;
 import com.cymbalvault.marketwatch.domain.BuyingFormat;
 import com.cymbalvault.marketwatch.domain.DecisionAction;
@@ -336,6 +338,12 @@ class ScoutController {
   @PutMapping("/opportunities/{id}/quote")
   OfferView correct(@PathVariable UUID id, @RequestBody CorrectionRequest request) {
     return offers.correct(id, request.toCommand());
+  }
+
+  /** What a cymbal described by hand costs delivered in Mexico. Nothing is stored. */
+  @PostMapping("/quotes")
+  QuoteView quote(@RequestBody DescribedCymbal cymbal) {
+    return offers.quote(cymbal);
   }
 
   @PostMapping("/opportunities/{id}/refresh")

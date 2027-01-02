@@ -128,3 +128,82 @@ h2 {
     opacity: 0.8;
   }
 }
+
+.facts {
+  display: grid;
+  grid-template-columns: minmax(0, 14rem) minmax(0, 1fr);
+  gap: 0.4rem 1rem;
+  margin: 0;
+
+  dt {
+    font-weight: 600;
+  }
+
+  dd {
+    margin: 0;
+    font-variant-numeric: tabular-nums;
+
+    small {
+      display: block;
+      opacity: 0.8;
+    }
+  }
+
+  .sum {
+    padding-top: 0.4rem;
+    border-top: 1px solid var(--line);
+    font-weight: 700;
+  }
+}
+
+@media (max-width: 40rem) {
+  .facts {
+    grid-template-columns: 1fr;
+
+    dd {
+      margin-bottom: 0.4rem;
+    }
+  }
+}
+
+.described {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+  align-items: end;
+
+  .field {
+    flex: 1 1 12rem;
+    min-width: 0;
+  }
+
+  .check {
+    flex: 1 1 12rem;
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    min-height: 2.75rem;
+  }
+
+  .box {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem;
+    flex-basis: 18rem;
+    margin: 0;
+    padding: 0;
+    border: 0;
+
+    legend {
+      padding: 0;
+    }
+
+    small {
+      grid-column: 1 / -1;
+    }
+  }
+
+  .actions {
+    flex: 1 1 100%;
+  }
+}

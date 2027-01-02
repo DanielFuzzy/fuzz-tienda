@@ -7,6 +7,7 @@
       }}
     </p>
   </div>
+  <a class="button" routerLink="/scout/quote">{{ 'Work out a delivered cost' | t }}</a>
 </div>
 
 <nav class="tabs" [attr.aria-label]="'Gear Scout' | t">
@@ -201,6 +202,7 @@
                 </p>
                 @if (offer.quote) {
                   <cv-quote-card
+                    [link]="false"
                     [offer]="offer"
                     [busy]="busy()"
                     (corrected)="correct(offer, $event)"
@@ -227,6 +229,9 @@
               }
             </div>
             <div class="actions">
+              <a class="button primary" [routerLink]="['/scout/finds', offer.id]">
+                {{ 'See every step' | t }}
+              </a>
               @if (safeLink(offer.url); as link) {
                 <a class="button" [href]="link" target="_blank" rel="noopener noreferrer nofollow">
                   {{ 'Open on {0}' | t: offer.providerName }}

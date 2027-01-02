@@ -410,6 +410,20 @@ class ScoutApiIT {
   }
 
   @Test
+  void quotesACymbalDescribedByHandWithoutStoringIt() throws Exception {
+    send(
+            post(API + "/quotes"),
+            "{'price':200,'currency':'USD','shipping':25,'type':'RIDE','diameterInches':20,"
+                + "'grams':2500,'boxLength':55,'boxWidth':55,'boxHeight':8,'madeIn':'US'}")
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.total.amount").value(302.44))
+        .andExpect(jsonPath("$.rates.warehouse").value("US 78041"));
+    send(post(API + "/quotes"), "{'currency':'USD'}").andExpect(status().isUnprocessableContent());
+    assertThat(jdbc.queryForObject("select count(*) from marketwatch.offer", Integer.class))
+        .isZero();
+  }
+
+  @Test
   void forgetsProviderContentAfterItsRetentionButKeepsTheDecision() throws Exception {
     market.pages.add(List.of(listing("f1", "180.00")));
     run(subscriptionOf(create(stub())));
