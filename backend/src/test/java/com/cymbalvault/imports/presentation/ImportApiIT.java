@@ -89,7 +89,8 @@ class ImportApiIT {
     step(id, "DELIVERED", "2026-01-15", "");
 
     String cymbal = cymbal();
-    change(put(at(id) + "/cymbal"), "'on':'2026-01-15','cymbalId':'" + cymbal + "'");
+    change(
+        put(at(id) + "/cymbal"), "'on':'2026-01-15','cymbalId':'" + cymbal + "','onlyLink':false");
     one(id)
         .andExpect(jsonPath("$.open").value(false))
         .andExpect(jsonPath("$.cymbal.id").value(cymbal))
@@ -112,7 +113,7 @@ class ImportApiIT {
     String id = delivered();
     String request = "'on':'2026-01-15','cymbalId':'" + cymbal + "'";
 
-    send(put(at(id) + "/cymbal"), "{'version':" + version + "," + request + "}")
+    send(put(at(id) + "/cymbal"), "{'version':" + version + "," + request + ",'onlyLink':false}")
         .andExpect(status().isConflict())
         .andExpect(jsonPath("$.code").value("import_purchase_exists"));
     one(id).andExpect(jsonPath("$.step").value("DELIVERED"));
@@ -130,7 +131,7 @@ class ImportApiIT {
         created(
             send(
                 post("/api/marketwatch/search-definitions"),
-                "{'search':{'name':'Crash','priority':'HIGH','criteria':{'category':'CYMBALS',"
+                "{'search':{'name':'Crash','priority':'HIGH','criteria':{'category':'CYMBALS','brand':'Zildjian',"
                     + "'currency':'USD','shipsToCountry':'MX'}},'subscriptions':[{'provider':'stub',"
                     + "'schedule':{'kind':'EVERY_HOURS','hours':1,'zone':'UTC'}}]}"));
     String subscription =
