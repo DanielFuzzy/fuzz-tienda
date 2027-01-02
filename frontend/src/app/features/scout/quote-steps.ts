@@ -127,7 +127,9 @@ export function steps(q: Quote): Step[] {
 function importReason(q: Quote): string {
   const r = q.rates;
   if (!q.madeIn) {
-    return t('where it was made is not known');
+    return q.importTaxPercent === 0
+      ? t('it costs up to {0}', usd(r.taxFreeUpTo))
+      : t('where it was made is not known');
   }
   if (!r.northAmerica.includes(q.madeIn)) {
     return t('it was made in {0}, outside the United States and Canada', q.madeIn);
@@ -190,8 +192,15 @@ export function checks(q: Quote): { text: string; ok: boolean }[] {
     },
     {
       text: q.madeIn
-        ? t('You said where it was made: {0}.', q.madeIn)
-        : t('Where it was made is not known, so the higher import tax counts. Ask the seller.'),
+        ? q.madeInFrom === 'TITLE'
+          ? t('The title says that it was made in {0}.', q.madeIn)
+          : t('You said where it was made: {0}.', q.madeIn)
+        : q.importTaxPercent === 0
+          ? t(
+              'Where it was made is not known. Made outside the United States and Canada, it may pay {0}% of import tax. Ask the seller.',
+              q.rates.otherImportTaxPercent,
+            )
+          : t('Where it was made is not known, so the higher import tax counts. Ask the seller.'),
       ok: !!q.madeIn,
     },
     {

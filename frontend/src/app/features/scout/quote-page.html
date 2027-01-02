@@ -67,7 +67,9 @@
         [value]="c.madeIn ?? ''"
         [placeholder]="'US, CA, TR…' | t"
       />
-      <small>{{ 'Empty when it is not known: the higher import tax counts.' | t }}</small>
+      <small>{{
+        'Empty when it is not known: above USD 50 the higher import tax counts.' | t
+      }}</small>
     </div>
     <div class="field">
       <label for="quote-brand">{{ 'Brand' | t }}</label>

@@ -342,6 +342,7 @@ export interface Quote {
   volumetricKilos: number | null;
   chargeableKilos: number | null;
   madeIn: string | null;
+  madeInFrom: 'OWNER' | 'TITLE' | 'UNKNOWN';
   auction: boolean;
   outsideUs: boolean;
   itemCountry: string | null;

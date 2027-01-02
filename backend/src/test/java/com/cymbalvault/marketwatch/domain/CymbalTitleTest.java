@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class CymbalTitleTest {
 
@@ -50,6 +51,37 @@ class CymbalTitleTest {
     assertThat(CymbalTitle.read("Zildjian 14\" New Beat Hi Hats").single()).isFalse();
     assertThat(CymbalTitle.read("Zildjian 14\" New Beat Hi Hat Top").single()).isTrue();
     assertThat(CymbalTitle.read("Zildjian 14\" Hi Hat pair, top and bottom").single()).isFalse();
+  }
+
+  @ParameterizedTest
+  @CsvSource({
+    "'Zildjian Planet Z 18\" Crash Ride Cymbal – Made in USA – 1610 Grams – Used', US",
+    "'Zildjian A 16 Crash made in the U.S.A.', US",
+    "'Sabian AA 20\" Ride MADE IN CANADA', CA",
+    "'Istanbul 20\" Ride, made in Turkey', TR",
+    "'18\" Crash made in China', CN"
+  })
+  void readsWhereItWasMadeOnlyWhenTheTitleSaysSo(String title, String country) {
+    assertThat(CymbalTitle.madeIn(title)).isEqualTo(country);
+  }
+
+  @ParameterizedTest
+  @ValueSource(
+      strings = {
+        "Zildjian 18\" Crash USA",
+        "Zildjian 18\" China",
+        "18\" crash, not made in USA",
+        "Made in USA or made in Canada",
+        "Made in Usability"
+      })
+  void doesNotGuessWhereItWasMade(String title) {
+    assertThat(CymbalTitle.madeIn(title)).isNull();
+  }
+
+  @Test
+  void madeInChinaIsNoChinaCymbal() {
+    assertThat(CymbalTitle.read("18\" Crash made in China").type()).isEqualTo("CRASH");
+    assertThat(CymbalTitle.read("18\" China made in USA").type()).isEqualTo("CHINA");
   }
 
   @Test

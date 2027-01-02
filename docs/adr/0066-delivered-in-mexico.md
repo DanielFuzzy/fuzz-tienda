@@ -27,7 +27,8 @@ The rates live in `EstafetaRates`, with the month they were checked, so that a c
 - Fee: $10 for goods up to $50, else $15, and $1 for each kilo above 2, part-kilos rounded up. Delivery in Mexico is
   included.
 - Import tax on the price: made in the United States or Canada 0% up to $50, 17% up to $117, 19% above; anything else
-  33.5%. An unknown country counts as anything else, and the page says so.
+  33.5%. An unknown country pays 0% up to $50 when it is sent from the United States or Canada, since Estafeta's help says
+  that an order below $50 pays no import tax, and counts as anything else above. The page says so (changed 2027-01-01).
 - IVA: 16% of the fee. Texas sales tax: 8.25% of the price and the shipping, as the example of #138 assumes.
 - Above $1,000, over 70 kg, longer than 2.70 m or with a girth (the longest side and twice each other side) over 5 m
   there is no total: the page says to ask Estafeta.
@@ -38,6 +39,7 @@ The rates live in `EstafetaRates`, with the month they were checked, so that a c
 - Diameter and type are read from the title (20", 18 in, 46 cm, "Dark Crash 18"), else from the size and model of the
   search that found it. Several sizes in one title give none. Without a diameter there is no total and the page asks for
   it.
+- The country of manufacture is read from the title when it says "made in", and the owner's answer wins over it.
 - The box is the diameter and 5 cm, square, and 8 cm high, as the owner decided. We read "diameter + 5 cm" as 5 cm in
   all, which is closest to the 55 × 55 cm of the example.
 - The weight is the likely one of `CymbalWeights` (ADR 0044), called through the collection's API. Hi-hats count as a

@@ -96,7 +96,8 @@ public record ImportQuote(
    * @param price in US dollars, the current bid of an auction
    * @param shipping eBay's cost to Laredo in US dollars, or null when it is not known
    * @param grams what it really weighs, or null when nothing says it: then the box decides
-   * @param madeIn ISO 3166 code of the country of manufacture, or null: then the higher tax counts
+   * @param madeIn ISO 3166 code of the country of manufacture, or null: then up to {@link
+   *     EstafetaRates#TAX_FREE_UP_TO} nothing is charged, and above it the higher tax
    */
   public static ImportQuote of(
       BigDecimal price, BigDecimal shipping, Integer grams, Box box, String madeIn) {
@@ -186,11 +187,12 @@ public record ImportQuote(
   }
 
   static BigDecimal importRate(BigDecimal price, String madeIn) {
-    if (madeIn == null || !EstafetaRates.NORTH_AMERICA.contains(madeIn)) {
-      return EstafetaRates.OTHER_IMPORT_TAX;
-    }
-    if (price.compareTo(EstafetaRates.TAX_FREE_UP_TO) <= 0) {
+    boolean northAmerican = madeIn != null && EstafetaRates.NORTH_AMERICA.contains(madeIn);
+    if ((northAmerican || madeIn == null) && price.compareTo(EstafetaRates.TAX_FREE_UP_TO) <= 0) {
       return BigDecimal.ZERO;
+    }
+    if (!northAmerican) {
+      return EstafetaRates.OTHER_IMPORT_TAX;
     }
     return price.compareTo(EstafetaRates.LOWER_IMPORT_TAX_UP_TO) <= 0
         ? EstafetaRates.LOWER_IMPORT_TAX

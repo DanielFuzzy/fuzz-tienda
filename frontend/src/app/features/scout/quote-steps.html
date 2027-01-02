@@ -5,7 +5,14 @@
     <dt>{{ 'Where the item is' | t }}</dt>
     <dd>{{ q.itemCountry ?? ('not known' | t) }}</dd>
     <dt>{{ 'Where it was made' | t }}</dt>
-    <dd>{{ q.madeIn ?? ('not known, so the higher import tax counts' | t) }}</dd>
+    <dd>
+      {{
+        q.madeIn ??
+          (q.importTaxPercent === 0
+            ? ('not known' | t)
+            : ('not known, so the higher import tax counts' | t))
+      }}
+    </dd>
     <dt>{{ 'Price' | t }}</dt>
     <dd>
       {{ money(q.price) }}
@@ -26,7 +33,7 @@
     <dd>
       {{ q.importTaxPercent ?? '–' }}% · {{ money(q.importTax) }}
       <small>{{
-        'Made in {0}: 0% up to {1}, {2}% up to {3}, {4}% above. Anywhere else: {5}%.'
+        'Made in {0}: 0% up to {1}, {2}% up to {3}, {4}% above. Anywhere else: {5}%. Not known: 0% up to {1}, {5}% above.'
           | t
             : q.rates.northAmerica.join(' or ')
             : formatMoney({ amount: q.rates.taxFreeUpTo, currency: 'USD' })

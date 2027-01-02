@@ -245,8 +245,8 @@ public final class ScoutViews {
    * @param diameterFrom OWNER, TITLE, SEARCH or UNKNOWN
    * @param gramsFrom OWNER, ESTIMATE or UNKNOWN; unknown means that the box decides
    * @param boxFrom OWNER or DIAMETER
-   * @param madeIn the country of manufacture the owner gave, or null, which counts as any other
-   *     country than the United States and Canada
+   * @param madeIn the country of manufacture, or null when nothing says it
+   * @param madeInFrom OWNER, TITLE or UNKNOWN
    * @param shippingFor where eBay was asked the shipping cost for, such as "MX" or "US 78041"
    * @param ratesChecked the month Estafeta's rates were last compared, such as 2026-12
    */
@@ -278,6 +278,7 @@ public final class ScoutViews {
       BigDecimal volumetricKilos,
       BigDecimal chargeableKilos,
       String madeIn,
+      String madeInFrom,
       boolean auction,
       boolean outsideUs,
       String itemCountry,
@@ -325,6 +326,7 @@ public final class ScoutViews {
       private BoxView box;
       private String boxFrom;
       private String madeIn;
+      private String madeInFrom = "UNKNOWN";
       private boolean auction;
       private boolean outsideUs;
       private String itemCountry;
@@ -352,8 +354,9 @@ public final class ScoutViews {
         return this;
       }
 
-      Builder madeIn(String country) {
+      Builder madeIn(String country, Enum<?> source) {
         madeIn = country;
+        madeInFrom = source.name();
         return this;
       }
 
@@ -450,6 +453,7 @@ public final class ScoutViews {
             q == null ? null : q.volumetricKilos(),
             q == null ? null : q.chargeableKilos(),
             madeIn,
+            madeInFrom,
             auction,
             outsideUs,
             itemCountry,
