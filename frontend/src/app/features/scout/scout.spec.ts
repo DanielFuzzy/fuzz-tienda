@@ -548,7 +548,7 @@ describe('FindPage', () => {
     expect(page.textContent).toContain('Origin, taxes and prices');
     expect(page.textContent).toContain('Mexican import tax (tariff)');
     expect(page.textContent).toContain(
-      'Made in US or CA: 0% up to $50.00, 17% up to $117.00, 19% above.',
+      'From US or CA: 0% up to $50.00, 17% up to $117.00, 19% above.',
     );
     expect(page.textContent).toContain('IVA');
   });
@@ -570,7 +570,7 @@ describe('FindPage', () => {
         .map((each) => each.text),
     ).toEqual([
       'The shipping to Laredo is not known. Check it again, or ask the seller.',
-      'Where it was made is not known, so the higher import tax counts. Ask the seller.',
+      'Where it was made is not known. If Estafeta goes by that, and it is not the United States or Canada, the import tax is 33.5%: $174.00 more.',
       'The diameter was read, not given by you. Compare it with the listing.',
       'It is an auction: the total uses the current bid and will go up.',
     ]);
@@ -589,7 +589,11 @@ describe('FindPage', () => {
     expect(all(cheap)).toContain('The title says that it was made in US.');
     const unknown: Quote = { ...cheap, madeIn: null, madeInFrom: 'UNKNOWN' };
     expect(all(unknown)).toContain('it costs up to $50.00');
-    expect(all(unknown)).toContain('Made outside the United States and Canada, it may pay 33.5%');
+    expect(all(unknown)).toContain('the import tax is 33.5%: $16.73 more');
+    const dearer = { ...unknown, price: { amount: 75, currency: 'USD' }, importTaxPercent: 17 };
+    expect(all(dearer)).toContain(
+      '$75.00 × 17%, because it is sent from US and costs up to $117.00',
+    );
     expect(all(unknown)).not.toContain('so the higher import tax counts');
   });
 });

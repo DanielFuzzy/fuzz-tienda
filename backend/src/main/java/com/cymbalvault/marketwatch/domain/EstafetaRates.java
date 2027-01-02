@@ -38,7 +38,10 @@ public final class EstafetaRates {
   /** Length × width × height in centimetres, divided by this, gives the volumetric kilos. */
   public static final BigDecimal VOLUMETRIC_DIVISOR = new BigDecimal("5000");
 
-  /** Made in these countries, goods pay the lower import tax of the free trade agreement. */
+  /**
+   * Goods from these countries pay the lower import tax. Estafeta's table goes by the country they
+   * come from ("procedencia") and its calculator never asks where they were made.
+   */
   public static final Set<String> NORTH_AMERICA = Set.of("US", "CA");
 
   /**
@@ -53,7 +56,7 @@ public final class EstafetaRates {
   public static final BigDecimal LOWER_IMPORT_TAX = new BigDecimal("0.17");
   public static final BigDecimal HIGHER_IMPORT_TAX = new BigDecimal("0.19");
 
-  /** Goods made anywhere else, and above {@link #TAX_FREE_UP_TO} also where it isn't known. */
+  /** Goods known to be made anywhere else, or sent from there when it isn't known. */
   public static final BigDecimal OTHER_IMPORT_TAX = new BigDecimal("0.335");
 
   /** Mexican IVA, charged on Estafeta's fee only. */

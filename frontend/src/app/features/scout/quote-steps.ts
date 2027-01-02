@@ -124,12 +124,21 @@ export function steps(q: Quote): Step[] {
   return found;
 }
 
+/** Estafeta's address is in the United States, so that is what counts when nothing else is known. */
+const sentFrom = (q: Quote) => q.itemCountry ?? 'US';
+
 function importReason(q: Quote): string {
   const r = q.rates;
   if (!q.madeIn) {
-    return q.importTaxPercent === 0
+    const price = q.price?.amount ?? 0;
+    if (q.importTaxPercent === r.otherImportTaxPercent) {
+      return t('it is sent from outside the United States and Canada');
+    }
+    return price <= r.taxFreeUpTo
       ? t('it costs up to {0}', usd(r.taxFreeUpTo))
-      : t('where it was made is not known');
+      : price <= r.lowerImportTaxUpTo
+        ? t('it is sent from {0} and costs up to {1}', sentFrom(q), usd(r.lowerImportTaxUpTo))
+        : t('it is sent from {0} and costs more than {1}', sentFrom(q), usd(r.lowerImportTaxUpTo));
   }
   if (!r.northAmerica.includes(q.madeIn)) {
     return t('it was made in {0}, outside the United States and Canada', q.madeIn);
@@ -195,12 +204,19 @@ export function checks(q: Quote): { text: string; ok: boolean }[] {
         ? q.madeInFrom === 'TITLE'
           ? t('The title says that it was made in {0}.', q.madeIn)
           : t('You said where it was made: {0}.', q.madeIn)
-        : q.importTaxPercent === 0
+        : q.importTaxPercent !== q.rates.otherImportTaxPercent
           ? t(
-              'Where it was made is not known. Made outside the United States and Canada, it may pay {0}% of import tax. Ask the seller.',
+              'Where it was made is not known. If Estafeta goes by that, and it is not the United States or Canada, the import tax is {0}%: {1} more.',
               q.rates.otherImportTaxPercent,
+              usd(
+                ((q.price?.amount ?? 0) *
+                  (q.rates.otherImportTaxPercent - (q.importTaxPercent ?? 0))) /
+                  100,
+              ),
             )
-          : t('Where it was made is not known, so the higher import tax counts. Ask the seller.'),
+          : t(
+              'It is sent from outside the United States and Canada, so the higher import tax counts.',
+            ),
       ok: !!q.madeIn,
     },
     {

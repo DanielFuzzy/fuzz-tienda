@@ -92,14 +92,14 @@ class DeliveredCostsTest {
   }
 
   @Test
-  void withoutTheCountryOfManufactureTheHigherTaxCountsAndTheBoxComesFromTheDiameter() {
+  void withoutTheCountryOfManufactureTheUnitedStatesCountAndTheBoxComesFromTheDiameter() {
     QuoteView quote = quote(listing("Zildjian 20\" A Custom Ride", "200.00", "USD", "25.00"), null);
 
     assertThat(quote.madeIn()).isNull();
-    assertThat(quote.importTaxPercent()).isEqualByComparingTo("33.5");
+    assertThat(quote.importTaxPercent()).isEqualByComparingTo("19");
     assertThat(quote.boxFrom()).isEqualTo("DIAMETER");
     assertThat(quote.box().length()).isEqualByComparingTo("55.8");
-    assertThat(quote.total().amount()).isEqualByComparingTo("331.44");
+    assertThat(quote.total().amount()).isEqualByComparingTo("302.44");
   }
 
   @Test

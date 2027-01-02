@@ -370,7 +370,7 @@ class ScoutApiIT {
         .andExpect(jsonPath("$.offer.quote.type").value("CRASH"))
         .andExpect(jsonPath("$.offer.quote.shippingFor").value("MX"))
         .andExpect(jsonPath("$.offer.quote.withoutShipping").value(true))
-        .andExpect(jsonPath("$.offer.quote.importTaxPercent").value(33.5));
+        .andExpect(jsonPath("$.offer.quote.importTaxPercent").value(19.0));
 
     market.lookup = listing("q1", "200.00");
     send(post(API + "/opportunities/" + offer + "/refresh"), "{}")
