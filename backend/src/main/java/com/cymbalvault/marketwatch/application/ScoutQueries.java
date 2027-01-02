@@ -43,6 +43,7 @@ public interface ScoutQueries {
   /**
    * @param state only offers in this state, or null for all
    * @param setAside only finds set aside as no cymbal, or only the others, or null for all
+   * @param onlyCymbals only what is surely a cymbal, whatever its search was for
    * @param good only offers judged a good deal, or judged not to be one, or null for all
    * @param unavailable only offers that are no longer for sale
    * @param staleBefore only offers last checked before the time given for their provider; empty for
@@ -52,6 +53,7 @@ public interface ScoutQueries {
   record OfferFilter(
       ReviewState state,
       Boolean setAside,
+      boolean onlyCymbals,
       Boolean good,
       boolean proposed,
       boolean unavailable,

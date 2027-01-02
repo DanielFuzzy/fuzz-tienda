@@ -126,6 +126,18 @@
           </button>
         }
       </div>
+      @if (shelf() !== 'SET_ASIDE') {
+        <div class="chips">
+          <button
+            type="button"
+            [class.chosen]="onlyCymbals()"
+            [attr.aria-pressed]="onlyCymbals()"
+            (click)="toggleCymbals()"
+          >
+            {{ (onlyCymbals() ? '✓ Only cymbals' : 'Only cymbals') | t }}
+          </button>
+        </div>
+      }
       <div class="field">
         <label for="scout-text">{{ 'Words in the title' | t }}</label>
         <input

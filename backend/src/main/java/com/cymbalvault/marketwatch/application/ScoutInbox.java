@@ -130,7 +130,13 @@ public class ScoutInbox implements FindPurchases {
 
   @Transactional(readOnly = true)
   public PageResult<OfferView> offers(
-      Shelf shelf, String provider, UUID definitionId, String text, int page, int size) {
+      Shelf shelf,
+      boolean onlyCymbals,
+      String provider,
+      UUID definitionId,
+      String text,
+      int page,
+      int size) {
     Instant now = clock.instant();
     Shelf chosen = shelf == null ? Shelf.NEW : shelf;
     ReviewState state =
@@ -160,6 +166,7 @@ public class ScoutInbox implements FindPurchases {
             new OfferFilter(
                 state,
                 setAside,
+                onlyCymbals,
                 good,
                 chosen == Shelf.OFFERED,
                 chosen == Shelf.UNAVAILABLE,

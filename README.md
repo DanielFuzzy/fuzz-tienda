@@ -55,6 +55,7 @@ when two of them are the same model. The repository is called `fuzz-tienda` for 
   finds are good deals and why. eBay is the first source, off until its keys are set,
   see [Deployment](docs/deployment.md#gear-scout). Nothing is bought or registered from a find.
   Searches for cymbals set stands, bags and other things aside under **Not a cymbal?**, where you can bring them back.
+  **Only cymbals** leaves only what is surely one, on every list.
   Each cymbal shows what it costs **delivered in Mexico** through Estafeta Members, with eBay's shipping to Laredo,
   Texas sales tax, Estafeta's fee, the import tax and IVA, in dollars and about the same in pesos. What is estimated
   is marked, and you can correct the diameter, weight, box and country of manufacture. **See every step** opens a page

@@ -96,6 +96,9 @@ class JdbcScoutQueries implements ScoutQueries {
       where.append(filter.setAside() ? " and " : " and not ");
       where.append(JdbcScreeningRepository.SET_ASIDE);
     }
+    if (filter.onlyCymbals()) {
+      where.append(" and ").append(JdbcScreeningRepository.CYMBAL);
+    }
     if (filter.good() != null) {
       where.append(" and r.good_deal = :good");
       params.put("good", filter.good());

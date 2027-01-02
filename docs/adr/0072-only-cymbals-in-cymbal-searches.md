@@ -30,6 +30,10 @@ search for other equipment also brought in is left alone.
 one back, and the rules never touch it again. Saved, judged, contacted and bought finds are never set aside. The numbers
 of new finds leave out what is set aside.
 
+**Only cymbals** is a button beside the lists (added 2027-01-02). It shows what is surely a cymbal, on any list and from a
+search for any equipment: listed among cymbals, or with a type and a size or a maker in the title, or confirmed by the
+owner. It is stricter than the rules above, so what is in doubt shows only while it is off. The browser remembers it.
+
 **Known finds are looked at too.** Each result remembers the version of the rules (`CymbalScreen.RULES`). Raising it
 makes the application look at all kept finds again, a few hundred at a time.
 

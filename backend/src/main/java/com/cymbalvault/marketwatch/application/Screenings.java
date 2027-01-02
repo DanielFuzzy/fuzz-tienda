@@ -8,7 +8,7 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Sets aside what searches for cymbals bring in that is none. Nothing is deleted. */
+/** Tells cymbals from what searches bring in besides. Nothing is deleted. */
 @Service
 public class Screenings {
 
@@ -31,6 +31,7 @@ public class Screenings {
           each.onlyCymbals()
               ? CymbalScreen.screen(each.title(), each.listedAs(), each.searched()).orElse(null)
               : null,
+          CymbalScreen.isCymbal(each.title(), each.listedAs()),
           CymbalScreen.RULES);
     }
   }

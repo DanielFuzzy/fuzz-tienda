@@ -15,7 +15,7 @@ import java.util.stream.Collectors;
 public final class CymbalScreen {
 
   /** Raise it with every change of the rules, so that known finds are looked at again. */
-  public static final int RULES = 1;
+  public static final int RULES = 2;
 
   private record Accessory(String name, Pattern words) {}
 
@@ -74,7 +74,32 @@ public final class CymbalScreen {
   private static final Pattern CYMBAL =
       Pattern.compile("\\b(?:cymbals?|platillos?)\\b", Pattern.CASE_INSENSITIVE);
 
+  private static final Pattern MAKER =
+      Pattern.compile(
+          "\\b(?:zildjian|sabian|paiste|meinl|istanbul|agop|mehmet|bosphorus|wuhan|ufip|stagg"
+              + "|anatolian|masterwork|amedia|dream|turkish)\\b",
+          Pattern.CASE_INSENSITIVE);
+
   private CymbalScreen() {}
+
+  /**
+   * Whether it is surely a cymbal, whatever the search was for. Stricter than {@link #screen},
+   * which keeps what is in doubt.
+   */
+  public static boolean isCymbal(String title, ListedAs listedAs) {
+    if (title == null || title.isBlank() || screen(title, listedAs, null).isPresent()) {
+      return false;
+    }
+    if (listedAs == ListedAs.CYMBALS) {
+      return true;
+    }
+    boolean named = CYMBAL.matcher(title).find();
+    boolean made = MAKER.matcher(title).find();
+    // A "20 inch ride" in another category may be a bicycle.
+    return soundsLikeCymbal(title)
+        ? listedAs == null || named || made
+        : listedAs == null && named && made;
+  }
 
   /**
    * @param listedAs where the marketplace lists it, or null when it didn't say

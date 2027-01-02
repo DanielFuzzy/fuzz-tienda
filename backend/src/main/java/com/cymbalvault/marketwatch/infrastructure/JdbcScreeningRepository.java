@@ -27,6 +27,13 @@ class JdbcScreeningRepository implements ScreeningRepository {
          where sc.offer_id = r.offer_id and sc.reason is not null and sc.confirmed_at is null))
       """;
 
+  /** True for a find that is surely a cymbal, by the rules or because the owner said so. */
+  static final String CYMBAL =
+      """
+      exists (select 1 from marketwatch.screening sc
+        where sc.offer_id = r.offer_id and (sc.cymbal or sc.confirmed_at is not null))
+      """;
+
   private final JdbcClient jdbc;
 
   JdbcScreeningRepository(JdbcClient jdbc) {
@@ -75,17 +82,19 @@ class JdbcScreeningRepository implements ScreeningRepository {
   }
 
   @Override
-  public void keep(UUID offerId, Screening screening, int rules) {
+  public void keep(UUID offerId, Screening screening, boolean cymbal, int rules) {
     jdbc.sql(
             """
-            insert into marketwatch.screening (offer_id, reason, word, rules)
-            values (:offer, :reason, :word, :rules)
+            insert into marketwatch.screening (offer_id, reason, word, cymbal, rules)
+            values (:offer, :reason, :word, :cymbal, :rules)
             on conflict (offer_id) do update
-              set reason = excluded.reason, word = excluded.word, rules = excluded.rules
+              set reason = excluded.reason, word = excluded.word,
+                cymbal = excluded.cymbal, rules = excluded.rules
             """)
         .param("offer", offerId)
         .param("reason", screening == null ? null : screening.reason().name())
         .param("word", screening == null ? null : screening.word())
+        .param("cymbal", cymbal)
         .param("rules", rules)
         .update();
   }

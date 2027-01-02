@@ -43,6 +43,16 @@ import { VerdictForm } from './verdict-form';
 type Tab = 'overview' | 'finds' | 'searches' | 'sources' | 'activity';
 const TABS: Tab[] = ['overview', 'finds', 'searches', 'sources', 'activity'];
 
+const ONLY_CYMBALS = 'scout.only-cymbals';
+
+function rememberedOnlyCymbals(): boolean {
+  try {
+    return localStorage.getItem(ONLY_CYMBALS) === 'true';
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Gear Scout: saved searches on outside marketplaces, and what they found. Every find stays the
  * provider's: it is credited, linked to its page and never shown as a cymbal of the vault.
@@ -107,6 +117,8 @@ export class ScoutPage {
   protected readonly tab = signal<Tab>(this.chosenTab());
   protected readonly shelf = signal<Shelf>('NEW');
   protected readonly text = signal('');
+  /** Leaves out what is no cymbal or in doubt, on every shelf, until it is switched off. */
+  protected readonly onlyCymbals = signal(rememberedOnlyCymbals());
   protected readonly page = signal(0);
   protected readonly withArchived = signal(false);
   /** The id of the search being changed, "new", or null. */
@@ -126,7 +138,14 @@ export class ScoutPage {
     this.tab() === 'finds'
       ? {
           url: '/api/marketwatch/opportunities',
-          params: { shelf: this.shelf(), text: this.text(), page: this.page(), size: 24 },
+          params: {
+            shelf: this.shelf(),
+            // What is set aside is there because it seems to be none.
+            cymbals: this.onlyCymbals() && this.shelf() !== 'SET_ASIDE',
+            text: this.text(),
+            page: this.page(),
+            size: 24,
+          },
         }
       : undefined,
   );
@@ -194,6 +213,17 @@ export class ScoutPage {
     this.page.set(0);
     this.opened.set(null);
     this.judged.set(null);
+  }
+
+  protected toggleCymbals(): void {
+    const on = !this.onlyCymbals();
+    this.onlyCymbals.set(on);
+    this.chooseShelf(this.shelf());
+    try {
+      localStorage.setItem(ONLY_CYMBALS, String(on));
+    } catch {
+      // Then it is only kept until the page is left.
+    }
   }
 
   protected price(offer: Offer): string | null {

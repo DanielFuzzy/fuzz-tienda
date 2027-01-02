@@ -208,6 +208,7 @@ describe('Gear Scout', () => {
   let page: HTMLElement;
 
   beforeEach(async () => {
+    localStorage.removeItem('scout.only-cymbals');
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(),
@@ -317,6 +318,31 @@ describe('Gear Scout', () => {
       http.expectOne((r) => r.url === '/api/marketwatch/opportunities'),
     );
     expect(next.request.params.get('page')).toBe('0');
+  });
+
+  it('shows only cymbals on every shelf until that is switched off', async () => {
+    const asked = async () => {
+      fixture.detectChanges();
+      const request = await vi.waitFor(() =>
+        http.expectOne((r) => r.url === '/api/marketwatch/opportunities'),
+      );
+      request.flush({ items: [OFFER], total: 1, page: 0, size: 24 });
+      await fixture.whenStable();
+      return [request.request.params.get('shelf'), request.request.params.get('cymbals')];
+    };
+    await openFinds({ items: [OFFER], total: 1, page: 0, size: 24 });
+    button('Only cymbals').click();
+    expect(await asked()).toEqual(['NEW', 'true']);
+    button('Saved').click();
+    expect(await asked()).toEqual(['SAVED', 'true']);
+    button('Not a cymbal?').click();
+    expect(await asked()).toEqual(['SET_ASIDE', 'false']);
+    expect(button('✓ Only cymbals')).toBeUndefined();
+    button('New').click();
+    expect(await asked()).toEqual(['NEW', 'true']);
+    button('✓ Only cymbals').click();
+    expect(await asked()).toEqual(['NEW', 'false']);
+    expect(localStorage.getItem('scout.only-cymbals')).toBe('false');
   });
 
   it('sets aside what is no cymbal, and brings it back', async () => {
