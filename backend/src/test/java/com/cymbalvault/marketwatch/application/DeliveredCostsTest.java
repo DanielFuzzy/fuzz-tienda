@@ -326,7 +326,7 @@ class DeliveredCostsTest {
             "ebay", "EBAY_US", EquipmentCategory.ELECTRIC_GUITARS, guitar, null, Instant.now());
     assertThat(
             costs.quote(
-                new OfferRow(offer, ReviewState.NEW, null, null, 0, null, null),
+                new OfferRow(offer, ReviewState.NEW, null, null, 0, null, null, null),
                 new DeliveredCosts.Memo()))
         .isNull();
   }
@@ -339,7 +339,7 @@ class DeliveredCostsTest {
     DiscoveredOffer offer =
         DiscoveredOffer.found(
             "ebay", "EBAY_US", EquipmentCategory.CYMBALS, listing, null, Instant.now());
-    return new OfferRow(offer, ReviewState.NEW, null, null, 0, search, correction);
+    return new OfferRow(offer, ReviewState.NEW, null, null, 0, search, correction, null);
   }
 
   private static QuoteCorrection correction(

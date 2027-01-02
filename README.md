@@ -60,6 +60,8 @@ when two of them are the same model. The repository is called `fuzz-tienda` for 
   with each line of the calculation, its formula and Estafeta's limits, to check it before buying.
   **Estimate profit** works out what it would sell for in Mexico and what that leaves. It reads the listing itself, and
   you correct it with a typed or spoken note.
+  **Make an offer** suggests an amount, shows the cost and profit at that price and copies it for eBay. You send it
+  there yourself, and note here whether it waits, was accepted or not.
 - **Offers on the price**: where the shop switches it on, signed-in clients propose their own price for a used cymbal
   that can be bought. Admins accept it, decline it or name a price of their own on the page Offers, and clients see
   the answer under My offers. Off at first. The checkout charges the agreed price.

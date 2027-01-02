@@ -62,6 +62,10 @@
     <p class="notice error" role="alert">{{ problem }}</p>
   }
 
+  @if (!quote()) {
+    <cv-make-offer [offer]="o" (changed)="detail.reload()" />
+  }
+
   @if (o.hidden) {
     <p class="notice">
       {{
@@ -87,6 +91,7 @@
     @let q = quote()!;
     <section class="panel">
       <cv-quote-card [offer]="o" [busy]="busy()" [link]="false" (corrected)="correct($event)" />
+      <cv-make-offer [offer]="o" (changed)="detail.reload()" />
     </section>
 
     <cv-quote-steps [quote]="q" />

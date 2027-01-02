@@ -9,11 +9,13 @@ import com.cymbalvault.marketwatch.application.ScoutViews.Amount;
 import com.cymbalvault.marketwatch.application.ScoutViews.CriteriaView;
 import com.cymbalvault.marketwatch.application.ScoutViews.OfferView;
 import com.cymbalvault.marketwatch.application.ScoutViews.PolicyView;
+import com.cymbalvault.marketwatch.application.ScoutViews.ProposalView;
 import com.cymbalvault.marketwatch.application.ScoutViews.QuoteView;
 import com.cymbalvault.marketwatch.application.ScoutViews.ScheduleView;
 import com.cymbalvault.marketwatch.application.ScoutViews.VerdictView;
 import com.cymbalvault.marketwatch.domain.DiscoveredOffer;
 import com.cymbalvault.marketwatch.domain.Listing;
+import com.cymbalvault.marketwatch.domain.Proposal;
 import com.cymbalvault.marketwatch.domain.Schedule;
 import com.cymbalvault.marketwatch.domain.SearchCriteria;
 import com.cymbalvault.marketwatch.domain.Verdict;
@@ -127,9 +129,20 @@ final class Mapping {
         row.state(),
         row.note(),
         verdict(row.verdict()),
+        proposal(row.proposal()),
         row.reviewVersion(),
         // Only together with the content it is worked out from (ADR 0056).
         hidden ? null : quote.apply(row));
+  }
+
+  private static ProposalView proposal(Proposal sent) {
+    return sent == null
+        ? null
+        : new ProposalView(
+            amount(sent.amount(), sent.currency()),
+            sent.sentAt(),
+            sent.answer(),
+            sent.answeredAt());
   }
 
   private static VerdictView verdict(Verdict verdict) {

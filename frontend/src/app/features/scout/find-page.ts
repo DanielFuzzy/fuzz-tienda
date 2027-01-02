@@ -5,6 +5,7 @@ import { describeError } from '../../core/api/problem';
 import { LocalDatePipe, TranslatePipe } from '../../shared/i18n/i18n';
 import { Money, formatMoney } from '../../shared/money';
 import { CONDITIONS, CorrectionInput, FORMATS, OfferDetail, ScoutApi, safeLink } from './scout.api';
+import { MakeOffer } from './make-offer';
 import { QuoteCard } from './quote-card';
 import { QuoteSteps } from './quote-steps';
 
@@ -14,7 +15,7 @@ import { QuoteSteps } from './quote-steps';
  */
 @Component({
   selector: 'cv-find-page',
-  imports: [LocalDatePipe, QuoteCard, QuoteSteps, RouterLink, TranslatePipe],
+  imports: [LocalDatePipe, MakeOffer, QuoteCard, QuoteSteps, RouterLink, TranslatePipe],
   templateUrl: './find-page.html',
   styleUrl: './find-page.scss',
 })

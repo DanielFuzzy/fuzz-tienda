@@ -64,6 +64,7 @@ const OFFER: Offer = {
   state: 'NEW',
   note: null,
   verdict: null,
+  proposal: null,
   reviewVersion: 2,
   quote: null,
 };
@@ -278,6 +279,7 @@ describe('Gear Scout', () => {
     const judged: Offer = {
       ...OFFER,
       state: 'SAVED',
+      proposal: null,
       reviewVersion: 3,
       verdict: {
         good: true,

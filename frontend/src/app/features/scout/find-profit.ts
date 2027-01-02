@@ -20,7 +20,7 @@ import {
 } from '../pricing/pricing.api';
 import { ProfitFigures } from '../pricing/profit-figures';
 import { ScanNote } from '../ingestion/scan-note';
-import { CymbalReading, DAMAGES, Offer } from './scout.api';
+import { CymbalReading, DAMAGES, Offer, ScoutApi } from './scout.api';
 
 const LOOK_AGAIN = 4000;
 /** A search ends within minutes. After this, the owner can still look again. */
@@ -75,6 +75,7 @@ function whole(cymbal: PartlyKnown): PricedCymbal | null {
 export class FindProfit {
   private readonly http = inject(HttpClient);
   private readonly pricing = inject(PricingApi);
+  private readonly scout = inject(ScoutApi);
 
   readonly offer = input.required<Offer>();
 
@@ -224,6 +225,13 @@ export class FindProfit {
   private readonly looks = signal(0);
 
   constructor() {
+    effect(() => {
+      const view = this.view();
+      const id = this.id();
+      if (view) {
+        this.scout.estimates.update((all) => ({ ...all, [id]: view.suggestion.price }));
+      }
+    });
     effect((onCleanup) => {
       if (this.open() && this.view()?.research.searching && this.looks() < MOST_LOOKS) {
         const timer = setTimeout(() => void this.look(), LOOK_AGAIN);

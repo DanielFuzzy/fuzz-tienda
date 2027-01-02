@@ -4,6 +4,7 @@ import static com.cymbalvault.CsrfCookie.csrfCookie;
 import static com.cymbalvault.ScoutProviderStub.listing;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.anonymous;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -215,6 +216,50 @@ class ScoutApiIT {
 
     decide(good, 2, "RESTORE", null).andExpect(status().isNoContent());
     owner(get(API + "/verdicts")).andExpect(jsonPath("$.good").value(0));
+  }
+
+  @Test
+  void takesNoteOfAnOfferThatTheOwnerSent() throws Exception {
+    market.pages.add(List.of(listing("p1", "75.00"), listing("p2", "90.00")));
+    run(subscriptionOf(create(stub())));
+    worker.drain();
+    String offer = API + "/opportunities/" + offerId("p1");
+
+    owner(get(offer + "/quote?price=50"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.price.amount").value(50.0));
+    owner(get(offer + "/quote?price=0")).andExpect(status().isUnprocessableContent());
+    owner(get(offer)).andExpect(jsonPath("$.offer.price.amount").value(75.0));
+
+    send(put(offer + "/proposal"), "{'version':0,'amount':75}")
+        .andExpect(status().isUnprocessableContent())
+        .andExpect(jsonPath("$.code").value("scout_offer_too_high"));
+    send(put(offer + "/proposal"), "{'version':0,'amount':50}")
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.state").value("CONTACTED"))
+        .andExpect(jsonPath("$.proposal.amount.currency").value("USD"))
+        .andExpect(jsonPath("$.proposal.answer").value("WAITING"));
+    owner(get(API + "/opportunities?shelf=OFFERED")).andExpect(jsonPath("$.total").value(1));
+    send(put(offer + "/proposal"), "{'version':0,'amount':55}").andExpect(status().isConflict());
+
+    send(post(offer + "/proposal/answer"), "{'version':1,'accepted':false}")
+        .andExpect(jsonPath("$.proposal.answer").value("DECLINED"));
+    send(post(offer + "/proposal/answer"), "{'version':2,'accepted':true}")
+        .andExpect(status().isConflict());
+    send(put(offer + "/proposal"), "{'version':2,'amount':60}")
+        .andExpect(jsonPath("$.proposal.amount.amount").value(60.0))
+        .andExpect(jsonPath("$.proposal.answer").value("WAITING"));
+
+    repository.forget("stub", Instant.now().plusSeconds(60), Instant.now());
+    owner(get(offer))
+        .andExpect(jsonPath("$.offer.removed").value(true))
+        .andExpect(jsonPath("$.offer.proposal.amount.amount").value(60.0))
+        .andExpect(jsonPath("$.decisions.length()").value(3));
+    send(delete(offer + "/proposal?version=3"), "{}")
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.proposal").doesNotExist())
+        .andExpect(jsonPath("$.state").value("SAVED"));
+    mvc.perform(put(offer + "/proposal")).andExpect(status().is4xxClientError());
   }
 
   private ResultActions judge(String offer, String json) throws Exception {

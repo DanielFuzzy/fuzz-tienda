@@ -1,0 +1,172 @@
+@if (sent(); as one) {
+  <section class="sent" [class]="one.answer.toLowerCase()">
+    <p>
+      <strong>
+        @switch (one.answer) {
+          @case ('WAITING') {
+            {{ 'Your offer of {0} is waiting' | t: formatMoney(one.amount, true) }}
+          }
+          @case ('ACCEPTED') {
+            {{ 'The seller accepted {0}' | t: formatMoney(one.amount, true) }}
+          }
+          @case ('DECLINED') {
+            {{ 'The seller didn’t take {0}' | t: formatMoney(one.amount, true) }}
+          }
+        }
+      </strong>
+      <span class="muted">{{ 'sent {0}' | t: (one.sentAt | date: 'd MMM, HH:mm') }}</span>
+    </p>
+    @if (one.answer === 'WAITING') {
+      <p class="muted">{{ 'eBay tells you the answer, not this app. Note it here:' | t }}</p>
+      <div class="actions">
+        <button type="button" class="button yes" [disabled]="busy()" (click)="answer(true)">
+          {{ 'It was accepted' | t }}
+        </button>
+        <button type="button" class="button no" [disabled]="busy()" (click)="answer(false)">
+          {{ 'Declined or expired' | t }}
+        </button>
+        <button type="button" class="text-button" [disabled]="busy()" (click)="withdraw()">
+          {{ 'I never sent it' | t }}
+        </button>
+      </div>
+    } @else if (one.answer === 'ACCEPTED' && offer().state !== 'PURCHASED') {
+      <p>{{ 'Pay it on eBay, then follow the purchase here.' | t }}</p>
+      @if (offer().category === 'CYMBALS') {
+        <div class="actions">
+          <a class="button yes" routerLink="/imports/new" [queryParams]="{ offer: offer().id }">
+            {{ 'I paid it' | t }}
+          </a>
+        </div>
+      }
+    }
+  </section>
+}
+
+@if (possible() && !open() && sent()?.answer !== 'WAITING' && sent()?.answer !== 'ACCEPTED') {
+  <button type="button" class="button open" (click)="again()">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M4 12V4h8l8 8-8 8z" />
+      <path d="M8 8h.01" />
+    </svg>
+    {{ (sent() ? 'Make another offer' : 'Make an offer') | t }}
+  </button>
+}
+
+@if (possible() && open()) {
+  <section class="panel-offer">
+    <header>
+      <h3>{{ 'Make an offer' | t }}</h3>
+      <button type="button" class="text-button" (click)="open.set(false)">
+        {{ 'Close' | t }}
+      </button>
+    </header>
+
+    <div class="amounts">
+      <div class="field">
+        <label [for]="'offer-amount-' + offer().id">
+          {{ 'Your offer, in {0}' | t: offer().price!.currency }}
+        </label>
+        <input
+          #field
+          [id]="'offer-amount-' + offer().id"
+          type="number"
+          min="1"
+          step="0.01"
+          inputmode="decimal"
+          [value]="shown()"
+          (input)="typed.set(field.value)"
+        />
+      </div>
+      <div class="choices">
+        @for (choice of choices(); track choice) {
+          <button
+            type="button"
+            class="choice"
+            [attr.aria-pressed]="amount() === choice"
+            (click)="typed.set('' + choice)"
+          >
+            {{ inListing(choice) }}
+          </button>
+        }
+        <span class="muted">{{ 'asking {0}' | t: formatMoney(offer().price!) }}</span>
+      </div>
+    </div>
+
+    @if (amount() === null) {
+      <p class="notice">
+        {{ 'Enter an amount below the asking price of {0}.' | t: formatMoney(offer().price!) }}
+      </p>
+    } @else if (offer().quote) {
+      <dl class="figures" aria-live="polite">
+        <div>
+          <dt>{{ 'Delivered in Mexico' | t }}</dt>
+          <dd>{{ quote()?.totalInPesos ? pesos(quote()!.totalInPesos!.amount) : '–' }}</dd>
+        </div>
+        <div>
+          <dt>{{ 'You save' | t }}</dt>
+          <dd class="gain">{{ saved() === null ? '–' : pesos(saved()!) }}</dd>
+        </div>
+        <div>
+          <dt>{{ 'Estimated profit' | t }}</dt>
+          <dd [class.gain]="(profit() ?? 0) > 0" [class.loss]="(profit() ?? 0) < 0">
+            {{ profit() === null ? '–' : pesos(profit()!) }}
+          </dd>
+        </div>
+      </dl>
+      @if (taxFree()) {
+        <p class="free">✓ {{ 'At this price it pays no Mexican import tax.' | t }}</p>
+      }
+      @if (unestimated()) {
+        <p class="muted">{{ 'Press “Estimate profit” above to see the profit too.' | t }}</p>
+      }
+      @if (failed(); as problem) {
+        <p class="notice error" role="alert">{{ problem }}</p>
+      }
+    }
+
+    <p class="watch">
+      <b aria-hidden="true">!</b>
+      {{ 'If the seller accepts, you have to buy it. Offer only what you are ready to pay.' | t }}
+    </p>
+
+    <ol class="steps">
+      <li>
+        @if (amount() !== null && link()) {
+          <a
+            class="button go"
+            [href]="link()"
+            target="_blank"
+            rel="noopener noreferrer nofollow"
+            (click)="copy()"
+          >
+            {{ 'Copy {0} and open {1}' | t: inListing(amount()!) : offer().providerName }}
+          </a>
+        } @else {
+          <button type="button" class="button" disabled>
+            {{ 'Copy it and open {0}' | t: offer().providerName }}
+          </button>
+        }
+        <small role="status">
+          {{ copied() ?? ('There, press its offer button, paste the amount and confirm.' | t) }}
+        </small>
+      </li>
+      <li>
+        <button
+          type="button"
+          class="button"
+          [disabled]="busy() || amount() === null"
+          (click)="send()"
+        >
+          {{ 'I sent it' | t }}
+        </button>
+        <small>{{
+          'So you can see which offers are waiting. Nothing is sent from here.' | t
+        }}</small>
+      </li>
+    </ol>
+  </section>
+}
+
+@if (error(); as problem) {
+  <p class="notice error" role="alert">{{ problem }}</p>
+}

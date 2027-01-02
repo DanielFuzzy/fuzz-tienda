@@ -18,6 +18,7 @@ import {
   OfferDetail,
   Overview,
   PRIORITIES,
+  PROPOSALS,
   Page,
   Provider,
   REVIEW_STATES,
@@ -35,6 +36,7 @@ import {
   safeLink,
 } from './scout.api';
 import { SearchForm } from './search-form';
+import { MakeOffer } from './make-offer';
 import { QuoteCard } from './quote-card';
 import { VerdictForm } from './verdict-form';
 
@@ -50,6 +52,7 @@ const TABS: Tab[] = ['overview', 'finds', 'searches', 'sources', 'activity'];
   imports: [
     FromServerPipe,
     LocalDatePipe,
+    MakeOffer,
     QuoteCard,
     RouterLink,
     SearchForm,
@@ -88,6 +91,7 @@ export class ScoutPage {
   protected readonly priorities = PRIORITIES;
   protected readonly shelves = SHELVES;
   protected readonly shelfKeys = Object.keys(SHELVES) as Shelf[];
+  protected readonly proposals = PROPOSALS;
   protected readonly reviewStates = REVIEW_STATES;
   protected readonly decisions = DECISIONS;
   protected readonly runStatuses = RUN_STATUSES;
@@ -162,6 +166,9 @@ export class ScoutPage {
     const shelf = this.shelf();
     const items = this.offers.hasValue() ? this.offers.value().items : [];
     return items.filter((offer) => {
+      if (shelf === 'OFFERED') {
+        return !offer.proposal;
+      }
       if (shelf === 'GOOD_DEALS' || shelf === 'NOT_DEALS') {
         return offer.verdict?.good !== (shelf === 'GOOD_DEALS');
       }
@@ -273,7 +280,6 @@ export class ScoutPage {
     return this.act(() => this.api.decide(offer, action, reason?.trim() || null));
   }
 
-  /** Keeps the verdict and changes only this find on the page. */
   /** The owner's own diameter, weight, box or country of manufacture, and the total follows. */
   protected async correct(offer: Offer, correction: CorrectionInput): Promise<void> {
     this.busy.set(true);
@@ -281,13 +287,7 @@ export class ScoutPage {
     this.message.set(null);
     try {
       const corrected = await this.api.correct(offer, correction);
-      this.offers.update(
-        (page) =>
-          page && {
-            ...page,
-            items: page.items.map((each) => (each.id === corrected.id ? corrected : each)),
-          },
-      );
+      this.replace(corrected);
     } catch (error) {
       this.error.set(describeError(error));
     } finally {
@@ -295,19 +295,30 @@ export class ScoutPage {
     }
   }
 
+  /** An offer that was sent or answered. The find stays in sight, whatever the shelf. */
+  protected proposed(offer: Offer): void {
+    this.replace(offer);
+    this.detail.reload();
+  }
+
+  private replace(changed: Offer): void {
+    this.offers.update(
+      (page) =>
+        page && {
+          ...page,
+          items: page.items.map((each) => (each.id === changed.id ? changed : each)),
+        },
+    );
+  }
+
+  /** Keeps the verdict and changes only this find on the page. */
   protected async judge(offer: Offer, verdict: VerdictInput): Promise<void> {
     this.busy.set(true);
     this.error.set(null);
     this.message.set(null);
     try {
       const judged = await this.api.judge(offer, verdict);
-      this.offers.update(
-        (page) =>
-          page && {
-            ...page,
-            items: page.items.map((each) => (each.id === judged.id ? judged : each)),
-          },
-      );
+      this.replace(judged);
       this.judged.set(judged.id);
       this.verdicts.reload();
       this.detail.reload();

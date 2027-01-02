@@ -15,6 +15,7 @@ import com.cymbalvault.marketwatch.domain.ExecutionTrigger;
 import com.cymbalvault.marketwatch.domain.ImportQuote;
 import com.cymbalvault.marketwatch.domain.ItemCondition;
 import com.cymbalvault.marketwatch.domain.Priority;
+import com.cymbalvault.marketwatch.domain.Proposal;
 import com.cymbalvault.marketwatch.domain.QuoteCorrection;
 import com.cymbalvault.marketwatch.domain.ReviewState;
 import com.cymbalvault.marketwatch.domain.Schedule;
@@ -136,6 +137,10 @@ public final class ScoutViews {
       String errorDetail,
       List<String> criteriaNotes) {}
 
+  /** The offer that the owner says to have sent on the marketplace. */
+  public record ProposalView(
+      Amount amount, Instant sentAt, Proposal.Answer answer, Instant answeredAt) {}
+
   /**
    * An offer as the owner may see it now. When what the provider said is older than its terms
    * allow, {@code hidden} is true and its content is left out until it is checked again.
@@ -170,6 +175,7 @@ public final class ScoutViews {
       ReviewState state,
       String note,
       VerdictView verdict,
+      ProposalView proposal,
       long reviewVersion,
       QuoteView quote) {}
 
