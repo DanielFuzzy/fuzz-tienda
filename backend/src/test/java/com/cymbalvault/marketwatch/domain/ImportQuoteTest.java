@@ -24,6 +24,12 @@ class ImportQuoteTest {
     assertThat(quote.importTax()).isEqualByComparingTo("38.00");
     assertThat(quote.iva()).isEqualByComparingTo("2.88");
     assertThat(quote.total()).isEqualByComparingTo("302.44");
+    assertThat(quote.salesTaxBase()).isEqualByComparingTo("225.00");
+    assertThat(quote.realKilos()).isEqualByComparingTo("2.5");
+    assertThat(quote.feeBase()).isEqualByComparingTo("15");
+    assertThat(quote.extraKilos()).isEqualByComparingTo("3");
+    assertThat(quote.longestCm()).isEqualByComparingTo("55");
+    assertThat(quote.girthCm()).isEqualByComparingTo("181");
   }
 
   @Test

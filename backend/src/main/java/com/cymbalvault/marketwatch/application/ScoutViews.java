@@ -24,6 +24,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -172,6 +173,59 @@ public final class ScoutViews {
       long reviewVersion,
       QuoteView quote) {}
 
+  /** The rates of Estafeta Members that every quote uses, so that each step can be checked. */
+  public record RatesView(
+      String checked,
+      String warehouse,
+      BigDecimal salesTaxPercent,
+      boolean salesTaxOnShipping,
+      BigDecimal lowFeeUpTo,
+      BigDecimal lowFee,
+      BigDecimal fee,
+      int kilosIncluded,
+      BigDecimal perKilo,
+      BigDecimal volumetricDivisor,
+      List<String> northAmerica,
+      BigDecimal taxFreeUpTo,
+      BigDecimal lowerImportTaxUpTo,
+      BigDecimal lowerImportTaxPercent,
+      BigDecimal higherImportTaxPercent,
+      BigDecimal otherImportTaxPercent,
+      BigDecimal ivaPercent,
+      BigDecimal mostValue,
+      BigDecimal mostKilos,
+      BigDecimal longestCm,
+      BigDecimal mostGirthCm,
+      BigDecimal boxMarginCm,
+      BigDecimal boxHeightCm) {
+
+    static final RatesView CURRENT =
+        new RatesView(
+            EstafetaRates.CHECKED.toString(),
+            EstafetaRates.WAREHOUSE.country() + " " + EstafetaRates.WAREHOUSE.postalCode(),
+            EstafetaRates.SALES_TAX.movePointRight(2),
+            EstafetaRates.SALES_TAX_ON_SHIPPING,
+            EstafetaRates.LOW_FEE_UP_TO,
+            EstafetaRates.LOW_FEE,
+            EstafetaRates.FEE,
+            EstafetaRates.KILOS_INCLUDED,
+            EstafetaRates.PER_KILO,
+            EstafetaRates.VOLUMETRIC_DIVISOR,
+            EstafetaRates.NORTH_AMERICA.stream().sorted(Comparator.reverseOrder()).toList(),
+            EstafetaRates.TAX_FREE_UP_TO,
+            EstafetaRates.LOWER_IMPORT_TAX_UP_TO,
+            EstafetaRates.LOWER_IMPORT_TAX.movePointRight(2),
+            EstafetaRates.HIGHER_IMPORT_TAX.movePointRight(2),
+            EstafetaRates.OTHER_IMPORT_TAX.movePointRight(2),
+            EstafetaRates.IVA.movePointRight(2),
+            EstafetaRates.MOST_VALUE,
+            EstafetaRates.MOST_KILOS,
+            EstafetaRates.LONGEST_CM,
+            EstafetaRates.MOST_GIRTH_CM,
+            EstafetaRates.BOX_MARGIN_CM,
+            EstafetaRates.BOX_HEIGHT_CM);
+  }
+
   /** A box in centimetres. */
   public record BoxView(BigDecimal length, BigDecimal width, BigDecimal height) {}
 
@@ -230,7 +284,15 @@ public final class ScoutViews {
       boolean shippingForLaredo,
       String shippingFor,
       String ratesChecked,
-      CorrectionView correction) {
+      CorrectionView correction,
+      Amount shippingOriginal,
+      BigDecimal realKilos,
+      BigDecimal salesTaxBase,
+      BigDecimal feeBase,
+      BigDecimal extraKilos,
+      BigDecimal longestCm,
+      BigDecimal girthCm,
+      RatesView rates) {
 
     public enum Status {
       QUOTED,
@@ -269,6 +331,7 @@ public final class ScoutViews {
       private boolean forLaredo;
       private String shippingFor;
       private CorrectionView correction;
+      private Amount shippingOriginal;
 
       Builder status(Status value) {
         status = value;
@@ -326,6 +389,11 @@ public final class ScoutViews {
       Builder original(Amount amount, LocalDate rateDate) {
         original = amount;
         originalRateDate = rateDate;
+        return this;
+      }
+
+      Builder shippingOriginal(Amount amount) {
+        shippingOriginal = amount;
         return this;
       }
 
@@ -388,7 +456,15 @@ public final class ScoutViews {
             forLaredo,
             shippingFor,
             EstafetaRates.CHECKED.toString(),
-            correction);
+            correction,
+            shippingOriginal,
+            q == null ? null : q.realKilos(),
+            q == null ? null : q.salesTaxBase(),
+            q == null ? null : q.feeBase(),
+            q == null ? null : q.extraKilos(),
+            q == null ? null : q.longestCm(),
+            q == null ? null : q.girthCm(),
+            RatesView.CURRENT);
       }
 
       private static Amount usd(BigDecimal amount) {

@@ -224,6 +224,10 @@ class DeliveredCostsTest {
     assertThat(euros.shipping().amount()).isEqualByComparingTo("11.00");
     assertThat(euros.original().currency()).isEqualTo("EUR");
     assertThat(euros.originalRateDate()).isEqualTo(TODAY);
+    assertThat(euros.shippingOriginal().amount()).isEqualByComparingTo("10.00");
+    assertThat(euros.rates().warehouse()).isEqualTo("US 78041");
+    assertThat(euros.rates().northAmerica()).containsExactly("US", "CA");
+    assertThat(euros.rates().otherImportTaxPercent()).isEqualByComparingTo("33.5");
 
     QuoteView pounds = quote(listing("Paiste 20\" 2002 Ride", "100.00", "GBP", "10.00"), null);
     assertThat(pounds.status()).isEqualTo(Status.NO_RATE);

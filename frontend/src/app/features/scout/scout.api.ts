@@ -355,6 +355,41 @@ export interface Quote {
     madeIn: string | null;
     changedAt: string;
   } | null;
+  shippingOriginal: Money | null;
+  realKilos: number | null;
+  salesTaxBase: number | null;
+  feeBase: number | null;
+  extraKilos: number | null;
+  longestCm: number | null;
+  girthCm: number | null;
+  rates: Rates;
+}
+
+/** The rates of Estafeta Members that every quote uses. Percentages as 8.25, amounts in USD. */
+export interface Rates {
+  checked: string;
+  warehouse: string;
+  salesTaxPercent: number;
+  salesTaxOnShipping: boolean;
+  lowFeeUpTo: number;
+  lowFee: number;
+  fee: number;
+  kilosIncluded: number;
+  perKilo: number;
+  volumetricDivisor: number;
+  northAmerica: string[];
+  taxFreeUpTo: number;
+  lowerImportTaxUpTo: number;
+  lowerImportTaxPercent: number;
+  higherImportTaxPercent: number;
+  otherImportTaxPercent: number;
+  ivaPercent: number;
+  mostValue: number;
+  mostKilos: number;
+  longestCm: number;
+  mostGirthCm: number;
+  boxMarginCm: number;
+  boxHeightCm: number;
 }
 
 /** What the owner says instead of what was read or estimated. Empty means estimated again. */

@@ -2685,6 +2685,98 @@ export const INTERFACE = {
   'Use the estimates again': 'Volver a usar las estimaciones',
   "Estafeta's address in Laredo is US 78041. Only shipping there counts in the cost delivered in Mexico.":
     'La dirección de Estafeta en Laredo es US 78041. Solo el envío ahí cuenta en el costo entregado en México.',
+  // Every step of the cost delivered in Mexico
+  'About {0} at the rate of {1}.': 'Alrededor de {0} con el tipo de cambio del {1}.',
+  'As the listing gives it': 'Como lo da la publicación',
+  'Before you buy': 'Antes de comprar',
+  'Estafeta Members imports it into Mexico': 'Estafeta Members lo importa a México',
+  'Estafeta Members is for personal use and excludes resale. Its terms for this use are not checked.':
+    'Estafeta Members es para uso personal y excluye la reventa. Sus condiciones para este uso no están revisadas.',
+  "Estafeta Members' limits": 'Límites de Estafeta Members',
+  'Estafeta delivers it to your address in Mexico': 'Estafeta lo entrega en tu dirección en México',
+  Find: 'Hallazgo',
+  'Girth up to {0} cm, the longest side and twice each other':
+    'Contorno de hasta {0} cm, el lado más largo y dos veces cada uno de los otros',
+  'Hi-hats count as a pair.': 'Los hi-hats cuentan como par.',
+  How: 'Cómo',
+  'How it travels': 'Cómo viaja',
+  'Included in the fee. There are no zones or surcharges.':
+    'Incluido en la tarifa. No hay zonas ni recargos.',
+  'It is an auction: the total uses the current bid and will go up.':
+    'Es una subasta: el total usa la puja actual y va a subir.',
+  'It starts in {0}: the United States may charge import duties on the way.':
+    'Sale de {0}: Estados Unidos podría cobrar impuestos de importación en el camino.',
+  'Its fee, the Mexican import tax and IVA on the fee':
+    'Su tarifa, el impuesto de importación de México y el IVA sobre la tarifa',
+  'Longest side up to {0} cm': 'Lado más largo de hasta {0} cm',
+  'No real weight is known, so the volumetric weight counts':
+    'No se sabe el peso real, así que cuenta el peso volumétrico',
+  'Only cymbals with a price get a cost delivered in Mexico.':
+    'Solo los platillos con precio tienen un costo entregado en México.',
+  'Sales tax is charged on the shipping too. Not confirmed yet.':
+    'El impuesto sobre ventas también se cobra sobre el envío. Aún no está confirmado.',
+  'See every step': 'Ver cada paso',
+  Step: 'Paso',
+  'Step by step': 'Paso a paso',
+  'The box is the diameter and {0} cm, square, and {1} cm high.':
+    'La caja es el diámetro más {0} cm, cuadrada, y de {1} cm de alto.',
+  'The diameter was read, not given by you. Compare it with the listing.':
+    'El diámetro se leyó, no lo diste tú. Compáralo con la publicación.',
+  'The import tax follows where it was made. Estafeta has not confirmed whether it follows where it is sent from.':
+    'El impuesto de importación sigue el país de fabricación. Estafeta no ha confirmado si sigue el país desde donde se envía.',
+  'The item is in {0}, so the United States may charge import duties.':
+    'El artículo está en {0}, así que Estados Unidos podría cobrar impuestos de importación.',
+  'The larger of {0} kg real and {1} kg volumetric':
+    'El mayor entre {0} kg reales y {1} kg volumétricos',
+  'The seller sends it to Estafeta in Laredo, Texas ({0})':
+    'El vendedor lo envía a Estafeta en Laredo, Texas ({0})',
+  'The shipping to Laredo is not known. Check it again, or ask the seller.':
+    'No se sabe el envío a Laredo. Revísalo de nuevo o pregúntale al vendedor.',
+  'The sum of the lines above': 'La suma de las líneas de arriba',
+  'The sum of the lines above, without shipping': 'La suma de las líneas de arriba, sin envío',
+  'The weight is estimated. It only matters when it is above the volumetric weight.':
+    'El peso es estimado. Solo importa cuando es mayor que el peso volumétrico.',
+  'Value of the goods up to {0}': 'Valor de la mercancía de hasta {0}',
+  'Volumetric weight': 'Peso volumétrico',
+  'Weight that counts': 'Peso que cuenta',
+  'Weight up to {0} kg': 'Peso de hasta {0} kg',
+  'What eBay gave for {0}': 'Lo que dio eBay para {0}',
+  'What the calculation assumes': 'Lo que supone el cálculo',
+  'Where it was made is not known, so the higher import tax counts. Ask the seller.':
+    'No se sabe dónde se fabricó, así que cuenta el impuesto de importación más alto. Pregúntale al vendedor.',
+  'You gave the diameter.': 'Tú diste el diámetro.',
+  'You gave the weight.': 'Tú diste el peso.',
+  'You said where it was made: {0}.': 'Dijiste dónde se fabricó: {0}.',
+  'above {0}': 'de más de {0}',
+  'and the shipping': 'y el envío',
+  'eBay charges Texas sales tax on the purchase':
+    'eBay cobra el impuesto sobre ventas de Texas en la compra',
+  'eBay gave it for {0}, not for {1}, so it is left out':
+    'eBay lo dio para {0}, no para {1}, así que no se cuenta',
+  'eBay gave none for {0}, so it is left out': 'eBay no dio ninguno para {0}, así que no se cuenta',
+  'eBay gave the shipping to Laredo.': 'eBay dio el envío a Laredo.',
+  'eBay shipping: not known yet': 'Envío de eBay: todavía no se sabe',
+  'eBay shipping: {0}': 'Envío de eBay: {0}',
+  'it was made in {0} and costs more than {1}': 'se fabricó en {0} y cuesta más de {1}',
+  'it was made in {0} and costs up to {1}': 'se fabricó en {0} y cuesta hasta {1}',
+  'it was made in {0}, outside the United States and Canada':
+    'se fabricó en {0}, fuera de Estados Unidos y Canadá',
+  only: 'solamente',
+  'shown until {0}': 'se muestra hasta el {0}',
+  'where it was made is not known': 'no se sabe dónde se fabricó',
+  '{0} cm': '{0} cm',
+  '{0} converted to dollars': '{0} convertido a dólares',
+  '{0} converted to dollars with the rate of {1}':
+    '{0} convertido a dólares con el tipo de cambio del {1}',
+  '{0} for goods {1}, and {2} × {3} for the kilos above {4}':
+    '{0} por mercancía {1}, y {2} × {3} por los kilos arriba de {4}',
+  '{0} kg': '{0} kg',
+  '{0} × {1} × {2} cm / {3}': '{0} × {1} × {2} cm / {3}',
+  '{0} × {1}%': '{0} × {1}%',
+  '{0} × {1}%, because {2}': '{0} × {1}%, porque {2}',
+  '{0} × {1}%, on the price {2}': '{0} × {1}%, sobre el precio {2}',
+  '{0}% for {1}': '{0}% para {1}',
+  '← Gear Scout': '← Gear Scout',
 } as const;
 
 /**
