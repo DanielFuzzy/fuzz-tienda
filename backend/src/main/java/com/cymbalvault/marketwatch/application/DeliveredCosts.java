@@ -8,20 +8,28 @@ import com.cymbalvault.marketwatch.application.ScoutQueries.OfferRow;
 import com.cymbalvault.marketwatch.application.ScoutQueries.SearchWords;
 import com.cymbalvault.marketwatch.application.ScoutViews.Amount;
 import com.cymbalvault.marketwatch.application.ScoutViews.QuoteView;
+import com.cymbalvault.marketwatch.domain.Availability;
 import com.cymbalvault.marketwatch.domain.BuyingFormat;
 import com.cymbalvault.marketwatch.domain.CymbalTitle;
+import com.cymbalvault.marketwatch.domain.DiscoveredOffer;
 import com.cymbalvault.marketwatch.domain.EquipmentCategory;
 import com.cymbalvault.marketwatch.domain.EstafetaRates;
 import com.cymbalvault.marketwatch.domain.ImportQuote;
 import com.cymbalvault.marketwatch.domain.ImportQuote.Box;
 import com.cymbalvault.marketwatch.domain.Listing;
 import com.cymbalvault.marketwatch.domain.QuoteCorrection;
+import com.cymbalvault.marketwatch.domain.ReviewState;
 import com.cymbalvault.shared.domain.Money;
+import com.cymbalvault.shared.domain.RuleViolationException;
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.slf4j.Logger;
@@ -74,8 +82,8 @@ class DeliveredCosts {
   /** Null for anything but a cymbal with a price, and while the content is not shown. */
   QuoteView quote(OfferRow row, Memo memo) {
     Listing listing = row.offer().listing();
-    if (row.offer().category() != EquipmentCategory.CYMBALS
-        || listing == null
+    if (listing == null
+        || !cymbal(row.offer().category(), listing.title())
         || listing.price() == null
         || listing.currency() == null) {
       return null;
@@ -187,6 +195,121 @@ class DeliveredCosts {
             mxn == null ? null : mxn.rateDate())
         .build();
   }
+
+  /**
+   * A cymbal that is not a find, described by the owner, such as one seen on another site. Worked
+   * out with the same rules, and never stored.
+   */
+  record Described(
+      BigDecimal price,
+      String currency,
+      BigDecimal shipping,
+      boolean auction,
+      String itemCountry,
+      String brand,
+      String model,
+      String type,
+      BigDecimal diameterInches,
+      Integer grams,
+      Box box,
+      String madeIn) {}
+
+  QuoteView quote(Described cymbal) {
+    if (cymbal.price() == null || cymbal.price().signum() < 0) {
+      throw new RuleViolationException("scout_quote_price", "Enter the price of the cymbal");
+    }
+    String currency =
+        cymbal.currency() == null || cymbal.currency().isBlank()
+            ? USD
+            : cymbal.currency().strip().toUpperCase(Locale.ROOT);
+    Money.currency(currency);
+    if (cymbal.shipping() != null && cymbal.shipping().signum() < 0) {
+      throw new RuleViolationException("scout_quote_shipping", "Shipping can't be negative");
+    }
+    String kind = cymbal.type() == null ? "" : cymbal.type().strip().toUpperCase(Locale.ROOT);
+    if (!kind.isEmpty() && !TYPE_WORDS.containsKey(kind)) {
+      throw new RuleViolationException("scout_quote_type", "Choose a type of cymbal");
+    }
+    String country =
+        cymbal.itemCountry() == null || cymbal.itemCountry().isBlank()
+            ? "US"
+            : cymbal.itemCountry().strip().toUpperCase(Locale.ROOT);
+    if (!country.matches("[A-Z]{2}")) {
+      throw new RuleViolationException(
+          "scout_quote_item_country", "Where the item is needs a two-letter code");
+    }
+    String title =
+        words(cymbal.brand(), cymbal.model(), kind.isEmpty() ? null : TYPE_WORDS.get(kind));
+    Listing listing =
+        new Listing(
+                "described",
+                null,
+                title,
+                null,
+                null,
+                null,
+                cymbal.price(),
+                currency,
+                cymbal.shipping(),
+                cymbal.shipping() == null ? null : currency,
+                Set.of(cymbal.auction() ? BuyingFormat.AUCTION : BuyingFormat.FIXED_PRICE),
+                country,
+                null,
+                null,
+                Availability.AVAILABLE)
+            .shippedTo(cymbal.shipping() == null ? null : EstafetaRates.WAREHOUSE);
+    DiscoveredOffer offer =
+        DiscoveredOffer.found(
+            "owner", "owner", EquipmentCategory.CYMBALS, listing, null, Instant.EPOCH);
+    QuoteCorrection correction =
+        new QuoteCorrection(
+            offer.id(),
+            cymbal.diameterInches(),
+            cymbal.grams(),
+            cymbal.box(),
+            cymbal.madeIn(),
+            Instant.EPOCH);
+    return quote(
+        new OfferRow(
+            offer,
+            ReviewState.NEW,
+            null,
+            null,
+            0,
+            new SearchWords(cymbal.brand(), cymbal.model(), null, null),
+            correction.empty() ? null : correction),
+        new Memo());
+  }
+
+  /** Words of each type that {@link CymbalTitle} reads back. */
+  private static final Map<String, String> TYPE_WORDS =
+      Map.of(
+          "CRASH", "crash",
+          "RIDE", "ride",
+          "HI_HAT", "hi-hats",
+          "SPLASH", "splash",
+          "CHINA", "china",
+          "CRASH_RIDE", "crash ride",
+          "EFFECTS", "stack",
+          "BELL", "bell",
+          "GONG", "gong");
+
+  /**
+   * A find of a cymbal search, or of a search for percussion or other equipment whose title says
+   * that it is a cymbal, since cymbals are often searched for under those kinds too.
+   */
+  static boolean cymbal(EquipmentCategory category, String title) {
+    if (category == EquipmentCategory.CYMBALS) {
+      return true;
+    }
+    if (category != EquipmentCategory.PERCUSSION && category != EquipmentCategory.OTHER) {
+      return false;
+    }
+    return title != null && CYMBAL_WORD.matcher(title).find();
+  }
+
+  private static final Pattern CYMBAL_WORD =
+      Pattern.compile("\\b(cymbals?|platillos?|hi[- ]?hats?|hihats?)\\b", Pattern.CASE_INSENSITIVE);
 
   private Optional<Converted> usd(BigDecimal amount, String currency) {
     if (USD.equals(currency)) {

@@ -66,6 +66,8 @@ weight is plain code on our own server. Saving the total with a purchase is a la
 **Every step can be checked on a page of its own.** `/scout/finds/{id}` shows how the cymbal travels, each line of the
 calculation with the formula and the rates it used, Estafeta's limits, what to check before buying and what the
 calculation assumes. The rates come with every quote, so the page shows what the server used, never a copy of its own.
+Every find links to it, and a find of a search for percussion or other equipment counts as a cymbal when its title says
+so. `/scout/quote` works out any cymbal described by hand with the same rules, and stores nothing.
 
 **This is the first time `marketwatch` uses other contexts**, and only through their API: `collection.api.CymbalWeights`
 and `currency.api.CurrentRates`. Neither refers back, so there is no cycle. A find is still never a `CymbalAsset`.

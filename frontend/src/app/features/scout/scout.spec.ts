@@ -5,7 +5,9 @@ import { provideRouter } from '@angular/router';
 import { Offer, Overview, Provider, Quote, SearchDefinition } from './scout.api';
 import { ScoutPage } from './scout-page';
 import { SearchForm } from './search-form';
-import { FindPage, checks, limits, steps } from './find-page';
+import { FindPage } from './find-page';
+import { EXAMPLE, QuotePage } from './quote-page';
+import { checks, limits, steps } from './quote-steps';
 
 const EBAY: Provider = {
   key: 'ebay',
@@ -248,7 +250,7 @@ describe('Gear Scout', () => {
     expect(page.textContent).toContain('From eBay');
     expect(page.textContent).toContain('Zildjian K Custom Dark Crash 18');
     expect(page.textContent).toContain('$189.99 · $35.00 shipping');
-    const link = page.querySelector<HTMLAnchorElement>('a.button')!;
+    const link = page.querySelector<HTMLAnchorElement>('a.button[target=_blank]')!;
     expect(link.href).toBe('https://www.ebay.com/itm/1');
     expect(link.rel).toContain('noopener');
     expect(link.target).toBe('_blank');
@@ -542,6 +544,12 @@ describe('FindPage', () => {
     expect(page.textContent).toContain('$18.00 × 16%');
     expect(page.textContent).toContain('$302.44');
     expect(page.textContent).toContain('Sales tax is charged on the shipping too.');
+    expect(page.textContent).toContain('Origin, taxes and prices');
+    expect(page.textContent).toContain('Mexican import tax (tariff)');
+    expect(page.textContent).toContain(
+      'Made in US or CA: 0% up to $50.00, 17% up to $117.00, 19% above.',
+    );
+    expect(page.textContent).toContain('IVA');
   });
 
   it('flags what to check before buying and the limits that are broken', () => {
@@ -566,5 +574,33 @@ describe('FindPage', () => {
       'It is an auction: the total uses the current bid and will go up.',
     ]);
     expect(steps(risky)).toHaveLength(2);
+  });
+});
+
+describe('QuotePage', () => {
+  it('works out the example of the issue at once, with every step', async () => {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+    });
+    const http = TestBed.inject(HttpTestingController);
+    const fixture = TestBed.createComponent(QuotePage);
+    fixture.detectChanges();
+    const sent = await vi.waitFor(() => http.expectOne('/api/marketwatch/quotes'));
+    expect(sent.request.body).toEqual(EXAMPLE);
+    sent.flush(QUOTE);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const page: HTMLElement = fixture.nativeElement;
+    expect(page.textContent).toContain('Total delivered in Mexico');
+    expect(page.textContent).toContain('$302.44');
+
+    const price = page.querySelector<HTMLInputElement>('#quote-price')!;
+    price.value = '120';
+    page.querySelector('form')!.dispatchEvent(new Event('submit'));
+    expect(http.expectOne('/api/marketwatch/quotes').request.body).toMatchObject({
+      price: 120,
+      type: 'RIDE',
+      madeIn: 'US',
+    });
   });
 });

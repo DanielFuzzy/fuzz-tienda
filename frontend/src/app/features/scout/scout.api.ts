@@ -392,6 +392,24 @@ export interface Rates {
   boxHeightCm: number;
 }
 
+/** A cymbal that is no find, described by hand, to work out what it costs delivered. */
+export interface DescribedCymbal {
+  price: number | null;
+  currency: string;
+  shipping: number | null;
+  auction: boolean;
+  itemCountry: string | null;
+  brand: string | null;
+  model: string | null;
+  type: CymbalType | null;
+  diameterInches: number | null;
+  grams: number | null;
+  boxLength: number | null;
+  boxWidth: number | null;
+  boxHeight: number | null;
+  madeIn: string | null;
+}
+
 /** What the owner says instead of what was read or estimated. Empty means estimated again. */
 export interface CorrectionInput {
   diameterInches: number | null;
@@ -597,6 +615,10 @@ export class ScoutApi {
         note,
       }),
     );
+  }
+
+  quote(cymbal: DescribedCymbal): Promise<Quote> {
+    return firstValueFrom(this.http.post<Quote>('/api/marketwatch/quotes', cymbal));
   }
 
   correct(offer: Offer, correction: CorrectionInput): Promise<Offer> {

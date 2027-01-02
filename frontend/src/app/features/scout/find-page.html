@@ -67,138 +67,23 @@
       }}
     </p>
   } @else if (!quote()) {
-    <p class="muted">{{ 'Only cymbals with a price get a cost delivered in Mexico.' | t }}</p>
+    <p class="notice">
+      {{
+        (o.price
+          ? 'This find is not a cymbal search, so it gets no cost delivered in Mexico. Search it as cymbals, or work it out by hand.'
+          : 'The listing gives no price, so there is nothing to work out yet. Check it again.'
+        ) | t
+      }}
+    </p>
+    <p>
+      <a class="button" routerLink="/scout/quote">{{ 'Work out a delivered cost' | t }}</a>
+    </p>
   } @else {
     @let q = quote()!;
     <section class="panel">
       <cv-quote-card [offer]="o" [busy]="busy()" [link]="false" (corrected)="correct($event)" />
     </section>
 
-    <section class="panel">
-      <h2>{{ 'How it travels' | t }}</h2>
-      <ol class="route">
-        <li>
-          <strong>{{
-            'The seller sends it to Estafeta in Laredo, Texas ({0})' | t: q.rates.warehouse
-          }}</strong>
-          <span>{{
-            q.shipping
-              ? ('eBay shipping: {0}' | t: money(q.shipping))
-              : ('eBay shipping: not known yet' | t)
-          }}</span>
-          @if (q.outsideUs) {
-            <span class="warn">{{
-              'It starts in {0}: the United States may charge import duties on the way.'
-                | t: q.itemCountry
-            }}</span>
-          }
-        </li>
-        <li>
-          <strong>{{ 'eBay charges Texas sales tax on the purchase' | t }}</strong>
-          <span>{{ '{0}% for {1}' | t: q.rates.salesTaxPercent : q.rates.warehouse }}</span>
-        </li>
-        <li>
-          <strong>{{ 'Estafeta Members imports it into Mexico' | t }}</strong>
-          <span>{{ 'Its fee, the Mexican import tax and IVA on the fee' | t }}</span>
-        </li>
-        <li>
-          <strong>{{ 'Estafeta delivers it to your address in Mexico' | t }}</strong>
-          <span>{{ 'Included in the fee. There are no zones or surcharges.' | t }}</span>
-        </li>
-      </ol>
-    </section>
-
-    <section class="panel">
-      <h2>{{ 'Step by step' | t }}</h2>
-      @if (missing(); as sentence) {
-        <p class="notice">{{ sentence }}</p>
-      }
-      <table class="steps">
-        <thead>
-          <tr>
-            <th scope="col">{{ 'Step' | t }}</th>
-            <th scope="col">{{ 'How' | t }}</th>
-            <th scope="col" class="amount">{{ 'Amount' | t }}</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (step of steps(); track step.name) {
-            <tr [class.sum]="$last && q.status === 'QUOTED'">
-              <th scope="row">{{ step.name }}</th>
-              <td>{{ step.how }}</td>
-              <td class="amount">{{ step.amount }}</td>
-            </tr>
-          }
-        </tbody>
-      </table>
-      @if (q.totalInPesos; as pesos) {
-        <p>
-          {{
-            'About {0} at the rate of {1}.'
-              | t: formatMoney(pesos) : (q.pesoRateDate | date: 'd MMM y')
-          }}
-        </p>
-      }
-    </section>
-
-    <section class="panel">
-      <h2>{{ "Estafeta Members' limits" | t }}</h2>
-      <ul class="checks">
-        @for (limit of limits(); track limit.name) {
-          <li [class.bad]="!limit.ok">
-            <span aria-hidden="true">{{ limit.ok ? '✓' : '✗' }}</span>
-            {{ limit.name }}: {{ limit.value }}
-          </li>
-        }
-      </ul>
-    </section>
-
-    <section class="panel">
-      <h2>{{ 'Before you buy' | t }}</h2>
-      <ul class="checks">
-        @for (check of checks(); track check.text) {
-          <li [class.warn]="!check.ok">
-            <span aria-hidden="true">{{ check.ok ? '✓' : '!' }}</span>
-            {{ check.text }}
-          </li>
-        }
-      </ul>
-    </section>
-
-    <section class="panel">
-      <h2>{{ 'What the calculation assumes' | t }}</h2>
-      <ul>
-        <li>
-          {{
-            "Estafeta Members' rates as checked in {0}."
-              | t: (q.rates.checked + '-01' | date: 'MMMM y')
-          }}
-        </li>
-        <li>
-          {{
-            'The box is the diameter and {0} cm, square, and {1} cm high.'
-              | t: q.rates.boxMarginCm : q.rates.boxHeightCm
-          }}
-        </li>
-        @if (q.rates.salesTaxOnShipping) {
-          <li>{{ 'Sales tax is charged on the shipping too. Not confirmed yet.' | t }}</li>
-        }
-        <li>
-          {{
-            'The import tax follows where it was made. Estafeta has not confirmed whether it follows where it is sent from.'
-              | t
-          }}
-        </li>
-        <li>
-          {{
-            'Estafeta Members is for personal use and excludes resale. Its terms for this use are not checked.'
-              | t
-          }}
-        </li>
-        @if (q.pair) {
-          <li>{{ 'Hi-hats count as a pair.' | t }}</li>
-        }
-      </ul>
-    </section>
+    <cv-quote-steps [quote]="q" />
   }
 }

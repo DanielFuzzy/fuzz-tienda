@@ -6,10 +6,10 @@ import com.cymbalvault.marketwatch.application.ScoutQueries.OfferFilter;
 import com.cymbalvault.marketwatch.application.ScoutQueries.OfferRow;
 import com.cymbalvault.marketwatch.application.ScoutViews.OfferDetail;
 import com.cymbalvault.marketwatch.application.ScoutViews.OfferView;
+import com.cymbalvault.marketwatch.application.ScoutViews.QuoteView;
 import com.cymbalvault.marketwatch.application.ScoutViews.VerdictsView;
 import com.cymbalvault.marketwatch.domain.Decision;
 import com.cymbalvault.marketwatch.domain.DecisionAction;
-import com.cymbalvault.marketwatch.domain.EquipmentCategory;
 import com.cymbalvault.marketwatch.domain.OfferRepository;
 import com.cymbalvault.marketwatch.domain.Purchase;
 import com.cymbalvault.marketwatch.domain.QuoteCorrection;
@@ -60,6 +60,23 @@ public class ScoutInbox {
 
   /** What the owner says about the quote of a find. Empty fields count as estimated again. */
   public record CorrectionCommand(
+      BigDecimal diameterInches,
+      Integer grams,
+      BigDecimal boxLength,
+      BigDecimal boxWidth,
+      BigDecimal boxHeight,
+      String madeIn) {}
+
+  /** A cymbal that is no find, as the owner describes it, to work out what it costs delivered. */
+  public record DescribedCymbal(
+      BigDecimal price,
+      String currency,
+      BigDecimal shipping,
+      Boolean auction,
+      String itemCountry,
+      String brand,
+      String model,
+      String type,
       BigDecimal diameterInches,
       Integer grams,
       BigDecimal boxLength,
@@ -214,7 +231,9 @@ public class ScoutInbox {
   @Transactional
   public OfferView correct(UUID offerId, CorrectionCommand command) {
     OfferRow row = queries.offer(offerId).orElseThrow(ScoutInbox::noOffer);
-    if (row.offer().category() != EquipmentCategory.CYMBALS) {
+    if (!DeliveredCosts.cymbal(
+        row.offer().category(),
+        row.offer().listing() == null ? null : row.offer().listing().title())) {
       throw new RuleViolationException(
           "scout_quote_cymbals_only", "Only cymbals are quoted delivered in Mexico");
     }
@@ -227,6 +246,24 @@ public class ScoutInbox {
             command.madeIn(),
             clock.instant()));
     return view(queries.offer(offerId).orElseThrow(ScoutInbox::noOffer), clock.instant());
+  }
+
+  /** What a cymbal the owner describes costs delivered in Mexico. Nothing is stored. */
+  public QuoteView quote(DescribedCymbal cymbal) {
+    return costs.quote(
+        new DeliveredCosts.Described(
+            cymbal.price(),
+            cymbal.currency(),
+            cymbal.shipping(),
+            Boolean.TRUE.equals(cymbal.auction()),
+            cymbal.itemCountry(),
+            cymbal.brand(),
+            cymbal.model(),
+            cymbal.type(),
+            cymbal.diameterInches(),
+            cymbal.grams(),
+            QuoteCorrection.box(cymbal.boxLength(), cymbal.boxWidth(), cymbal.boxHeight()),
+            cymbal.madeIn()));
   }
 
   /** Asks the provider at once. Fails with a clear message when it can't. */

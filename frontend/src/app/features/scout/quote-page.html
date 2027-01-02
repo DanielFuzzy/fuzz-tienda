@@ -1,0 +1,161 @@
+<p>
+  <a routerLink="/scout" [queryParams]="{ tab: 'finds' }">{{ '← Gear Scout' | t }}</a>
+</p>
+
+<section class="panel">
+  <h1>{{ 'Work out a delivered cost' | t }}</h1>
+  <p class="muted">
+    {{
+      'Any cymbal, also one that Gear Scout has not found. It starts with the example of issue #138. Change what you like and press Work it out. Nothing is saved.'
+        | t
+    }}
+  </p>
+  @let c = input();
+  <form class="described" #form (submit)="$event.preventDefault(); send(form)">
+    <div class="field">
+      <label for="quote-price">{{ 'Price on eBay or the current bid' | t }}</label>
+      <input
+        id="quote-price"
+        name="price"
+        type="number"
+        min="0"
+        step="0.01"
+        inputmode="decimal"
+        [value]="c.price ?? ''"
+      />
+    </div>
+    <div class="field">
+      <label for="quote-currency">{{ 'Currency' | t }}</label>
+      <select id="quote-currency" name="currency">
+        @for (code of ['USD', 'CAD', 'EUR', 'GBP', 'MXN']; track code) {
+          <option [value]="code" [selected]="c.currency === code">{{ code }}</option>
+        }
+      </select>
+    </div>
+    <div class="field">
+      <label for="quote-shipping">{{ 'eBay shipping to Laredo' | t }}</label>
+      <input
+        id="quote-shipping"
+        name="shipping"
+        type="number"
+        min="0"
+        step="0.01"
+        inputmode="decimal"
+        [value]="c.shipping ?? ''"
+      />
+      <small>{{ 'Empty when it is not known.' | t }}</small>
+    </div>
+    <label class="check">
+      <input name="auction" type="checkbox" [checked]="c.auction" />
+      {{ 'It is an auction' | t }}
+    </label>
+    <div class="field">
+      <label for="quote-item-country">{{ 'Where the item is' | t }}</label>
+      <input
+        id="quote-item-country"
+        name="itemCountry"
+        maxlength="2"
+        [value]="c.itemCountry ?? ''"
+      />
+    </div>
+    <div class="field">
+      <label for="quote-made-in">{{ 'Made in' | t }}</label>
+      <input
+        id="quote-made-in"
+        name="madeIn"
+        maxlength="2"
+        [value]="c.madeIn ?? ''"
+        [placeholder]="'US, CA, TR…' | t"
+      />
+      <small>{{ 'Empty when it is not known: the higher import tax counts.' | t }}</small>
+    </div>
+    <div class="field">
+      <label for="quote-brand">{{ 'Brand' | t }}</label>
+      <input id="quote-brand" name="brand" maxlength="80" [value]="c.brand ?? ''" />
+    </div>
+    <div class="field">
+      <label for="quote-model">{{ 'Model' | t }}</label>
+      <input id="quote-model" name="model" maxlength="120" [value]="c.model ?? ''" />
+    </div>
+    <div class="field">
+      <label for="quote-type">{{ 'Type' | t }}</label>
+      <select id="quote-type" name="type">
+        <option value="">–</option>
+        @for (each of types; track each.type) {
+          <option [value]="each.type" [selected]="c.type === each.type">{{ each.name() }}</option>
+        }
+      </select>
+    </div>
+    <div class="field">
+      <label for="quote-diameter">{{ 'Diameter, inches' | t }}</label>
+      <input
+        id="quote-diameter"
+        name="diameter"
+        type="number"
+        min="4"
+        max="40"
+        step="0.5"
+        inputmode="decimal"
+        [value]="c.diameterInches ?? ''"
+      />
+    </div>
+    <div class="field">
+      <label for="quote-grams">{{ 'Weight, grams' | t }}</label>
+      <input
+        id="quote-grams"
+        name="grams"
+        type="number"
+        min="10"
+        max="100000"
+        step="1"
+        inputmode="numeric"
+        [value]="c.grams ?? ''"
+      />
+      <small>{{ 'Empty to estimate it.' | t }}</small>
+    </div>
+    <fieldset class="field box">
+      <legend>{{ 'Box, cm' | t }}</legend>
+      <input
+        name="boxLength"
+        type="number"
+        min="1"
+        max="300"
+        step="0.1"
+        inputmode="decimal"
+        [attr.aria-label]="'Length' | t"
+        [value]="c.boxLength ?? ''"
+      />
+      <input
+        name="boxWidth"
+        type="number"
+        min="1"
+        max="300"
+        step="0.1"
+        inputmode="decimal"
+        [attr.aria-label]="'Width' | t"
+        [value]="c.boxWidth ?? ''"
+      />
+      <input
+        name="boxHeight"
+        type="number"
+        min="1"
+        max="300"
+        step="0.1"
+        inputmode="decimal"
+        [attr.aria-label]="'Height' | t"
+        [value]="c.boxHeight ?? ''"
+      />
+      <small>{{ 'Empty to work it out from the diameter.' | t }}</small>
+    </fieldset>
+    <div class="actions">
+      <button type="submit" class="button" [disabled]="busy()">{{ 'Work it out' | t }}</button>
+    </div>
+  </form>
+  @if (error(); as problem) {
+    <p class="notice error" role="alert">{{ problem }}</p>
+  }
+</section>
+
+@if (quote(); as q) {
+  <cv-quote-steps [quote]="q" />
+}
