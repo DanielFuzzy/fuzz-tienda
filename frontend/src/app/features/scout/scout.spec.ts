@@ -530,10 +530,10 @@ describe('FindPage', () => {
     fixture.detectChanges();
     const page: HTMLElement = fixture.nativeElement;
 
-    expect(page.textContent).toContain('How it travels');
-    expect(page.textContent).toContain(
-      'The seller sends it to Estafeta in Laredo, Texas (US 78041)',
-    );
+    const stops = [...page.querySelectorAll('.route h3')].map((each) => each.textContent.trim());
+    expect(stops).toEqual(['Seller, US', 'Estafeta, Laredo', 'Mexican customs', 'Your home']);
+    const paid = [...page.querySelectorAll('.adds strong')].map((each) => each.textContent.trim());
+    expect(paid).toEqual(['$243.56', '$58.88', '$302.44']);
     expect(page.textContent).toContain('$225.00 × 8.25%, on the price and the shipping');
     expect(page.textContent).toContain('55.8 × 55.8 × 8 cm / 5,000');
     expect(page.textContent).toContain(
@@ -545,8 +545,6 @@ describe('FindPage', () => {
     expect(page.textContent).toContain('$18.00 × 16%');
     expect(page.textContent).toContain('$302.44');
     expect(page.textContent).toContain('Sales tax is charged on the shipping too.');
-    expect(page.textContent).toContain('Origin, taxes and prices');
-    expect(page.textContent).toContain('Mexican import tax (tariff)');
     expect(page.textContent).toContain(
       'From US or CA: 0% up to $50.00, 17% up to $117.00, 19% above.',
     );
@@ -570,9 +568,9 @@ describe('FindPage', () => {
         .map((each) => each.text),
     ).toEqual([
       'The shipping to Laredo is not known. Check it again, or ask the seller.',
-      'Where it was made is not known. If Estafeta goes by that, and it is not the United States or Canada, the import tax is 33.5%: $174.00 more.',
-      'The diameter was read, not given by you. Compare it with the listing.',
-      'It is an auction: the total uses the current bid and will go up.',
+      'Where it was made is not known. If not in the United States or Canada, the import tax could be 33.5%: $174.00 more.',
+      'Compare the diameter with the listing. It was not given by you.',
+      'It is an auction, so the total will go up with each bid.',
     ]);
     expect(steps(risky)).toHaveLength(2);
   });
@@ -589,7 +587,7 @@ describe('FindPage', () => {
     expect(all(cheap)).toContain('The title says that it was made in US.');
     const unknown: Quote = { ...cheap, madeIn: null, madeInFrom: 'UNKNOWN' };
     expect(all(unknown)).toContain('it costs up to $50.00');
-    expect(all(unknown)).toContain('the import tax is 33.5%: $16.73 more');
+    expect(all(unknown)).toContain('the import tax could be 33.5%: $16.73 more');
     const dearer = { ...unknown, price: { amount: 75, currency: 'USD' }, importTaxPercent: 17 };
     expect(all(dearer)).toContain(
       '$75.00 × 17%, because it is sent from US and costs up to $117.00',

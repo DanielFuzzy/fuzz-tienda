@@ -1,6 +1,6 @@
 import { Component, computed, input } from '@angular/core';
 import { LocalDatePipe, TranslatePipe, localNumber, t } from '../../shared/i18n/i18n';
-import { Money, formatMoney } from '../../shared/money';
+import { Money, approximately, formatMoney } from '../../shared/money';
 import { withoutTotal } from './quote-card';
 import { Quote } from './scout.api';
 
@@ -206,7 +206,7 @@ export function checks(q: Quote): { text: string; ok: boolean }[] {
           : t('You said where it was made: {0}.', q.madeIn)
         : q.importTaxPercent !== q.rates.otherImportTaxPercent
           ? t(
-              'Where it was made is not known. If Estafeta goes by that, and it is not the United States or Canada, the import tax is {0}%: {1} more.',
+              'Where it was made is not known. If not in the United States or Canada, the import tax could be {0}%: {1} more.',
               q.rates.otherImportTaxPercent,
               usd(
                 ((q.price?.amount ?? 0) *
@@ -223,18 +223,20 @@ export function checks(q: Quote): { text: string; ok: boolean }[] {
       text:
         q.diameterFrom === 'OWNER'
           ? t('You gave the diameter.')
-          : t('The diameter was read, not given by you. Compare it with the listing.'),
+          : t('Compare the diameter with the listing. It was not given by you.'),
       ok: q.diameterFrom === 'OWNER',
     },
     {
       text:
         q.gramsFrom === 'OWNER'
           ? t('You gave the weight.')
-          : t('The weight is estimated. It only matters when it is above the volumetric weight.'),
+          : (q.realKilos ?? 0) < (q.volumetricKilos ?? 0)
+            ? t('The weight is estimated, but the size of the box decides the fee.')
+            : t('The weight is estimated, and it changes the fee.'),
       ok: q.gramsFrom === 'OWNER' || (q.realKilos ?? 0) < (q.volumetricKilos ?? 0),
     },
     ...(q.auction
-      ? [{ text: t('It is an auction: the total uses the current bid and will go up.'), ok: false }]
+      ? [{ text: t('It is an auction, so the total will go up with each bid.'), ok: false }]
       : []),
     ...(q.outsideUs
       ? [
@@ -250,24 +252,51 @@ export function checks(q: Quote): { text: string; ok: boolean }[] {
   ];
 }
 
+/** What goes to whom: eBay with the purchase, and Estafeta before the border. */
+export function payments(q: Quote): { ebay: Money; estafeta: Money } | null {
+  if (!q.total) {
+    return null;
+  }
+  const sum = (...parts: (Money | null)[]): Money => ({
+    amount: parts.reduce((cents, part) => cents + Math.round((part?.amount ?? 0) * 100), 0) / 100,
+    currency: 'USD',
+  });
+  return {
+    ebay: sum(q.price, q.shipping, q.salesTax),
+    estafeta: sum(q.fee, q.importTax, q.iva),
+  };
+}
+
 /**
- * Every step of what a cymbal costs delivered in Mexico: how it travels, each line with its
- * formula, Estafeta's limits, what to check before buying and what the calculation assumes.
+ * How a cymbal comes to Mexico, drawn as its route with what is paid at each stop, and what to
+ * check before buying. Each line with its formula, the limits and the assumptions are folded away.
  */
 @Component({
   selector: 'cv-quote-steps',
   imports: [LocalDatePipe, TranslatePipe],
   templateUrl: './quote-steps.html',
-  styleUrl: './find-page.scss',
+  styleUrl: './quote-steps.scss',
 })
 export class QuoteSteps {
   readonly quote = input.required<Quote>();
 
   protected readonly steps = computed(() => steps(this.quote()));
   protected readonly limits = computed(() => limits(this.quote()));
-  protected readonly checks = computed(() => checks(this.quote()));
+  protected readonly payments = computed(() => payments(this.quote()));
+  /** What is open or broken comes first. What is in order can stay folded. */
+  protected readonly watch = computed(() => [
+    ...this.limits()
+      .filter((each) => !each.ok)
+      .map((each) => `${each.name}: ${each.value}`),
+    ...checks(this.quote())
+      .filter((each) => !each.ok)
+      .map((each) => each.text),
+  ]);
+  protected readonly sure = computed(() => checks(this.quote()).filter((each) => each.ok));
   protected readonly missing = computed(() => withoutTotal(this.quote()));
   protected readonly formatMoney = formatMoney;
+  protected readonly approximately = approximately;
+  protected readonly round = Math.round;
 
   protected money(amount: Money | null): string {
     return amount ? formatMoney(amount) : '–';
