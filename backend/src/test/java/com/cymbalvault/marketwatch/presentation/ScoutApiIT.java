@@ -228,7 +228,7 @@ class ScoutApiIT {
     owner(get(offer + "/quote?price=50"))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.price.amount").value(50.0));
-    owner(get(offer + "/quote?price=0")).andExpect(status().isUnprocessableContent());
+    mvc.perform(get(offer + "/quote?price=0")).andExpect(status().isUnprocessableContent());
     owner(get(offer)).andExpect(jsonPath("$.offer.price.amount").value(75.0));
 
     send(put(offer + "/proposal"), "{'version':0,'amount':75}")
