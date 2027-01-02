@@ -71,10 +71,46 @@ class DraftPriceController {
   /** The profit is null while the cost is unknown. */
   record ProfitResponse(Profit profit) {}
 
+  record CymbalResponse(
+      String manufacturer,
+      String productLine,
+      String modelName,
+      String type,
+      BigDecimal diameterInches,
+      String grade,
+      int defects) {}
+
+  /** Both are null while nobody has described it. */
+  record KnownResponse(CymbalResponse cymbal, DraftPriceView price) {
+
+    static KnownResponse of(PriceDraft draft, DraftPriceView price) {
+      ModelIdentity model = draft.model();
+      return new KnownResponse(
+          new CymbalResponse(
+              model.manufacturer(),
+              model.productLine(),
+              model.name(),
+              model.type(),
+              model.diameterInches(),
+              draft.grade(),
+              draft.defects()),
+          price);
+    }
+  }
+
   private final DraftPriceService prices;
 
   DraftPriceController(DraftPriceService prices) {
     this.prices = prices;
+  }
+
+  /** Starts nothing, unlike describing it. */
+  @GetMapping
+  KnownResponse known(@PathVariable UUID draftId) {
+    return prices
+        .known(draftId)
+        .map(each -> KnownResponse.of(each.draft(), each.price()))
+        .orElse(new KnownResponse(null, null));
   }
 
   /** Can start a search that costs money, but only one for each model and month. */

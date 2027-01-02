@@ -137,6 +137,28 @@ class PricingApiIT {
   }
 
   @Test
+  void whatIsNotBoughtYetHasAProfitToo() throws Exception {
+    String asked = "/api/pricing/markets/MEXICO/profit?cost=1600&price=1500&price=2400";
+    mvc.perform(get(asked))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.profits[0].gross").value(-100))
+        .andExpect(jsonPath("$.profits[1].gross").value(800))
+        .andExpect(jsonPath("$.profits[1].net").doesNotExist())
+        .andExpect(jsonPath("$.lowestPrice").doesNotExist());
+    rules("MEXICO", "{'feePercent':10,'shipping':100,'otherCosts':0,'minimumProfit':550}")
+        .andExpect(status().isNoContent());
+    mvc.perform(get(asked))
+        .andExpect(jsonPath("$.profits[1].sellingCosts").value(340))
+        .andExpect(jsonPath("$.profits[1].net").value(460))
+        .andExpect(jsonPath("$.lowestPrice.amount").value(2500));
+    assertCode(
+        mvc.perform(get("/api/pricing/markets/MEXICO/profit?cost=1600&price=0")),
+        422,
+        "price_zero");
+    mvc.perform(get(asked).with(anonymous())).andExpect(status().isUnauthorized());
+  }
+
+  @Test
   void withoutACostThereIsNoProfit() throws Exception {
     assertCode(tryOut("MEXICO", "100"), 422, "cost_unknown");
     buy("{'source':'GIFT'}");

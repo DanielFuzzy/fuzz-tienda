@@ -1,6 +1,7 @@
 package com.cymbalvault.pricing.presentation;
 
 import com.cymbalvault.pricing.application.PricingService;
+import com.cymbalvault.pricing.application.PricingService.Prospect;
 import com.cymbalvault.pricing.application.PricingViews.PricingView;
 import com.cymbalvault.pricing.domain.Market;
 import com.cymbalvault.pricing.domain.MarketRules;
@@ -10,6 +11,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PastOrPresent;
+import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
@@ -84,6 +86,15 @@ class PricingController {
   @GetMapping("/pricing/markets")
   List<MarketRules> rules() {
     return pricing.rules();
+  }
+
+  /** For something that isn't bought yet, so the cost comes from the one who asks. */
+  @GetMapping("/pricing/markets/{market}/profit")
+  Prospect prospect(
+      @PathVariable Market market,
+      @RequestParam BigDecimal cost,
+      @RequestParam @Size(min = 1, max = 10) List<BigDecimal> price) {
+    return pricing.prospect(market, cost, price);
   }
 
   @PutMapping("/pricing/markets/{market}")

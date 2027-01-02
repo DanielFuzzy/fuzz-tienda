@@ -2964,6 +2964,30 @@ export const INTERFACE = {
   Since: 'Desde',
   'Why? (optional)': '¿Por qué? (opcional)',
   When: 'Cuándo',
+  'Estimate profit': 'Estimar ganancia',
+  'If you buy it and sell it in Mexico': 'Si lo compras y lo vendes en México',
+  'Say exactly which cymbal it is, so that its price in Mexico can be researched. The web is searched once a month for each model, which costs a little.':
+    'Di exactamente qué platillo es, para investigar su precio en México. La web se busca una vez al mes por modelo, y eso cuesta un poco.',
+  'Not known': 'No se sabe',
+  'You would earn about {0} if it sells for {1}.': 'Ganarías unos {0} si se vende en {1}.',
+  'You would earn about {0} if it sells for {1}, but you would lose money at the low price.':
+    'Ganarías unos {0} si se vende en {1}, pero perderías dinero con el precio bajo.',
+  'It would not pay: selling it for {0} leaves {1}.': 'No convendría: venderlo en {0} deja {1}.',
+  'Sells for {0}': 'Se vende en {0}',
+  'Leaves {0}': 'Deja {0}',
+  'To reach your target it has to sell for at least {0}.':
+    'Para llegar a tu meta tiene que venderse al menos en {0}.',
+  'Your costs of selling are not all entered, so less may be left.':
+    'No has puesto todos tus costos de venta, así que puede quedar menos.',
+  'Enter them': 'Ponerlos',
+  'The shipping to Laredo is not known, so it will cost more than this.':
+    'No se conoce el envío a Laredo, así que costará más que esto.',
+  'This is with the current bid. Each higher bid leaves less.':
+    'Esto es con la oferta actual. Cada oferta más alta deja menos.',
+  'Try another selling price, in MXN': 'Prueba otro precio de venta, en MXN',
+  'What the price is based on': 'En qué se basa el precio',
+  'An estimate, not a promise. Nobody knows what it will sell for, or when.':
+    'Es una estimación, no una promesa. Nadie sabe en cuánto se venderá, ni cuándo.',
 } as const;
 
 /**

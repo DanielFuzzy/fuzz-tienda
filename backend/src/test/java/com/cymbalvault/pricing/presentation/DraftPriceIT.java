@@ -92,6 +92,30 @@ class DraftPriceIT {
   }
 
   @Test
+  void lookingAgainShowsThePriceAndStartsNoSearch() throws Exception {
+    offers(2000, 2200, 2400);
+    String nobody = "/api/draft-prices/" + UUID.randomUUID();
+    mvc.perform(get(nobody))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.cymbal").doesNotExist())
+        .andExpect(jsonPath("$.price").doesNotExist());
+
+    String draft = draft(GOOD_CRASH);
+    jdbc.update(
+        "update pricing.market_search set requested_at = now() - interval '1 year', finished_at = now() - interval '1 year'");
+    mvc.perform(get("/api/draft-prices/" + draft))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.cymbal.productLine").value("2002"))
+        .andExpect(jsonPath("$.cymbal.grade").value("GOOD"))
+        .andExpect(jsonPath("$.price.suggestion.price").value(2200))
+        .andExpect(jsonPath("$.price.research.searching").value(false));
+    worker.drain();
+    assertThat(ai.priceSearches).hasSize(1);
+    mvc.perform(get("/api/draft-prices/" + draft).with(anonymous()))
+        .andExpect(status().isUnauthorized());
+  }
+
+  @Test
   void withoutUsedOnesTheNewPriceGivesOne() throws Exception {
     ai.pages = List.of("https://shop.mx/list");
     ai.newPrices =

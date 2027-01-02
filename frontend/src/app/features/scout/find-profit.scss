@@ -1,0 +1,88 @@
+section {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+}
+
+header {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: center;
+}
+
+h3,
+p,
+dl,
+dd {
+  margin: 0;
+}
+
+form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+  align-items: end;
+
+  p,
+  .actions {
+    flex: 1 1 100%;
+  }
+
+  .field {
+    flex: 1 1 10rem;
+    min-width: 0;
+  }
+}
+
+.verdict {
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.loss {
+  color: var(--danger);
+}
+
+.range {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 0.5rem 1rem;
+
+  dd {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.cost div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.2rem 0;
+
+  dt {
+    font-weight: 400;
+  }
+
+  dd {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.own {
+  max-width: 20rem;
+}
+
+summary {
+  min-height: 2.75rem;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+}
+
+ul {
+  margin: 0 0 0.5rem;
+  padding-left: 1.25rem;
+}

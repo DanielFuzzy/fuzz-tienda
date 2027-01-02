@@ -42,6 +42,10 @@
   }
 </div>
 
+@if (q.totalInPesos) {
+  <cv-find-profit [offer]="offer()" />
+}
+
 @if (link()) {
   <p>
     <a class="button" [routerLink]="['/scout/finds', offer().id]">{{
