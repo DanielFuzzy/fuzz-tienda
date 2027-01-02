@@ -13,6 +13,7 @@ The rates come from [Estafeta Members](https://www.estafetamembers.com/), checke
 in December 2026. Two things are not confirmed: whether sales tax also applies to the shipping, and whether the import
 tax follows the country of manufacture or the country the cymbal is sent from. Estafeta Members is for personal use and
 excludes resale; whether that covers the intended use is open.
+[What we know about it](../estafeta-members.md) has the quotes, its limits and the open questions.
 
 A find knows its title, price and shipping, but not its type, diameter or where it was made. eBay's shipping is for the
 place that the search asked for, which was Mexico until now, and checking a find again asked for no place at all.
