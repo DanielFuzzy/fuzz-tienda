@@ -1,4 +1,5 @@
 import { Component, computed, input, output, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { LocalDatePipe, LocalNumberPipe, TranslatePipe, t } from '../../shared/i18n/i18n';
 import { approximately, formatMoney } from '../../shared/money';
 import { CYMBAL_TYPES } from '../collection/collection.api';
@@ -35,13 +36,15 @@ export function withoutTotal(quote: Quote): string | null {
  */
 @Component({
   selector: 'cv-quote-card',
-  imports: [LocalDatePipe, LocalNumberPipe, TranslatePipe],
+  imports: [LocalDatePipe, LocalNumberPipe, RouterLink, TranslatePipe],
   templateUrl: './quote-card.html',
   styleUrl: './quote-card.scss',
 })
 export class QuoteCard {
   readonly offer = input.required<Offer>();
   readonly busy = input(false);
+  /** Whether to link to the page with every step, which it is not on already. */
+  readonly link = input(true);
   readonly corrected = output<CorrectionInput>();
 
   protected readonly quote = computed(() => this.offer().quote!);

@@ -5,6 +5,7 @@ import { provideRouter } from '@angular/router';
 import { Offer, Overview, Provider, Quote, SearchDefinition } from './scout.api';
 import { ScoutPage } from './scout-page';
 import { SearchForm } from './search-form';
+import { FindPage, checks, limits, steps } from './find-page';
 
 const EBAY: Provider = {
   key: 'ebay',
@@ -100,6 +101,38 @@ const QUOTE: Quote = {
   shippingFor: 'US 78041',
   ratesChecked: '2026-12',
   correction: null,
+  shippingOriginal: null,
+  realKilos: 2.5,
+  salesTaxBase: 225,
+  feeBase: 15,
+  extraKilos: 3,
+  longestCm: 55.8,
+  girthCm: 183.2,
+  rates: {
+    checked: '2026-12',
+    warehouse: 'US 78041',
+    salesTaxPercent: 8.25,
+    salesTaxOnShipping: true,
+    lowFeeUpTo: 50,
+    lowFee: 10,
+    fee: 15,
+    kilosIncluded: 2,
+    perKilo: 1,
+    volumetricDivisor: 5000,
+    northAmerica: ['US', 'CA'],
+    taxFreeUpTo: 50,
+    lowerImportTaxUpTo: 117,
+    lowerImportTaxPercent: 17,
+    higherImportTaxPercent: 19,
+    otherImportTaxPercent: 33.5,
+    ivaPercent: 16,
+    mostValue: 1000,
+    mostKilos: 70,
+    longestCm: 270,
+    mostGirthCm: 500,
+    boxMarginCm: 5,
+    boxHeightCm: 8,
+  },
 };
 
 const SEARCH: SearchDefinition = {
@@ -472,5 +505,66 @@ describe('SearchForm', () => {
       marketplace: 'EBAY_US',
       settings: { region: 'NORTH_AMERICA' },
     });
+  });
+});
+
+describe('FindPage', () => {
+  it('shows every step of the cost delivered in Mexico, with its formula', async () => {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+    });
+    const http = TestBed.inject(HttpTestingController);
+    const fixture = TestBed.createComponent(FindPage);
+    fixture.componentRef.setInput('id', 'o1');
+    fixture.detectChanges();
+    (await vi.waitFor(() => http.expectOne('/api/marketwatch/opportunities/o1'))).flush({
+      offer: { ...OFFER, quote: QUOTE },
+      snapshots: [],
+      sightings: [],
+      decisions: [],
+    });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const page: HTMLElement = fixture.nativeElement;
+
+    expect(page.textContent).toContain('How it travels');
+    expect(page.textContent).toContain(
+      'The seller sends it to Estafeta in Laredo, Texas (US 78041)',
+    );
+    expect(page.textContent).toContain('$225.00 × 8.25%, on the price and the shipping');
+    expect(page.textContent).toContain('55.8 × 55.8 × 8 cm / 5,000');
+    expect(page.textContent).toContain(
+      '$15.00 for goods above $50.00, and 3 × $1.00 for the kilos above 2',
+    );
+    expect(page.textContent).toContain(
+      '$200.00 × 19%, because it was made in US and costs more than $117.00',
+    );
+    expect(page.textContent).toContain('$18.00 × 16%');
+    expect(page.textContent).toContain('$302.44');
+    expect(page.textContent).toContain('Sales tax is charged on the shipping too.');
+  });
+
+  it('flags what to check before buying and the limits that are broken', () => {
+    const risky: Quote = {
+      ...QUOTE,
+      status: 'ASK_ESTAFETA',
+      price: { amount: 1200, currency: 'USD' },
+      total: null,
+      madeIn: null,
+      shipping: null,
+      auction: true,
+    };
+    expect(limits(risky)[0]).toMatchObject({ ok: false, value: '$1,200.00' });
+    expect(
+      checks(risky)
+        .filter((each) => !each.ok)
+        .map((each) => each.text),
+    ).toEqual([
+      'The shipping to Laredo is not known. Check it again, or ask the seller.',
+      'Where it was made is not known, so the higher import tax counts. Ask the seller.',
+      'The diameter was read, not given by you. Compare it with the listing.',
+      'It is an auction: the total uses the current bid and will go up.',
+    ]);
+    expect(steps(risky)).toHaveLength(2);
   });
 });

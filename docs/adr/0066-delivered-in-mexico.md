@@ -63,6 +63,10 @@ stored. It is shown only together with that content: when the content is hidden 
 a price suggestion and nothing reads it for prices, valuations or an AI. Reading the title for a size and estimating a
 weight is plain code on our own server. Saving the total with a purchase is a later pull request.
 
+**Every step can be checked on a page of its own.** `/scout/finds/{id}` shows how the cymbal travels, each line of the
+calculation with the formula and the rates it used, Estafeta's limits, what to check before buying and what the
+calculation assumes. The rates come with every quote, so the page shows what the server used, never a copy of its own.
+
 **This is the first time `marketwatch` uses other contexts**, and only through their API: `collection.api.CymbalWeights`
 and `currency.api.CurrentRates`. Neither refers back, so there is no cycle. A find is still never a `CymbalAsset`.
 

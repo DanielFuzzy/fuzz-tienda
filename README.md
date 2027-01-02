@@ -56,7 +56,8 @@ when two of them are the same model. The repository is called `fuzz-tienda` for 
   see [Deployment](docs/deployment.md#gear-scout). Nothing is bought or registered from a find.
   Each cymbal shows what it costs **delivered in Mexico** through Estafeta Members, with eBay's shipping to Laredo,
   Texas sales tax, Estafeta's fee, the import tax and IVA, in dollars and about the same in pesos. What is estimated
-  is marked, and you can correct the diameter, weight, box and country of manufacture.
+  is marked, and you can correct the diameter, weight, box and country of manufacture. **See every step** opens a page
+  with each line of the calculation, its formula and Estafeta's limits, to check it before buying.
 - **Offers on the price**: where the shop switches it on, signed-in clients propose their own price for a used cymbal
   that can be bought. Admins accept it, decline it or name a price of their own on the page Offers, and clients see
   the answer under My offers. Off at first. The checkout charges the agreed price.

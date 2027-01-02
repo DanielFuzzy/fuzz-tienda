@@ -147,11 +147,16 @@
         }}
       </li>
     </ul>
-    @if (!correcting()) {
-      <button type="button" class="button" [disabled]="busy()" (click)="correcting.set(true)">
-        {{ 'Correct the estimates' | t }}
-      </button>
-    }
+    <div class="actions">
+      @if (!correcting()) {
+        <button type="button" class="button" [disabled]="busy()" (click)="correcting.set(true)">
+          {{ 'Correct the estimates' | t }}
+        </button>
+      }
+      @if (link()) {
+        <a class="button" [routerLink]="['/scout/finds', offer().id]">{{ 'See every step' | t }}</a>
+      }
+    </div>
   </details>
 }
 

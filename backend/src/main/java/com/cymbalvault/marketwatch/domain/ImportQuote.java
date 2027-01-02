@@ -17,6 +17,12 @@ import java.math.RoundingMode;
  *     the total, which then says "without shipping", and never as free
  * @param total null unless {@link Outcome#QUOTED}
  * @param importRate the share of the price paid as import tax, such as 0.19
+ * @param realKilos what it weighs, or zero when nothing says it
+ * @param salesTaxBase what the sales tax is charged on
+ * @param feeBase the fee before the kilos above those included
+ * @param extraKilos the kilos above those included, rounded up
+ * @param longestCm the longest side of the box
+ * @param girthCm the longest side and twice each other side
  */
 public record ImportQuote(
     Outcome outcome,
@@ -29,7 +35,13 @@ public record ImportQuote(
     BigDecimal total,
     BigDecimal importRate,
     BigDecimal volumetricKilos,
-    BigDecimal chargeableKilos) {
+    BigDecimal chargeableKilos,
+    BigDecimal realKilos,
+    BigDecimal salesTaxBase,
+    BigDecimal feeBase,
+    BigDecimal extraKilos,
+    BigDecimal longestCm,
+    BigDecimal girthCm) {
 
   public enum Outcome {
     QUOTED,
@@ -61,12 +73,12 @@ public record ImportQuote(
       return new Box(side, side, BOX_HEIGHT_CM);
     }
 
-    BigDecimal longest() {
+    public BigDecimal longest() {
       return length.max(width).max(height);
     }
 
     /** The longest side and twice each of the others. */
-    BigDecimal girth() {
+    public BigDecimal girth() {
       BigDecimal sum = length.add(width).add(height);
       BigDecimal longest = longest();
       return longest.add(sum.subtract(longest).multiply(BigDecimal.TWO));
@@ -95,20 +107,42 @@ public record ImportQuote(
             : BigDecimal.valueOf(grams).divide(new BigDecimal("1000"), 3, RoundingMode.HALF_UP);
     BigDecimal chargeable = real.max(volumetric);
     BigDecimal importRate = importRate(price, madeIn);
-    if (price.compareTo(EstafetaRates.MOST_VALUE) > 0) {
-      return refused(Outcome.ASK_ESTAFETA, price, shipping, importRate, volumetric, chargeable);
-    }
-    if (real.compareTo(EstafetaRates.MOST_KILOS) > 0) {
-      return refused(Outcome.TOO_HEAVY, price, shipping, importRate, volumetric, chargeable);
-    }
-    if (box.longest().compareTo(EstafetaRates.LONGEST_CM) > 0
-        || box.girth().compareTo(EstafetaRates.MOST_GIRTH_CM) > 0) {
-      return refused(Outcome.TOO_LARGE, price, shipping, importRate, volumetric, chargeable);
-    }
     BigDecimal taxed =
-        EstafetaRates.SALES_TAX_ON_SHIPPING && shipping != null ? price.add(shipping) : price;
+        cents(
+            EstafetaRates.SALES_TAX_ON_SHIPPING && shipping != null ? price.add(shipping) : price);
+    BigDecimal feeBase = feeBase(price);
+    BigDecimal extra = extraKilos(chargeable);
+    Outcome refused =
+        price.compareTo(EstafetaRates.MOST_VALUE) > 0
+            ? Outcome.ASK_ESTAFETA
+            : real.compareTo(EstafetaRates.MOST_KILOS) > 0
+                ? Outcome.TOO_HEAVY
+                : box.longest().compareTo(EstafetaRates.LONGEST_CM) > 0
+                        || box.girth().compareTo(EstafetaRates.MOST_GIRTH_CM) > 0
+                    ? Outcome.TOO_LARGE
+                    : null;
+    if (refused != null) {
+      return new ImportQuote(
+          refused,
+          cents(price),
+          shipping == null ? null : cents(shipping),
+          null,
+          null,
+          null,
+          null,
+          null,
+          importRate,
+          volumetric,
+          chargeable,
+          real,
+          taxed,
+          feeBase,
+          extra,
+          box.longest(),
+          box.girth());
+    }
     BigDecimal salesTax = cents(taxed.multiply(EstafetaRates.SALES_TAX));
-    BigDecimal fee = cents(fee(price, chargeable));
+    BigDecimal fee = cents(feeBase.add(extra.multiply(EstafetaRates.PER_KILO)));
     BigDecimal importTax = cents(price.multiply(importRate));
     BigDecimal iva = cents(fee.multiply(EstafetaRates.IVA));
     BigDecimal total =
@@ -129,19 +163,26 @@ public record ImportQuote(
         total,
         importRate,
         volumetric,
-        chargeable);
+        chargeable,
+        real,
+        taxed,
+        feeBase,
+        extra,
+        box.longest(),
+        box.girth());
   }
 
-  /** The fee with delivery in Mexico, and a dollar for each kilo above two, or part of one. */
-  static BigDecimal fee(BigDecimal price, BigDecimal kilos) {
-    BigDecimal base =
-        price.compareTo(EstafetaRates.LOW_FEE_UP_TO) <= 0
-            ? EstafetaRates.LOW_FEE
-            : EstafetaRates.FEE;
+  /** The fee for goods of this price, before the kilos above those included. */
+  static BigDecimal feeBase(BigDecimal price) {
+    return price.compareTo(EstafetaRates.LOW_FEE_UP_TO) <= 0
+        ? EstafetaRates.LOW_FEE
+        : EstafetaRates.FEE;
+  }
+
+  /** The kilos above those included, each part of a kilo counted as a whole one. */
+  static BigDecimal extraKilos(BigDecimal kilos) {
     BigDecimal above = kilos.subtract(BigDecimal.valueOf(EstafetaRates.KILOS_INCLUDED));
-    BigDecimal extra =
-        above.signum() <= 0 ? BigDecimal.ZERO : above.setScale(0, RoundingMode.CEILING);
-    return base.add(extra.multiply(EstafetaRates.PER_KILO));
+    return above.signum() <= 0 ? BigDecimal.ZERO : above.setScale(0, RoundingMode.CEILING);
   }
 
   static BigDecimal importRate(BigDecimal price, String madeIn) {
@@ -154,27 +195,6 @@ public record ImportQuote(
     return price.compareTo(EstafetaRates.LOWER_IMPORT_TAX_UP_TO) <= 0
         ? EstafetaRates.LOWER_IMPORT_TAX
         : EstafetaRates.HIGHER_IMPORT_TAX;
-  }
-
-  private static ImportQuote refused(
-      Outcome outcome,
-      BigDecimal price,
-      BigDecimal shipping,
-      BigDecimal importRate,
-      BigDecimal volumetric,
-      BigDecimal chargeable) {
-    return new ImportQuote(
-        outcome,
-        cents(price),
-        shipping == null ? null : cents(shipping),
-        null,
-        null,
-        null,
-        null,
-        null,
-        importRate,
-        volumetric,
-        chargeable);
   }
 
   private static BigDecimal cents(BigDecimal amount) {

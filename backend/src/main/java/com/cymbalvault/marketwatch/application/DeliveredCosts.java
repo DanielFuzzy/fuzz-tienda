@@ -135,6 +135,9 @@ class DeliveredCosts {
             .build();
       }
       shipping = cost.get().amount().amount();
+      if (!USD.equals(listing.shippingCurrency())) {
+        view.shippingOriginal(new Amount(listing.shippingCost(), listing.shippingCurrency()));
+      }
     }
     if (diameter == null) {
       return view.status(QuoteView.Status.NEEDS_DIAMETER).build();
