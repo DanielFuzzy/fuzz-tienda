@@ -14,6 +14,7 @@ import {
   PartlyKnown,
   PricedCymbal,
   PricingApi,
+  Profit,
   Prospect,
   REASONS,
 } from '../pricing/pricing.api';
@@ -182,20 +183,40 @@ export class FindProfit {
     if (!profits) {
       return null;
     }
-    const [expected, lowest] = profits.map((each) => each.net ?? each.gross);
+    const [expected, lowest] = profits.map((each) => this.kept(each));
     return expected <= 0 ? 'LOSS' : (lowest ?? expected) <= 0 ? 'UNSURE' : 'GAIN';
   });
-  /** Empty for a price of the owner, which has no range. */
-  protected readonly range = computed(() => {
+  /** One bar for each price, from the lowest, all to the same scale. */
+  protected readonly rows = computed(() => {
     const [expected, lowest, highest] = this.prospect()?.profits ?? [];
-    return lowest && highest
-      ? [
-          { name: t('Low'), profit: lowest },
-          { name: t('Recommended'), profit: expected },
-          { name: t('High'), profit: highest },
-        ]
-      : [];
+    if (!expected) {
+      return [];
+    }
+    const named =
+      lowest && highest
+        ? [
+            { name: t('Low'), profit: lowest },
+            { name: t('Recommended'), profit: expected },
+            { name: t('High'), profit: highest },
+          ]
+        : [{ name: t('Your price'), profit: expected }];
+    // A loss reaches from the price to what was spent, so that can be the longest bar.
+    const reach = ({ price, net, gross }: Profit) =>
+      Math.max(price.amount, price.amount - (net ?? gross));
+    const longest = Math.max(...named.map(({ profit }) => reach(profit)));
+    return named.map(({ name, profit }) => {
+      const left = this.kept(profit);
+      const price = profit.price.amount;
+      return {
+        name,
+        price,
+        left,
+        spentWidth: (100 * Math.min(price, price - left)) / longest,
+        leftWidth: (100 * Math.abs(left)) / longest,
+      };
+    });
   });
+  protected readonly anyLoss = computed(() => this.rows().some(({ left }) => left < 0));
   /** What it cost is known here, but not where the price is worked out. */
   protected readonly remarks = computed(
     () => this.view()?.suggestion.reasons.filter((each) => each !== 'COST_UNKNOWN') ?? [],
@@ -221,6 +242,20 @@ export class FindProfit {
         onCleanup(() => clearTimeout(timer));
       }
     });
+  }
+
+  /** After the costs of selling, as far as they are known. */
+  protected kept({ net, gross }: Profit): number {
+    return net ?? gross;
+  }
+
+  /** Cents would pretend that an estimate is exact. */
+  protected whole(amount: number): string {
+    return formatMoney({ amount: Math.round(amount), currency: 'MXN' }, true);
+  }
+
+  protected signed(amount: number): string {
+    return (amount > 0 ? '+' : '') + this.whole(amount);
   }
 
   protected money(amount: number): string {

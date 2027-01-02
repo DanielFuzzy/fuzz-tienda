@@ -5,7 +5,7 @@
       <span class="label">{{ 'Delivered in Mexico' | t }}</span>
       <strong class="amount">{{ formatMoney(total) }}</strong>
       @if (q.totalInPesos; as pesos) {
-        <span class="muted">{{ approximately(pesos, true) }}</span>
+        <strong class="pesos">{{ approximately(pesos, true) }}</strong>
       }
     </p>
     <p class="marks">

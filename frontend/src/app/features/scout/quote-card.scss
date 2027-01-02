@@ -12,12 +12,24 @@ p {
   gap: 0.25rem;
 
   .label {
-    margin-right: 0.5rem;
+    display: block;
+    color: var(--ink-muted);
+    font-size: 0.9375rem;
+  }
+
+  .amount,
+  .pesos {
+    font-size: 1.5rem;
+    font-weight: 750;
+    font-variant-numeric: tabular-nums;
   }
 
   .amount {
-    font-size: 1.25rem;
-    margin-right: 0.5rem;
+    margin-right: 0.75rem;
+  }
+
+  .pesos {
+    color: var(--bronze-bright);
   }
 }
 

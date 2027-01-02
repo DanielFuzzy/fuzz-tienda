@@ -1,9 +1,10 @@
 @if (!open()) {
-  <button type="button" class="button" (click)="begin()">
+  <button type="button" class="button primary open" (click)="begin()">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17l5-5 4 4 7-8M15 8h5v5" /></svg>
     {{ 'Estimate profit' | t }}
   </button>
 } @else {
-  <section [attr.aria-labelledby]="'profit-heading-' + offer().id">
+  <section class="estimate" [attr.aria-labelledby]="'profit-heading-' + offer().id">
     <header>
       <h3 [id]="'profit-heading-' + offer().id">{{ 'If you buy it and sell it in Mexico' | t }}</h3>
       <button type="button" class="text-button" (click)="open.set(false)">
@@ -13,13 +14,13 @@
 
     @if (!begun()) {
       @if (busy()) {
-        <p class="muted" role="status">{{ 'Reading the listing…' | t }}</p>
+        <p class="working" role="status">{{ 'Reading the listing…' | t }}</p>
       } @else {
         <button type="button" class="text-button" (click)="begin()">{{ 'Try again' | t }}</button>
       }
     } @else if (!view() || renaming()) {
       @let from = start();
-      <form #form (submit)="$event.preventDefault(); estimate(form)">
+      <form #form class="naming" (submit)="$event.preventDefault(); estimate(form)">
         @if (reading()?.several) {
           <p class="notice">
             {{
@@ -117,7 +118,7 @@
           </select>
         </div>
         <div class="actions">
-          <button class="button" [disabled]="busy()">{{ 'Estimate profit' | t }}</button>
+          <button class="button primary" [disabled]="busy()">{{ 'Estimate profit' | t }}</button>
           @if (renaming()) {
             <button type="button" class="text-button" (click)="renaming.set(false)">
               {{ 'Cancel' | t }}
@@ -129,25 +130,21 @@
       @let shown = view()!;
       @let made = shown.suggestion;
       @let model = named()!;
-      <p>
-        {{ model.manufacturer }} {{ model.productLine }} {{ model.modelName }}
-        {{ model.diameterInches }}″ ·
-        {{ model.grade ? gradeNames[model.grade] : ('condition unknown' | t) }}
+      <p class="cymbal">
+        <strong>
+          {{ model.manufacturer }} {{ model.productLine }} {{ model.modelName }}
+          {{ model.diameterInches }}″
+        </strong>
+        <span class="chip">
+          {{ model.grade ? gradeNames[model.grade] : ('condition unknown' | t) }}
+        </span>
         <button type="button" class="text-button" (click)="renaming.set(true)">
           {{ 'Change' | t }}
         </button>
       </p>
-      @if (reading()?.damage?.length && model.defects) {
-        <p class="notice">
-          {{ 'The seller mentions damage:' | t }}
-          @for (each of reading()!.damage; track each; let last = $last) {
-            {{ damages[each] }}{{ last ? '.' : ',' }}
-          }
-          {{ 'Look at the photos before you buy. Nothing was taken off the price for it.' | t }}
-        </p>
-      }
+
       @if (shown.research.searching) {
-        <p role="status">
+        <p class="working" role="status">
           {{ 'Searching the web for used prices in Mexico. This can take some minutes.' | t }}
         </p>
       } @else if (!shown.research.available) {
@@ -159,76 +156,125 @@
           {{ 'The web could not be searched. Try it again, or enter your own price.' | t }}
         </p>
       }
+      @if (made.price === null && !shown.research.searching) {
+        <p class="notice">{{ reasons['TOO_LITTLE_EVIDENCE'] }}</p>
+      }
 
       @if (prospect(); as figures) {
         @let expected = figures.profits[0];
-        <p class="verdict" [class.loss]="outlook() === 'LOSS'">
-          @switch (outlook()) {
-            @case ('GAIN') {
-              {{
-                'You would earn about {0} if it sells for {1}.'
-                  | t: money(expected.net ?? expected.gross) : formatted(expected.price)
-              }}
-            }
-            @case ('UNSURE') {
-              {{
-                'You would earn about {0} if it sells for {1}, but you would lose money at the low price.'
-                  | t: money(expected.net ?? expected.gross) : formatted(expected.price)
-              }}
-            }
-            @case ('LOSS') {
-              {{
-                'It would not pay: selling it for {0} leaves {1}.'
-                  | t: formatted(expected.price) : money(expected.net ?? expected.gross)
-              }}
-            }
+        @let left = kept(expected);
+        <div class="verdict" [class]="outlook()!.toLowerCase()">
+          <div>
+            <p class="label">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                @switch (outlook()) {
+                  @case ('GAIN') {
+                    <path d="M5 12.5l4.5 4.5L19 7.5" />
+                  }
+                  @case ('UNSURE') {
+                    <path d="M12 4v10M12 19v.5" />
+                  }
+                  @case ('LOSS') {
+                    <path d="M7 7l10 10M17 7L7 17" />
+                  }
+                }
+              </svg>
+              @switch (outlook()) {
+                @case ('GAIN') {
+                  {{ 'It should leave a profit' | t }}
+                }
+                @case ('UNSURE') {
+                  {{ 'It depends on the price you get' | t }}
+                }
+                @case ('LOSS') {
+                  {{ 'You would lose money' | t }}
+                }
+              }
+            </p>
+            <p class="amount">{{ signed(left) }}</p>
+            <p>{{ 'if it sells for {0}' | t: whole(expected.price.amount) }}</p>
+          </div>
+          @if (!own() && made.confidence; as sure) {
+            <p class="sure">
+              <span class="dots" aria-hidden="true">
+                <i [class.on]="true"></i>
+                <i [class.on]="sure !== 'LOW'"></i>
+                <i [class.on]="sure === 'HIGH'"></i>
+              </span>
+              {{ confidences[sure] }}
+            </p>
+          }
+        </div>
+
+        <ul class="bars">
+          @for (row of rows(); track row.name) {
+            <li>
+              <div class="says">
+                <span class="name">{{ row.name }}</span>
+                <span>{{ 'Sells for {0}' | t: whole(row.price) }}</span>
+                <strong [class.gain]="row.left >= 0" [class.loss]="row.left < 0">
+                  {{ signed(row.left) }}
+                </strong>
+              </div>
+              <div class="bar" aria-hidden="true">
+                <span class="spent" [style.width.%]="row.spentWidth"></span>
+                <span
+                  [class.kept]="row.left >= 0"
+                  [class.lost]="row.left < 0"
+                  [style.width.%]="row.leftWidth"
+                ></span>
+              </div>
+            </li>
+          }
+        </ul>
+        <p class="legend">
+          <span><i class="spent"></i>{{ 'What comes back to cover your cost' | t }}</span>
+          <span><i class="kept"></i>{{ 'What you keep' | t }}</span>
+          @if (anyLoss()) {
+            <span><i class="lost"></i>{{ 'What you lose' | t }}</span>
           }
         </p>
-        @if (range().length) {
-          <dl class="range">
-            @for (each of range(); track each.name) {
-              @let left = each.profit.net ?? each.profit.gross;
-              <div>
-                <dt>{{ each.name }}</dt>
-                <dd>{{ 'Sells for {0}' | t: formatted(each.profit.price) }}</dd>
-                <dd [class.loss]="left < 0">{{ 'Leaves {0}' | t: money(left) }}</dd>
-              </div>
-            }
-          </dl>
-        }
         @if (figures.lowestPrice; as target) {
           <p>
             {{ 'To reach your target it has to sell for at least {0}.' | t: formatted(target) }}
           </p>
         }
-        <details>
-          <summary>{{ 'How it adds up' | t }}</summary>
-          <dl class="cost">
-            <div>
-              <dt>{{ 'Selling price' | t }}</dt>
-              <dd>{{ formatted(expected.price) }}</dd>
-            </div>
-            <div>
-              <dt>{{ 'Delivered in Mexico' | t }}</dt>
-              <dd>{{ money(expected.cost) }}</dd>
-            </div>
-          </dl>
-          <cv-profit-figures [profit]="expected" [costComplete]="!offer().quote?.withoutShipping" />
-        </details>
-        @if (!expected.sellingCostsComplete) {
-          <p class="notice">
-            {{ 'Your costs of selling are not all entered, so less may be left.' | t }}
-            <a routerLink="/sales/markets">{{ 'Enter them' | t }}</a>
+      }
+
+      @if (reading()?.damage?.length && model.defects) {
+        <p class="watch bad">
+          <b aria-hidden="true">!</b>
+          <span>
+            {{ 'The seller mentions damage:' | t }}
+            @for (each of reading()!.damage; track each; let last = $last) {
+              {{ damages[each] }}{{ last ? '.' : ',' }}
+            }
+            {{ 'Look at the photos before you buy. Nothing was taken off the price for it.' | t }}
+          </span>
+        </p>
+      }
+      @if (prospect(); as figures) {
+        @if (!figures.profits[0].sellingCostsComplete) {
+          <p class="watch">
+            <b aria-hidden="true">!</b>
+            <span>
+              {{ 'Your costs of selling are not all entered, so less may be left.' | t }}
+              <a routerLink="/sales/markets">{{ 'Enter them' | t }}</a>
+            </span>
           </p>
         }
         @if (offer().quote?.withoutShipping) {
-          <p class="notice">
-            {{ 'The shipping to Laredo is not known, so it will cost more than this.' | t }}
+          <p class="watch">
+            <b aria-hidden="true">!</b>
+            <span>
+              {{ 'The shipping to Laredo is not known, so it will cost more than this.' | t }}
+            </span>
           </p>
         }
         @if (offer().quote?.auction) {
-          <p class="notice">
-            {{ 'This is with the current bid. Each higher bid leaves less.' | t }}
+          <p class="watch">
+            <b aria-hidden="true">!</b>
+            <span>{{ 'This is with the current bid. Each higher bid leaves less.' | t }}</span>
           </p>
         }
       }
@@ -250,12 +296,31 @@
         />
       </div>
 
+      @if (prospect(); as figures) {
+        @let expected = figures.profits[0];
+        <details>
+          <summary>{{ 'The sums in detail' | t }}</summary>
+          <dl class="cost">
+            <div>
+              <dt>{{ 'Selling price' | t }}</dt>
+              <dd>{{ formatted(expected.price) }}</dd>
+            </div>
+            <div>
+              <dt>{{ 'Delivered in Mexico' | t }}</dt>
+              <dd>{{ money(expected.cost) }}</dd>
+            </div>
+          </dl>
+          <cv-profit-figures [profit]="expected" [costComplete]="!offer().quote?.withoutShipping" />
+        </details>
+      }
       @if (made.price !== null || !shown.research.searching) {
         <details>
-          <summary>{{ 'What the price is based on' | t }}</summary>
-          @if (made.confidence; as sure) {
-            <p>{{ confidences[sure] }}.</p>
-          }
+          <summary>
+            {{ 'What the price is based on' | t }}
+            @if (made.evidence.length) {
+              <span class="chip">{{ made.evidence.length }}</span>
+            }
+          </summary>
           <ul>
             @for (reason of remarks(); track reason) {
               <li>{{ reasons[reason] }}</li>
@@ -278,11 +343,8 @@
             </button>
           }
         </details>
-        @if (made.price === null) {
-          <p class="notice">{{ reasons['TOO_LITTLE_EVIDENCE'] }}</p>
-        }
       }
-      <p class="muted">
+      <p class="small muted">
         {{ 'An estimate, not a promise. Nobody knows what it will sell for, or when.' | t }}
       </p>
     }

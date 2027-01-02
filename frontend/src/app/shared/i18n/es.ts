@@ -2967,12 +2967,7 @@ export const INTERFACE = {
   'Estimate profit': 'Estimar ganancia',
   'If you buy it and sell it in Mexico': 'Si lo compras y lo vendes en México',
   'Not known': 'No se sabe',
-  'You would earn about {0} if it sells for {1}.': 'Ganarías unos {0} si se vende en {1}.',
-  'You would earn about {0} if it sells for {1}, but you would lose money at the low price.':
-    'Ganarías unos {0} si se vende en {1}, pero perderías dinero con el precio bajo.',
-  'It would not pay: selling it for {0} leaves {1}.': 'No convendría: venderlo en {0} deja {1}.',
   'Sells for {0}': 'Se vende en {0}',
-  'Leaves {0}': 'Deja {0}',
   'To reach your target it has to sell for at least {0}.':
     'Para llegar a tu meta tiene que venderse al menos en {0}.',
   'Your costs of selling are not all entered, so less may be left.':
@@ -3001,6 +2996,14 @@ export const INTERFACE = {
   'Use this note': 'Usar esta nota',
   'Working it out…': 'Calculando…',
   Repair: 'Reparación',
+  'It should leave a profit': 'Debería dejar ganancia',
+  'It depends on the price you get': 'Depende del precio que consigas',
+  'You would lose money': 'Perderías dinero',
+  'if it sells for {0}': 'si se vende en {0}',
+  'What comes back to cover your cost': 'Lo que recuperas de tu costo',
+  'What you keep': 'Lo que ganas',
+  'What you lose': 'Lo que pierdes',
+  'The sums in detail': 'Las cuentas en detalle',
 } as const;
 
 /**
