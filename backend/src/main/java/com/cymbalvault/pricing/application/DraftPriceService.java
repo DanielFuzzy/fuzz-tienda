@@ -70,6 +70,9 @@ public class DraftPriceService implements OutboxHandler, SellingPrices {
       TotalCost cost,
       Profit profit) {}
 
+  /** What was described last, and its price as it stands. */
+  public record KnownDraft(PriceDraft draft, DraftPriceView price) {}
+
   private final PriceDraftRepository drafts;
   private final SuggestionRepository suggestions;
   private final SuggestionService registered;
@@ -231,6 +234,15 @@ public class DraftPriceService implements OutboxHandler, SellingPrices {
         research.of(draft.model()),
         pricing.ofDraft(draft.paid(), MARKET).cost(),
         price == null ? null : profit(draft, price).orElse(null));
+  }
+
+  /** Starts nothing, so looking costs nothing. Empty while nobody has described it. */
+  @Transactional(isolation = Isolation.REPEATABLE_READ)
+  public Optional<KnownDraft> known(UUID draftId) {
+    return drafts
+        .find(draftId)
+        .filter(_ -> latest(draftId).isPresent())
+        .map(draft -> new KnownDraft(draft, view(draftId)));
   }
 
   /** What another price would leave. Empty while the cost is unknown. Nothing is saved. */

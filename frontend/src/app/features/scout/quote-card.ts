@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { LocalDatePipe, LocalNumberPipe, TranslatePipe, t } from '../../shared/i18n/i18n';
 import { approximately, formatMoney } from '../../shared/money';
 import { CYMBAL_TYPES } from '../collection/collection.api';
+import { FindProfit } from './find-profit';
 import { CorrectionInput, Offer, Quote } from './scout.api';
 
 const number = (value: string) => (value.trim() === '' ? null : Number(value));
@@ -36,7 +37,7 @@ export function withoutTotal(quote: Quote): string | null {
  */
 @Component({
   selector: 'cv-quote-card',
-  imports: [LocalDatePipe, LocalNumberPipe, RouterLink, TranslatePipe],
+  imports: [FindProfit, LocalDatePipe, LocalNumberPipe, RouterLink, TranslatePipe],
   templateUrl: './quote-card.html',
   styleUrl: './quote-card.scss',
 })

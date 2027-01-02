@@ -250,6 +250,20 @@ export interface DraftPriceView extends SuggestionView {
   profit: Profit | null;
 }
 
+/** What was described last and its price, or nulls while nobody has described it. */
+export interface KnownDraft {
+  cymbal: Omit<PricedCymbal, 'paid'> | null;
+  price: DraftPriceView | null;
+}
+
+/** What prices would leave of something that isn't bought yet. */
+export interface Prospect {
+  /** For each price, in the order asked. */
+  profits: Profit[];
+  /** What reaches the owner's target. Null without one. */
+  lowestPrice: Money | null;
+}
+
 export interface PastSaleInput {
   manufacturer: string;
   productLine: string;
@@ -307,6 +321,15 @@ export class PricingApi {
     return firstValueFrom(
       this.http.get<Profit>(`/api/cymbals/${cymbalId}/pricing/${market}/profit`, {
         params: { price },
+      }),
+    );
+  }
+
+  /** The cost is the delivered one, in the currency of the market. */
+  prospect(market: Market, cost: number, prices: number[]): Promise<Prospect> {
+    return firstValueFrom(
+      this.http.get<Prospect>(`/api/pricing/markets/${market}/profit`, {
+        params: { cost, price: prices },
       }),
     );
   }

@@ -1,0 +1,277 @@
+@if (!open()) {
+  <button type="button" class="button" (click)="open.set(true)">
+    {{ 'Estimate profit' | t }}
+  </button>
+} @else {
+  <section [attr.aria-labelledby]="'profit-heading-' + offer().id">
+    <header>
+      <h3 [id]="'profit-heading-' + offer().id">{{ 'If you buy it and sell it in Mexico' | t }}</h3>
+      <button type="button" class="text-button" (click)="open.set(false)">
+        {{ 'Close' | t }}
+      </button>
+    </header>
+
+    @if (known.error(); as problem) {
+      <p class="notice error" role="alert">
+        {{ describeError(problem) }}
+        <button type="button" class="text-button" (click)="known.reload()">
+          {{ 'Try again' | t }}
+        </button>
+      </p>
+    } @else if (known.isLoading() || models.isLoading()) {
+      <p class="muted" role="status">{{ 'Loading…' | t }}</p>
+    } @else if (!view() || renaming()) {
+      @let from = start();
+      <form #form (submit)="$event.preventDefault(); estimate(form)">
+        <p class="muted">
+          {{
+            'Say exactly which cymbal it is, so that its price in Mexico can be researched. The web is searched once a month for each model, which costs a little.'
+              | t
+          }}
+        </p>
+        <div class="field">
+          <label [for]="'profit-maker-' + offer().id">{{ 'Manufacturer' | t }}</label>
+          <input
+            [id]="'profit-maker-' + offer().id"
+            name="manufacturer"
+            required
+            maxlength="120"
+            placeholder="Zildjian"
+            [attr.list]="'profit-makers-' + offer().id"
+            [value]="from.manufacturer"
+          />
+          <datalist [id]="'profit-makers-' + offer().id">
+            @for (name of makers(); track name) {
+              <option [value]="name"></option>
+            }
+          </datalist>
+        </div>
+        <div class="field">
+          <label [for]="'profit-line-' + offer().id">{{ 'Product line' | t }}</label>
+          <input
+            [id]="'profit-line-' + offer().id"
+            name="productLine"
+            required
+            maxlength="120"
+            placeholder="A Custom"
+            [attr.list]="'profit-lines-' + offer().id"
+            [value]="from.productLine"
+          />
+          <datalist [id]="'profit-lines-' + offer().id">
+            @for (name of lines(); track name) {
+              <option [value]="name"></option>
+            }
+          </datalist>
+        </div>
+        <div class="field">
+          <label [for]="'profit-model-' + offer().id">{{ 'Model' | t }}</label>
+          <input
+            [id]="'profit-model-' + offer().id"
+            name="modelName"
+            required
+            maxlength="120"
+            placeholder="Fast Crash"
+            [value]="from.modelName"
+          />
+        </div>
+        <div class="field">
+          <label [for]="'profit-type-' + offer().id">{{ 'Type' | t }}</label>
+          <select [id]="'profit-type-' + offer().id" name="type" required>
+            <option value="" [selected]="!from.type">{{ 'Choose' | t }}</option>
+            @for (each of types; track each.type) {
+              <option [value]="each.type" [selected]="from.type === each.type">
+                {{ each.name() }}
+              </option>
+            }
+          </select>
+        </div>
+        <div class="field">
+          <label [for]="'profit-size-' + offer().id">{{ 'Diameter, inches' | t }}</label>
+          <input
+            [id]="'profit-size-' + offer().id"
+            name="diameter"
+            type="number"
+            inputmode="decimal"
+            min="4"
+            max="80"
+            step="any"
+            required
+            [value]="from.diameterInches ?? ''"
+          />
+        </div>
+        <div class="field">
+          <label [for]="'profit-grade-' + offer().id">{{ 'Condition' | t }}</label>
+          <select [id]="'profit-grade-' + offer().id" name="grade">
+            <option value="" [selected]="!from.grade">{{ 'Not known' | t }}</option>
+            @for (each of grades; track each.grade) {
+              <option [value]="each.grade" [selected]="from.grade === each.grade">
+                {{ each.name() }}
+              </option>
+            }
+          </select>
+        </div>
+        <div class="actions">
+          <button class="button" [disabled]="busy()">{{ 'Estimate profit' | t }}</button>
+          @if (renaming()) {
+            <button type="button" class="text-button" (click)="renaming.set(false)">
+              {{ 'Cancel' | t }}
+            </button>
+          }
+        </div>
+      </form>
+    } @else {
+      @let shown = view()!;
+      @let made = shown.suggestion;
+      @let model = named()!;
+      <p>
+        {{ model.manufacturer }} {{ model.productLine }} {{ model.modelName }}
+        {{ model.diameterInches }}″
+        <button type="button" class="text-button" (click)="renaming.set(true)">
+          {{ 'Change' | t }}
+        </button>
+      </p>
+      @if (shown.research.searching) {
+        <p role="status">
+          {{ 'Searching the web for used prices in Mexico. This can take some minutes.' | t }}
+        </p>
+      } @else if (!shown.research.available) {
+        <p class="muted">
+          {{ 'Searching the web is not set up, so nothing was researched.' | t }}
+        </p>
+      } @else if (shown.research.failed) {
+        <p class="notice error">
+          {{ 'The web could not be searched. Try it again, or enter your own price.' | t }}
+        </p>
+      }
+
+      @if (prospect(); as figures) {
+        @let expected = figures.profits[0];
+        <p class="verdict" [class.loss]="outlook() === 'LOSS'">
+          @switch (outlook()) {
+            @case ('GAIN') {
+              {{
+                'You would earn about {0} if it sells for {1}.'
+                  | t: money(expected.net ?? expected.gross) : formatted(expected.price)
+              }}
+            }
+            @case ('UNSURE') {
+              {{
+                'You would earn about {0} if it sells for {1}, but you would lose money at the low price.'
+                  | t: money(expected.net ?? expected.gross) : formatted(expected.price)
+              }}
+            }
+            @case ('LOSS') {
+              {{
+                'It would not pay: selling it for {0} leaves {1}.'
+                  | t: formatted(expected.price) : money(expected.net ?? expected.gross)
+              }}
+            }
+          }
+        </p>
+        @if (range().length) {
+          <dl class="range">
+            @for (each of range(); track each.name) {
+              @let left = each.profit.net ?? each.profit.gross;
+              <div>
+                <dt>{{ each.name }}</dt>
+                <dd>{{ 'Sells for {0}' | t: formatted(each.profit.price) }}</dd>
+                <dd [class.loss]="left < 0">{{ 'Leaves {0}' | t: money(left) }}</dd>
+              </div>
+            }
+          </dl>
+        }
+        @if (figures.lowestPrice; as target) {
+          <p>
+            {{ 'To reach your target it has to sell for at least {0}.' | t: formatted(target) }}
+          </p>
+        }
+        <details>
+          <summary>{{ 'How it adds up' | t }}</summary>
+          <dl class="cost">
+            <div>
+              <dt>{{ 'Selling price' | t }}</dt>
+              <dd>{{ formatted(expected.price) }}</dd>
+            </div>
+            <div>
+              <dt>{{ 'Delivered in Mexico' | t }}</dt>
+              <dd>{{ money(expected.cost) }}</dd>
+            </div>
+          </dl>
+          <cv-profit-figures [profit]="expected" [costComplete]="!offer().quote?.withoutShipping" />
+        </details>
+        @if (!expected.sellingCostsComplete) {
+          <p class="notice">
+            {{ 'Your costs of selling are not all entered, so less may be left.' | t }}
+            <a routerLink="/sales/markets">{{ 'Enter them' | t }}</a>
+          </p>
+        }
+        @if (offer().quote?.withoutShipping) {
+          <p class="notice">
+            {{ 'The shipping to Laredo is not known, so it will cost more than this.' | t }}
+          </p>
+        }
+        @if (offer().quote?.auction) {
+          <p class="notice">
+            {{ 'This is with the current bid. Each higher bid leaves less.' | t }}
+          </p>
+        }
+      }
+
+      <div class="field own">
+        <label [for]="'profit-own-' + offer().id">{{
+          'Try another selling price, in MXN' | t
+        }}</label>
+        <input
+          #price
+          [id]="'profit-own-' + offer().id"
+          type="number"
+          inputmode="decimal"
+          min="1"
+          step="any"
+          [value]="own()"
+          [placeholder]="made.price ?? ''"
+          (input)="own.set(price.value)"
+        />
+      </div>
+
+      @if (made.price !== null || !shown.research.searching) {
+        <details>
+          <summary>{{ 'What the price is based on' | t }}</summary>
+          @if (made.confidence; as sure) {
+            <p>{{ confidences[sure] }}.</p>
+          }
+          <ul>
+            @for (reason of remarks(); track reason) {
+              <li>{{ reasons[reason] }}</li>
+            }
+          </ul>
+          <p class="muted">
+            {{
+              'Calculated by fixed rules from your sales, the prices you enter and offers found on the web. An asking price is not a sale.'
+                | t
+            }}
+          </p>
+          <cv-price-evidence
+            [evidence]="made.evidence"
+            [usedPercent]="made.inputs?.usedPercent"
+            [currency]="shown.currency"
+          />
+          @if (shown.research.available && !shown.research.searching) {
+            <button type="button" class="text-button" [disabled]="busy()" (click)="search()">
+              {{ 'Search the web again' | t }}
+            </button>
+          }
+        </details>
+        @if (made.price === null) {
+          <p class="notice">{{ reasons['TOO_LITTLE_EVIDENCE'] }}</p>
+        }
+      }
+      <p class="muted">
+        {{ 'An estimate, not a promise. Nobody knows what it will sell for, or when.' | t }}
+      </p>
+    }
+    @if (error(); as message) {
+      <p class="notice error" role="alert">{{ message }}</p>
+    }
+  </section>
+}

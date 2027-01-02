@@ -43,6 +43,12 @@ public class PricingService {
 
   private static final Logger LOG = LoggerFactory.getLogger(PricingService.class);
 
+  /**
+   * @param profits for each price, in the order asked
+   * @param lowestPrice what reaches the owner's target, or null without one
+   */
+  public record Prospect(List<Profit> profits, Money lowestPrice) {}
+
   private final PricingRepository pricing;
   private final AcquisitionCosts purchases;
   private final SalePrices sales;
@@ -125,6 +131,25 @@ public class PricingService {
           "cost_unknown", "What this cymbal cost is not known, so there is no profit to calculate");
     }
     return Profit.of(asked, cost.amount(), rules(market).costsAt(asked.amount()));
+  }
+
+  /**
+   * What prices would leave of something that isn't bought yet. Nothing is saved.
+   *
+   * @param cost delivered, in the currency of the market
+   */
+  public Prospect prospect(Market market, BigDecimal cost, List<BigDecimal> prices) {
+    MarketRules rules = rules(market);
+    Money paid = new Money(cost, market.currency());
+    List<Money> asked = prices.stream().map(each -> new Money(each, market.currency())).toList();
+    if (asked.stream().anyMatch(each -> each.amount().signum() == 0)) {
+      throw new RuleViolationException("price_zero", "The price must be more than zero");
+    }
+    return new Prospect(
+        asked.stream()
+            .map(each -> Profit.of(each, paid.amount(), rules.costsAt(each.amount())))
+            .toList(),
+        rules.lowestPrice(paid.amount()).orElse(null));
   }
 
   public UUID spend(UUID cymbalId, LocalDate spentOn, String purpose, Money amount) {
