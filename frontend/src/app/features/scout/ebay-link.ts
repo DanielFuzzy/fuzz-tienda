@@ -16,6 +16,7 @@ export interface EbayLink {
     | 'currency'
     | 'itemCountry'
     | 'buyingFormats'
+    | 'leftOut'
   >;
   /** Filters of the link that a search here can't have, as they are written in the link. */
   left: string[];
@@ -78,14 +79,20 @@ export function readEbayLink(address: string): EbayLink | null {
 
   const left: string[] = [];
   const words: string[] = [];
+  const unwanted: string[] = [];
   for (const word of (url.searchParams.get('_nkw') ?? '').split(/\s+/).filter(Boolean)) {
-    (word.startsWith('-') ? left : words).push(word);
+    if (/^-[\p{L}\p{N}][^,()"]*$/u.test(word) && word.length <= 41) {
+      unwanted.push(word.slice(1));
+    } else {
+      (word.startsWith('-') ? left : words).push(word);
+    }
   }
   const keywords = words.join(' ') || null;
   const criteria: EbayLink['criteria'] = {
     category: KINDS.find(([said]) => said.test(keywords ?? ''))?.[1] ?? 'OTHER',
     keywords,
     brand: null,
+    leftOut: unwanted,
     minCondition: null,
     minPrice: null,
     maxPrice: null,

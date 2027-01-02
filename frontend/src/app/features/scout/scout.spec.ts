@@ -158,6 +158,7 @@ const SEARCH: SearchDefinition = {
     itemCountry: 'US',
     shipsToCountry: 'MX',
     shipsToPostalCode: null,
+    leftOut: [],
     buyingFormats: [],
   },
   archived: false,
@@ -335,7 +336,7 @@ describe('Gear Scout', () => {
     expect(await asked()).toEqual(['NEW', 'true']);
     button('Saved').click();
     expect(await asked()).toEqual(['SAVED', 'true']);
-    button('Not a cymbal?').click();
+    button('Filtered out').click();
     expect(await asked()).toEqual(['SET_ASIDE', 'false']);
     expect(button('✓ Only cymbals')).toBeUndefined();
     button('New').click();
@@ -347,7 +348,7 @@ describe('Gear Scout', () => {
 
   it('sets aside what is no cymbal, and brings it back', async () => {
     await openFinds({ items: [], total: 0, page: 0, size: 24 });
-    button('Not a cymbal?').click();
+    button('Filtered out').click();
     fixture.detectChanges();
     const asked = await vi.waitFor(() =>
       http.expectOne((r) => r.url === '/api/marketwatch/opportunities'),
@@ -505,6 +506,31 @@ describe('SearchForm', () => {
         schedule: expect.objectContaining({ kind: 'EVERY_HOURS', hours: 6 }),
       },
     ]);
+  });
+
+  it('keeps the words to leave out while they are typed, and sends them one by one', () => {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
+    const http = TestBed.inject(HttpTestingController);
+    const fixture = TestBed.createComponent(SearchForm);
+    fixture.componentRef.setInput('search', {
+      ...SEARCH,
+      criteria: { ...SEARCH.criteria, leftOut: ['B8', 'China set'] },
+    });
+    fixture.detectChanges();
+    const form: HTMLElement = fixture.nativeElement;
+    const field = form.querySelector<HTMLInputElement>('#search-unwanted')!;
+    expect(field.value).toBe('B8, China set');
+    field.value = 'B8, China set, ';
+    field.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(field.value).toBe('B8, China set, ');
+    field.value = 'B8, China set, zbt';
+    field.dispatchEvent(new Event('input'));
+    form.querySelector('form')!.dispatchEvent(new Event('submit'));
+    const sent = http.expectOne((r) => r.method === 'PUT').request.body;
+    expect(sent.search.criteria.leftOut).toEqual(['B8', 'China set', 'zbt']);
   });
 
   it('asks eBay for shipping to Laredo for a new search for cymbals', () => {

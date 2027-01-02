@@ -67,6 +67,7 @@ function fresh(): SearchInput {
       itemCountry: null,
       ...LAREDO,
       buyingFormats: [],
+      leftOut: [],
     },
   };
 }
@@ -146,6 +147,11 @@ export class SearchForm {
 
   protected readonly providerList = computed(() => this.providers());
 
+  /** The words to leave out as they are typed, with commas between them. */
+  protected readonly unwanted = linkedSignal(
+    () => this.search()?.criteria.leftOut.join(', ') ?? '',
+  );
+
   /** What a link says and a search here can't. Null until one was read. */
   protected readonly leftOut = signal<string[] | null>(null);
   protected readonly badLink = signal(false);
@@ -160,6 +166,7 @@ export class SearchForm {
       return;
     }
     this.describe({ ...read.criteria, model: null, size: null });
+    this.unwanted.set(read.criteria.leftOut.join(', '));
     this.write({ name: this.input().name.trim() || read.name });
     if (provider) {
       this.sources.set([
@@ -175,7 +182,11 @@ export class SearchForm {
   }
 
   protected criteria(): Criteria {
-    return this.input().criteria;
+    const leftOut = this.unwanted()
+      .split(',')
+      .map((word) => word.trim())
+      .filter(Boolean);
+    return { ...this.input().criteria, leftOut };
   }
 
   protected write(change: Partial<SearchInput>): void {
@@ -298,7 +309,7 @@ export class SearchForm {
   }
 
   protected async save(): Promise<void> {
-    const input = this.input();
+    const input = { ...this.input(), criteria: this.criteria() };
     if (!input.name.trim()) {
       this.error.set(t('Give the search a name.'));
       return;

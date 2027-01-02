@@ -10,6 +10,30 @@ import org.junit.jupiter.api.Test;
 
 class SearchCriteriaTest {
 
+  @Test
+  void cantLeaveOutWhatItSearchesFor() {
+    assertThatThrownBy(() -> leavingOut("k custom")).isInstanceOf(RuleViolationException.class);
+    assertThat(leavingOut("B8").leftOut().words()).containsExactly("B8");
+  }
+
+  private static SearchCriteria leavingOut(String word) {
+    return new SearchCriteria(
+        EquipmentCategory.CYMBALS,
+        null,
+        "Zildjian",
+        "K Custom Dark",
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        new LeftOut(java.util.List.of(word)));
+  }
+
   static SearchCriteria darkCrash() {
     return new SearchCriteria(
         EquipmentCategory.CYMBALS,

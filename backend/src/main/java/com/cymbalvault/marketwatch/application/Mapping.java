@@ -49,7 +49,8 @@ final class Mapping {
         c.itemCountry(),
         c.shipsToCountry(),
         c.shipsToPostalCode(),
-        c.buyingFormats());
+        c.buyingFormats(),
+        c.leftOut().words());
   }
 
   static ScheduleView schedule(Schedule s) {

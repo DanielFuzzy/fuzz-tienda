@@ -2991,11 +2991,17 @@ export const INTERFACE = {
   // Offers to sellers
   'Make another offer': 'Hacer otra oferta',
   'Offers I sent': 'Ofertas que envié',
-  'Not a cymbal?': '¿No es platillo?',
+  'Filtered out': 'Filtrados',
   'Only cymbals': 'Solo platillos',
   '✓ Only cymbals': '✓ Solo platillos',
-  'Searches for cymbals also bring in stands, bags and the like. Gear Scout sets them aside here. Bring back what is a cymbal after all.':
-    'Las búsquedas de platillos también traen soportes, fundas y cosas parecidas. Gear Scout las aparta aquí. Recupera lo que sí sea un platillo.',
+  'Here are stands, bags and the like from searches for cymbals, and finds with a word that you leave out. Bring back what you want to keep.':
+    'Aquí están los soportes, fundas y cosas parecidas de las búsquedas de platillos, y los hallazgos con una palabra que excluyes. Recupera lo que quieras conservar.',
+  'You leave out “{0}”': 'Excluyes «{0}»',
+  'Bring it back': 'Recuperar',
+  'without {0}': 'sin {0}',
+  'Words to leave out': 'Palabras que excluir',
+  'Optional, with commas between them, such as B8, ZBT, China set. Finds with one of them in the title go to Filtered out.':
+    'Opcional, separadas por comas, como B8, ZBT, China set. Los hallazgos que tengan alguna en el título van a Filtrados.',
   'The title says “{0}”': 'El título dice «{0}»',
   'Not listed among cymbals': 'No está publicado entre los platillos',
   'This is a cymbal': 'Sí es un platillo',
@@ -3700,6 +3706,10 @@ export const SERVER: Readonly<Record<string, string>> = {
     'El precio más bajo no puede ser mayor que el más alto',
   'Choose the currency of the prices': 'Elige la moneda de los precios',
   'The postal code is not valid': 'El código postal no es válido',
+  'Each word to leave out needs letters or digits, 40 at most':
+    'Cada palabra que excluir necesita letras o números, 40 como máximo',
+  'A search can leave out 30 words at most': 'Una búsqueda puede excluir 30 palabras como máximo',
+  "A word that you search for can't be left out": 'No se puede excluir una palabra que buscas',
   'A postal code needs the country it belongs to':
     'Un código postal necesita el país al que pertenece',
   '{0} needs a two-letter country code': '{0} necesita un código de país de dos letras',

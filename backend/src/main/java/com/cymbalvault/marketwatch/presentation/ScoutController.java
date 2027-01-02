@@ -23,6 +23,7 @@ import com.cymbalvault.marketwatch.domain.CymbalReading;
 import com.cymbalvault.marketwatch.domain.DecisionAction;
 import com.cymbalvault.marketwatch.domain.EquipmentCategory;
 import com.cymbalvault.marketwatch.domain.ItemCondition;
+import com.cymbalvault.marketwatch.domain.LeftOut;
 import com.cymbalvault.marketwatch.domain.Priority;
 import com.cymbalvault.marketwatch.domain.Schedule;
 import com.cymbalvault.marketwatch.domain.SearchCriteria;
@@ -74,7 +75,8 @@ class ScoutController {
       String itemCountry,
       String shipsToCountry,
       String shipsToPostalCode,
-      Set<BuyingFormat> buyingFormats) {
+      Set<BuyingFormat> buyingFormats,
+      List<String> leftOut) {
     SearchCriteria toCriteria() {
       return new SearchCriteria(
           category,
@@ -89,7 +91,8 @@ class ScoutController {
           itemCountry,
           shipsToCountry,
           shipsToPostalCode,
-          buyingFormats);
+          buyingFormats,
+          new LeftOut(leftOut));
     }
   }
 
@@ -330,7 +333,7 @@ class ScoutController {
             request.good(), request.reasons(), request.item(), request.most(), request.currency()));
   }
 
-  /** Brings back a find that the rules took for no cymbal. */
+  /** Brings back a find that was set aside. */
   @PostMapping("/opportunities/{id}/cymbal")
   OfferView confirmCymbal(@PathVariable UUID id) {
     return offers.confirmCymbal(id);

@@ -20,6 +20,7 @@ import java.util.stream.Stream;
  * @param itemCountry where the item is, as an ISO 3166 code
  * @param shipsToCountry where it has to be sent
  * @param buyingFormats empty for any
+ * @param leftOut words that a find must not have in its title, checked here and not by the provider
  */
 public record SearchCriteria(
     EquipmentCategory category,
@@ -34,10 +35,43 @@ public record SearchCriteria(
     String itemCountry,
     String shipsToCountry,
     String shipsToPostalCode,
-    Set<BuyingFormat> buyingFormats) {
+    Set<BuyingFormat> buyingFormats,
+    LeftOut leftOut) {
 
   private static final Pattern COUNTRY = Pattern.compile("[A-Z]{2}");
   private static final Pattern POSTAL_CODE = Pattern.compile("[A-Za-z0-9 -]{2,12}");
+
+  /** Without words to leave out. */
+  public SearchCriteria(
+      EquipmentCategory category,
+      String keywords,
+      String brand,
+      String model,
+      String size,
+      ItemCondition minCondition,
+      BigDecimal minPrice,
+      BigDecimal maxPrice,
+      String currency,
+      String itemCountry,
+      String shipsToCountry,
+      String shipsToPostalCode,
+      Set<BuyingFormat> buyingFormats) {
+    this(
+        category,
+        keywords,
+        brand,
+        model,
+        size,
+        minCondition,
+        minPrice,
+        maxPrice,
+        currency,
+        itemCountry,
+        shipsToCountry,
+        shipsToPostalCode,
+        buyingFormats,
+        LeftOut.NOTHING);
+  }
 
   public SearchCriteria {
     if (category == null) {
@@ -83,6 +117,13 @@ public record SearchCriteria(
         buyingFormats == null || buyingFormats.isEmpty()
             ? Set.of()
             : Set.copyOf(EnumSet.copyOf(buyingFormats));
+    leftOut = leftOut == null ? LeftOut.NOTHING : leftOut;
+    for (String asked : new String[] {brand, model, size, keywords}) {
+      if (leftOut.in(asked).isPresent()) {
+        throw new RuleViolationException(
+            "scout_left_out_searched", "A word that you search for can't be left out");
+      }
+    }
   }
 
   private static String country(String value, String field) {

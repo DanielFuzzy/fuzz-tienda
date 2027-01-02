@@ -52,6 +52,7 @@ public class ScoutService {
   private final ScoutQueries queries;
   private final ProviderRegistry providers;
   private final Usage usage;
+  private final Screenings screenings;
   private final Outbox outbox;
   private final Clock clock;
 
@@ -61,6 +62,7 @@ public class ScoutService {
       ScoutQueries queries,
       ProviderRegistry providers,
       Usage usage,
+      Screenings screenings,
       Outbox outbox,
       Clock clock) {
     this.searches = searches;
@@ -68,6 +70,7 @@ public class ScoutService {
     this.queries = queries;
     this.providers = providers;
     this.usage = usage;
+    this.screenings = screenings;
     this.outbox = outbox;
     this.clock = clock;
   }
@@ -101,6 +104,7 @@ public class ScoutService {
             command.priority(),
             command.criteria(),
             clock.instant()));
+    screenings.screenAgain(id);
   }
 
   /** The copy and its sources start paused, so that nothing runs twice by surprise. */

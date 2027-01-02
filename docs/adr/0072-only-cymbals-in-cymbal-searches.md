@@ -26,13 +26,18 @@ were checked for price, condition, country and buying format, never for what the
 Words that the search itself asks for don't count against a find, so a search for cymbal bags still works. A find that a
 search for other equipment also brought in is left alone.
 
-**Nothing is deleted.** Finds set aside have their own place, *Not a cymbal?*, with the reason. *This is a cymbal* brings
+**Nothing is deleted.** Finds set aside have their own place, *Filtered out* (first called *Not a cymbal?*), with the reason. *This is a cymbal* brings
 one back, and the rules never touch it again. Saved, judged, contacted and bought finds are never set aside. The numbers
 of new finds leave out what is set aside.
 
 **Only cymbals** is a button beside the lists (added 2027-01-02). It shows what is surely a cymbal, on any list and from a
 search for any equipment: listed among cymbals, or with a type and a size or a maker in the title, or confirmed by the
 owner. It is stricter than the rules above, so what is in doubt shows only while it is off. The browser remembers it.
+
+**Words of the owner** (added 2027-01-02) belong to one search, for any equipment: up to 30 whole words or phrases that a
+title must not have. They are checked here, because eBay documents no way to leave words out. A find of several searches
+stays while one of them has nothing against it. Changing the words looks again at what the search found. A word that the
+search itself asks for is refused. Bringing such a find back doesn't say that it is a cymbal.
 
 **Known finds are looked at too.** Each result remembers the version of the rules (`CymbalScreen.RULES`). Raising it
 makes the application look at all kept finds again, a few hundred at a time.

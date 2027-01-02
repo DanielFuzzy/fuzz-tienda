@@ -12,6 +12,7 @@ describe('readEbayLink', () => {
       criteria: {
         category: 'CYMBALS',
         keywords: 'cymbal',
+        leftOut: [],
         brand: null,
         minCondition: null,
         minPrice: null,
@@ -43,10 +44,11 @@ describe('readEbayLink', () => {
 
   it('says what it could not take over', () => {
     const read = readEbayLink(
-      'https://www.ebay.com/sch/i.html?_nkw=ride+-broken&LH_ItemCondition=3000&LH_Sold=1&Size=20',
+      'https://www.ebay.com/sch/i.html?_nkw=ride+-broken+-(a,b)&LH_ItemCondition=3000&LH_Sold=1&Size=20',
     )!;
     expect(read.criteria.keywords).toBe('ride');
-    expect(read.left).toEqual(['-broken', 'LH_ItemCondition=3000', 'LH_Sold=1', 'Size=20']);
+    expect(read.criteria.leftOut).toEqual(['broken']);
+    expect(read.left).toEqual(['-(a,b)', 'LH_ItemCondition=3000', 'LH_Sold=1', 'Size=20']);
   });
 
   it('refuses everything else', () => {
