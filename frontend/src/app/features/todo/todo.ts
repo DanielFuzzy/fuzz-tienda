@@ -1,11 +1,12 @@
 import { httpResource } from '@angular/common/http';
 import { Injectable, Signal, computed, linkedSignal, signal } from '@angular/core';
+import { ImportView } from '../imports/imports.api';
 import { ShopOffer } from '../offers/offers.api';
 import { AdminOrders, turnsOf } from '../orders/orders.api';
 import { WaitingPrice } from '../pricing/pricing.api';
 
 /**
- * What waits for an admin: orders, offers and prices. It follows from what the server knows, so
+ * What waits for an admin: orders, offers, prices and imports. It follows from what the server knows, so
  * it disappears by itself once it is done. Only asked for while an admin's page is open.
  */
 @Injectable({ providedIn: 'root' })
@@ -16,6 +17,15 @@ export class Todo {
   private readonly orders = this.ask<AdminOrders>('/api/orders');
   private readonly offers = this.ask<ShopOffer[]>('/api/offers?open=true');
   private readonly waitingPrices = this.ask<WaitingPrice[]>('/api/price-suggestions/waiting');
+
+  private readonly openImports = this.ask<ImportView[]>('/api/imports?open=true');
+
+  /** Bought in the United States and not registered yet. */
+  readonly imports = computed(() => this.openImports()?.length ?? 0);
+  /** Those of them where the next step is the owner's. */
+  readonly toImport = computed(
+    () => (this.openImports() ?? []).filter((each) => each.waitingFor === 'OWNER').length,
+  );
 
   readonly toShip = computed(() => this.turns()?.toShip.length ?? 0);
   readonly toLookAt = computed(() => this.turns()?.toLookAt.length ?? 0);

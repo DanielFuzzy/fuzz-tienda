@@ -1,0 +1,177 @@
+h1 {
+  margin-bottom: 1rem;
+  overflow-wrap: anywhere;
+}
+
+section {
+  margin-bottom: 1.25rem;
+}
+
+h2 {
+  margin: 0 0 0.75rem;
+}
+
+form {
+  display: grid;
+  gap: 1rem;
+  justify-items: start;
+  margin-top: 1.25rem;
+
+  .fields {
+    width: 100%;
+  }
+}
+
+.now {
+  border-left: 0.3rem solid var(--field-line);
+
+  &.mine {
+    border-left-color: var(--violet-bright);
+  }
+}
+
+.turn {
+  margin: 0 0 0.25rem;
+  color: var(--ink-muted);
+  font-weight: 600;
+}
+
+blockquote {
+  margin: 0 0 1rem;
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius);
+  background: var(--bronze-wash);
+}
+
+.deadlines {
+  margin: 1.25rem 0 0;
+  padding-left: 1.1rem;
+  color: var(--ink-muted);
+
+  .urgent {
+    color: var(--danger);
+    font-weight: 600;
+  }
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: 0 1.25rem;
+  align-items: start;
+}
+
+.way {
+  margin: 0 0 0.5rem;
+  padding: 0;
+  list-style: none;
+
+  li {
+    position: relative;
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0 0 1rem 1.75rem;
+    color: var(--ink-muted);
+
+    &::before {
+      content: '';
+      position: absolute;
+      top: 0.3rem;
+      left: 0;
+      box-sizing: border-box;
+      width: 0.9rem;
+      height: 0.9rem;
+      border: 2px solid var(--field-line);
+      border-radius: 50%;
+      background: var(--surface);
+      z-index: 1;
+    }
+
+    &:not(:last-child)::after {
+      content: '';
+      position: absolute;
+      top: 0.3rem;
+      bottom: -0.3rem;
+      left: calc(0.45rem - 1px);
+      border-left: 2px solid var(--field-line);
+    }
+
+    &.done {
+      color: var(--ink);
+
+      &::before {
+        border-color: var(--violet-bright);
+        background: var(--violet-bright);
+      }
+    }
+
+    &.next {
+      color: var(--ink);
+      font-weight: 600;
+
+      &::before {
+        border-color: var(--violet-bright);
+      }
+    }
+  }
+
+  small {
+    white-space: nowrap;
+  }
+}
+
+.scroll {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+th,
+td {
+  padding: 0.35rem 0.5rem;
+  text-align: right;
+  font-weight: 400;
+}
+
+th:first-child {
+  padding-left: 0;
+  text-align: left;
+}
+
+.sum > * {
+  border-bottom: 1px solid var(--field-line);
+  font-weight: 600;
+}
+
+.total > * {
+  border-bottom: 0;
+}
+
+dl {
+  display: grid;
+  grid-template-columns: minmax(0, auto) minmax(0, 1fr);
+  gap: 0.35rem 1.25rem;
+}
+
+dt {
+  color: var(--ink-muted);
+}
+
+dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+
+  &.note {
+    white-space: pre-line;
+  }
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+}

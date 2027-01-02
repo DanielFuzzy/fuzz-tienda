@@ -120,7 +120,12 @@ export class DrawersPage {
     () =>
       !!this.unfinished() ||
       !!this.waiting() ||
-      this.todo.toShip() + this.todo.toLookAt() + this.todo.toAnswer() + this.todo.toApprove() > 0,
+      this.todo.toShip() +
+        this.todo.toLookAt() +
+        this.todo.toAnswer() +
+        this.todo.toApprove() +
+        this.todo.toImport() >
+        0,
   );
   /** Whether the camera is looking for a label. */
   protected readonly reading = signal(false);

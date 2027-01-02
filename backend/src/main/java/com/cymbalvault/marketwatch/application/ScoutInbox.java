@@ -1,5 +1,6 @@
 package com.cymbalvault.marketwatch.application;
 
+import com.cymbalvault.marketwatch.api.FindPurchases;
 import com.cymbalvault.marketwatch.application.DiscoveryProvider.Capability;
 import com.cymbalvault.marketwatch.application.DiscoveryProvider.ProviderDescription;
 import com.cymbalvault.marketwatch.application.ScoutQueries.OfferFilter;
@@ -37,7 +38,7 @@ import org.springframework.transaction.annotation.Transactional;
  * seller or registers anything in the vault.
  */
 @Service
-public class ScoutInbox {
+public class ScoutInbox implements FindPurchases {
 
   /** What the inbox can show. */
   public enum Shelf {
@@ -184,6 +185,15 @@ public class ScoutInbox {
     if (action == DecisionAction.PURCHASE) {
       OfferRow row = queries.offer(offerId).orElseThrow(ScoutInbox::noOffer);
       events.publishEventsOf(new Purchase(row.offer(), now));
+    }
+  }
+
+  @Override
+  @Transactional
+  public void bought(UUID offerId) {
+    Review review = offers.review(offerId).orElseThrow(ScoutInbox::noOffer);
+    if (review.state() != ReviewState.PURCHASED) {
+      decide(offerId, review.version(), DecisionAction.PURCHASE, null);
     }
   }
 

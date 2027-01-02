@@ -27,6 +27,7 @@ Browser ── Angular ── /api ── Spring Boot ── PostgreSQL
                                ├─ orders       purchases in the shop, paid on Stripe's page
                                ├─ bargaining   price offers of clients on used cymbals, answers
                                ├─ marketwatch  Gear Scout: searches on outside marketplaces, finds, decisions
+                               ├─ imports      what was bought on eBay, on its way through Laredo
                                ├─ email        the emails that the shop sends, through Resend
                                └─ shared       kernel: events, outbox, errors, clock, API problems
 ```
@@ -52,6 +53,7 @@ Browser ── Angular ── /api ── Spring Boot ── PostgreSQL
 | Shopping | `shopping` | The favorites and the cart of each account, as ids of cymbals | Built |
 | Orders | `orders` | CustomerOrder with what was bought, its payment and shipment, the announcements of Stripe | Built, without shipping rates. Stripe works out taxes, off at first. Refunds are made in Stripe and shown here |
 | Bargaining | `bargaining` | PriceOffer with its answer, OfferRules, cymbals with a fixed price | Built, off at first |
+| Imports | `imports` | ImportJourney with its steps, the quote and what was really paid | Built, every step is confirmed by hand |
 | Gear Scout | `marketwatch` | SearchDefinition, SearchSubscription, SearchExecution, DiscoveredOffer with sightings and snapshots, Review and Decision | Built, providers come one by one |
 
 Packages for planned contexts do not exist yet. Each arrives with its first working feature.
@@ -77,7 +79,7 @@ see [ADR 0012](adr/0012-deployment.md).
 - A module uses another one only through its `api` package, without cycles.
 
 In the database each context owns a schema (`collection`, `identity`, `storage`, `media`,
-`acquisition`, `currency`, `aiingestion`, `valuation`, `studio`, `sounds`, `sales`, `gifts`, `shopping`, `bargaining`, `orders`, `marketwatch`), the outbox lives in `messaging` and sessions in
+`acquisition`, `currency`, `aiingestion`, `valuation`, `studio`, `sounds`, `sales`, `gifts`, `shopping`, `bargaining`, `orders`, `marketwatch`, `imports`), the outbox lives in `messaging` and sessions in
 `access`. Foreign keys never cross schemas; other contexts keep the plain UUID.
 
 ## The collection model

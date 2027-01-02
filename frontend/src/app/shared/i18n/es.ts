@@ -2448,8 +2448,6 @@ export const INTERFACE = {
   'Nothing here yet.': 'Todavía no hay nada aquí.',
   'Nothing was registered. The vault keeps only cymbals.':
     'No se registró nada. La bóveda solo guarda platillos.',
-  'Nothing was registered. When the cymbal arrives, register it with Scan cymbals.':
-    'No se registró nada. Cuando llegue el platillo, regístralo con Escanear platillos.',
   'Older than {0} allows to show. Check it again to see it.':
     'Es más antiguo de lo que {0} permite mostrar. Revísalo de nuevo para verlo.',
   'On schedule': 'Programada',
@@ -2815,6 +2813,155 @@ export const INTERFACE = {
     'Este hallazgo no es de una búsqueda de platillos, así que no tiene costo entregado en México. Búscalo como platillos o calcúlalo a mano.',
   'The listing gives no price, so there is nothing to work out yet. Check it again.':
     'La publicación no da precio, así que todavía no hay nada que calcular. Revísala de nuevo.',
+  // Purchases from the United States, through Laredo
+  'Cymbals that are registered already': 'Platillos que ya están registrados',
+  'Follow a purchase': 'Seguir una compra',
+  'Purchase on its way': 'Compra en camino',
+  'Follow the purchase': 'Seguir la compra',
+  'over since {0} days': 'vencido hace {0} días',
+  'today is the last day': 'hoy es el último día',
+  '{0} days left': 'quedan {0} días',
+  Copied: 'Copiado',
+  'It can’t be copied here. Select the text and copy it.':
+    'Aquí no se puede copiar. Selecciona el texto y cópialo.',
+  'Take back "{0}"?': '¿Deshacer «{0}»?',
+  'What you entered for this step is removed. The steps before it stay.':
+    'Se quita lo que escribiste en este paso. Los pasos anteriores se quedan.',
+  'Take it back': 'Deshacerlo',
+  'Price of the cymbal': 'Precio del platillo',
+  'Shipping to Laredo': 'Envío a Laredo',
+  'Sales tax in Texas': 'Impuesto sobre ventas de Texas',
+  "Estafeta's fee": 'Tarifa de Estafeta',
+  'Import tax': 'Impuesto de importación',
+  'Storage, insurance or other': 'Almacenaje, seguro u otros',
+  'Bought on eBay': 'Comprado en eBay',
+  'At Estafeta in Laredo': 'Con Estafeta en Laredo',
+  'Estafeta says what to pay': 'Estafeta dice cuánto pagar',
+  'Estafeta paid': 'Estafeta pagada',
+  'On its way in Mexico': 'En camino en México',
+  'In your hands': 'En tus manos',
+  'Registered with its real cost': 'Registrado con su costo real',
+  'Waiting for the seller': 'Esperando al vendedor',
+  'Waiting for the parcel to reach Laredo': 'Esperando a que llegue a Laredo',
+  'Waiting for Estafeta': 'Esperando a Estafeta',
+  'Your turn': 'Te toca a ti',
+  'Purchases from the United States that need you: {0}.':
+    'Compras de Estados Unidos que te necesitan: {0}.',
+  'See the next step': 'Ver el siguiente paso',
+  'From the United States, through Laredo': 'De Estados Unidos, por Laredo',
+  'Estafeta keeps it until {0} at most': 'Estafeta lo guarda a más tardar hasta el {0}',
+  'paid so far': 'pagado hasta ahora',
+  'Nothing here. After buying on eBay, follow the purchase step by step.':
+    'Nada por aquí. Después de comprar en eBay, sigue la compra paso a paso.',
+  'Only what is on its way': 'Solo lo que está en camino',
+  'Also finished and cancelled: {0}': 'También terminadas y canceladas: {0}',
+  '← On their way': '← En camino',
+  'For a cymbal that you have paid on eBay and that goes to your Estafeta address in Laredo. The app only takes notes: it never buys, pays or writes to anybody.':
+    'Para un platillo que ya pagaste en eBay y que va a tu dirección de Estafeta en Laredo. La app solo toma nota: nunca compra, paga ni le escribe a nadie.',
+  'Before your first purchase: ask Estafeta once':
+    'Antes de tu primera compra: pregúntale una vez a Estafeta',
+  'Cymbals are not on Estafeta’s list of what can be imported, and its terms only allow purchases for personal use. This email asks about both. You send it yourself, in Spanish.':
+    'Los platillos no están en la lista de Estafeta de lo que se puede importar, y sus términos solo permiten compras para uso personal. Este correo pregunta por las dos cosas. Lo envías tú.',
+  'Write the email': 'Escribir el correo',
+  'Copy the text': 'Copiar el texto',
+  'You are following this purchase already.': 'Ya estás siguiendo esta compra.',
+  'What did you buy?': '¿Qué compraste?',
+  'The listing says: {0}': 'El anuncio dice: {0}',
+  'Bought on': 'Comprado el',
+  'eBay order number (optional)': 'Número de pedido de eBay (opcional)',
+  'eBay order number': 'Número de pedido de eBay',
+  'What eBay really charged.': 'Lo que eBay cobró de verdad.',
+  '0 if there was none. Empty if you don’t know yet.':
+    '0 si no hubo. Vacío si todavía no lo sabes.',
+  'Note (optional)': 'Nota (opcional)',
+  'The quote expects {0} in total, with Estafeta. It is kept to compare.':
+    'El cálculo espera {0} en total, con Estafeta. Se guarda para comparar.',
+  'There is no quote for this purchase, so nothing to compare with later.':
+    'No hay un cálculo para esta compra, así que después no habrá con qué comparar.',
+  'Start to follow it': 'Empezar a seguirla',
+  'This purchase is not coming': 'Esta compra no va a llegar',
+  'It is coming after all': 'Sí va a llegar',
+  'Next: the seller sends it to Laredo': 'Sigue: el vendedor lo envía a Laredo',
+  'Send this message to the seller on eBay. A package without your client number can’t be matched to you, and one without a receipt waits longer.':
+    'Envíale este mensaje al vendedor en eBay. Un paquete sin tu número de cliente no se puede identificar como tuyo, y uno sin recibo espera más.',
+  'Open my eBay purchases': 'Abrir mis compras de eBay',
+  'Carrier (optional)': 'Paquetería (opcional)',
+  'Tracking number to Laredo (optional)': 'Número de rastreo a Laredo (opcional)',
+  'Tracking number to Laredo': 'Número de rastreo a Laredo',
+  'Next: it arrives at Estafeta in Laredo': 'Sigue: llega con Estafeta en Laredo',
+  'You don’t have to write to Estafeta. It tells you by email or SMS that the package is there, with an operation number.':
+    'No tienes que escribirle a Estafeta. Te avisa por correo o SMS que el paquete llegó, con un número de operación.',
+  'Where is the parcel?': '¿Dónde está el paquete?',
+  'Operation number (optional)': 'Número de operación (opcional)',
+  'Operation number': 'Número de operación',
+  'It is in Laredo': 'Ya está en Laredo',
+  'Next: send the eBay receipt to Estafeta': 'Sigue: envíale el recibo de eBay a Estafeta',
+  'Answer Estafeta’s email with the receipt of your eBay purchase, where the price can be seen. Nothing goes on until they have it.':
+    'Responde el correo de Estafeta con el recibo de tu compra en eBay, donde se vea el precio. Nada avanza hasta que lo tengan.',
+  'I have sent the receipt': 'Ya envié el recibo',
+  'Next: Estafeta says what to pay': 'Sigue: Estafeta dice cuánto pagar',
+  'Estafeta opens, measures and weighs it, which takes 1 or 2 working days, and sends an email with the amounts. Enter them as they are written there.':
+    'Estafeta lo abre, mide y pesa, lo que tarda 1 o 2 días hábiles, y envía un correo con las cantidades. Escríbelas tal como aparecen ahí.',
+  'The quote said {0}': 'El cálculo decía {0}',
+  'This is what Estafeta charges': 'Esto cobra Estafeta',
+  'Fill in the amounts of the quote': 'Poner las cantidades del cálculo',
+  'Asked on': 'Pedido el',
+  'Estafeta asks for the receipt': 'Estafeta pide el recibo',
+  'Did Estafeta ask for the eBay receipt instead?': '¿Estafeta te pidió el recibo de eBay?',
+  'Next: pay Estafeta {0}': 'Sigue: págale {0} a Estafeta',
+  'Pay with PayPal inside your Estafeta account. Open it from here, never from a link in an email. Nothing crosses the border before it is paid.':
+    'Paga con PayPal dentro de tu cuenta de Estafeta. Ábrela desde aquí, nunca desde un enlace en un correo. Nada cruza la frontera antes de pagarse.',
+  'This is {0} compared with the quote. Check the weight and the box.':
+    'Esto es {0} en comparación con el cálculo. Revisa el peso y la caja.',
+  'Open my Estafeta account': 'Abrir mi cuenta de Estafeta',
+  'I have paid it': 'Ya lo pagué',
+  'Next: customs, and across the border': 'Sigue: la aduana y cruzar la frontera',
+  'Estafeta clears customs for you. There is nothing to send. Its tracking number is in the email with the amounts, or comes after the payment.':
+    'Estafeta hace el trámite de aduana por ti. No hay que enviar nada. Su número de guía viene en el correo con las cantidades, o llega después del pago.',
+  'Estafeta’s tracking number (optional)': 'Número de guía de Estafeta (opcional)',
+  'Estafeta’s tracking number': 'Número de guía de Estafeta',
+  'It is on its way in Mexico': 'Ya va en camino en México',
+  'Next: Estafeta brings it to you': 'Sigue: Estafeta te lo lleva',
+  'Mostly 2 to 5 working days. If nobody is there, it waits 10 days at a pick-up point.':
+    'Casi siempre de 2 a 5 días hábiles. Si no hay nadie, espera 10 días en un punto de entrega.',
+  'Copy {0}': 'Copiar {0}',
+  'Open Estafeta’s tracking': 'Abrir el rastreo de Estafeta',
+  'I have it': 'Ya lo tengo',
+  'Next: check it and register it': 'Sigue: revísalo y regístralo',
+  'Look for damage today. Estafeta only accepts a written claim within 24 working hours of the delivery.':
+    'Busca daños hoy mismo. Estafeta solo acepta una reclamación por escrito dentro de las 24 horas hábiles después de la entrega.',
+  'Register the cymbal with its photos, without a purchase, and then choose it here. The app adds the purchase with {0}, which is what it really cost.':
+    'Registra el platillo con sus fotos, sin compra, y luego elígelo aquí. La app agrega la compra con {0}, que es lo que costó de verdad.',
+  'Choose another one': 'Elegir otro',
+  'Only link it, without a second purchase': 'Solo vincularlo, sin una segunda compra',
+  'This is the cymbal': 'Este es el platillo',
+  'Which cymbal is it?': '¿Qué platillo es?',
+  'It cost {0} in your hands.': 'Te costó {0} ya en tus manos.',
+  'Free storage in Laredo until {0}': 'Almacenaje gratis en Laredo hasta el {0}',
+  'After that 0.50 USD a day, plus IVA.': 'Después, 0.50 USD al día más IVA.',
+  'Pay by {0} at the latest': 'Paga a más tardar el {0}',
+  'Estafeta may destroy or donate what nobody answers for.':
+    'Estafeta puede destruir o donar lo que nadie reclama.',
+  'The whole way': 'Todo el camino',
+  next: 'sigue',
+  'The last step was a mistake': 'El último paso fue un error',
+  'The two payments': 'Los dos pagos',
+  Quote: 'Cálculo',
+  Really: 'Real',
+  '1. To eBay': '1. A eBay',
+  '2. To Estafeta, with PayPal': '2. A Estafeta, con PayPal',
+  'The real total is not complete yet: "–" is not known.':
+    'El total real todavía no está completo: «–» es que no se sabe.',
+  '{0} compared with the quote': '{0} en comparación con el cálculo',
+  Details: 'Detalles',
+  'Correct the details': 'Corregir los detalles',
+  'See the find': 'Ver el hallazgo',
+  'It is not coming': 'No va a llegar',
+  'For a purchase that was refunded, sent back or lost. It stays in the list. This doesn’t ask eBay for your money.':
+    'Para una compra reembolsada, devuelta o perdida. Se queda en la lista. Esto no le pide tu dinero a eBay.',
+  Since: 'Desde',
+  'Why? (optional)': '¿Por qué? (opcional)',
+  When: 'Cuándo',
 } as const;
 
 /**
@@ -3535,4 +3682,27 @@ export const SERVER: Readonly<Record<string, string>> = {
   'Choose a type of cymbal': 'Elige un tipo de platillo',
   'Where the item is needs a two-letter code':
     'Dónde está el artículo necesita un código de dos letras',
+  // Purchases from the United States
+  'Enter what you paid on eBay': 'Escribe lo que pagaste en eBay',
+  'Enter what you paid on eBay and when': 'Escribe lo que pagaste en eBay y cuándo',
+  'This is not the next step. Reload the page': 'Este no es el siguiente paso. Recarga la página',
+  'Say first that you have sent the receipt': 'Di primero que ya enviaste el recibo',
+  'Enter the fee, the import tax and the IVA. 0 if there is none':
+    'Escribe la tarifa, el impuesto de importación y el IVA. 0 si no hay',
+  'Nothing has happened since you bought it': 'No ha pasado nada desde que lo compraste',
+  'Estafeta has not asked for the receipt before that day':
+    'Estafeta no había pedido el recibo antes de ese día',
+  'Enter the shipping and the sales tax that eBay charged first. 0 if there was none':
+    'Escribe primero el envío y el impuesto sobre ventas que cobró eBay. 0 si no hubo',
+  'This purchase was not cancelled': 'Esta compra no está cancelada',
+  'This purchase is no longer on its way': 'Esta compra ya no está en camino',
+  'This day is before the last step': 'Este día es anterior al último paso',
+  'This day has not come yet': 'Este día todavía no llega',
+  'You are following the purchase of this find already':
+    'Ya estás siguiendo la compra de este hallazgo',
+  'This purchase was changed in the meantime. Reload the page':
+    'Esta compra cambió mientras tanto. Recarga la página',
+  'This cymbal already has a purchase. Only link it, and correct the cost there if needed':
+    'Este platillo ya tiene una compra. Solo vincúlalo y, si hace falta, corrige el costo ahí',
+  'Unknown purchase': 'Compra desconocida',
 };

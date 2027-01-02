@@ -324,7 +324,13 @@
                       {{ 'I contacted the seller' | t }}
                     </button>
                   }
-                  @if (offer.state !== 'PURCHASED') {
+                  @if (offer.category === 'CYMBALS') {
+                    <a class="button" routerLink="/imports/new" [queryParams]="{ offer: offer.id }">
+                      {{
+                        (offer.state === 'PURCHASED' ? 'Follow the purchase' : 'I bought it') | t
+                      }}
+                    </a>
+                  } @else if (offer.state !== 'PURCHASED') {
                     <button
                       type="button"
                       class="button"
@@ -335,14 +341,7 @@
                     </button>
                   }
                 </div>
-                @if (offer.state === 'PURCHASED' && offer.category === 'CYMBALS') {
-                  <p class="notice">
-                    {{
-                      'Nothing was registered. When the cymbal arrives, register it with Scan cymbals.'
-                        | t
-                    }}
-                  </p>
-                } @else if (offer.state === 'PURCHASED') {
+                @if (offer.state === 'PURCHASED' && offer.category !== 'CYMBALS') {
                   <p class="notice">
                     {{ 'Nothing was registered. The vault keeps only cymbals.' | t }}
                   </p>
