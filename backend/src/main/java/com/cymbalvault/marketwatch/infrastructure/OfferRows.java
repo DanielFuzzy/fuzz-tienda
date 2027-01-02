@@ -14,6 +14,7 @@ import com.cymbalvault.marketwatch.domain.EquipmentCategory;
 import com.cymbalvault.marketwatch.domain.ImportQuote.Box;
 import com.cymbalvault.marketwatch.domain.ItemCondition;
 import com.cymbalvault.marketwatch.domain.Listing;
+import com.cymbalvault.marketwatch.domain.Proposal;
 import com.cymbalvault.marketwatch.domain.QuoteCorrection;
 import com.cymbalvault.marketwatch.domain.Verdict;
 import com.cymbalvault.marketwatch.domain.VerdictReason;
@@ -28,6 +29,12 @@ import java.util.stream.Collectors;
 
 /** Reads and writes the columns of marketwatch.offer. */
 final class OfferRows {
+
+  static final String PROPOSAL =
+      """
+      pr.amount as pr_amount, pr.currency as pr_currency, pr.sent_at as pr_sent_at,
+        pr.answer as pr_answer, pr.answered_at as pr_answered_at
+      """;
 
   private OfferRows() {}
 
@@ -118,6 +125,20 @@ final class OfferRows {
                 length, rs.getBigDecimal("qc_box_width_cm"), rs.getBigDecimal("qc_box_height_cm")),
         rs.getString("qc_made_in"),
         instant(rs, "qc_changed_at"));
+  }
+
+  /** The offer that the owner sent, in a row that has {@link #PROPOSAL}. */
+  static Proposal proposal(ResultSet rs) throws SQLException {
+    BigDecimal amount = rs.getBigDecimal("pr_amount");
+    return amount == null
+        ? null
+        : new Proposal(
+            uuid(rs, "id"),
+            amount,
+            rs.getString("pr_currency"),
+            instant(rs, "pr_sent_at"),
+            Proposal.Answer.valueOf(rs.getString("pr_answer")),
+            instant(rs, "pr_answered_at"));
   }
 
   /** The owner's verdict in a row that has the columns of marketwatch.review. */

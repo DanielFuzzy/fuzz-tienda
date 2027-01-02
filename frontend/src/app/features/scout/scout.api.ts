@@ -1,5 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import { Injectable, inject } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { labels } from '../../shared/i18n/i18n';
 import { Money } from '../../shared/money';
@@ -53,6 +53,7 @@ export const SHELVES = labels({
   DISMISSED: 'Dismissed',
   GOOD_DEALS: 'Good deals',
   NOT_DEALS: 'Not good deals',
+  OFFERED: 'Offers I sent',
   UNAVAILABLE: 'No longer for sale',
   STALE: 'Too old to show',
   ALL: 'All',
@@ -74,6 +75,10 @@ export const DECISIONS = labels({
   PURCHASE: 'Marked as purchased',
   DISMISS: 'Dismissed',
   RESTORE: 'Brought back',
+  OFFER_SENT: 'Offer sent',
+  OFFER_ACCEPTED: 'Offer accepted',
+  OFFER_DECLINED: 'Offer not accepted',
+  OFFER_WITHDRAWN: 'Offer noted by mistake',
   GOOD_DEAL: 'Judged a good deal',
   NOT_A_DEAL: 'Judged not a good deal',
 });
@@ -299,6 +304,8 @@ export interface Offer {
   state: ReviewState;
   note: string | null;
   verdict: Verdict | null;
+  /** The offer that the owner sent on the marketplace, if any. */
+  proposal: Proposal | null;
   reviewVersion: number;
   /** Only for cymbals with a price, and only while the content is shown. */
   quote: Quote | null;
@@ -421,6 +428,20 @@ export interface CorrectionInput {
   madeIn: string | null;
 }
 
+/** An offer that the owner sent to the seller, and the answer, both as the owner noted them. */
+export const PROPOSALS = labels({
+  WAITING: 'Offer waiting',
+  ACCEPTED: 'Offer accepted',
+  DECLINED: 'Offer not accepted',
+});
+
+export interface Proposal {
+  amount: Money;
+  sentAt: string;
+  answer: keyof typeof PROPOSALS;
+  answeredAt: string | null;
+}
+
 /** What the owner decided about a deal, in the owner's own words. */
 export interface Verdict {
   good: boolean;
@@ -533,6 +554,9 @@ export function safeLink(address: string | null): string | null {
 export class ScoutApi {
   private readonly http = inject(HttpClient);
 
+  /** Selling prices in pesos estimated on this page, by the id of the find. */
+  readonly estimates = signal<Readonly<Record<string, number | null>>>({});
+
   create(search: SearchInput, subscriptions: SubscriptionInput[]): Promise<{ id: string }> {
     return firstValueFrom(
       this.http.post<{ id: string }>('/api/marketwatch/search-definitions', {
@@ -608,6 +632,33 @@ export class ScoutApi {
         `/api/marketwatch/providers/${provider}/test`,
         {},
       ),
+    );
+  }
+
+  /** Notes an offer that the owner sent on the marketplace. */
+  propose(offer: Offer, amount: number): Promise<Offer> {
+    return firstValueFrom(
+      this.http.put<Offer>(`/api/marketwatch/opportunities/${offer.id}/proposal`, {
+        version: offer.reviewVersion,
+        amount,
+      }),
+    );
+  }
+
+  answerProposal(offer: Offer, accepted: boolean): Promise<Offer> {
+    return firstValueFrom(
+      this.http.post<Offer>(`/api/marketwatch/opportunities/${offer.id}/proposal/answer`, {
+        version: offer.reviewVersion,
+        accepted,
+      }),
+    );
+  }
+
+  withdrawProposal(offer: Offer): Promise<Offer> {
+    return firstValueFrom(
+      this.http.delete<Offer>(`/api/marketwatch/opportunities/${offer.id}/proposal`, {
+        params: { version: offer.reviewVersion },
+      }),
     );
   }
 

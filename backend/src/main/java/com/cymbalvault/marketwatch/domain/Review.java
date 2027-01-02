@@ -34,6 +34,12 @@ public record Review(
     return new Review(offerId, action.leadsTo(), note, kept, now, version);
   }
 
+  /** What was bought stays bought, whatever is noted about an offer. */
+  public Review propose(DecisionAction action, Instant now) {
+    ReviewState next = state == ReviewState.PURCHASED ? state : action.leadsTo();
+    return new Review(offerId, next, note, verdict, now, version);
+  }
+
   public Review write(String text, Instant now) {
     return new Review(offerId, state, text, verdict, now, version);
   }

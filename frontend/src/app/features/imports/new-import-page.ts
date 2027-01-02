@@ -7,7 +7,7 @@ import { Messages } from '../../shared/messages';
 import { formatMoney } from '../../shared/money';
 import { Typed, Unsaved } from '../../shared/unsaved';
 import { today } from '../deliveries/deliveries.api';
-import { OfferDetail } from '../scout/scout.api';
+import { OfferDetail, Quote } from '../scout/scout.api';
 import {
   AMOUNT_NAMES,
   EBAY_AMOUNTS,
@@ -188,7 +188,17 @@ export class NewImportPage {
   private readonly imports = httpResource<ImportView[]>(() =>
     this.offer() ? '/api/imports' : undefined,
   );
-  protected readonly loading = computed(() => this.find.isLoading() || this.imports.isLoading());
+  /** When the seller accepted an offer, what it costs at that price. */
+  private readonly agreed = httpResource<Quote>(() => {
+    const offer = this.found();
+    const taken = offer?.proposal?.answer === 'ACCEPTED' ? offer.proposal.amount.amount : null;
+    return offer?.quote && taken !== null
+      ? { url: `/api/marketwatch/opportunities/${offer.id}/quote`, params: { price: taken } }
+      : undefined;
+  });
+  protected readonly loading = computed(
+    () => this.find.isLoading() || this.imports.isLoading() || this.agreed.isLoading(),
+  );
   protected readonly followed = computed(() =>
     this.imports.hasValue()
       ? this.imports.value().find((each) => each.offerId === this.offer())
@@ -196,7 +206,10 @@ export class NewImportPage {
   );
   private readonly found = computed(() => (this.find.hasValue() ? this.find.value().offer : null));
   protected readonly title = computed(() => this.found()?.title ?? null);
-  protected readonly expected = computed(() => expectedOf(this.found()?.quote) ?? this.handed);
+  protected readonly expected = computed(
+    () =>
+      expectedOf(this.agreed.hasValue() ? this.agreed.value() : this.found()?.quote) ?? this.handed,
+  );
   protected readonly total = computed(() => {
     const costs = this.expected();
     return costs

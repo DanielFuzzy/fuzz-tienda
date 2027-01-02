@@ -37,6 +37,13 @@ public interface OfferRepository {
   /** Keeps what the owner says about the quote of an offer, or forgets it when it is empty. */
   void correct(QuoteCorrection correction);
 
+  Optional<Proposal> proposal(UUID offerId);
+
+  /** Keeps the latest offer that the owner sent, in place of an earlier one. */
+  void keep(Proposal proposal);
+
+  void removeProposal(UUID offerId);
+
   /**
    * Saved or contacted offers of a provider that are still available and were last checked before
    * the given moment, the oldest first.

@@ -40,6 +40,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -140,6 +141,10 @@ class ScoutController {
       String item,
       BigDecimal most,
       String currency) {}
+
+  record ProposalRequest(@NotNull Long version, @NotNull BigDecimal amount) {}
+
+  record AnswerRequest(@NotNull Long version, @NotNull Boolean accepted) {}
 
   record NoteRequest(@NotNull Long version, String note) {}
 
@@ -339,6 +344,28 @@ class ScoutController {
   @PutMapping("/opportunities/{id}/quote")
   OfferView correct(@PathVariable UUID id, @RequestBody CorrectionRequest request) {
     return offers.correct(id, request.toCommand());
+  }
+
+  /** What the find would cost delivered at another price. Nothing is stored. */
+  @GetMapping("/opportunities/{id}/quote")
+  QuoteView quoteAt(@PathVariable UUID id, @RequestParam BigDecimal price) {
+    return offers.quoteAt(id, price);
+  }
+
+  /** Notes an offer that the owner sent on the marketplace. Nothing is sent from here. */
+  @PutMapping("/opportunities/{id}/proposal")
+  OfferView propose(@PathVariable UUID id, @Valid @RequestBody ProposalRequest request) {
+    return offers.propose(id, request.version(), request.amount());
+  }
+
+  @PostMapping("/opportunities/{id}/proposal/answer")
+  OfferView answer(@PathVariable UUID id, @Valid @RequestBody AnswerRequest request) {
+    return offers.answer(id, request.version(), request.accepted());
+  }
+
+  @DeleteMapping("/opportunities/{id}/proposal")
+  OfferView withdraw(@PathVariable UUID id, @RequestParam long version) {
+    return offers.withdraw(id, version);
   }
 
   /** What a cymbal described by hand costs delivered in Mexico. Nothing is stored. */

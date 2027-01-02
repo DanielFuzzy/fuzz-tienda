@@ -208,6 +208,36 @@ class DeliveredCosts {
         .build();
   }
 
+  /** What the find would cost at another price, such as one that the owner offers. */
+  QuoteView quoteAt(OfferRow row, BigDecimal price) {
+    DiscoveredOffer o = row.offer();
+    DiscoveredOffer priced =
+        new DiscoveredOffer(
+            o.id(),
+            o.provider(),
+            o.marketplace(),
+            o.externalId(),
+            o.category(),
+            o.listing().pricedAt(price),
+            o.availability(),
+            o.firstSeenAt(),
+            o.lastSeenAt(),
+            o.lastCheckedAt(),
+            o.firstExecutionId(),
+            o.contentRemovedAt());
+    return quote(
+        new OfferRow(
+            priced,
+            row.state(),
+            row.note(),
+            row.verdict(),
+            row.reviewVersion(),
+            row.search(),
+            row.correction(),
+            row.proposal()),
+        new Memo());
+  }
+
   /**
    * A cymbal that is not a find, described by the owner, such as one seen on another site. Worked
    * out with the same rules, and never stored.
@@ -289,7 +319,8 @@ class DeliveredCosts {
             null,
             0,
             new SearchWords(cymbal.brand(), cymbal.model(), null, null),
-            correction.empty() ? null : correction),
+            correction.empty() ? null : correction,
+            null),
         new Memo());
   }
 

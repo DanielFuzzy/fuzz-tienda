@@ -44,7 +44,10 @@ class JdbcScoutQueries implements ScoutQueries {
         r.verdict_reasons, r.verdict_item, r.verdict_most, r.verdict_currency, r.judged_at
       """;
 
-  /** The words of the search that found an offer first, and the owner's correction of its quote. */
+  /**
+   * The words of the search that found an offer first, the owner's correction of its quote, and the
+   * offer that the owner sent.
+   */
   private static final String QUOTE =
       """
       , fd.brand as search_brand, fd.model as search_model, fd.size as search_size,
@@ -52,14 +55,16 @@ class JdbcScoutQueries implements ScoutQueries {
         qc.diameter_inches as qc_diameter_inches, qc.weight_grams as qc_weight_grams,
         qc.box_length_cm as qc_box_length_cm, qc.box_width_cm as qc_box_width_cm,
         qc.box_height_cm as qc_box_height_cm, qc.made_in as qc_made_in,
-        qc.changed_at as qc_changed_at
-      """;
+        qc.changed_at as qc_changed_at,
+      """
+          + OfferRows.PROPOSAL;
 
   private static final String QUOTE_JOINS =
       """
        left join marketwatch.execution fe on fe.id = o.first_execution_id
        left join marketwatch.search_definition fd on fd.id = fe.definition_id
        left join marketwatch.quote_correction qc on qc.offer_id = o.id
+       left join marketwatch.proposal pr on pr.offer_id = o.id
       """;
 
   private static final String EXECUTION =
@@ -87,6 +92,9 @@ class JdbcScoutQueries implements ScoutQueries {
     if (filter.good() != null) {
       where.append(" and r.good_deal = :good");
       params.put("good", filter.good());
+    }
+    if (filter.proposed()) {
+      where.append(" and exists (select 1 from marketwatch.proposal p where p.offer_id = o.id)");
     }
     if (filter.unavailable()) {
       where.append(" and o.availability <> 'AVAILABLE'");
@@ -327,7 +335,8 @@ class JdbcScoutQueries implements ScoutQueries {
                 rs.getString("search_model"),
                 rs.getString("search_size"),
                 rs.getString("search_keywords")),
-        OfferRows.correction(rs));
+        OfferRows.correction(rs),
+        OfferRows.proposal(rs));
   }
 
   private ExecutionView execution(ResultSet rs) throws SQLException {

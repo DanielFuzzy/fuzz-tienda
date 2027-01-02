@@ -52,6 +52,8 @@
 
 .cost {
   grid-area: cost;
+  display: grid;
+  gap: 1rem;
 }
 
 .foot {

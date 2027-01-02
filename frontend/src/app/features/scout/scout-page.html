@@ -194,7 +194,21 @@
                 @if (offer.availability !== 'AVAILABLE') {
                   <strong class="tag bad">{{ availability[offer.availability] }}</strong>
                 }
-                @if (offer.state !== 'NEW' && !(offer.verdict && offer.state === 'DISMISSED')) {
+                @if (offer.proposal; as sent) {
+                  <span
+                    class="tag"
+                    [class.state]="sent.answer === 'WAITING'"
+                    [class.good]="sent.answer === 'ACCEPTED'"
+                    [class.bad]="sent.answer === 'DECLINED'"
+                  >
+                    {{ proposals[sent.answer] }}
+                  </span>
+                }
+                @if (
+                  offer.state !== 'NEW' &&
+                  !(offer.verdict && offer.state === 'DISMISSED') &&
+                  !(offer.proposal && offer.state === 'CONTACTED')
+                ) {
                   <span class="tag state">{{ reviewStates[offer.state] }}</span>
                 }
                 @if (!offer.hidden) {
@@ -237,15 +251,17 @@
                 {{ 'checked {0}' | t: (offer.lastCheckedAt | date: 'd MMM, HH:mm') }}
               </p>
             </div>
-            @if (!offer.hidden && offer.quote) {
-              <cv-quote-card
-                class="cost"
-                [link]="false"
-                [offer]="offer"
-                [busy]="busy()"
-                (corrected)="correct(offer, $event)"
-              />
-            }
+            <div class="cost">
+              @if (!offer.hidden && offer.quote) {
+                <cv-quote-card
+                  [link]="false"
+                  [offer]="offer"
+                  [busy]="busy()"
+                  (corrected)="correct(offer, $event)"
+                />
+              }
+              <cv-make-offer [offer]="offer" (changed)="proposed($event)" />
+            </div>
             <div class="actions foot">
               @if (!offer.hidden || offer.verdict) {
                 <button

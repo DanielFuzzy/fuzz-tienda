@@ -2988,6 +2988,47 @@ export const INTERFACE = {
   'The weight is estimated, and it changes the fee.': 'El peso es estimado y cambia la tarifa.',
   'It is an auction, so the total will go up with each bid.':
     'Es una subasta: el total subirá con cada puja.',
+  // Offers to sellers
+  'Make another offer': 'Hacer otra oferta',
+  'Offers I sent': 'Ofertas que envié',
+  'Offer sent': 'Oferta enviada',
+  'Offer not accepted': 'Oferta no aceptada',
+  'Offer noted by mistake': 'Oferta anotada por error',
+  'Offer waiting': 'Oferta en espera',
+  'Your offer of {0} is waiting': 'Tu oferta de {0} está en espera',
+  'The seller accepted {0}': 'El vendedor aceptó {0}',
+  'The seller didn’t take {0}': 'El vendedor no aceptó {0}',
+  'sent {0}': 'enviada el {0}',
+  'eBay tells you the answer, not this app. Note it here:':
+    'La respuesta te la da eBay, no esta app. Anótala aquí:',
+  'It was accepted': 'La aceptaron',
+  'Declined or expired': 'Rechazada o vencida',
+  'I never sent it': 'Nunca la envié',
+  'Pay it on eBay, then follow the purchase here.':
+    'Págalo en eBay y después sigue la compra aquí.',
+  'I paid it': 'Ya lo pagué',
+  'Your offer, in {0}': 'Tu oferta, en {0}',
+  'asking {0}': 'piden {0}',
+  'Enter an amount below the asking price of {0}.':
+    'Escribe un monto menor al precio que piden, {0}.',
+  'You save': 'Ahorras',
+  'Estimated profit': 'Ganancia estimada',
+  'At this price it pays no Mexican import tax.':
+    'A este precio no paga impuesto de importación en México.',
+  'Press “Estimate profit” above to see the profit too.':
+    'Presiona «Estimar ganancia» arriba para ver también la ganancia.',
+  'If the seller accepts, you have to buy it. Offer only what you are ready to pay.':
+    'Si el vendedor acepta, tienes que comprarlo. Ofrece solo lo que estés listo para pagar.',
+  'Copy {0} and open {1}': 'Copiar {0} y abrir {1}',
+  'Copy it and open {0}': 'Copiarlo y abrir {0}',
+  'There, press its offer button, paste the amount and confirm.':
+    'Ahí presiona el botón de oferta, pega el monto y confirma.',
+  'I sent it': 'Ya la envié',
+  'So you can see which offers are waiting. Nothing is sent from here.':
+    'Así ves qué ofertas siguen en espera. Desde aquí no se envía nada.',
+  '{0} is copied. Paste it as your offer.': '{0} está copiado. Pégalo como tu oferta.',
+  'It couldn’t be copied. Type {0} as your offer.':
+    'No se pudo copiar. Escribe {0} como tu oferta.',
 } as const;
 
 /**
@@ -2995,6 +3036,16 @@ export const INTERFACE = {
  * that is missing here is shown in English.
  */
 export const SERVER: Readonly<Record<string, string>> = {
+  // Offers to sellers
+  'An offer has to be below the asking price': 'Una oferta tiene que ser menor al precio que piden',
+  'The offer must be an amount above zero': 'La oferta debe ser un monto mayor a cero',
+  'The price of the listing is not known. Check it again first':
+    'No se conoce el precio del anuncio. Revísalo de nuevo primero',
+  'This offer has its answer already': 'Esta oferta ya tiene su respuesta',
+  'An offer has its own buttons': 'Una oferta tiene sus propios botones',
+  'No offer was noted for this find': 'No se anotó ninguna oferta para este hallazgo',
+  'There is no delivered cost for this find. Check it again first':
+    'No hay costo entregado para este hallazgo. Revísalo de nuevo primero',
   // Orders
   'The cart is empty': 'El carrito está vacío',
   'The cymbals in the cart have prices in different currencies. Buy them separately':

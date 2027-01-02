@@ -15,6 +15,7 @@ import com.cymbalvault.marketwatch.domain.Decision;
 import com.cymbalvault.marketwatch.domain.DecisionAction;
 import com.cymbalvault.marketwatch.domain.ItemDetails;
 import com.cymbalvault.marketwatch.domain.OfferRepository;
+import com.cymbalvault.marketwatch.domain.Proposal;
 import com.cymbalvault.marketwatch.domain.Purchase;
 import com.cymbalvault.marketwatch.domain.QuoteCorrection;
 import com.cymbalvault.marketwatch.domain.Review;
@@ -56,6 +57,8 @@ public class ScoutInbox implements FindPurchases {
     DISMISSED,
     GOOD_DEALS,
     NOT_DEALS,
+    /** With an offer that the owner sent. */
+    OFFERED,
     UNAVAILABLE,
     /** Older than the provider allows to show, until checked again. */
     STALE,
@@ -149,6 +152,7 @@ public class ScoutInbox implements FindPurchases {
             new OfferFilter(
                 state,
                 good,
+                chosen == Shelf.OFFERED,
                 chosen == Shelf.UNAVAILABLE,
                 staleBefore,
                 provider,
@@ -183,6 +187,9 @@ public class ScoutInbox implements FindPurchases {
     if (action.isVerdict()) {
       throw new RuleViolationException(
           "scout_verdict_apart", "Say whether it is a good deal with its own buttons");
+    }
+    if (action.isAboutProposal()) {
+      throw new RuleViolationException("scout_offer_apart", "An offer has its own buttons");
     }
     Instant now = clock.instant();
     Review review = current(offerId, version);
@@ -263,6 +270,66 @@ public class ScoutInbox implements FindPurchases {
             command.madeIn(),
             clock.instant()));
     return view(queries.offer(offerId).orElseThrow(ScoutInbox::noOffer), clock.instant());
+  }
+
+  /** What the find would cost delivered at the price that the owner thinks of offering. */
+  @Transactional(readOnly = true)
+  public QuoteView quoteAt(UUID offerId, BigDecimal price) {
+    Proposal.checkAmount(price);
+    OfferRow row = queries.offer(offerId).orElseThrow(ScoutInbox::noOffer);
+    if (view(row, clock.instant()).quote() == null) {
+      throw new RuleViolationException(
+          "scout_not_quotable", "There is no delivered cost for this find. Check it again first");
+    }
+    return costs.quoteAt(row, price);
+  }
+
+  /** Takes note of an offer that the owner sent on the marketplace. Sends nothing. */
+  @Transactional
+  public OfferView propose(UUID offerId, long version, BigDecimal amount) {
+    Instant now = clock.instant();
+    Review review = current(offerId, version);
+    Proposal sent =
+        Proposal.sent(offers.find(offerId).orElseThrow(ScoutInbox::noOffer), amount, now);
+    offers.keep(sent);
+    return noted(review, DecisionAction.OFFER_SENT, sent, now);
+  }
+
+  /** What the seller answered, as the owner read it on the marketplace. */
+  @Transactional
+  public OfferView answer(UUID offerId, long version, boolean accepted) {
+    Instant now = clock.instant();
+    Review review = current(offerId, version);
+    Proposal answered = sentOffer(offerId).answered(accepted, now);
+    offers.keep(answered);
+    return noted(
+        review,
+        accepted ? DecisionAction.OFFER_ACCEPTED : DecisionAction.OFFER_DECLINED,
+        answered,
+        now);
+  }
+
+  /** For an offer noted by mistake. One that was really sent is taken back on the marketplace. */
+  @Transactional
+  public OfferView withdraw(UUID offerId, long version) {
+    Review review = current(offerId, version);
+    Proposal sent = sentOffer(offerId);
+    offers.removeProposal(offerId);
+    return noted(review, DecisionAction.OFFER_WITHDRAWN, sent, clock.instant());
+  }
+
+  private Proposal sentOffer(UUID offerId) {
+    return offers
+        .proposal(offerId)
+        .orElseThrow(() ->
+            new NotFoundException("scout_offer_not_sent", "No offer was noted for this find"));
+  }
+
+  private OfferView noted(Review review, DecisionAction action, Proposal proposal, Instant now) {
+    offers.update(review.propose(action, now));
+    String amount = proposal.currency() + " " + proposal.amount().toPlainString();
+    offers.add(Decision.of(review.offerId(), action, amount, now));
+    return view(queries.offer(review.offerId()).orElseThrow(ScoutInbox::noOffer), now);
   }
 
   /** What a cymbal the owner describes costs delivered in Mexico. Nothing is stored. */

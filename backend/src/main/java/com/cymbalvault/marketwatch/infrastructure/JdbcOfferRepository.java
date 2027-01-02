@@ -9,6 +9,7 @@ import com.cymbalvault.marketwatch.domain.DiscoveredOffer;
 import com.cymbalvault.marketwatch.domain.ImportQuote.Box;
 import com.cymbalvault.marketwatch.domain.Listing;
 import com.cymbalvault.marketwatch.domain.OfferRepository;
+import com.cymbalvault.marketwatch.domain.Proposal;
 import com.cymbalvault.marketwatch.domain.QuoteCorrection;
 import com.cymbalvault.marketwatch.domain.Review;
 import com.cymbalvault.marketwatch.domain.ReviewState;
@@ -167,6 +168,42 @@ class JdbcOfferRepository implements OfferRepository {
         .param("madeIn", correction.madeIn())
         .param("changed", utc(correction.changedAt()))
         .update();
+  }
+
+  @Override
+  public Optional<Proposal> proposal(UUID offerId) {
+    return jdbc.sql(
+            "select offer_id as id, "
+                + OfferRows.PROPOSAL
+                + " from marketwatch.proposal pr where pr.offer_id = :id")
+        .param("id", offerId)
+        .query((rs, _) -> OfferRows.proposal(rs))
+        .optional();
+  }
+
+  @Override
+  public void keep(Proposal proposal) {
+    jdbc.sql(
+            """
+            insert into marketwatch.proposal (offer_id, amount, currency, sent_at, answer,
+              answered_at)
+            values (:offer, :amount, :currency, :sent, :answer, :answered)
+            on conflict (offer_id) do update set amount = excluded.amount,
+              currency = excluded.currency, sent_at = excluded.sent_at,
+              answer = excluded.answer, answered_at = excluded.answered_at
+            """)
+        .param("offer", proposal.offerId())
+        .param("amount", proposal.amount())
+        .param("currency", proposal.currency())
+        .param("sent", utc(proposal.sentAt()))
+        .param("answer", proposal.answer().name())
+        .param("answered", utc(proposal.answeredAt()), Types.TIMESTAMP_WITH_TIMEZONE)
+        .update();
+  }
+
+  @Override
+  public void removeProposal(UUID offerId) {
+    jdbc.sql("delete from marketwatch.proposal where offer_id = :id").param("id", offerId).update();
   }
 
   @Override

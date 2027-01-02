@@ -106,6 +106,27 @@ public record Listing(
         place);
   }
 
+  /** The same listing at another price, such as one that the owner offers. */
+  public Listing pricedAt(BigDecimal amount) {
+    return new Listing(
+        externalId,
+        url,
+        title,
+        imageUrl,
+        condition,
+        conditionText,
+        amount,
+        currency,
+        shippingCost,
+        shippingCurrency,
+        buyingFormats,
+        itemCountry,
+        listedAt,
+        endsAt,
+        availability,
+        shippingTo);
+  }
+
   /**
    * Keeps an address only when it is https and its host is one of the given domains or below one of
    * them, so that a listing can't send the owner anywhere else.
