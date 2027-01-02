@@ -12,6 +12,7 @@ import com.cymbalvault.shared.domain.NotFoundException;
 import com.cymbalvault.shared.domain.RuleViolationException;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -24,6 +25,7 @@ class OfferChecks {
   private final OfferRepository offers;
   private final ProviderRegistry providers;
   private final Usage usage;
+  private final Screenings screenings;
   private final TransactionTemplate transaction;
   private final Clock clock;
 
@@ -31,11 +33,13 @@ class OfferChecks {
       OfferRepository offers,
       ProviderRegistry providers,
       Usage usage,
+      Screenings screenings,
       PlatformTransactionManager transactions,
       Clock clock) {
     this.offers = offers;
     this.providers = providers;
     this.usage = usage;
+    this.screenings = screenings;
     this.transaction = new TransactionTemplate(transactions);
     this.clock = clock;
   }
@@ -78,6 +82,7 @@ class OfferChecks {
       }
       boolean changed = current.differsFrom(lookup.listing());
       offers.update(current.checked(lookup.listing(), now));
+      screenings.screen(List.of(current.id()));
       if (changed && history) {
         offers.addSnapshot(current.id(), lookup.listing(), now);
       }

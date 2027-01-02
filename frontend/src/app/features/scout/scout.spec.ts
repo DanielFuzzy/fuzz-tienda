@@ -67,6 +67,7 @@ const OFFER: Offer = {
   proposal: null,
   reviewVersion: 2,
   quote: null,
+  setAside: null,
 };
 
 const QUOTE: Quote = {
@@ -316,6 +317,32 @@ describe('Gear Scout', () => {
       http.expectOne((r) => r.url === '/api/marketwatch/opportunities'),
     );
     expect(next.request.params.get('page')).toBe('0');
+  });
+
+  it('sets aside what is no cymbal, and brings it back', async () => {
+    await openFinds({ items: [], total: 0, page: 0, size: 24 });
+    button('Not a cymbal?').click();
+    fixture.detectChanges();
+    const asked = await vi.waitFor(() =>
+      http.expectOne((r) => r.url === '/api/marketwatch/opportunities'),
+    );
+    expect(asked.request.params.get('shelf')).toBe('SET_ASIDE');
+    const stand: Offer = {
+      ...OFFER,
+      title: 'Cymbal Arm Stand',
+      quote: QUOTE,
+      setAside: { reason: 'TITLE_WORD', word: 'arm' },
+    };
+    asked.flush({ items: [stand], total: 1, page: 0, size: 24 });
+    await fixture.whenStable();
+    expect(page.textContent).toContain('The title says “arm”');
+    expect(page.textContent).not.toContain('Delivered in Mexico');
+
+    button('This is a cymbal').click();
+    http.expectOne('/api/marketwatch/opportunities/o1/cymbal').flush({ ...stand, setAside: null });
+    await vi.waitFor(() => expect(button('This is a cymbal')).toBeUndefined());
+    expect(page.textContent).toContain('It is among the new finds again.');
+    expect(button('Show the next ones').disabled).toBe(false);
   });
 
   it('shows what a cymbal costs delivered in Mexico, with its parts', async () => {

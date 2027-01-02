@@ -15,6 +15,7 @@ import com.cymbalvault.marketwatch.domain.Destination;
 import com.cymbalvault.marketwatch.domain.EquipmentCategory;
 import com.cymbalvault.marketwatch.domain.EstafetaRates;
 import com.cymbalvault.marketwatch.domain.ItemCondition;
+import com.cymbalvault.marketwatch.domain.ListedAs;
 import com.cymbalvault.marketwatch.domain.Listing;
 import com.cymbalvault.marketwatch.domain.SearchCriteria;
 import com.cymbalvault.shared.domain.RuleViolationException;
@@ -158,6 +159,21 @@ class EbayBrowseProviderTest {
   }
 
   @Test
+  void knowsOnlyTheCategoriesOfTheUnitedStates() {
+    String stand =
+        "{'itemSummaries':[{'itemId':'s','title':'Stand','leafCategoryIds':['41453']}]}"
+            .replace('\'', '"');
+    answers.add(new Answer(200, stand, Map.of()));
+    answers.add(new Answer(200, stand, Map.of()));
+    assertThat(listedAs("EBAY_US")).isEqualTo(ListedAs.OTHER);
+    assertThat(listedAs("EBAY_DE")).isNull();
+  }
+
+  private ListedAs listedAs(String marketplace) {
+    return ebay.search(darkCrash(), marketplace, Map.of(), null).items().getFirst().listedAs();
+  }
+
+  @Test
   void usesACategoryInsteadOfTheWordWhenItIsGiven() {
     answers.add(ok("search-page-2.json"));
     Map<String, String> settings = ebay.checkSettings("EBAY_US", Map.of("categoryId", " 41452 "));
@@ -192,7 +208,10 @@ class EbayBrowseProviderTest {
     assertThat(first.itemCountry()).isEqualTo("US");
     assertThat(first.listedAt()).isNotNull();
 
+    assertThat(first.listedAs()).isEqualTo(ListedAs.CYMBALS);
+
     Listing auction = page.items().get(1);
+    assertThat(auction.listedAs()).as("eBay didn't say").isNull();
     assertThat(auction.url()).isNull();
     assertThat(auction.imageUrl()).isNull();
     assertThat(auction.price()).as("the current bid").isEqualByComparingTo("120.00");

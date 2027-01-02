@@ -12,6 +12,7 @@ import com.cymbalvault.marketwatch.application.ScoutViews.PolicyView;
 import com.cymbalvault.marketwatch.application.ScoutViews.ProposalView;
 import com.cymbalvault.marketwatch.application.ScoutViews.QuoteView;
 import com.cymbalvault.marketwatch.application.ScoutViews.ScheduleView;
+import com.cymbalvault.marketwatch.application.ScoutViews.SetAsideView;
 import com.cymbalvault.marketwatch.application.ScoutViews.VerdictView;
 import com.cymbalvault.marketwatch.domain.DiscoveredOffer;
 import com.cymbalvault.marketwatch.domain.Listing;
@@ -132,7 +133,10 @@ final class Mapping {
         proposal(row.proposal()),
         row.reviewVersion(),
         // Only together with the content it is worked out from (ADR 0056).
-        hidden ? null : quote.apply(row));
+        hidden ? null : quote.apply(row),
+        row.setAside() == null
+            ? null
+            : new SetAsideView(row.setAside().reason(), row.setAside().word()));
   }
 
   private static ProposalView proposal(Proposal sent) {

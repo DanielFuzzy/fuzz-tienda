@@ -1,6 +1,7 @@
 package com.cymbalvault.marketwatch.infrastructure;
 
 import com.cymbalvault.marketwatch.application.ScoutScheduler;
+import com.cymbalvault.marketwatch.application.Screenings;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -21,9 +22,11 @@ class ScoutTimer {
   private static final Logger log = LoggerFactory.getLogger(ScoutTimer.class);
 
   private final ScoutScheduler scheduler;
+  private final Screenings screenings;
 
-  ScoutTimer(ScoutScheduler scheduler) {
+  ScoutTimer(ScoutScheduler scheduler, Screenings screenings) {
     this.scheduler = scheduler;
+    this.screenings = screenings;
   }
 
   @Scheduled(initialDelay = 20_000, fixedDelay = 30_000)
@@ -34,6 +37,15 @@ class ScoutTimer {
   @Scheduled(initialDelay = 60_000, fixedDelay = 900_000)
   void checkSavedOffers() {
     scheduler.queueChecks();
+  }
+
+  /** Finds from before the rules for cymbals, or before they changed. Usually there are none. */
+  @Scheduled(initialDelay = 15_000, fixedDelay = 60_000)
+  void screenOldFinds() {
+    int looked = screenings.screenOld();
+    if (looked > 0) {
+      log.info("Looked at {} known finds with the current rules for cymbals", looked);
+    }
   }
 
   @Scheduled(initialDelay = 120_000, fixedDelay = 21_600_000)

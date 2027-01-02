@@ -19,6 +19,7 @@ import com.cymbalvault.marketwatch.domain.Proposal;
 import com.cymbalvault.marketwatch.domain.QuoteCorrection;
 import com.cymbalvault.marketwatch.domain.ReviewState;
 import com.cymbalvault.marketwatch.domain.Schedule;
+import com.cymbalvault.marketwatch.domain.Screening;
 import com.cymbalvault.marketwatch.domain.SubscriptionState;
 import com.cymbalvault.marketwatch.domain.VerdictReason;
 import java.math.BigDecimal;
@@ -177,7 +178,15 @@ public final class ScoutViews {
       VerdictView verdict,
       ProposalView proposal,
       long reviewVersion,
-      QuoteView quote) {}
+      QuoteView quote,
+      SetAsideView setAside) {}
+
+  /**
+   * Why a find is taken for no cymbal.
+   *
+   * @param word of our own list, such as "stand", or null
+   */
+  public record SetAsideView(Screening.Reason reason, String word) {}
 
   /** The rates of Estafeta Members that every quote uses, so that each step can be checked. */
   public record RatesView(

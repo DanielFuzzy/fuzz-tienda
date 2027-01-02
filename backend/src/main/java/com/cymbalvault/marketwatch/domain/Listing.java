@@ -16,6 +16,7 @@ import java.util.Set;
  * @param externalId the provider's own stable id, unique within its marketplace
  * @param url the provider's page, only when it is https on one of the provider's hosts
  * @param shippingTo where the shipping cost was asked for, or null when the provider wasn't told
+ * @param listedAs on which shelf of the marketplace it is, or null when it didn't say
  */
 public record Listing(
     String externalId,
@@ -33,7 +34,8 @@ public record Listing(
     Instant listedAt,
     Instant endsAt,
     Availability availability,
-    Destination shippingTo) {
+    Destination shippingTo,
+    ListedAs listedAs) {
 
   /** Without a place of delivery, so that its shipping cost is for no place in particular. */
   public Listing(
@@ -68,6 +70,7 @@ public record Listing(
         listedAt,
         endsAt,
         availability,
+        null,
         null);
   }
 
@@ -103,7 +106,8 @@ public record Listing(
         listedAt,
         endsAt,
         availability,
-        place);
+        place,
+        listedAs);
   }
 
   /** The same listing at another price, such as one that the owner offers. */
@@ -124,7 +128,30 @@ public record Listing(
         listedAt,
         endsAt,
         availability,
-        shippingTo);
+        shippingTo,
+        listedAs);
+  }
+
+  /** The same listing, on this shelf of the marketplace. */
+  public Listing listedAs(ListedAs shelf) {
+    return new Listing(
+        externalId,
+        url,
+        title,
+        imageUrl,
+        condition,
+        conditionText,
+        price,
+        currency,
+        shippingCost,
+        shippingCurrency,
+        buyingFormats,
+        itemCountry,
+        listedAt,
+        endsAt,
+        availability,
+        shippingTo,
+        shelf);
   }
 
   /**

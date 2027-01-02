@@ -62,12 +62,13 @@ class JdbcOfferRepository implements OfferRepository {
                   image_url, category, condition, condition_text, price, currency, shipping_cost,
                   shipping_currency, buying_formats, item_country, listed_at, ends_at, availability,
                   first_seen_at, last_seen_at, last_checked_at, first_execution_id,
-                  content_removed_at, shipping_to_country, shipping_to_postal_code)
+                  content_removed_at, shipping_to_country, shipping_to_postal_code,
+                  listed_as)
                 values (:id, :provider, :marketplace, :externalId, :url, :title, :imageUrl,
                   :category, :condition, :conditionText, :price, :currency, :shippingCost,
                   :shippingCurrency, :formats, :itemCountry, :listedAt, :endsAt, :availability,
                   :firstSeen, :lastSeen, :lastChecked, :firstExecution, :removed,
-                  :shippingToCountry, :shippingToPostalCode)
+                  :shippingToCountry, :shippingToPostalCode, :listedAs)
                 on conflict (provider, marketplace, external_id) do nothing
                 """)
             .params(OfferRows.values(offer))
@@ -87,7 +88,7 @@ class JdbcOfferRepository implements OfferRepository {
               availability = :availability, last_seen_at = :lastSeen,
               last_checked_at = :lastChecked, content_removed_at = :removed,
               shipping_to_country = :shippingToCountry,
-              shipping_to_postal_code = :shippingToPostalCode
+              shipping_to_postal_code = :shippingToPostalCode, listed_as = :listedAs
             where id = :id
             """)
         .params(OfferRows.values(offer))
@@ -302,13 +303,22 @@ class JdbcOfferRepository implements OfferRepository {
         .param("provider", provider)
         .param("since", utc(unseenSince))
         .update();
+    jdbc.sql(
+            """
+            update marketwatch.screening s set word = null from marketwatch.offer o
+            where s.offer_id = o.id and o.provider = :provider and o.last_seen_at < :since
+              and s.word is not null
+            """)
+        .param("provider", provider)
+        .param("since", utc(unseenSince))
+        .update();
     return jdbc.sql(
             """
             update marketwatch.offer set url = null, title = null, image_url = null,
               condition = null, condition_text = null, price = null, currency = null,
               shipping_cost = null, shipping_currency = null, buying_formats = '',
               item_country = null, listed_at = null, ends_at = null, shipping_to_country = null,
-              shipping_to_postal_code = null, content_removed_at = :now
+              shipping_to_postal_code = null, listed_as = null, content_removed_at = :now
             where provider = :provider and last_seen_at < :since and content_removed_at is null
             """)
         .param("provider", provider)

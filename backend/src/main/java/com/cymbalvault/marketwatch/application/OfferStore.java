@@ -9,6 +9,7 @@ import com.cymbalvault.marketwatch.domain.SearchCriteria;
 import com.cymbalvault.marketwatch.domain.SearchExecution.Counts;
 import com.cymbalvault.marketwatch.domain.SearchSubscription;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -23,9 +24,11 @@ import org.springframework.stereotype.Component;
 class OfferStore {
 
   private final OfferRepository offers;
+  private final Screenings screenings;
 
-  OfferStore(OfferRepository offers) {
+  OfferStore(OfferRepository offers, Screenings screenings) {
     this.offers = offers;
+    this.screenings = screenings;
   }
 
   /**
@@ -41,6 +44,7 @@ class OfferStore {
       UUID executionId,
       boolean keepHistory,
       Instant now) {
+    List<UUID> stored = new ArrayList<>();
     int created = 0;
     int updated = 0;
     int duplicates = 0;
@@ -68,6 +72,7 @@ class OfferStore {
         if (offers.add(offer)) {
           offers.add(Review.fresh(offer.id(), now));
           offers.sighted(offer.id(), subscription.id(), executionId, now);
+          stored.add(offer.id());
           if (keepHistory) {
             offers.addSnapshot(offer.id(), listing, now);
           }
@@ -82,6 +87,7 @@ class OfferStore {
       boolean changed = offer.differsFrom(listing);
       offers.update(offer.seenAgain(listing, now));
       offers.sighted(offer.id(), subscription.id(), executionId, now);
+      stored.add(offer.id());
       if (changed) {
         updated++;
         if (keepHistory) {
@@ -89,6 +95,7 @@ class OfferStore {
         }
       }
     }
+    screenings.screen(stored);
     return new Counts(1, items.size(), created, updated, duplicates, rejected, 0);
   }
 }

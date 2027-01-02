@@ -55,8 +55,10 @@ class JdbcScoutQueries implements ScoutQueries {
         qc.diameter_inches as qc_diameter_inches, qc.weight_grams as qc_weight_grams,
         qc.box_length_cm as qc_box_length_cm, qc.box_width_cm as qc_box_width_cm,
         qc.box_height_cm as qc_box_height_cm, qc.made_in as qc_made_in,
-        qc.changed_at as qc_changed_at,
+        qc.changed_at as qc_changed_at, scr.reason as sc_reason, scr.word as sc_word,
       """
+          + JdbcScreeningRepository.SET_ASIDE
+          + " as set_aside, "
           + OfferRows.PROPOSAL;
 
   private static final String QUOTE_JOINS =
@@ -65,6 +67,7 @@ class JdbcScoutQueries implements ScoutQueries {
        left join marketwatch.search_definition fd on fd.id = fe.definition_id
        left join marketwatch.quote_correction qc on qc.offer_id = o.id
        left join marketwatch.proposal pr on pr.offer_id = o.id
+       left join marketwatch.screening scr on scr.offer_id = o.id
       """;
 
   private static final String EXECUTION =
@@ -88,6 +91,10 @@ class JdbcScoutQueries implements ScoutQueries {
     if (filter.state() != null) {
       where.append(" and r.state = :state");
       params.put("state", filter.state().name());
+    }
+    if (filter.setAside() != null) {
+      where.append(filter.setAside() ? " and " : " and not ");
+      where.append(JdbcScreeningRepository.SET_ASIDE);
     }
     if (filter.good() != null) {
       where.append(" and r.good_deal = :good");
@@ -257,7 +264,10 @@ class JdbcScoutQueries implements ScoutQueries {
     for (ReviewState state : ReviewState.values()) {
       counts.put(state, 0);
     }
-    jdbc.sql("select state, count(*) as n from marketwatch.review group by state")
+    jdbc.sql(
+            "select r.state, count(*) as n from marketwatch.review r where not "
+                + JdbcScreeningRepository.SET_ASIDE
+                + " group by r.state")
         .query((rs, _) -> {
           counts.put(ReviewState.valueOf(rs.getString("state")), rs.getInt("n"));
           return null;
@@ -302,9 +312,10 @@ class JdbcScoutQueries implements ScoutQueries {
             from marketwatch.sighting s
             join marketwatch.subscription sub on sub.id = s.subscription_id
             join marketwatch.review r on r.offer_id = s.offer_id
-            where r.state = 'NEW'
+            where r.state = 'NEW' and not %s
             group by sub.definition_id
-            """)
+            """
+                .formatted(JdbcScreeningRepository.SET_ASIDE))
         .query((rs, _) -> {
           counts.put(uuid(rs, "definition_id"), rs.getInt("n"));
           return null;
@@ -336,7 +347,8 @@ class JdbcScoutQueries implements ScoutQueries {
                 rs.getString("search_size"),
                 rs.getString("search_keywords")),
         OfferRows.correction(rs),
-        OfferRows.proposal(rs));
+        OfferRows.proposal(rs),
+        OfferRows.screening(rs));
   }
 
   private ExecutionView execution(ResultSet rs) throws SQLException {

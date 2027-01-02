@@ -8,6 +8,7 @@ import com.cymbalvault.marketwatch.domain.BuyingFormat;
 import com.cymbalvault.marketwatch.domain.Destination;
 import com.cymbalvault.marketwatch.domain.ItemCondition;
 import com.cymbalvault.marketwatch.domain.ItemDetails;
+import com.cymbalvault.marketwatch.domain.ListedAs;
 import com.cymbalvault.marketwatch.domain.Listing;
 import com.cymbalvault.marketwatch.domain.SearchCriteria;
 import com.cymbalvault.shared.domain.RuleViolationException;
@@ -27,8 +28,10 @@ import java.time.Instant;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Base64;
+import java.util.Collections;
 import java.util.EnumSet;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -61,6 +64,12 @@ class EbayBrowseProvider implements DiscoveryProvider {
       Set.of("ebay.com", "ebay.ca", "ebay.co.uk", "ebay.de", "ebay.com.au");
   private static final Set<String> PICTURES = Set.of("ebayimg.com");
   private static final Pattern CATEGORY = Pattern.compile("\\d{1,10}");
+
+  /** Cymbals, and Vintage Percussion > Cymbals, on eBay United States as of 2027-01-02. */
+  private static final Set<String> CYMBAL_CATEGORIES = Set.of("41441", "181171");
+
+  private static final Pattern CYMBAL_NAMES =
+      Pattern.compile("(?:^|\\|)\\s*(?:vintage )?cymbals\\s*$", Pattern.CASE_INSENSITIVE);
 
   /** eBay can't page beyond this. */
   private static final int LAST_OFFSET = 9_999;
@@ -294,7 +303,9 @@ class EbayBrowseProvider implements DiscoveryProvider {
     JsonNode body = call(request, 1);
     List<Listing> items = new ArrayList<>();
     for (JsonNode item : body.path("itemSummaries")) {
-      listing(item).map(found -> found.shippedTo(place)).ifPresent(items::add);
+      listing(item)
+          .map(found -> found.shippedTo(place).listedAs(listedAs(item, marketplace)))
+          .ifPresent(items::add);
     }
     int nextOffset = offset + limit;
     boolean more = body.hasNonNull("next") && nextOffset <= LAST_OFFSET && !items.isEmpty();
@@ -313,7 +324,9 @@ class EbayBrowseProvider implements DiscoveryProvider {
     deliverTo(request, deliverTo);
     try {
       JsonNode item = call(request, 1);
-      Optional<Listing> listing = listing(item).map(found -> found.shippedTo(deliverTo));
+      Optional<Listing> listing =
+          listing(item)
+              .map(found -> found.shippedTo(deliverTo).listedAs(listedAs(item, marketplace)));
       return new Lookup(listing.orElse(null), details(item), 1);
     } catch (ProviderException e) {
       if ("scout_ebay_gone".equals(e.code())) {
@@ -459,6 +472,35 @@ class EbayBrowseProvider implements DiscoveryProvider {
             instant(text(item, "itemCreationDate")),
             ends,
             availability));
+  }
+
+  /**
+   * Whether eBay lists the item among the cymbals. Another category counts only on the site whose
+   * numbers we know; elsewhere it stays open.
+   */
+  private static ListedAs listedAs(JsonNode item, String marketplace) {
+    Set<String> ids = new HashSet<>();
+    List<String> names = new ArrayList<>();
+    for (JsonNode id : item.path("leafCategoryIds")) {
+      ids.add(id.asString());
+    }
+    for (JsonNode category : item.path("categories")) {
+      String id = text(category, "categoryId");
+      if (id != null) {
+        ids.add(id);
+      }
+      names.add(text(category, "categoryName"));
+    }
+    String own = text(item, "categoryId");
+    if (own != null) {
+      ids.add(own);
+    }
+    names.add(text(item, "categoryPath"));
+    if (!Collections.disjoint(ids, CYMBAL_CATEGORIES)
+        || names.stream().anyMatch(name -> name != null && CYMBAL_NAMES.matcher(name).find())) {
+      return ListedAs.CYMBALS;
+    }
+    return ids.isEmpty() || !"EBAY_US".equals(marketplace) ? null : ListedAs.OTHER;
   }
 
   private static ItemDetails details(JsonNode item) {
