@@ -64,7 +64,10 @@
 
 @if (q.price) {
   <details>
-    <summary>{{ 'How it adds up' | t }}</summary>
+    <summary>
+      {{ 'How it adds up' | t }}
+      <span class="hint" aria-hidden="true">?</span>
+    </summary>
     <dl class="parts">
       <dt>
         {{ (q.auction ? 'Current bid on eBay' : 'Price on eBay') | t }}
