@@ -335,6 +335,11 @@ With too little evidence, a price comes from the closest that is known, see
   so it stays after the content of the offer has to go, see [ADR 0057](adr/0057-what-is-a-good-deal.md).
 - Content older than its provider allows is hidden until it is checked again, and removed after its retention. Nothing
   is bought, bid or registered.
+- A cymbal shows what it costs **delivered in Mexico**, imported through Estafeta Members: `ImportQuote` applies the
+  rates of `EstafetaRates`, in one place with the month they were checked. `DeliveredCosts` works it out when a page
+  asks, with `CymbalWeights` of the collection and `CurrentRates` of currency, and the owner's **QuoteCorrection**s.
+  Only eBay's shipping to Laredo counts, so cymbals are checked again with that place. See
+  [ADR 0066](adr/0066-delivered-in-mexico.md).
 
 See [ADR 0055](adr/0055-gear-scout.md).
 

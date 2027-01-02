@@ -11,7 +11,9 @@ import com.cymbalvault.marketwatch.application.ProviderException;
 import com.cymbalvault.marketwatch.application.ProviderException.Kind;
 import com.cymbalvault.marketwatch.domain.Availability;
 import com.cymbalvault.marketwatch.domain.BuyingFormat;
+import com.cymbalvault.marketwatch.domain.Destination;
 import com.cymbalvault.marketwatch.domain.EquipmentCategory;
+import com.cymbalvault.marketwatch.domain.EstafetaRates;
 import com.cymbalvault.marketwatch.domain.ItemCondition;
 import com.cymbalvault.marketwatch.domain.Listing;
 import com.cymbalvault.marketwatch.domain.SearchCriteria;
@@ -257,13 +259,37 @@ class EbayBrowseProviderTest {
   @Test
   void looksAtOneItemAgainAndNoticesWhenItIsGone() {
     answers.add(ok("item.json"));
-    Lookup found = ebay.lookup("EBAY_US", "v1|110551234567|0");
+    Lookup found = ebay.lookup("EBAY_US", "v1|110551234567|0", null);
     assertThat(requests.getLast()).isEqualTo("/buy/browse/v1/item/v1%7C110551234567%7C0");
     assertThat(found.listing().price()).isEqualByComparingTo("175.00");
     assertThat(found.listing().availability()).isEqualTo(Availability.AVAILABLE);
 
     answers.add(new Answer(404, "{\"errors\":[{\"errorId\":11001}]}", Map.of()));
-    assertThat(ebay.lookup("EBAY_US", "v1|1|0").listing()).isNull();
+    assertThat(ebay.lookup("EBAY_US", "v1|1|0", null).listing()).isNull();
+  }
+
+  @Test
+  void asksAboutOneItemWithThePlaceOfDeliverySoThatShippingIsCalculatedForIt() {
+    answers.add(ok("item.json"));
+    Lookup found = ebay.lookup("EBAY_US", "v1|110551234567|0", EstafetaRates.WAREHOUSE);
+    assertThat(headers.getLast().get("X-ebay-c-enduserctx"))
+        .containsExactly("contextualLocation=country%3DUS%2Czip%3D78041");
+    assertThat(found.listing().shippingTo()).isEqualTo(EstafetaRates.WAREHOUSE);
+
+    answers.add(ok("item.json"));
+    Lookup anywhere = ebay.lookup("EBAY_US", "v1|110551234567|0", null);
+    assertThat(headers.getLast()).doesNotContainKey("X-ebay-c-enduserctx");
+    assertThat(anywhere.listing().shippingTo()).isNull();
+  }
+
+  @Test
+  void remembersWhereTheShippingOfASearchWasAskedFor() {
+    answers.add(ok("search-page-1.json"));
+    SearchPage page = ebay.search(darkCrash(), "EBAY_US", Map.of(), null);
+    assertThat(page.items())
+        .isNotEmpty()
+        .allSatisfy(
+            item -> assertThat(item.shippingTo()).isEqualTo(new Destination("MX", "82000")));
   }
 
   @Test

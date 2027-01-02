@@ -3,6 +3,7 @@ package com.cymbalvault.marketwatch.presentation;
 import com.cymbalvault.marketwatch.application.DiscoveryProvider.ConnectionTest;
 import com.cymbalvault.marketwatch.application.DiscoveryProvider.CriterionSupport;
 import com.cymbalvault.marketwatch.application.ScoutInbox;
+import com.cymbalvault.marketwatch.application.ScoutInbox.CorrectionCommand;
 import com.cymbalvault.marketwatch.application.ScoutInbox.Shelf;
 import com.cymbalvault.marketwatch.application.ScoutInbox.VerdictCommand;
 import com.cymbalvault.marketwatch.application.ScoutService;
@@ -138,6 +139,19 @@ class ScoutController {
       String currency) {}
 
   record NoteRequest(@NotNull Long version, String note) {}
+
+  record CorrectionRequest(
+      BigDecimal diameterInches,
+      Integer grams,
+      BigDecimal boxLength,
+      BigDecimal boxWidth,
+      BigDecimal boxHeight,
+      String madeIn) {
+
+    CorrectionCommand toCommand() {
+      return new CorrectionCommand(diameterInches, grams, boxLength, boxWidth, boxHeight, madeIn);
+    }
+  }
 
   private final ScoutService scout;
   private final ScoutInbox offers;
@@ -316,6 +330,12 @@ class ScoutController {
   @ResponseStatus(HttpStatus.NO_CONTENT)
   void note(@PathVariable UUID id, @Valid @RequestBody NoteRequest request) {
     offers.note(id, request.version(), request.note());
+  }
+
+  /** What the owner says about the delivered cost of a cymbal. Empty fields are estimated again. */
+  @PutMapping("/opportunities/{id}/quote")
+  OfferView correct(@PathVariable UUID id, @RequestBody CorrectionRequest request) {
+    return offers.correct(id, request.toCommand());
   }
 
   @PostMapping("/opportunities/{id}/refresh")

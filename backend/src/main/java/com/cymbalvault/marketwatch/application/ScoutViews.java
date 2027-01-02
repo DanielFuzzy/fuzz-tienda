@@ -7,17 +7,22 @@ import com.cymbalvault.marketwatch.application.DiscoveryProvider.SettingField;
 import com.cymbalvault.marketwatch.domain.Availability;
 import com.cymbalvault.marketwatch.domain.BuyingFormat;
 import com.cymbalvault.marketwatch.domain.DecisionAction;
+import com.cymbalvault.marketwatch.domain.Destination;
 import com.cymbalvault.marketwatch.domain.EquipmentCategory;
+import com.cymbalvault.marketwatch.domain.EstafetaRates;
 import com.cymbalvault.marketwatch.domain.ExecutionStatus;
 import com.cymbalvault.marketwatch.domain.ExecutionTrigger;
+import com.cymbalvault.marketwatch.domain.ImportQuote;
 import com.cymbalvault.marketwatch.domain.ItemCondition;
 import com.cymbalvault.marketwatch.domain.Priority;
+import com.cymbalvault.marketwatch.domain.QuoteCorrection;
 import com.cymbalvault.marketwatch.domain.ReviewState;
 import com.cymbalvault.marketwatch.domain.Schedule;
 import com.cymbalvault.marketwatch.domain.SubscriptionState;
 import com.cymbalvault.marketwatch.domain.VerdictReason;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
 import java.util.Map;
@@ -164,7 +169,237 @@ public final class ScoutViews {
       ReviewState state,
       String note,
       VerdictView verdict,
-      long reviewVersion) {}
+      long reviewVersion,
+      QuoteView quote) {}
+
+  /** A box in centimetres. */
+  public record BoxView(BigDecimal length, BigDecimal width, BigDecimal height) {}
+
+  /** What the owner said about the quote of a find, as it was typed. */
+  public record CorrectionView(
+      BigDecimal diameterInches, Integer grams, BoxView box, String madeIn, Instant changedAt) {}
+
+  /**
+   * What a cymbal costs delivered to the owner in Mexico, imported with Estafeta (ADR 0066). Shown
+   * only together with the provider's content. Amounts in US dollars.
+   *
+   * @param status whether there is a total, and if not, why
+   * @param total null unless quoted
+   * @param totalInPesos about the same in Mexican pesos, or null when no rate is known
+   * @param shipping null when eBay's cost to Laredo is not known; the total is then without it
+   * @param original the price as the listing gives it, when it is in another currency
+   * @param diameterFrom OWNER, TITLE, SEARCH or UNKNOWN
+   * @param gramsFrom OWNER, ESTIMATE or UNKNOWN; unknown means that the box decides
+   * @param boxFrom OWNER or DIAMETER
+   * @param madeIn the country of manufacture the owner gave, or null, which counts as any other
+   *     country than the United States and Canada
+   * @param shippingFor where eBay was asked the shipping cost for, such as "MX" or "US 78041"
+   * @param ratesChecked the month Estafeta's rates were last compared, such as 2026-12
+   */
+  public record QuoteView(
+      Status status,
+      Amount total,
+      Amount totalInPesos,
+      LocalDate pesoRateDate,
+      Amount price,
+      Amount shipping,
+      Amount salesTax,
+      Amount fee,
+      Amount importTax,
+      Amount iva,
+      BigDecimal importTaxPercent,
+      BigDecimal salesTaxPercent,
+      boolean withoutShipping,
+      Amount original,
+      LocalDate originalRateDate,
+      BigDecimal diameterInches,
+      String diameterFrom,
+      String type,
+      String typeFrom,
+      boolean pair,
+      Integer grams,
+      String gramsFrom,
+      BoxView box,
+      String boxFrom,
+      BigDecimal volumetricKilos,
+      BigDecimal chargeableKilos,
+      String madeIn,
+      boolean auction,
+      boolean outsideUs,
+      String itemCountry,
+      boolean shippingForLaredo,
+      String shippingFor,
+      String ratesChecked,
+      CorrectionView correction) {
+
+    public enum Status {
+      QUOTED,
+      /** Without a diameter there is no box, so the owner is asked for it. */
+      NEEDS_DIAMETER,
+      /** The price is in a currency without a rate of the day. */
+      NO_RATE,
+      /** Worth more than Estafeta Members takes: a formal import. */
+      ASK_ESTAFETA,
+      TOO_HEAVY,
+      TOO_LARGE
+    }
+
+    /** Puts a quote together step by step, since some stop early. */
+    static final class Builder {
+
+      private Status status;
+      private Amount totalInPesos;
+      private LocalDate pesoRateDate;
+      private ImportQuote quote;
+      private Amount original;
+      private LocalDate originalRateDate;
+      private BigDecimal diameter;
+      private String diameterFrom;
+      private String type;
+      private String typeFrom;
+      private boolean pair;
+      private Integer grams;
+      private String gramsFrom = "UNKNOWN";
+      private BoxView box;
+      private String boxFrom;
+      private String madeIn;
+      private boolean auction;
+      private boolean outsideUs;
+      private String itemCountry;
+      private boolean forLaredo;
+      private String shippingFor;
+      private CorrectionView correction;
+
+      Builder status(Status value) {
+        status = value;
+        return this;
+      }
+
+      Builder cymbal(
+          BigDecimal diameterInches,
+          Enum<?> diameterSource,
+          String kind,
+          Enum<?> kindSource,
+          boolean pairOfHiHats) {
+        diameter = diameterInches;
+        diameterFrom = diameterSource.name();
+        type = kind;
+        typeFrom = kindSource.name();
+        pair = pairOfHiHats;
+        return this;
+      }
+
+      Builder madeIn(String country) {
+        madeIn = country;
+        return this;
+      }
+
+      Builder flags(boolean isAuction, boolean abroad, String country, boolean laredo) {
+        auction = isAuction;
+        outsideUs = abroad;
+        itemCountry = country;
+        forLaredo = laredo;
+        return this;
+      }
+
+      Builder listingShipsTo(Destination place) {
+        shippingFor =
+            place == null
+                ? null
+                : place.country() + (place.postalCode() == null ? "" : " " + place.postalCode());
+        return this;
+      }
+
+      Builder correction(QuoteCorrection value) {
+        correction =
+            value == null
+                ? null
+                : new CorrectionView(
+                    value.diameterInches(),
+                    value.grams(),
+                    box(value.box()),
+                    value.madeIn(),
+                    value.changedAt());
+        return this;
+      }
+
+      Builder original(Amount amount, LocalDate rateDate) {
+        original = amount;
+        originalRateDate = rateDate;
+        return this;
+      }
+
+      Builder weight(Integer value, Enum<?> source) {
+        grams = value;
+        gramsFrom = source.name();
+        return this;
+      }
+
+      Builder box(ImportQuote.Box value, Enum<?> source) {
+        box = box(value);
+        boxFrom = source.name();
+        return this;
+      }
+
+      Builder quote(ImportQuote value) {
+        quote = value;
+        return this;
+      }
+
+      Builder inPesos(Amount amount, LocalDate rateDate) {
+        totalInPesos = amount;
+        pesoRateDate = rateDate;
+        return this;
+      }
+
+      QuoteView build() {
+        var q = quote;
+        return new QuoteView(
+            status,
+            q == null || q.total() == null ? null : usd(q.total()),
+            totalInPesos,
+            pesoRateDate,
+            q == null ? null : usd(q.price()),
+            q == null || q.shipping() == null ? null : usd(q.shipping()),
+            q == null ? null : usd(q.salesTax()),
+            q == null ? null : usd(q.fee()),
+            q == null ? null : usd(q.importTax()),
+            q == null ? null : usd(q.iva()),
+            q == null ? null : q.importRate().movePointRight(2).stripTrailingZeros().setScale(1),
+            EstafetaRates.SALES_TAX.movePointRight(2),
+            q != null && q.shipping() == null,
+            original,
+            originalRateDate,
+            diameter,
+            diameterFrom,
+            type,
+            typeFrom,
+            pair,
+            grams,
+            gramsFrom,
+            box,
+            boxFrom,
+            q == null ? null : q.volumetricKilos(),
+            q == null ? null : q.chargeableKilos(),
+            madeIn,
+            auction,
+            outsideUs,
+            itemCountry,
+            forLaredo,
+            shippingFor,
+            EstafetaRates.CHECKED.toString(),
+            correction);
+      }
+
+      private static Amount usd(BigDecimal amount) {
+        return amount == null ? null : new Amount(amount, "USD");
+      }
+
+      private static BoxView box(ImportQuote.Box value) {
+        return value == null ? null : new BoxView(value.length(), value.width(), value.height());
+      }
+    }
+  }
 
   /** What the owner decided about a deal. Nothing of it comes from the provider. */
   public record VerdictView(

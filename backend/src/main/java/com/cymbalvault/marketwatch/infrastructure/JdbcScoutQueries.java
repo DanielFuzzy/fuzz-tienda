@@ -44,6 +44,24 @@ class JdbcScoutQueries implements ScoutQueries {
         r.verdict_reasons, r.verdict_item, r.verdict_most, r.verdict_currency, r.judged_at
       """;
 
+  /** The words of the search that found an offer first, and the owner's correction of its quote. */
+  private static final String QUOTE =
+      """
+      , fd.brand as search_brand, fd.model as search_model, fd.size as search_size,
+        fd.keywords as search_keywords, fd.id as search_id,
+        qc.diameter_inches as qc_diameter_inches, qc.weight_grams as qc_weight_grams,
+        qc.box_length_cm as qc_box_length_cm, qc.box_width_cm as qc_box_width_cm,
+        qc.box_height_cm as qc_box_height_cm, qc.made_in as qc_made_in,
+        qc.changed_at as qc_changed_at
+      """;
+
+  private static final String QUOTE_JOINS =
+      """
+       left join marketwatch.execution fe on fe.id = o.first_execution_id
+       left join marketwatch.search_definition fd on fd.id = fe.definition_id
+       left join marketwatch.quote_correction qc on qc.offer_id = o.id
+      """;
+
   private static final String EXECUTION =
       """
       select e.*, d.name as definition_name from marketwatch.execution e
@@ -112,7 +130,9 @@ class JdbcScoutQueries implements ScoutQueries {
         jdbc.sql(
                 "select o.*, "
                     + REVIEW
+                    + QUOTE
                     + from
+                    + QUOTE_JOINS
                     + where
                     + " order by o.last_seen_at desc, o.id limit :limit offset :offset")
             .params(params)
@@ -125,11 +145,11 @@ class JdbcScoutQueries implements ScoutQueries {
   public Optional<OfferRow> offer(UUID id) {
     return jdbc.sql(
             """
-            select o.*, %s
-            from marketwatch.offer o join marketwatch.review r on r.offer_id = o.id
+            select o.*, %s %s
+            from marketwatch.offer o join marketwatch.review r on r.offer_id = o.id %s
             where o.id = :id
             """
-                .formatted(REVIEW))
+                .formatted(REVIEW, QUOTE, QUOTE_JOINS))
         .param("id", id)
         .query((rs, _) -> row(rs))
         .optional();
@@ -299,7 +319,15 @@ class JdbcScoutQueries implements ScoutQueries {
         ReviewState.valueOf(rs.getString("review_state")),
         rs.getString("review_note"),
         OfferRows.verdict(rs),
-        rs.getLong("review_version"));
+        rs.getLong("review_version"),
+        rs.getObject("search_id") == null
+            ? null
+            : new SearchWords(
+                rs.getString("search_brand"),
+                rs.getString("search_model"),
+                rs.getString("search_size"),
+                rs.getString("search_keywords")),
+        OfferRows.correction(rs));
   }
 
   private ExecutionView execution(ResultSet rs) throws SQLException {

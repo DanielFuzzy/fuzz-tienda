@@ -5,6 +5,7 @@ import com.cymbalvault.marketwatch.application.ProviderException;
 import com.cymbalvault.marketwatch.application.ProviderException.Kind;
 import com.cymbalvault.marketwatch.domain.Availability;
 import com.cymbalvault.marketwatch.domain.BuyingFormat;
+import com.cymbalvault.marketwatch.domain.Destination;
 import com.cymbalvault.marketwatch.domain.ItemCondition;
 import com.cymbalvault.marketwatch.domain.Listing;
 import com.cymbalvault.marketwatch.domain.SearchCriteria;
@@ -284,21 +285,12 @@ class EbayBrowseProvider implements DiscoveryProvider {
                 URI.create(
                     properties.api() + "/buy/browse/v1/item_summary/search?" + encode(query)))
             .header("X-EBAY-C-MARKETPLACE-ID", marketplace);
-    if (criteria.shipsToCountry() != null) {
-      String place =
-          "country="
-              + criteria.shipsToCountry()
-              + (criteria.shipsToPostalCode() == null
-                  ? ""
-                  : ",zip=" + criteria.shipsToPostalCode());
-      request.header(
-          "X-EBAY-C-ENDUSERCTX",
-          "contextualLocation=" + URLEncoder.encode(place, StandardCharsets.UTF_8));
-    }
+    Destination place = Destination.of(criteria.shipsToCountry(), criteria.shipsToPostalCode());
+    deliverTo(request, place);
     JsonNode body = call(request, 1);
     List<Listing> items = new ArrayList<>();
     for (JsonNode item : body.path("itemSummaries")) {
-      listing(item).ifPresent(items::add);
+      listing(item).map(found -> found.shippedTo(place)).ifPresent(items::add);
     }
     int nextOffset = offset + limit;
     boolean more = body.hasNonNull("next") && nextOffset <= LAST_OFFSET && !items.isEmpty();
@@ -306,7 +298,7 @@ class EbayBrowseProvider implements DiscoveryProvider {
   }
 
   @Override
-  public Lookup lookup(String marketplace, String externalId) {
+  public Lookup lookup(String marketplace, String externalId, Destination deliverTo) {
     HttpRequest.Builder request =
         HttpRequest.newBuilder(
                 URI.create(
@@ -314,9 +306,10 @@ class EbayBrowseProvider implements DiscoveryProvider {
                         + "/buy/browse/v1/item/"
                         + URLEncoder.encode(externalId, StandardCharsets.UTF_8)))
             .header("X-EBAY-C-MARKETPLACE-ID", marketplace);
+    deliverTo(request, deliverTo);
     try {
       JsonNode item = call(request, 1);
-      Optional<Listing> listing = listing(item);
+      Optional<Listing> listing = listing(item).map(found -> found.shippedTo(deliverTo));
       return new Lookup(listing.orElse(null), 1);
     } catch (ProviderException e) {
       if ("scout_ebay_gone".equals(e.code())) {
@@ -327,6 +320,23 @@ class EbayBrowseProvider implements DiscoveryProvider {
   }
 
   // The request
+
+  /**
+   * Tells eBay where the buyer is, which it needs for calculated shipping. Without it the cost is
+   * for no place in particular.
+   */
+  private static void deliverTo(HttpRequest.Builder request, Destination place) {
+    if (place == null) {
+      return;
+    }
+    String where =
+        "country="
+            + place.country()
+            + (place.postalCode() == null ? "" : ",zip=" + place.postalCode());
+    request.header(
+        "X-EBAY-C-ENDUSERCTX",
+        "contextualLocation=" + URLEncoder.encode(where, StandardCharsets.UTF_8));
+  }
 
   static String query(SearchCriteria criteria, Map<String, String> settings) {
     String words = criteria.words();

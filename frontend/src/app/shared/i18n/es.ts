@@ -2621,6 +2621,70 @@ export const INTERFACE = {
   'The client took your price, to the shop': 'El cliente aceptó tu precio, a la tienda',
   'They go out when clients make offers, and when the shop answers them.':
     'Salen cuando los clientes hacen ofertas, y cuando la tienda las contesta.',
+  // What a cymbal of Gear Scout costs delivered in Mexico
+  'Delivered in Mexico': 'Entregado en México',
+  'without shipping': 'sin envío',
+  'with the current bid': 'con la puja actual',
+  'partly estimated': 'en parte estimado',
+  'The item is in {0}, so the United States may charge import duties before it reaches Laredo.':
+    'El artículo está en {0}, así que Estados Unidos podría cobrar impuestos de importación antes de que llegue a Laredo.',
+  'eBay gave the shipping for {0}, not for Laredo. Check it again to ask for Laredo.':
+    'eBay dio el envío a {0}, no a Laredo. Revísalo de nuevo para pedirlo a Laredo.',
+  'eBay gave no shipping for Laredo. Check it again to ask for it.':
+    'eBay no dio el envío a Laredo. Revísalo de nuevo para pedirlo.',
+  'Give the diameter': 'Dar el diámetro',
+  'Give the diameter to see what it costs delivered in Mexico.':
+    'Da el diámetro para ver cuánto cuesta entregado en México.',
+  'There is no rate of the day for {0}, so there is no total yet.':
+    'No hay tipo de cambio del día para {0}, así que todavía no hay total.',
+  'Worth more than Estafeta Members takes, so it is a formal import. Ask Estafeta for a quote instead.':
+    'Vale más de lo que acepta Estafeta Members, así que es una importación formal. Pide una cotización a Estafeta.',
+  'Heavier than Estafeta Members takes. Ask Estafeta instead.':
+    'Pesa más de lo que acepta Estafeta Members. Pregúntale a Estafeta.',
+  'Larger than Estafeta Members takes. Ask Estafeta instead.':
+    'Es más grande de lo que acepta Estafeta Members. Pregúntale a Estafeta.',
+  'How it adds up': 'Cómo se suma',
+  'Price on eBay': 'Precio en eBay',
+  'Current bid on eBay': 'Puja actual en eBay',
+  'converted from {0} with the rate of {1}': 'convertido de {0} con el tipo de cambio del {1}',
+  'eBay shipping to Laredo': 'Envío de eBay a Laredo',
+  'not known': 'no se sabe',
+  'Texas sales tax, {0}%': 'Impuesto sobre ventas de Texas, {0}%',
+  "Estafeta's fee, with delivery in Mexico": 'Tarifa de Estafeta, con entrega en México',
+  '{0} kg counted': '{0} kg cobrados',
+  'Mexican import tax, {0}%': 'Impuesto de importación de México, {0}%',
+  'made in {0}': 'hecho en {0}',
+  'country of manufacture not known, the higher rate counts':
+    'no se sabe dónde se fabricó, cuenta la tasa más alta',
+  'IVA on the fee': 'IVA sobre la tarifa',
+  '{0} in': '{0} pulg.',
+  yours: 'tuyo',
+  'read from the title': 'leído del título',
+  'from the search': 'de la búsqueda',
+  'a pair': 'un par',
+  '{0} g': '{0} g',
+  estimated: 'estimado',
+  'not known, the box decides': 'no se sabe, decide la caja',
+  Box: 'Caja',
+  '{0} × {1} × {2} cm': '{0} × {1} × {2} cm',
+  'from the diameter': 'según el diámetro',
+  '{0} kg by size': '{0} kg por tamaño',
+  "Estafeta Members' rates as checked in {0}.": 'Tarifas de Estafeta Members revisadas en {0}.',
+  'Correct the estimates': 'Corregir las estimaciones',
+  'Leave a field empty to use the estimate.': 'Deja un campo vacío para usar la estimación.',
+  'Diameter, inches': 'Diámetro, pulgadas',
+  'Weight, grams': 'Peso, gramos',
+  'Box, cm': 'Caja, cm',
+  Length: 'Largo',
+  Width: 'Ancho',
+  Height: 'Alto',
+  'Made in': 'Hecho en',
+  'US, CA, TR…': 'US, CA, TR…',
+  'Two letters. The United States and Canada pay less import tax.':
+    'Dos letras. Estados Unidos y Canadá pagan menos impuesto de importación.',
+  'Use the estimates again': 'Volver a usar las estimaciones',
+  "Estafeta's address in Laredo is US 78041. Only shipping there counts in the cost delivered in Mexico.":
+    'La dirección de Estafeta en Laredo es US 78041. Solo el envío ahí cuenta en el costo entregado en México.',
 } as const;
 
 /**
@@ -3327,4 +3391,13 @@ export const SERVER: Readonly<Record<string, string>> = {
   'The eBay category is a number of up to ten digits':
     'La categoría de eBay es un número de hasta diez dígitos',
   'eBay has no setting {0}': 'eBay no tiene el ajuste {0}',
+  // What a cymbal of Gear Scout costs delivered in Mexico
+  'The diameter goes from 4 to 40 inches': 'El diámetro va de 4 a 40 pulgadas',
+  'The weight goes from 10 to 100,000 grams': 'El peso va de 10 a 100,000 gramos',
+  'Each side of the box goes up to 300 cm': 'Cada lado de la caja mide hasta 300 cm',
+  'Give all three sides of the box': 'Da los tres lados de la caja',
+  'The country of manufacture needs a two-letter code':
+    'El país de fabricación necesita un código de dos letras',
+  'Only cymbals are quoted delivered in Mexico':
+    'Solo los platillos se cotizan entregados en México',
 };
