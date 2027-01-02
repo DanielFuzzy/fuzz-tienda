@@ -17,6 +17,7 @@ import com.cymbalvault.marketwatch.api.OpportunityPurchased;
 import com.cymbalvault.marketwatch.application.ProviderException;
 import com.cymbalvault.marketwatch.application.ProviderException.Kind;
 import com.cymbalvault.marketwatch.application.ScoutScheduler;
+import com.cymbalvault.marketwatch.application.Screenings;
 import com.cymbalvault.marketwatch.domain.EstafetaRates;
 import com.cymbalvault.marketwatch.domain.ItemDetails;
 import com.cymbalvault.marketwatch.domain.OfferRepository;
@@ -52,6 +53,7 @@ class ScoutApiIT {
   @Autowired JdbcTemplate jdbc;
   @Autowired ScoutProviderStub market;
   @Autowired ScoutScheduler scheduler;
+  @Autowired Screenings screenings;
   @Autowired OutboxWorker worker;
   @Autowired OfferRepository repository;
   @Autowired ApplicationEvents events;
@@ -167,6 +169,63 @@ class ScoutApiIT {
         .anySatisfy(event -> assertThat(event.category()).isEqualTo("CYMBALS"));
     assertThat(events.stream(OpportunityPurchased.class)).hasSize(1);
     assertThat(cymbals()).as("nothing is registered").isEqualTo(before);
+  }
+
+  @Test
+  void setsAsideWhatIsNoCymbalUntilTheOwnerSaysOtherwise() throws Exception {
+    market.pages.add(
+        List.of(
+            listing("n1", "180.00"),
+            listing("n2", "150.00", "Gibraltar Cymbal Arm Stand"),
+            listing("n3", "150.00", "Cymbal Bag 22 inch")));
+    String search = create(stub());
+    String subscription = subscriptionOf(search);
+    run(subscription);
+    worker.drain();
+    String stand = offerId("n2");
+
+    owner(get(API + "/opportunities"))
+        .andExpect(jsonPath("$.total").value(1))
+        .andExpect(jsonPath("$.items[0].setAside").doesNotExist());
+    owner(get(API + "/opportunities?shelf=SET_ASIDE")).andExpect(jsonPath("$.total").value(2));
+    owner(get(API + "/opportunities?shelf=ALL")).andExpect(jsonPath("$.total").value(3));
+    owner(get(API + "/overview")).andExpect(jsonPath("$.offers.NEW").value(1));
+    owner(get(API + "/search-definitions/" + search)).andExpect(jsonPath("$.newOffers").value(1));
+    owner(get(API + "/opportunities/" + stand))
+        .andExpect(jsonPath("$.offer.setAside.reason").value("TITLE_WORD"))
+        .andExpect(jsonPath("$.offer.setAside.word").value("arm"));
+
+    send(post(API + "/opportunities/" + stand + "/cymbal"), "{}")
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.setAside").doesNotExist());
+    run(subscription);
+    worker.drain();
+    owner(get(API + "/opportunities")).andExpect(jsonPath("$.total").value(2));
+
+    judge(offerId("n3"), "{'version':0,'good':true}")
+        .andExpect(jsonPath("$.state").value("SAVED"))
+        .andExpect(jsonPath("$.setAside").doesNotExist());
+    owner(get(API + "/opportunities?shelf=SET_ASIDE")).andExpect(jsonPath("$.total").value(0));
+  }
+
+  @Test
+  void looksAtFindsFromBeforeTheRules() throws Exception {
+    market.pages.add(
+        List.of(
+            listing("o1", "150.00", "Cymbal Felts 10 pack"),
+            listing("o2", "150.00", "Hi-Hat Stand")));
+    run(subscriptionOf(create(stub())));
+    worker.drain();
+    decide(offerId("o2"), 0, "SAVE", null);
+    jdbc.update("delete from marketwatch.screening");
+    owner(get(API + "/opportunities")).andExpect(jsonPath("$.total").value(1));
+
+    assertThat(screenings.screenOld()).isEqualTo(2);
+    assertThat(screenings.screenOld()).isZero();
+    owner(get(API + "/opportunities")).andExpect(jsonPath("$.total").value(0));
+    owner(get(API + "/opportunities?shelf=SAVED"))
+        .andExpect(jsonPath("$.total").value(1))
+        .andExpect(jsonPath("$.items[0].setAside").doesNotExist());
   }
 
   @Test

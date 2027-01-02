@@ -59,10 +59,14 @@ public class ScoutProviderStub implements DiscoveryProvider {
   }
 
   public static Listing listing(String id, String price) {
+    return listing(id, price, "Zildjian K Custom Dark Crash 18 " + id);
+  }
+
+  public static Listing listing(String id, String price, String title) {
     return new Listing(
         id,
         "https://market.example/item/" + id,
-        "Zildjian K Custom Dark Crash 18 " + id,
+        title,
         null,
         ItemCondition.USED,
         "Used",

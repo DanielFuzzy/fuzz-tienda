@@ -26,6 +26,7 @@ const OFFER = {
   proposal: null,
   reviewVersion: 3,
   quote: quote(2400, 12.75),
+  setAside: null,
 } as unknown as Offer;
 const PATH = '/api/marketwatch/opportunities/o1';
 

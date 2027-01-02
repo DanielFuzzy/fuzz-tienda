@@ -153,6 +153,15 @@
       </p>
     }
 
+    @if (shelf() === 'SET_ASIDE') {
+      <p class="muted">
+        {{
+          'Searches for cymbals also bring in stands, bags and the like. Gear Scout sets them aside here. Bring back what is a cymbal after all.'
+            | t
+        }}
+      </p>
+    }
+
     @if (offers.error(); as problem) {
       <p class="notice error" role="alert">{{ describeError(problem) }}</p>
     } @else if (!offers.hasValue()) {
@@ -186,6 +195,15 @@
                 <h2>{{ offer.title }}</h2>
               }
               <p class="tags">
+                @if (offer.setAside; as why) {
+                  <strong class="tag bad">
+                    @if (why.word) {
+                      {{ 'The title says “{0}”' | t: why.word }}
+                    } @else {
+                      {{ 'Not listed among cymbals' | t }}
+                    }
+                  </strong>
+                }
                 @if (offer.verdict; as verdict) {
                   <strong class="tag" [class.good]="verdict.good" [class.bad]="!verdict.good">
                     {{ (verdict.good ? 'Good deal' : 'Not a good deal') | t }}
@@ -252,7 +270,7 @@
               </p>
             </div>
             <div class="cost">
-              @if (!offer.hidden && offer.quote) {
+              @if (!offer.hidden && offer.quote && !offer.setAside) {
                 <cv-quote-card
                   [link]="false"
                   [offer]="offer"
@@ -263,6 +281,16 @@
               <cv-make-offer [offer]="offer" (changed)="proposed($event)" />
             </div>
             <div class="actions foot">
+              @if (offer.setAside) {
+                <button
+                  type="button"
+                  class="button"
+                  [disabled]="busy()"
+                  (click)="confirmCymbal(offer)"
+                >
+                  {{ 'This is a cymbal' | t }}
+                </button>
+              }
               @if (!offer.hidden || offer.verdict) {
                 <button
                   type="button"

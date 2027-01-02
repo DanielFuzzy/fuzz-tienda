@@ -8,6 +8,7 @@ import com.cymbalvault.marketwatch.domain.DiscoveredOffer;
 import com.cymbalvault.marketwatch.domain.Proposal;
 import com.cymbalvault.marketwatch.domain.QuoteCorrection;
 import com.cymbalvault.marketwatch.domain.ReviewState;
+import com.cymbalvault.marketwatch.domain.Screening;
 import com.cymbalvault.marketwatch.domain.Verdict;
 import com.cymbalvault.marketwatch.domain.VerdictReason;
 import com.cymbalvault.shared.application.PageResult;
@@ -23,6 +24,7 @@ public interface ScoutQueries {
   /**
    * @param search the words of the search that found the offer first, or null when it is gone
    * @param correction what the owner says about its quote, or null
+   * @param setAside why it is taken for no cymbal, or null
    */
   record OfferRow(
       DiscoveredOffer offer,
@@ -32,13 +34,15 @@ public interface ScoutQueries {
       long reviewVersion,
       SearchWords search,
       QuoteCorrection correction,
-      Proposal proposal) {}
+      Proposal proposal,
+      Screening setAside) {}
 
   /** What the search that found an offer first says about the item. */
   record SearchWords(String brand, String model, String size, String keywords) {}
 
   /**
    * @param state only offers in this state, or null for all
+   * @param setAside only finds set aside as no cymbal, or only the others, or null for all
    * @param good only offers judged a good deal, or judged not to be one, or null for all
    * @param unavailable only offers that are no longer for sale
    * @param staleBefore only offers last checked before the time given for their provider; empty for
@@ -47,6 +51,7 @@ public interface ScoutQueries {
    */
   record OfferFilter(
       ReviewState state,
+      Boolean setAside,
       Boolean good,
       boolean proposed,
       boolean unavailable,

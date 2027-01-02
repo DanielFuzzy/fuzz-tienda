@@ -13,9 +13,11 @@ import com.cymbalvault.marketwatch.domain.DiscoveredOffer;
 import com.cymbalvault.marketwatch.domain.EquipmentCategory;
 import com.cymbalvault.marketwatch.domain.ImportQuote.Box;
 import com.cymbalvault.marketwatch.domain.ItemCondition;
+import com.cymbalvault.marketwatch.domain.ListedAs;
 import com.cymbalvault.marketwatch.domain.Listing;
 import com.cymbalvault.marketwatch.domain.Proposal;
 import com.cymbalvault.marketwatch.domain.QuoteCorrection;
+import com.cymbalvault.marketwatch.domain.Screening;
 import com.cymbalvault.marketwatch.domain.Verdict;
 import com.cymbalvault.marketwatch.domain.VerdictReason;
 import java.math.BigDecimal;
@@ -60,7 +62,8 @@ final class OfferRows {
                 instant(rs, "ends_at"),
                 availability,
                 Destination.of(
-                    rs.getString("shipping_to_country"), rs.getString("shipping_to_postal_code")));
+                    rs.getString("shipping_to_country"), rs.getString("shipping_to_postal_code")),
+                choice(ListedAs.class, rs.getString("listed_as")));
     return new DiscoveredOffer(
         uuid(rs, "id"),
         rs.getString("provider"),
@@ -100,6 +103,7 @@ final class OfferRows {
     values.put("shippingToPostalCode", to == null ? null : to.postalCode());
     values.put("listedAt", l == null ? null : utc(l.listedAt()));
     values.put("endsAt", l == null ? null : utc(l.endsAt()));
+    values.put("listedAs", l == null ? null : name(l.listedAs()));
     values.put("availability", o.availability().name());
     values.put("firstSeen", utc(o.firstSeenAt()));
     values.put("lastSeen", utc(o.lastSeenAt()));
@@ -139,6 +143,14 @@ final class OfferRows {
             instant(rs, "pr_sent_at"),
             Proposal.Answer.valueOf(rs.getString("pr_answer")),
             instant(rs, "pr_answered_at"));
+  }
+
+  /** Why the find is set aside, or null, in a row that has set_aside, sc_reason and sc_word. */
+  static Screening screening(ResultSet rs) throws SQLException {
+    return rs.getBoolean("set_aside")
+        ? new Screening(
+            Screening.Reason.valueOf(rs.getString("sc_reason")), rs.getString("sc_word"))
+        : null;
   }
 
   /** The owner's verdict in a row that has the columns of marketwatch.review. */

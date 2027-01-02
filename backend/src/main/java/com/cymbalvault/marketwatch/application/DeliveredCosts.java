@@ -234,7 +234,8 @@ class DeliveredCosts {
             row.reviewVersion(),
             row.search(),
             row.correction(),
-            row.proposal()),
+            row.proposal(),
+            row.setAside()),
         new Memo());
   }
 
@@ -320,6 +321,7 @@ class DeliveredCosts {
             0,
             new SearchWords(cymbal.brand(), cymbal.model(), null, null),
             correction.empty() ? null : correction,
+            null,
             null),
         new Memo());
   }

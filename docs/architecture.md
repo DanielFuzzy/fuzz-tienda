@@ -337,6 +337,8 @@ With too little evidence, a price comes from the closest that is known, see
   so it stays after the content of the offer has to go, see [ADR 0057](adr/0057-what-is-a-good-deal.md).
 - Content older than its provider allows is hidden until it is checked again, and removed after its retention. Nothing
   is bought, bid or registered.
+- `CymbalScreen` sets aside what a search for cymbals brings in that is none, with fixed rules over the title and the
+  category. The owner can bring a find back, see [ADR 0072](adr/0072-only-cymbals-in-cymbal-searches.md).
 - A cymbal shows what it costs **delivered in Mexico**, imported through Estafeta Members: `ImportQuote` applies the
   rates of `EstafetaRates`, in one place with the month they were checked. `DeliveredCosts` works it out when a page
   asks, with `CymbalWeights` of the collection and `CurrentRates` of currency, and the owner's **QuoteCorrection**s.

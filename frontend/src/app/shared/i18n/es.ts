@@ -2991,6 +2991,13 @@ export const INTERFACE = {
   // Offers to sellers
   'Make another offer': 'Hacer otra oferta',
   'Offers I sent': 'Ofertas que envié',
+  'Not a cymbal?': '¿No es platillo?',
+  'Searches for cymbals also bring in stands, bags and the like. Gear Scout sets them aside here. Bring back what is a cymbal after all.':
+    'Las búsquedas de platillos también traen soportes, fundas y cosas parecidas. Gear Scout las aparta aquí. Recupera lo que sí sea un platillo.',
+  'The title says “{0}”': 'El título dice «{0}»',
+  'Not listed among cymbals': 'No está publicado entre los platillos',
+  'This is a cymbal': 'Sí es un platillo',
+  'It is among the new finds again.': 'Está otra vez entre los hallazgos nuevos.',
   'Offer sent': 'Oferta enviada',
   'Offer not accepted': 'Oferta no aceptada',
   'Offer noted by mistake': 'Oferta anotada por error',

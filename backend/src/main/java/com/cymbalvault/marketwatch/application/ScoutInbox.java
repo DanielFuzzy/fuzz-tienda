@@ -20,6 +20,7 @@ import com.cymbalvault.marketwatch.domain.Purchase;
 import com.cymbalvault.marketwatch.domain.QuoteCorrection;
 import com.cymbalvault.marketwatch.domain.Review;
 import com.cymbalvault.marketwatch.domain.ReviewState;
+import com.cymbalvault.marketwatch.domain.ScreeningRepository;
 import com.cymbalvault.marketwatch.domain.Verdict;
 import com.cymbalvault.marketwatch.domain.VerdictReason;
 import com.cymbalvault.shared.application.DomainEventPublisher;
@@ -51,6 +52,8 @@ public class ScoutInbox implements FindPurchases {
   /** What the inbox can show. */
   public enum Shelf {
     NEW,
+    /** Taken for no cymbal by the rules, until the owner says otherwise. */
+    SET_ASIDE,
     SAVED,
     CONTACTED,
     PURCHASED,
@@ -99,6 +102,7 @@ public class ScoutInbox implements FindPurchases {
 
   private final ScoutQueries queries;
   private final OfferRepository offers;
+  private final ScreeningRepository screenings;
   private final ProviderRegistry providers;
   private final OfferChecks checks;
   private final DomainEventPublisher events;
@@ -108,6 +112,7 @@ public class ScoutInbox implements FindPurchases {
   ScoutInbox(
       ScoutQueries queries,
       OfferRepository offers,
+      ScreeningRepository screenings,
       ProviderRegistry providers,
       OfferChecks checks,
       DomainEventPublisher events,
@@ -115,6 +120,7 @@ public class ScoutInbox implements FindPurchases {
       Clock clock) {
     this.queries = queries;
     this.offers = offers;
+    this.screenings = screenings;
     this.providers = providers;
     this.checks = checks;
     this.events = events;
@@ -129,7 +135,7 @@ public class ScoutInbox implements FindPurchases {
     Shelf chosen = shelf == null ? Shelf.NEW : shelf;
     ReviewState state =
         switch (chosen) {
-          case NEW -> ReviewState.NEW;
+          case NEW, SET_ASIDE -> ReviewState.NEW;
           case SAVED -> ReviewState.SAVED;
           case CONTACTED -> ReviewState.CONTACTED;
           case PURCHASED -> ReviewState.PURCHASED;
@@ -140,6 +146,8 @@ public class ScoutInbox implements FindPurchases {
         chosen == Shelf.GOOD_DEALS
             ? Boolean.TRUE
             : chosen == Shelf.NOT_DEALS ? Boolean.FALSE : null;
+    Boolean setAside =
+        chosen == Shelf.SET_ASIDE ? Boolean.TRUE : chosen == Shelf.NEW ? Boolean.FALSE : null;
     Map<String, Instant> staleBefore = new HashMap<>();
     if (chosen == Shelf.STALE) {
       for (DiscoveryProvider p : providers.all()) {
@@ -151,6 +159,7 @@ public class ScoutInbox implements FindPurchases {
         queries.offers(
             new OfferFilter(
                 state,
+                setAside,
                 good,
                 chosen == Shelf.OFFERED,
                 chosen == Shelf.UNAVAILABLE,
@@ -240,6 +249,17 @@ public class ScoutInbox implements FindPurchases {
     Map<Boolean, Integer> counts = queries.verdictCounts();
     return new VerdictsView(
         counts.getOrDefault(true, 0), counts.getOrDefault(false, 0), queries.reasonCounts());
+  }
+
+  /** The owner says that a find set aside is a cymbal, so it is a new find again. */
+  @Transactional
+  public OfferView confirmCymbal(UUID offerId) {
+    Instant now = clock.instant();
+    if (queries.offer(offerId).isEmpty()) {
+      throw noOffer();
+    }
+    screenings.confirm(offerId, now);
+    return view(queries.offer(offerId).orElseThrow(ScoutInbox::noOffer), now);
   }
 
   @Transactional

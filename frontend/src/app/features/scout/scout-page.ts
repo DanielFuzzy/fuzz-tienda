@@ -169,6 +169,9 @@ export class ScoutPage {
       if (shelf === 'OFFERED') {
         return !offer.proposal;
       }
+      if (shelf === 'SET_ASIDE') {
+        return !offer.setAside;
+      }
       if (shelf === 'GOOD_DEALS' || shelf === 'NOT_DEALS') {
         return offer.verdict?.good !== (shelf === 'GOOD_DEALS');
       }
@@ -293,6 +296,20 @@ export class ScoutPage {
     } finally {
       this.busy.set(false);
     }
+  }
+
+  /** The rules were wrong: the find goes back to the new ones, and the rules leave it alone. */
+  protected async confirmCymbal(offer: Offer): Promise<void> {
+    this.busy.set(true);
+    this.error.set(null);
+    this.message.set(null);
+    try {
+      this.replace(await this.api.confirmCymbal(offer));
+      this.message.set(t('It is among the new finds again.'));
+    } catch (error) {
+      this.error.set(describeError(error));
+    }
+    this.busy.set(false);
   }
 
   /** An offer that was sent or answered. The find stays in sight, whatever the shelf. */

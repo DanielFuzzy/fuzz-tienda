@@ -329,6 +329,12 @@ class ScoutController {
             request.good(), request.reasons(), request.item(), request.most(), request.currency()));
   }
 
+  /** Brings back a find that the rules took for no cymbal. */
+  @PostMapping("/opportunities/{id}/cymbal")
+  OfferView confirmCymbal(@PathVariable UUID id) {
+    return offers.confirmCymbal(id);
+  }
+
   @GetMapping("/verdicts")
   VerdictsView verdicts() {
     return offers.verdicts();
