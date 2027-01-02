@@ -2992,6 +2992,8 @@ export const INTERFACE = {
   'Make another offer': 'Hacer otra oferta',
   'Offers I sent': 'Ofertas que envié',
   'Not a cymbal?': '¿No es platillo?',
+  'Only cymbals': 'Solo platillos',
+  '✓ Only cymbals': '✓ Solo platillos',
   'Searches for cymbals also bring in stands, bags and the like. Gear Scout sets them aside here. Bring back what is a cymbal after all.':
     'Las búsquedas de platillos también traen soportes, fundas y cosas parecidas. Gear Scout las aparta aquí. Recupera lo que sí sea un platillo.',
   'The title says “{0}”': 'El título dice «{0}»',

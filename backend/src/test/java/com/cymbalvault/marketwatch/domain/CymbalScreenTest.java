@@ -66,6 +66,25 @@ class CymbalScreenTest {
     assertThat(CymbalScreen.screen("Zildjian crash cymbal", ListedAs.OTHER, null)).isEmpty();
   }
 
+  @ParameterizedTest
+  @CsvSource(
+      delimiter = '|',
+      nullValues = "-",
+      value = {
+        "Zildjian K Custom Dark Crash 18 | - | true",
+        "Zildjian K Custom Dark Crash 18 | OTHER | true",
+        "Vintage K 20 | CYMBALS | true",
+        "Zildjian cymbal | - | true",
+        "Cymbal spring thing | - | false",
+        "Cymbal Arm Stand | CYMBALS | false",
+        "20 inch kids bike, first ride | OTHER | false",
+        "Ludwig 14 x 5 snare drum | - | false",
+        "Shure SM57 microphone | OTHER | false",
+      })
+  void knowsWhatIsSurelyACymbal(String title, ListedAs listedAs, boolean cymbal) {
+    assertThat(CymbalScreen.isCymbal(title, listedAs)).isEqualTo(cymbal);
+  }
+
   @Test
   void keepsWhatTheSearchAsksFor() {
     assertThat(CymbalScreen.screen("Cymbal Bag 22 inch", null, "Zildjian cymbal bags")).isEmpty();

@@ -301,12 +301,13 @@ class ScoutController {
   @GetMapping("/opportunities")
   PageResult<OfferView> opportunities(
       @RequestParam(required = false) Shelf shelf,
+      @RequestParam(defaultValue = "false") boolean cymbals,
       @RequestParam(required = false) String provider,
       @RequestParam(required = false) UUID search,
       @RequestParam(required = false) String text,
       @RequestParam(defaultValue = "0") int page,
       @RequestParam(defaultValue = "25") int size) {
-    return offers.offers(shelf, provider, search, text, page, size);
+    return offers.offers(shelf, cymbals, provider, search, text, page, size);
   }
 
   @GetMapping("/opportunities/{id}")

@@ -209,6 +209,25 @@ class ScoutApiIT {
   }
 
   @Test
+  void showsOnlyWhatIsSurelyACymbal() throws Exception {
+    market.pages.add(
+        List.of(
+            listing("p1", "180.00"),
+            listing("p2", "150.00", "Cymbal spring thing"),
+            listing("p3", "150.00", "Cymbal Stand")));
+    run(subscriptionOf(create(stub())));
+    worker.drain();
+
+    owner(get(API + "/opportunities")).andExpect(jsonPath("$.total").value(2));
+    owner(get(API + "/opportunities?cymbals=true"))
+        .andExpect(jsonPath("$.total").value(1))
+        .andExpect(jsonPath("$.items[0].id").value(offerId("p1")));
+    send(post(API + "/opportunities/" + offerId("p3") + "/cymbal"), "{}");
+    owner(get(API + "/opportunities?cymbals=true&shelf=ALL"))
+        .andExpect(jsonPath("$.total").value(2));
+  }
+
+  @Test
   void looksAtFindsFromBeforeTheRules() throws Exception {
     market.pages.add(
         List.of(

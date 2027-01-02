@@ -24,8 +24,9 @@ public interface ScreeningRepository {
    * Keeps what the rules say. What the owner confirmed stays confirmed.
    *
    * @param screening null when it may be a cymbal
+   * @param cymbal whether it surely is one
    */
-  void keep(UUID offerId, Screening screening, int rules);
+  void keep(UUID offerId, Screening screening, boolean cymbal, int rules);
 
   /** The owner says that it is a cymbal. */
   void confirm(UUID offerId, Instant now);
