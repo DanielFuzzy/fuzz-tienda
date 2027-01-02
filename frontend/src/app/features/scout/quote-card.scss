@@ -69,7 +69,27 @@ summary {
   min-height: 2.75rem;
   display: flex;
   align-items: center;
+  gap: 0.5rem;
   cursor: pointer;
+}
+
+.hint {
+  display: grid;
+  place-items: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  border: 1.5px solid var(--bronze-bright);
+  border-radius: 50%;
+  color: var(--bronze-bright);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+summary:hover .hint,
+details[open] .hint {
+  background: var(--bronze-bright);
+  color: var(--ground);
 }
 
 .parts {
