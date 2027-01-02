@@ -179,8 +179,8 @@ class DeliveredCosts {
         correction != null && correction.box() != null ? correction.box() : Box.forCymbal(diameter);
     From boxFrom = correction != null && correction.box() != null ? From.OWNER : From.DIAMETER;
 
-    // Estafeta's table goes by where goods come from, so an unknown origin is only given the
-    // benefit of the doubt when the item is sent from the United States or Canada.
+    // Estafeta's table goes by where goods come from, so where the item is sent from
+    // decides when nothing says where it was made.
     String taxedAs =
         madeIn == null
                 && listing.itemCountry() != null

@@ -41,9 +41,9 @@ class ImportQuoteTest {
   }
 
   @Test
-  void anUnknownCountryOfManufacturePaysTheHigherTax() {
+  void anUnknownCountryOfManufacturePaysTheRateOfWhereItIsSentFrom() {
     assertThat(ImportQuote.of(usd("200"), usd("25"), 2500, EXAMPLE_BOX, null).total())
-        .isEqualByComparingTo("331.44");
+        .isEqualByComparingTo("302.44");
   }
 
   @Test
@@ -75,11 +75,19 @@ class ImportQuoteTest {
   }
 
   @Test
+  void theTaxIsOnThePriceAndNeverOnTheShipping() {
+    assertThat(ImportQuote.of(usd("75"), usd("40"), 500, SMALL_BOX, null).importTax())
+        .isEqualByComparingTo("12.75");
+    assertThat(ImportQuote.of(usd("75"), null, 500, SMALL_BOX, null).importTax())
+        .isEqualByComparingTo("12.75");
+  }
+
+  @Test
   void anUnknownCountryPaysNothingUpToFiftyDollarsEither() {
     assertThat(ImportQuote.of(usd("50"), null, 500, SMALL_BOX, null).importTax())
         .isEqualByComparingTo("0");
     assertThat(ImportQuote.of(usd("50.01"), null, 500, SMALL_BOX, null).importRate())
-        .isEqualByComparingTo("0.335");
+        .isEqualByComparingTo("0.17");
   }
 
   @Test

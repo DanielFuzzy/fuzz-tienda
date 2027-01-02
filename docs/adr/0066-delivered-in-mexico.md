@@ -27,9 +27,11 @@ The rates live in `EstafetaRates`, with the month they were checked, so that a c
 - Weight that counts: the larger of the real weight and length × width × height in cm / 5000.
 - Fee: $10 for goods up to $50, else $15, and $1 for each kilo above 2, part-kilos rounded up. Delivery in Mexico is
   included.
-- Import tax on the price: made in the United States or Canada 0% up to $50, 17% up to $117, 19% above; anything else
-  33.5%. An unknown country pays 0% up to $50 when it is sent from the United States or Canada, since Estafeta's help says
-  that an order below $50 pays no import tax, and counts as anything else above. The page says so (changed 2027-01-01).
+- Import tax on the price alone, never on the shipping: from the United States or Canada 0% up to $50, 17% up to $117,
+  19% above; from anywhere else 33.5%. When the country of manufacture is not known, the country it is sent from counts:
+  Estafeta's table goes by "procedencia", and its calculator uses 17% and 19% without asking for an origin. When it is
+  known to be made elsewhere 33.5% stays, as the careful reading, since the table also names the trade agreement. The page
+  says how much more it would be (changed 2027-01-02; until then an unknown country counted as 33.5% above $50).
 - IVA: 16% of the fee. Texas sales tax: 8.25% of the price and the shipping, as the example of #138 assumes.
 - Above $1,000, over 70 kg, longer than 2.70 m or with a girth (the longest side and twice each other side) over 5 m
   there is no total: the page says to ask Estafeta.

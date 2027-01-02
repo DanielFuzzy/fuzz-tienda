@@ -95,6 +95,18 @@ Useful as test cases. None includes the price of the goods.
 - The calculator never asks where goods come from and always uses the rates for the US and Canada. For a cymbal made
   elsewhere it is too low.
 
+## eBay's own page about Estafeta
+
+eBay's help still has [a page about Estafeta](https://www.ebay.com/cdp/help/freight/estafeta), read on 2027-01-02. It
+describes Estafeta as a choice at eBay's checkout. **The owner says that this integration no longer exists** and that the
+rest of the page holds. What it adds or confirms:
+
+- It was for items up to $50 and 2 kg with the duties inside the fee. That fits the 0% up to $50 above, and says nothing
+  about dearer cymbals. It names no percentages and no fee.
+- Customs takes 24 to 48 working hours, and the delivery after it 2 to 5 working days. Customs wants each item opened.
+- After a second failed delivery the package waits ten days.
+- It gives five working days to claim. The terms of Estafeta Members give 24 working hours, and those count here.
+
 ## Limits that matter here
 
 - **Personal use only.** The terms exclude commercial purposes, and reselling in Mexico is a reason to end the contract.
@@ -114,6 +126,7 @@ What we follow is our judgement, by date and by what the calculator does.
 | Import tax | Help: 16% | Prices and calculator: 17%, 19%, 33.5% | Prices |
 | IVA up to $50 | Help: none | Calculator: 16% of the fee | Calculator |
 | Import tax up to $50, made elsewhere | Help: none | Prices: 33.5% | 33.5% when known to be made elsewhere, 0% when not known and sent from the US or Canada |
+| Import tax above $50, maker's country not known | Prices: by "procedencia", with T-MEC named | Calculator: 17% or 19%, never asks | 17% or 19% when sent from the US or Canada |
 | Exactly $50 | Help: below $50 | Prices and calculator: up to $50 | Up to $50 |
 | Highest value | Prices: up to $2,500 | Terms: up to $1,000 | $1,000 |
 

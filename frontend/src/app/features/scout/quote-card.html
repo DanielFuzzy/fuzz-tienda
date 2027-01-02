@@ -87,7 +87,7 @@
               ? ('made in {0}' | t: q.madeIn)
               : q.importTaxPercent === 0
                 ? ('none for a price this low' | t)
-                : ('country of manufacture not known, the higher rate counts' | t)
+                : ('on the price only, sent from {0}' | t: q.itemCountry ?? 'US')
           }}</small>
         </dt>
         <dd>{{ money(q.importTax) }}</dd>
