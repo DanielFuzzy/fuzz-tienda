@@ -9,6 +9,7 @@ import static com.cymbalvault.marketwatch.infrastructure.Sql.uuid;
 import com.cymbalvault.marketwatch.domain.BuyingFormat;
 import com.cymbalvault.marketwatch.domain.EquipmentCategory;
 import com.cymbalvault.marketwatch.domain.ItemCondition;
+import com.cymbalvault.marketwatch.domain.LeftOut;
 import com.cymbalvault.marketwatch.domain.Priority;
 import com.cymbalvault.marketwatch.domain.Schedule;
 import com.cymbalvault.marketwatch.domain.SearchCriteria;
@@ -74,11 +75,11 @@ class JdbcSearchRepository implements SearchRepository {
             """
             insert into marketwatch.search_definition (id, name, notes, priority, category, keywords,
               brand, model, size, min_condition, min_price, max_price, currency, item_country,
-              ships_to_country, ships_to_postal_code, buying_formats, archived_at, created_at,
-              updated_at, version)
+              ships_to_country, ships_to_postal_code, buying_formats, left_out, archived_at,
+              created_at, updated_at, version)
             values (:id, :name, :notes, :priority, :category, :keywords, :brand, :model, :size,
               :minCondition, :minPrice, :maxPrice, :currency, :itemCountry, :shipsTo, :postalCode,
-              :formats, :archived, :created, :updated, 0)
+              :formats, :leftOut, :archived, :created, :updated, 0)
             """)
         .params(values(d))
         .update();
@@ -95,6 +96,7 @@ class JdbcSearchRepository implements SearchRepository {
                   min_price = :minPrice, max_price = :maxPrice, currency = :currency,
                   item_country = :itemCountry, ships_to_country = :shipsTo,
                   ships_to_postal_code = :postalCode, buying_formats = :formats,
+                  left_out = :leftOut,
                   archived_at = :archived, updated_at = :updated, version = version + 1
                 where id = :id and version = :version
                 """)
@@ -211,6 +213,7 @@ class JdbcSearchRepository implements SearchRepository {
     values.put("shipsTo", c.shipsToCountry());
     values.put("postalCode", c.shipsToPostalCode());
     values.put("formats", BuyingFormat.write(c.buyingFormats()));
+    values.put("leftOut", c.leftOut().write());
     values.put("archived", utc(d.archivedAt()));
     values.put("created", utc(d.createdAt()));
     values.put("updated", utc(d.updatedAt()));
@@ -256,7 +259,8 @@ class JdbcSearchRepository implements SearchRepository {
             rs.getString("item_country"),
             rs.getString("ships_to_country"),
             rs.getString("ships_to_postal_code"),
-            BuyingFormat.read(rs.getString("buying_formats")));
+            BuyingFormat.read(rs.getString("buying_formats")),
+            LeftOut.read(rs.getString("left_out")));
     return new SearchDefinition(
         uuid(rs, "id"),
         rs.getString("name"),

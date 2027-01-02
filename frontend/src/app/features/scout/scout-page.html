@@ -168,7 +168,7 @@
     @if (shelf() === 'SET_ASIDE') {
       <p class="muted">
         {{
-          'Searches for cymbals also bring in stands, bags and the like. Gear Scout sets them aside here. Bring back what is a cymbal after all.'
+          'Here are stands, bags and the like from searches for cymbals, and finds with a word that you leave out. Bring back what you want to keep.'
             | t
         }}
       </p>
@@ -209,7 +209,9 @@
               <p class="tags">
                 @if (offer.setAside; as why) {
                   <strong class="tag bad">
-                    @if (why.word) {
+                    @if (why.reason === 'OWN_WORD') {
+                      {{ 'You leave out “{0}”' | t: why.word }}
+                    } @else if (why.word) {
                       {{ 'The title says “{0}”' | t: why.word }}
                     } @else {
                       {{ 'Not listed among cymbals' | t }}
@@ -300,7 +302,10 @@
                   [disabled]="busy()"
                   (click)="confirmCymbal(offer)"
                 >
-                  {{ 'This is a cymbal' | t }}
+                  {{
+                    (offer.setAside.reason === 'OWN_WORD' ? 'Bring it back' : 'This is a cymbal')
+                      | t
+                  }}
                 </button>
               }
               @if (!offer.hidden || offer.verdict) {

@@ -263,6 +263,9 @@ export class ScoutPage {
     if (c.shipsToCountry) {
       parts.push(t('ships to {0}', c.shipsToCountry));
     }
+    if (c.leftOut.length) {
+      parts.push(t('without {0}', c.leftOut.join(', ')));
+    }
     return parts;
   }
 

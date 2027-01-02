@@ -52,7 +52,7 @@ public class ScoutInbox implements FindPurchases {
   /** What the inbox can show. */
   public enum Shelf {
     NEW,
-    /** Taken for no cymbal by the rules, until the owner says otherwise. */
+    /** Taken for no cymbal, or with a word the owner leaves out, until brought back. */
     SET_ASIDE,
     SAVED,
     CONTACTED,
@@ -258,7 +258,7 @@ public class ScoutInbox implements FindPurchases {
         counts.getOrDefault(true, 0), counts.getOrDefault(false, 0), queries.reasonCounts());
   }
 
-  /** The owner says that a find set aside is a cymbal, so it is a new find again. */
+  /** The owner wants a find that was set aside, so it is a new find again. */
   @Transactional
   public OfferView confirmCymbal(UUID offerId) {
     Instant now = clock.instant();

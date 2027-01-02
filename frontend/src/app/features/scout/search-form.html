@@ -104,6 +104,21 @@
       />
       <small>{{ 'Enter keywords, a brand or a model.' | t }}</small>
     </div>
+    <div class="field wide">
+      <label for="search-unwanted">{{ 'Words to leave out' | t }}</label>
+      <input
+        id="search-unwanted"
+        #unwantedBox
+        maxlength="1200"
+        autocomplete="off"
+        [value]="unwanted()"
+        (input)="unwanted.set(unwantedBox.value)"
+      />
+      <small>{{
+        'Optional, with commas between them, such as B8, ZBT, China set. Finds with one of them in the title go to Filtered out.'
+          | t
+      }}</small>
+    </div>
     <div class="field">
       <label for="search-condition">{{ 'Condition at least' | t }}</label>
       <select id="search-condition" #conditionBox (change)="condition(conditionBox.value)">

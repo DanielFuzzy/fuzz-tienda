@@ -77,7 +77,8 @@ public final class ScoutViews {
       String itemCountry,
       String shipsToCountry,
       String shipsToPostalCode,
-      Set<BuyingFormat> buyingFormats) {}
+      Set<BuyingFormat> buyingFormats,
+      List<String> leftOut) {}
 
   public record ScheduleView(Schedule.Kind kind, Integer hours, LocalTime at, String zone) {}
 
@@ -182,9 +183,9 @@ public final class ScoutViews {
       SetAsideView setAside) {}
 
   /**
-   * Why a find is taken for no cymbal.
+   * Why a find is set aside.
    *
-   * @param word of our own list, such as "stand", or null
+   * @param word of our own list, such as "stand", or of the owner, or null
    */
   public record SetAsideView(Screening.Reason reason, String word) {}
 

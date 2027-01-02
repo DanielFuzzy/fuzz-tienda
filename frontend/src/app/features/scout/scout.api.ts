@@ -47,7 +47,7 @@ export type Priority = keyof typeof PRIORITIES;
 
 export const SHELVES = labels({
   NEW: 'New',
-  SET_ASIDE: 'Not a cymbal?',
+  SET_ASIDE: 'Filtered out',
   SAVED: 'Saved',
   CONTACTED: 'Contacted',
   PURCHASED: 'Purchased',
@@ -168,6 +168,8 @@ export interface Criteria {
   shipsToCountry: string | null;
   shipsToPostalCode: string | null;
   buyingFormats: Format[];
+  /** Words that a find must not have in its title. */
+  leftOut: string[];
 }
 
 export interface Schedule {
@@ -311,7 +313,7 @@ export interface Offer {
   /** Only for cymbals with a price, and only while the content is shown. */
   quote: Quote | null;
   /** Why the rules take it for no cymbal. The word is one of our own list, in English. */
-  setAside: { reason: 'TITLE_WORD' | 'LISTED_ELSEWHERE'; word: string | null } | null;
+  setAside: { reason: 'TITLE_WORD' | 'LISTED_ELSEWHERE' | 'OWN_WORD'; word: string | null } | null;
 }
 
 export type QuoteStatus =

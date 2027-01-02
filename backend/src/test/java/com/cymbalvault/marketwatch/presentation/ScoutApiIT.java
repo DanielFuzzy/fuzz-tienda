@@ -228,6 +228,33 @@ class ScoutApiIT {
   }
 
   @Test
+  void leavesOutTheWordsOfTheOwner() throws Exception {
+    String search = create(stub());
+    market.pages.add(
+        List.of(listing("o1", "180.00"), listing("o2", "150.00", "Zildjian ZBT 18 Crash cymbal")));
+    run(subscriptionOf(search));
+    worker.drain();
+    owner(get(API + "/opportunities")).andExpect(jsonPath("$.total").value(2));
+
+    String path = API + "/search-definitions/" + search;
+    int version = JsonPath.read(body(owner(get(path))), "$.version");
+    String edited =
+        "{'version':"
+            + version
+            + ",'search':{'name':'Dark crash','priority':'HIGH','criteria':{'category':'CYMBALS',"
+            + "'brand':'Zildjian','leftOut':['zbt']}}}";
+    send(put(path), edited).andExpect(status().is2xxSuccessful());
+
+    owner(get(path)).andExpect(jsonPath("$.criteria.leftOut[0]").value("zbt"));
+    owner(get(API + "/opportunities"))
+        .andExpect(jsonPath("$.total").value(1))
+        .andExpect(jsonPath("$.items[0].id").value(offerId("o1")));
+    owner(get(API + "/opportunities?shelf=SET_ASIDE"))
+        .andExpect(jsonPath("$.items[0].setAside.reason").value("OWN_WORD"))
+        .andExpect(jsonPath("$.items[0].setAside.word").value("zbt"));
+  }
+
+  @Test
   void looksAtFindsFromBeforeTheRules() throws Exception {
     market.pages.add(
         List.of(
