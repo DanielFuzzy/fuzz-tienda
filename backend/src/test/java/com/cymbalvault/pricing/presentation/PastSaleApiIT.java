@@ -6,6 +6,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -38,7 +39,7 @@ class PastSaleApiIT {
   void setUp() throws Exception {
     jdbc.execute("truncate pricing.expense, pricing.market_rules, pricing.comparable");
     jdbc.execute("truncate pricing.suggestion cascade");
-    jdbc.execute("truncate pricing.past_sale");
+    jdbc.execute("truncate pricing.past_sale, pricing.own_price");
     jdbc.execute("truncate sales.listing, sales.sale cascade");
     jdbc.execute("truncate acquisition.record, currency.setting, currency.rate cascade");
     jdbc.execute("truncate messaging.outbox");
@@ -104,6 +105,57 @@ class PastSaleApiIT {
     code(save("b|1", "Nobody", "2020-01-05", "2500", null), 422, "sold_before_bought");
     assertThat(jdbc.queryForObject("select count(*) from collection.manufacturer", Long.class))
         .isEqualTo(1);
+  }
+
+  @Test
+  void theOwnerPricesAFindWithTheHelpOfEarlierSales() throws Exception {
+    save("o|1", "Meinl", "2024-01-05", "2500", null).andExpect(status().isCreated());
+    String sold =
+        id(
+            send(
+                post("/api/cymbals"),
+                "{'details':{'modelId':'%s'},'sellingPrice':2000}".formatted(model)));
+    send(
+            post("/api/cymbals/" + sold + "/sales"),
+            "{'soldOn':'2026-03-01','price':1500,'currency':'MXN'}")
+        .andExpect(status().isCreated());
+    String find = "/api/own-prices/00000000-0000-0000-0000-000000000001";
+    String other = "/api/own-prices/00000000-0000-0000-0000-000000000002";
+    String cymbal =
+        "'cymbal':{'manufacturer':'Meinl','productLine':'HCS','modelName':'%s','type':'RIDE',"
+            + "'diameterInches':20}}";
+
+    String like = "/similar?manufacturer=meinl&productLine=hcs&modelName=Ride&type=RIDE";
+    mvc.perform(get(find + like + "&diameterInches=20"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.length()").value(2))
+        .andExpect(jsonPath("$[0].price").value(1500.0))
+        .andExpect(jsonPath("$[0].likeness").value("SAME_MODEL"))
+        .andExpect(jsonPath("$[1].title").value("Ride Meinl HCS 20"));
+    mvc.perform(get(find + like + "&diameterInches=21"))
+        .andExpect(jsonPath("$[0].likeness").value("SAME_LINE"));
+    mvc.perform(get(find + "/similar?type=CRASH&diameterInches=20"))
+        .andExpect(jsonPath("$.length()").value(0));
+    mvc.perform(get(find + "/similar")).andExpect(jsonPath("$.length()").value(0));
+
+    code(send(put(find), "{'price':0," + cymbal.formatted("Ride")), 422, "price_zero");
+    send(put(find), "{'price':2600," + cymbal.formatted("Ride")).andExpect(status().isOk());
+    send(put(find), "{'price':2700," + cymbal.formatted("Ride"))
+        .andExpect(jsonPath("$.currency").value("MXN"));
+    send(put(other), "{'price':900,'cymbal':{}}").andExpect(status().isOk());
+    mvc.perform(get("/api/own-prices"))
+        .andExpect(jsonPath("$.length()").value(2))
+        .andExpect(jsonPath("$[1].price").value(2700.0));
+    // A price for one find helps with another, after what was really sold, and never with itself.
+    mvc.perform(get(other + like + "&diameterInches=20"))
+        .andExpect(jsonPath("$.length()").value(3))
+        .andExpect(jsonPath("$[2].sold").value(false))
+        .andExpect(jsonPath("$[2].title").value("Meinl HCS Ride 20″"));
+    mvc.perform(get(find + like + "&diameterInches=20")).andExpect(jsonPath("$.length()").value(2));
+
+    mvc.perform(delete(find).with(csrfCookie())).andExpect(status().isNoContent());
+    mvc.perform(get("/api/own-prices")).andExpect(jsonPath("$.length()").value(1));
+    mvc.perform(get("/api/own-prices").with(anonymous())).andExpect(status().isUnauthorized());
   }
 
   @Test

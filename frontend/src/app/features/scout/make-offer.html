@@ -117,7 +117,9 @@
         <p class="free">✓ {{ 'At this price it pays no Mexican import tax.' | t }}</p>
       }
       @if (unestimated()) {
-        <p class="muted">{{ 'Press “Estimate profit” above to see the profit too.' | t }}</p>
+        <p class="muted">
+          {{ 'Press “Estimate profit” or set your own price above to see the profit too.' | t }}
+        </p>
       }
       @if (failed(); as problem) {
         <p class="notice error" role="alert">{{ problem }}</p>

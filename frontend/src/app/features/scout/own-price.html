@@ -1,0 +1,110 @@
+@if (open()) {
+  <section class="own">
+    <header>
+      <h3>{{ 'Your own selling price' | t }}</h3>
+      <button type="button" class="text-button" (click)="open.set(false)">
+        {{ 'Close' | t }}
+      </button>
+    </header>
+
+    @if (similar(); as found) {
+      @if (found.length) {
+        <p>{{ 'Like this one, from your sales. Press one to use its price.' | t }}</p>
+        <ul class="similar">
+          @for (each of found; track $index) {
+            <li>
+              <button
+                type="button"
+                [attr.aria-pressed]="price() === each.price"
+                (click)="use(each)"
+              >
+                <span class="what">
+                  <strong>{{ each.title }}</strong>
+                  <span class="marks">
+                    <span class="mark" [class.close]="each.likeness === 'SAME_MODEL'">
+                      {{ likeness[each.likeness] }}
+                    </span>
+                    <small>
+                      {{
+                        (each.sold ? 'sold {0}' : 'your price, not a sale, {0}')
+                          | t: (each.day | date: 'MMM y')
+                      }}
+                    </small>
+                  </span>
+                </span>
+                <span class="amount">{{ pesos(each.price) }}</span>
+              </button>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="muted">
+          {{ 'None of your sales is like this one yet. Enter the price that you know.' | t }}
+        </p>
+      }
+    } @else {
+      <p class="muted" role="status">{{ 'Looking through your sales…' | t }}</p>
+    }
+
+    <form (submit)="$event.preventDefault(); save()">
+      <div class="field">
+        <label [for]="'own-price-' + offer().id">{{ 'I would sell it for, in MXN' | t }}</label>
+        <input
+          #field
+          [id]="'own-price-' + offer().id"
+          type="number"
+          inputmode="decimal"
+          min="1"
+          step="any"
+          required
+          [value]="typed()"
+          (input)="typed.set(field.value)"
+        />
+      </div>
+      <p class="left" aria-live="polite">
+        @if (left(); as amount) {
+          {{ 'It would leave' | t }}
+          <strong [class.gain]="amount > 0" [class.loss]="amount < 0">{{ signed(amount) }}</strong>
+          @if (withoutCosts()) {
+            <small>{{ 'without all your costs of selling' | t }}</small>
+          }
+        }
+      </p>
+      <div class="actions">
+        <button class="button primary" [disabled]="busy() || price() === null">
+          {{ 'Save my price' | t }}
+        </button>
+        @if (saved()) {
+          <button type="button" class="text-button" [disabled]="busy()" (click)="remove()">
+            {{ 'Remove my price' | t }}
+          </button>
+        }
+      </div>
+    </form>
+  </section>
+} @else if (saved(); as own) {
+  <section class="kept" [class.gain]="(left() ?? 0) > 0" [class.loss]="(left() ?? 0) < 0">
+    <p>
+      <span class="muted">{{ 'Your selling price' | t }}</span>
+      <strong>{{ pesos(own.price) }}</strong>
+    </p>
+    @if (left() !== null) {
+      <p>
+        <span class="muted">{{ 'It would leave' | t }}</span>
+        <strong class="figure">{{ signed(left()!) }}</strong>
+        @if (withoutCosts()) {
+          <small>{{ 'without all your costs of selling' | t }}</small>
+        }
+      </p>
+    }
+    <button type="button" class="text-button" (click)="begin()">{{ 'Change' | t }}</button>
+  </section>
+} @else {
+  <button type="button" class="button" (click)="begin()">
+    {{ 'Set my own price' | t }}
+  </button>
+}
+
+@if (error(); as problem) {
+  <p class="notice error" role="alert">{{ problem }}</p>
+}

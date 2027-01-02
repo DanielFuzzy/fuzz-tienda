@@ -5,6 +5,7 @@ import { describeError } from '../../core/api/problem';
 import { LocalDatePipe, TranslatePipe, t } from '../../shared/i18n/i18n';
 import { formatMoney } from '../../shared/money';
 import type { KnownDraft, Prospect } from '../pricing/pricing.api';
+import { OwnPrices } from './own-prices';
 import { Offer, Quote, ScoutApi, safeLink } from './scout.api';
 
 const STILL_TYPING = 400;
@@ -33,6 +34,7 @@ export function amountsToOffer(offer: Offer): number[] {
 })
 export class MakeOffer {
   private readonly api = inject(ScoutApi);
+  private readonly own = inject(OwnPrices);
 
   readonly offer = input.required<Offer>();
   readonly changed = output<Offer>();
@@ -89,7 +91,7 @@ export class MakeOffer {
     () => this.quote()?.importTax?.amount === 0 && (this.offer().quote?.importTax?.amount ?? 0) > 0,
   );
 
-  /** The price that was estimated before for this find, if there is one. */
+  /** The owner's own price for this find, or else the one estimated before, if there is one. */
   private readonly known = httpResource<KnownDraft>(() =>
     this.open() && this.offer().quote?.totalInPesos
       ? `/api/draft-prices/${this.offer().id}`
@@ -97,6 +99,7 @@ export class MakeOffer {
   );
   protected readonly estimated = computed(
     () =>
+      this.own.of(this.offer().id)?.price ??
       this.api.estimates()[this.offer().id] ??
       (this.known.hasValue() ? (this.known.value().price?.suggestion.price ?? null) : null),
   );

@@ -224,6 +224,28 @@ describe('purchases from the United States', () => {
     });
   });
 
+  it('begins with the cost at the price that the seller accepted', async () => {
+    const fixture = await show(NewImportPage, { offer: 'o1' });
+    const money = (amount: number) => ({ amount, currency: 'USD' });
+    http.expectOne('/api/imports').flush([]);
+    http.expectOne('/api/marketwatch/opportunities/o1').flush({
+      offer: {
+        id: 'o1',
+        quote: { total: money(139), price: money(75) },
+        proposal: { amount: money(50), answer: 'ACCEPTED' },
+      },
+    });
+    await new Promise((done) => setTimeout(done, 5));
+    fixture.detectChanges();
+    http
+      .expectOne('/api/marketwatch/opportunities/o1/quote?price=50')
+      .flush({ total: money(80.95), price: money(50), shipping: money(14.95), fee: money(16) });
+    await fixture.whenStable();
+    expect(textOf(fixture)).toContain('The quote expects $80.95 in total');
+    const price = (fixture.nativeElement as HTMLElement).querySelector('#import-price');
+    expect((price as HTMLInputElement).value).toBe('50');
+  });
+
   it('points to the purchase when the find is followed already', async () => {
     const fixture = await show(NewImportPage, { offer: 'o1' });
     http.expectOne('/api/imports').flush([purchase('SHIPPED', { offerId: 'o1' })]);

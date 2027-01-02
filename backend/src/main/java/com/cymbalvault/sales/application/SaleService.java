@@ -192,15 +192,25 @@ public class SaleService implements SalePrices {
   public List<Sold> sold(UUID cymbalId) {
     return sales.findAll().stream()
         .filter(each -> each.cymbalId().equals(cymbalId))
-        .map(Sale::details)
-        .map(each ->
-            new Sold(
-                each.soldOn(),
-                each.price(),
-                each.costs().fees(),
-                each.costs().shipping(),
-                each.costs().other()))
+        .map(each -> sold(each.details()))
         .toList();
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public List<SoldCymbal> allSold() {
+    return sales.findAll().stream()
+        .map(each -> new SoldCymbal(each.cymbalId(), sold(each.details())))
+        .toList();
+  }
+
+  private static Sold sold(Sale.Details details) {
+    return new Sold(
+        details.soldOn(),
+        details.price(),
+        details.costs().fees(),
+        details.costs().shipping(),
+        details.costs().other());
   }
 
   private static SaleView view(Sale sale, List<MarketplaceListing> offered) {

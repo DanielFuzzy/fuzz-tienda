@@ -71,6 +71,7 @@ function whole(cymbal: PartlyKnown): PricedCymbal | null {
   imports: [PriceEvidence, ProfitFigures, RouterLink, ScanNote, TranslatePipe],
   templateUrl: './find-profit.html',
   styleUrl: './find-profit.scss',
+  host: { '[class.wide]': 'open()' },
 })
 export class FindProfit {
   private readonly http = inject(HttpClient);
