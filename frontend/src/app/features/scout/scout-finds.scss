@@ -1,0 +1,177 @@
+/* One card for each find, with the color of the owner's verdict on its edge. */
+.offer {
+  --tone: var(--line);
+
+  display: grid;
+  grid-template-columns: 11rem minmax(0, 1fr);
+  grid-template-areas:
+    'picture what'
+    'picture cost'
+    'foot foot';
+  grid-template-rows: auto 1fr auto;
+  gap: 1rem 1.5rem;
+  align-items: start;
+  margin-bottom: 1.25rem;
+  border: 1px solid var(--line);
+  border-left: 6px solid var(--tone);
+  border-radius: 0.75rem;
+  overflow-wrap: anywhere;
+
+  &.liked {
+    --tone: var(--good);
+  }
+
+  &.refused {
+    --tone: var(--high-text);
+  }
+
+  h2 {
+    font-size: 1.25rem;
+  }
+
+  p {
+    margin: 0;
+  }
+
+  .asked strong {
+    font-size: 1.125rem;
+  }
+
+  .source {
+    margin: 0;
+    font-size: 0.875rem;
+    color: var(--ink-muted);
+  }
+}
+
+.what {
+  grid-area: what;
+  display: grid;
+  gap: 0.6rem;
+}
+
+.cost {
+  grid-area: cost;
+}
+
+.foot {
+  grid-area: foot;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+
+  .space {
+    flex: 1;
+  }
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.tag {
+  padding: 0.1rem 0.65rem;
+  border-radius: 999px;
+  background: var(--raised);
+  color: var(--ink);
+  font-size: 0.875rem;
+  font-weight: 600;
+
+  &.state {
+    background: var(--violet-wash);
+    color: var(--violet-bright);
+  }
+
+  &.auction {
+    background: var(--bronze-wash);
+    color: var(--bronze-bright);
+  }
+
+  &.good {
+    background: color-mix(in srgb, var(--good) 18%, var(--surface));
+    color: var(--good);
+  }
+
+  &.bad {
+    background: var(--danger-wash);
+    color: var(--high-text);
+  }
+}
+
+.judge {
+  --tone: var(--good);
+
+  gap: 0.4rem;
+  border-color: var(--tone);
+  color: var(--tone);
+
+  &.bad {
+    --tone: var(--high-text);
+  }
+
+  &:hover:not(:disabled) {
+    border-color: var(--tone);
+    background: color-mix(in srgb, var(--tone) 14%, var(--surface));
+  }
+
+  &.chosen,
+  &.chosen:hover:not(:disabled) {
+    background: var(--tone);
+    color: var(--ground);
+  }
+
+  svg {
+    width: 1.25rem;
+    height: 1.25rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+}
+
+.picture {
+  grid-area: picture;
+  aspect-ratio: 1;
+  border-radius: 0.6rem;
+  background: var(--raised);
+  overflow: hidden;
+
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+@media (max-width: 45rem) {
+  .offer {
+    grid-template-columns: 6.5rem minmax(0, 1fr);
+    grid-template-areas:
+      'picture what'
+      'cost cost'
+      'foot foot';
+    grid-template-rows: none;
+    gap: 1rem;
+
+    h2 {
+      font-size: 1.0625rem;
+    }
+  }
+
+  .foot {
+    gap: 0.6rem;
+
+    .button {
+      flex: 1 1 40%;
+      padding: 0 0.6rem;
+    }
+
+    .space {
+      display: none;
+    }
+  }
+}

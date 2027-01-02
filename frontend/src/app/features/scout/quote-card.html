@@ -1,12 +1,14 @@
 @let q = quote();
-<div class="total">
+<div class="total" [class.known]="q.total">
   @if (q.total; as total) {
     <p>
       <span class="label">{{ 'Delivered in Mexico' | t }}</span>
-      <strong class="amount">{{ formatMoney(total) }}</strong>
       @if (q.totalInPesos; as pesos) {
-        <strong class="pesos">{{ approximately(pesos, true) }}</strong>
+        <strong class="pesos">{{
+          approximately({ amount: round(pesos.amount), currency: pesos.currency }, true)
+        }}</strong>
       }
+      <strong class="amount">{{ formatMoney(total) }}</strong>
     </p>
     <p class="marks">
       @if (q.withoutShipping) {

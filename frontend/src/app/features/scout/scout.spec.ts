@@ -321,7 +321,7 @@ describe('Gear Scout', () => {
 
     expect(page.textContent).toContain('Delivered in Mexico');
     expect(page.textContent).toContain('$302.44');
-    expect(page.textContent).toContain('≈ MX$5,443.92');
+    expect(page.textContent).toContain('≈ MX$5,444');
     expect(page.textContent).toContain('partly estimated');
     expect(page.textContent).not.toContain('without shipping');
     expect(page.textContent).toContain('Texas sales tax, 8.25%');
