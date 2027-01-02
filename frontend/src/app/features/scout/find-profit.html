@@ -1,5 +1,5 @@
 @if (!open()) {
-  <button type="button" class="button" (click)="open.set(true)">
+  <button type="button" class="button" (click)="begin()">
     {{ 'Estimate profit' | t }}
   </button>
 } @else {
@@ -11,24 +11,30 @@
       </button>
     </header>
 
-    @if (known.error(); as problem) {
-      <p class="notice error" role="alert">
-        {{ describeError(problem) }}
-        <button type="button" class="text-button" (click)="known.reload()">
-          {{ 'Try again' | t }}
-        </button>
-      </p>
-    } @else if (known.isLoading() || models.isLoading()) {
-      <p class="muted" role="status">{{ 'Loading…' | t }}</p>
+    @if (!begun()) {
+      @if (busy()) {
+        <p class="muted" role="status">{{ 'Reading the listing…' | t }}</p>
+      } @else {
+        <button type="button" class="text-button" (click)="begin()">{{ 'Try again' | t }}</button>
+      }
     } @else if (!view() || renaming()) {
       @let from = start();
       <form #form (submit)="$event.preventDefault(); estimate(form)">
-        <p class="muted">
-          {{
-            'Say exactly which cymbal it is, so that its price in Mexico can be researched. The web is searched once a month for each model, which costs a little.'
-              | t
-          }}
-        </p>
+        @if (reading()?.several) {
+          <p class="notice">
+            {{
+              'This seems to be more than one cymbal, so one price would not fit. Say which one to estimate.'
+                | t
+            }}
+          </p>
+        } @else if (!renaming()) {
+          <p class="notice">
+            {{
+              'The listing does not say everything. Complete what is missing, or say it in the note.'
+                | t
+            }}
+          </p>
+        }
         <div class="field">
           <label [for]="'profit-maker-' + offer().id">{{ 'Manufacturer' | t }}</label>
           <input
@@ -38,7 +44,7 @@
             maxlength="120"
             placeholder="Zildjian"
             [attr.list]="'profit-makers-' + offer().id"
-            [value]="from.manufacturer"
+            [value]="from.manufacturer ?? ''"
           />
           <datalist [id]="'profit-makers-' + offer().id">
             @for (name of makers(); track name) {
@@ -55,7 +61,7 @@
             maxlength="120"
             placeholder="A Custom"
             [attr.list]="'profit-lines-' + offer().id"
-            [value]="from.productLine"
+            [value]="from.productLine ?? ''"
           />
           <datalist [id]="'profit-lines-' + offer().id">
             @for (name of lines(); track name) {
@@ -71,7 +77,7 @@
             required
             maxlength="120"
             placeholder="Fast Crash"
-            [value]="from.modelName"
+            [value]="from.modelName ?? ''"
           />
         </div>
         <div class="field">
@@ -125,11 +131,21 @@
       @let model = named()!;
       <p>
         {{ model.manufacturer }} {{ model.productLine }} {{ model.modelName }}
-        {{ model.diameterInches }}″
+        {{ model.diameterInches }}″ ·
+        {{ model.grade ? gradeNames[model.grade] : ('condition unknown' | t) }}
         <button type="button" class="text-button" (click)="renaming.set(true)">
           {{ 'Change' | t }}
         </button>
       </p>
+      @if (reading()?.damage?.length && model.defects) {
+        <p class="notice">
+          {{ 'The seller mentions damage:' | t }}
+          @for (each of reading()!.damage; track each; let last = $last) {
+            {{ damages[each] }}{{ last ? '.' : ',' }}
+          }
+          {{ 'Look at the photos before you buy. Nothing was taken off the price for it.' | t }}
+        </p>
+      }
       @if (shown.research.searching) {
         <p role="status">
           {{ 'Searching the web for used prices in Mexico. This can take some minutes.' | t }}
@@ -269,6 +285,22 @@
       <p class="muted">
         {{ 'An estimate, not a promise. Nobody knows what it will sell for, or when.' | t }}
       </p>
+    }
+    @if (begun() && canNote()) {
+      <form class="say" (submit)="$event.preventDefault(); tell()">
+        <cv-scan-note
+          [fieldId]="'profit-note-' + offer().id"
+          [label]="'Something wrong or missing? Write it or say it' | t"
+          [example]="'For example: it is a K Custom, 20 inches, with a small crack' | t"
+          [hint]="'The estimate is worked out again with it.' | t"
+          [listens]="canSpeak()"
+          [(note)]="note"
+          [(busy)]="speaking"
+        />
+        <button class="button" [disabled]="busy() || speaking() || !note().trim()">
+          {{ (busy() ? 'Working it out…' : 'Use this note') | t }}
+        </button>
+      </form>
     }
     @if (error(); as message) {
       <p class="notice error" role="alert">{{ message }}</p>

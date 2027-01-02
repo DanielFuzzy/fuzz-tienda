@@ -1,6 +1,7 @@
 package com.cymbalvault.marketwatch.application;
 
 import com.cymbalvault.marketwatch.domain.Destination;
+import com.cymbalvault.marketwatch.domain.ItemDetails;
 import com.cymbalvault.marketwatch.domain.Listing;
 import com.cymbalvault.marketwatch.domain.SearchCriteria;
 import java.time.Duration;
@@ -165,6 +166,15 @@ public interface DiscoveryProvider {
    */
   record SearchPage(List<Listing> items, String nextCursor, int calls, Integer quotaRemaining) {}
 
-  /** The item as it is now, or null when it is gone. */
-  record Lookup(Listing listing, int calls) {}
+  /**
+   * The item as it is now, or null when it is gone.
+   *
+   * @param details what the seller says beyond that, which is not stored
+   */
+  record Lookup(Listing listing, ItemDetails details, int calls) {
+
+    public Lookup(Listing listing, int calls) {
+      this(listing, ItemDetails.NONE, calls);
+    }
+  }
 }

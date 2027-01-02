@@ -116,6 +116,30 @@ class DraftPriceIT {
   }
 
   @Test
+  void aNoteOfTheOwnerCorrectsOnlyWhatItIsAbout() throws Exception {
+    ai.answer =
+        "{'manufacturer':'','productLine':'K Custom','modelName':'','type':'UNKNOWN','diameterInches':0,'condition':'UNKNOWN','defects':1}"
+            .replace('\'', '"');
+    String notes = "/api/draft-prices/" + UUID.randomUUID() + "/notes";
+    send(post(notes), "{" + CRASH + ",'note':'Es un K Custom y tiene una grieta'}")
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.manufacturer").value("Paiste"))
+        .andExpect(jsonPath("$.productLine").value("K Custom"))
+        .andExpect(jsonPath("$.modelName").value("Crash"))
+        .andExpect(jsonPath("$.type").value("CRASH"))
+        .andExpect(jsonPath("$.diameterInches").value(18))
+        .andExpect(jsonPath("$.grade").doesNotExist())
+        .andExpect(jsonPath("$.defects").value(1));
+    assertThat(ai.requests.getLast()).contains("tiene una grieta", "Series: 2002");
+    assertThat(ai.priceSearches).as("nothing is searched for yet").isEmpty();
+    assertThat(count("pricing.draft")).isZero();
+
+    send(post(notes), "{'note':' '}").andExpect(status().isBadRequest());
+    ai.status = 500;
+    send(post(notes), "{'note':'Es un ride'}").andExpect(status().isUnprocessableContent());
+  }
+
+  @Test
   void withoutUsedOnesTheNewPriceGivesOne() throws Exception {
     ai.pages = List.of("https://shop.mx/list");
     ai.newPrices =

@@ -1,11 +1,15 @@
 import { provideHttpClient } from '@angular/common/http';
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import {
+  HttpTestingController,
+  TestRequest,
+  provideHttpClientTesting,
+} from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { CymbalModel } from '../collection/collection.api';
 import { DraftPriceView, Profit } from '../pricing/pricing.api';
 import { FindProfit, modelIn } from './find-profit';
-import { Offer } from './scout.api';
+import { CymbalReading, Offer } from './scout.api';
 
 const model = (productLine: string, name: string, diameterInches = 18): CymbalModel => ({
   id: productLine + name,
@@ -39,6 +43,17 @@ const CYMBAL = {
   diameterInches: 18,
   grade: null,
   defects: 0,
+};
+
+const READING: CymbalReading = {
+  manufacturer: 'Zildjian',
+  productLine: 'A Custom',
+  modelName: 'Fast Crash',
+  type: 'CRASH',
+  diameterInches: 18,
+  grade: null,
+  damage: [],
+  several: false,
 };
 
 const price = (amount: number | null, searching = false): DraftPriceView => ({
@@ -107,17 +122,26 @@ describe('FindProfit', () => {
 
   afterEach(() => http.verify());
 
-  async function open(known: object): Promise<void> {
+  async function open(known: object, read?: Partial<CymbalReading>): Promise<void> {
     page.querySelector('button')!.click();
     fixture.detectChanges();
-    (await vi.waitFor(() => http.expectOne('/api/draft-prices/o1'))).flush(known);
-    (await vi.waitFor(() => http.expectOne('/api/cymbal-models'))).flush([
-      model('A Custom', 'Fast Crash'),
-    ]);
+    http.expectOne('/api/draft-prices/o1').flush({ notes: true, speech: false, ...known });
+    (await vi.waitFor(() => http.expectOne('/api/cymbal-models'))).flush([]);
+    if (read) {
+      const url = '/api/marketwatch/opportunities/o1/reading';
+      (await vi.waitFor(() => http.expectOne(url))).flush({ ...READING, ...read });
+    }
+  }
+
+  async function settled(selector: string): Promise<void> {
     await vi.waitFor(() => {
       fixture.detectChanges();
-      expect(page.querySelector('.own, form')).not.toBeNull();
+      expect(page.querySelector(selector)).not.toBeNull();
     });
+  }
+
+  function put(): Promise<TestRequest> {
+    return vi.waitFor(() => http.expectOne({ method: 'PUT', url: '/api/draft-prices/o1' }));
   }
 
   async function profits(query: string, ...amounts: number[]): Promise<void> {
@@ -134,11 +158,10 @@ describe('FindProfit', () => {
     });
   }
 
-  it('asks for the cymbal first and sends nothing of the listing', async () => {
-    await open({ cymbal: null, price: null });
-    page.querySelector('form')!.dispatchEvent(new Event('submit'));
-    const sent = http.expectOne({ method: 'PUT', url: '/api/draft-prices/o1' });
-    expect(sent.request.body).toEqual({ ...CYMBAL, paid: null });
+  it('reads the listing and goes on by itself', async () => {
+    await open({ cymbal: null, price: null }, { damage: ['crack'] });
+    const sent = await put();
+    expect(sent.request.body).toEqual({ ...CYMBAL, defects: 1, paid: null });
     sent.flush(price(2400));
     await profits('price=2400&price=1500&price=3000', 2400, 1500, 3000);
 
@@ -149,6 +172,7 @@ describe('FindProfit', () => {
     expect(page.textContent).toContain('it has to sell for at least MX$2,300.00');
     expect(page.textContent).toContain('Your costs of selling are not all entered');
     expect(page.textContent).not.toContain('What it cost is not known');
+    expect(page.textContent).toContain('The seller mentions damage:');
   });
 
   it('shows an earlier estimate again, and what another price would leave', async () => {
@@ -161,8 +185,34 @@ describe('FindProfit', () => {
     expect(page.querySelector('.verdict.loss')!.textContent).toContain('It would not pay');
   });
 
+  it('asks only for what the listing leaves open, and takes a note for it', async () => {
+    await open({ cymbal: null, price: null }, { productLine: null });
+    await settled('[name=productLine]');
+    expect(page.querySelector<HTMLInputElement>('[name=modelName]')!.value).toBe('Fast Crash');
+    expect(page.querySelector<HTMLInputElement>('[name=productLine]')!.value).toBe('');
+
+    const note = page.querySelector('textarea')!;
+    note.value = 'Es un A Custom';
+    note.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    page.querySelector('.say')!.dispatchEvent(new Event('submit'));
+    const told = http.expectOne('/api/draft-prices/o1/notes');
+    expect(told.request.body).toEqual({ ...CYMBAL, productLine: null, note: 'Es un A Custom' });
+    told.flush(CYMBAL);
+    (await put()).flush(price(2400));
+    await profits('price=2400&price=1500&price=3000', 2400, 1500, 3000);
+    expect(page.textContent).toContain('Zildjian A Custom Fast Crash 18');
+  });
+
+  it('searches for nothing by itself when several cymbals are offered', async () => {
+    await open({ cymbal: null, price: null }, { several: true });
+    await settled('form');
+    expect(page.textContent).toContain('more than one cymbal');
+  });
+
   it('invents no profit while nothing is known about the price', async () => {
     await open({ cymbal: CYMBAL, price: price(null) });
+    await settled('.own');
     expect(page.textContent).toContain('Not a single price was found');
     expect(page.querySelector('.verdict')).toBeNull();
   });

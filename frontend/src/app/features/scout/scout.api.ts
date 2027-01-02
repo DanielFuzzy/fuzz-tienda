@@ -444,6 +444,27 @@ export interface Verdicts {
   reasons: Partial<Record<VerdictReason, number>>;
 }
 
+export const DAMAGES = labels({
+  crack: 'Crack',
+  keyhole: 'Keyhole',
+  dent: 'Dent',
+  'edge damage': 'Edge damage',
+  repair: 'Repair',
+});
+
+/** Which cymbal a listing offers, as far as it says. */
+export interface CymbalReading {
+  manufacturer: string | null;
+  productLine: string | null;
+  modelName: string | null;
+  type: CymbalType | null;
+  diameterInches: number | null;
+  grade: string | null;
+  damage: (keyof typeof DAMAGES)[];
+  /** More than one cymbal, so one price fits none. */
+  several: boolean;
+}
+
 export interface OfferDetail {
   offer: Offer;
   snapshots: {

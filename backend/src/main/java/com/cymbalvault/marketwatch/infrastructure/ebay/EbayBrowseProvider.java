@@ -7,9 +7,11 @@ import com.cymbalvault.marketwatch.domain.Availability;
 import com.cymbalvault.marketwatch.domain.BuyingFormat;
 import com.cymbalvault.marketwatch.domain.Destination;
 import com.cymbalvault.marketwatch.domain.ItemCondition;
+import com.cymbalvault.marketwatch.domain.ItemDetails;
 import com.cymbalvault.marketwatch.domain.Listing;
 import com.cymbalvault.marketwatch.domain.SearchCriteria;
 import com.cymbalvault.shared.domain.RuleViolationException;
+import com.cymbalvault.shared.domain.Text;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.net.URI;
@@ -26,10 +28,12 @@ import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Pattern;
@@ -310,7 +314,7 @@ class EbayBrowseProvider implements DiscoveryProvider {
     try {
       JsonNode item = call(request, 1);
       Optional<Listing> listing = listing(item).map(found -> found.shippedTo(deliverTo));
-      return new Lookup(listing.orElse(null), 1);
+      return new Lookup(listing.orElse(null), details(item), 1);
     } catch (ProviderException e) {
       if ("scout_ebay_gone".equals(e.code())) {
         return new Lookup(null, 1);
@@ -408,6 +412,10 @@ class EbayBrowseProvider implements DiscoveryProvider {
 
   // The answer
 
+  private static final int MOST_ASPECTS = 60;
+  private static final int LONGEST_ASPECT = 120;
+  private static final int LONGEST_NOTE = 1000;
+
   /** Text of strangers, taken only into fields that are shown, never followed. */
   private static Optional<Listing> listing(JsonNode item) {
     String id = text(item, "itemId");
@@ -451,6 +459,26 @@ class EbayBrowseProvider implements DiscoveryProvider {
             instant(text(item, "itemCreationDate")),
             ends,
             availability));
+  }
+
+  private static ItemDetails details(JsonNode item) {
+    Map<String, String> aspects = new HashMap<>();
+    for (JsonNode aspect : item.path("localizedAspects")) {
+      String name = text(aspect, "name");
+      String value = text(aspect, "value");
+      if (name != null && value != null && aspects.size() < MOST_ASPECTS) {
+        aspects.putIfAbsent(
+            name.strip().toLowerCase(Locale.ROOT), Text.shortened(value, LONGEST_ASPECT));
+      }
+    }
+    for (String field : List.of("brand", "size")) {
+      if (text(item, field) != null) {
+        aspects.putIfAbsent(field, Text.shortened(text(item, field), LONGEST_ASPECT));
+      }
+    }
+    aspects.values().removeIf(Objects::isNull);
+    return new ItemDetails(
+        aspects, Text.shortened(text(item, "conditionDescription"), LONGEST_NOTE));
   }
 
   private static String text(JsonNode node, String field) {

@@ -17,12 +17,14 @@ import com.cymbalvault.marketwatch.application.ProviderException;
 import com.cymbalvault.marketwatch.application.ProviderException.Kind;
 import com.cymbalvault.marketwatch.application.ScoutScheduler;
 import com.cymbalvault.marketwatch.domain.EstafetaRates;
+import com.cymbalvault.marketwatch.domain.ItemDetails;
 import com.cymbalvault.marketwatch.domain.OfferRepository;
 import com.cymbalvault.shared.infrastructure.OutboxWorker;
 import com.jayway.jsonpath.JsonPath;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -407,6 +409,27 @@ class ScoutApiIT {
     assertThat(
             jdbc.queryForObject("select count(*) from marketwatch.quote_correction", Integer.class))
         .isZero();
+  }
+
+  @Test
+  void readsWhichCymbalAFindIsWithoutStoringTheDetails() throws Exception {
+    market.pages.add(List.of(listing("r1", "200.00")));
+    run(subscriptionOf(create(stub())));
+    worker.drain();
+    String reading = API + "/opportunities/" + offerId("r1") + "/reading";
+
+    market.lookup = listing("r1", "190.00");
+    market.details =
+        new ItemDetails(Map.of("brand", "Zildjian", "model", "A Custom"), "One small crack");
+    send(post(reading), "{}")
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.manufacturer").value("Zildjian"))
+        .andExpect(jsonPath("$.type").value("CRASH"))
+        .andExpect(jsonPath("$.diameterInches").value(18.0))
+        .andExpect(jsonPath("$.damage[0]").value("crack"));
+    owner(get(API + "/opportunities/" + offerId("r1")))
+        .andExpect(jsonPath("$.offer.price.amount").value(190.0));
+    mvc.perform(post(reading)).andExpect(status().is4xxClientError());
   }
 
   @Test

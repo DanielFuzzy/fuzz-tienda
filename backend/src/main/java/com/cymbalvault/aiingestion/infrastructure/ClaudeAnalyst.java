@@ -124,6 +124,19 @@ class ClaudeAnalyst implements CymbalAnalyst, DisposableBean {
   }
 
   @Override
+  public NotedCymbal readNote(String cymbal, String note) {
+    return answer(
+            NotedCymbal.class,
+            Briefing.NOTE_INSTRUCTIONS,
+            List.of(),
+            Briefing.noteTexts(cymbal, note),
+            Briefing.NOTE_REQUEST,
+            RequestOptions.builder().timeout(SOON).build())
+        .orElseThrow(() ->
+            new AnalysisImpossibleException("The analysis gave no usable answer. Try it again"));
+  }
+
+  @Override
   public WeightFindings searchWeight(String model) {
     List<String> results = new ArrayList<>();
     return search(
