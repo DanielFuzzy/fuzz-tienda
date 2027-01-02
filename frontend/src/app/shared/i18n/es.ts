@@ -2686,25 +2686,14 @@ export const INTERFACE = {
   'About {0} at the rate of {1}.': 'Alrededor de {0} con el tipo de cambio del {1}.',
   'As the listing gives it': 'Como lo da la publicación',
   'Before you buy': 'Antes de comprar',
-  'Estafeta Members imports it into Mexico': 'Estafeta Members lo importa a México',
   'Estafeta Members is for personal use and excludes resale. Its terms for this use are not checked.':
     'Estafeta Members es para uso personal y excluye la reventa. Sus condiciones para este uso no están revisadas.',
   "Estafeta Members' limits": 'Límites de Estafeta Members',
-  'Estafeta delivers it to your address in Mexico': 'Estafeta lo entrega en tu dirección en México',
   Find: 'Hallazgo',
   'Girth up to {0} cm, the longest side and twice each other':
     'Contorno de hasta {0} cm, el lado más largo y dos veces cada uno de los otros',
   'Hi-hats count as a pair.': 'Los hi-hats cuentan como par.',
   How: 'Cómo',
-  'How it travels': 'Cómo viaja',
-  'Included in the fee. There are no zones or surcharges.':
-    'Incluido en la tarifa. No hay zonas ni recargos.',
-  'It is an auction: the total uses the current bid and will go up.':
-    'Es una subasta: el total usa la puja actual y va a subir.',
-  'It starts in {0}: the United States may charge import duties on the way.':
-    'Sale de {0}: Estados Unidos podría cobrar impuestos de importación en el camino.',
-  'Its fee, the Mexican import tax and IVA on the fee':
-    'Su tarifa, el impuesto de importación de México y el IVA sobre la tarifa',
   'Longest side up to {0} cm': 'Lado más largo de hasta {0} cm',
   'No real weight is known, so the volumetric weight counts':
     'No se sabe el peso real, así que cuenta el peso volumétrico',
@@ -2712,25 +2701,18 @@ export const INTERFACE = {
     'El impuesto sobre ventas también se cobra sobre el envío. Aún no está confirmado.',
   'See every step': 'Ver cada paso',
   Step: 'Paso',
-  'Step by step': 'Paso a paso',
   'The box is the diameter and {0} cm, square, and {1} cm high.':
     'La caja es el diámetro más {0} cm, cuadrada, y de {1} cm de alto.',
-  'The diameter was read, not given by you. Compare it with the listing.':
-    'El diámetro se leyó, no lo diste tú. Compáralo con la publicación.',
   'The import tax follows where it was made. Estafeta has not confirmed whether it follows where it is sent from.':
     'El impuesto de importación sigue el país de fabricación. Estafeta no ha confirmado si sigue el país desde donde se envía.',
   'The item is in {0}, so the United States may charge import duties.':
     'El artículo está en {0}, así que Estados Unidos podría cobrar impuestos de importación.',
   'The larger of {0} kg real and {1} kg volumetric':
     'El mayor entre {0} kg reales y {1} kg volumétricos',
-  'The seller sends it to Estafeta in Laredo, Texas ({0})':
-    'El vendedor lo envía a Estafeta en Laredo, Texas ({0})',
   'The shipping to Laredo is not known. Check it again, or ask the seller.':
     'No se sabe el envío a Laredo. Revísalo de nuevo o pregúntale al vendedor.',
   'The sum of the lines above': 'La suma de las líneas de arriba',
   'The sum of the lines above, without shipping': 'La suma de las líneas de arriba, sin envío',
-  'The weight is estimated. It only matters when it is above the volumetric weight.':
-    'El peso es estimado. Solo importa cuando es mayor que el peso volumétrico.',
   'Value of the goods up to {0}': 'Valor de la mercancía de hasta {0}',
   'Volumetric weight': 'Peso volumétrico',
   'Weight that counts': 'Peso que cuenta',
@@ -2738,8 +2720,6 @@ export const INTERFACE = {
   'What eBay gave for {0}': 'Lo que dio eBay para {0}',
   'What the calculation assumes': 'Lo que supone el cálculo',
   'The title says that it was made in {0}.': 'El título dice que se fabricó en {0}.',
-  'Where it was made is not known. If Estafeta goes by that, and it is not the United States or Canada, the import tax is {0}%: {1} more.':
-    'No se sabe dónde se fabricó. Si Estafeta se guía por eso y no es Estados Unidos ni Canadá, el impuesto de importación es {0}%: {1} más.',
   'it costs up to {0}': 'cuesta hasta {0}',
   'none for a price this low': 'nada con un precio tan bajo',
   'It is sent from outside the United States and Canada, so the higher import tax counts.':
@@ -2749,14 +2729,10 @@ export const INTERFACE = {
   'You said where it was made: {0}.': 'Dijiste dónde se fabricó: {0}.',
   'above {0}': 'de más de {0}',
   'and the shipping': 'y el envío',
-  'eBay charges Texas sales tax on the purchase':
-    'eBay cobra el impuesto sobre ventas de Texas en la compra',
   'eBay gave it for {0}, not for {1}, so it is left out':
     'eBay lo dio para {0}, no para {1}, así que no se cuenta',
   'eBay gave none for {0}, so it is left out': 'eBay no dio ninguno para {0}, así que no se cuenta',
   'eBay gave the shipping to Laredo.': 'eBay dio el envío a Laredo.',
-  'eBay shipping: not known yet': 'Envío de eBay: todavía no se sabe',
-  'eBay shipping: {0}': 'Envío de eBay: {0}',
   'it is sent from {0} and costs up to {1}': 'se envía desde {0} y cuesta hasta {1}',
   'it is sent from {0} and costs more than {1}': 'se envía desde {0} y cuesta más de {1}',
   'it was made in {0} and costs more than {1}': 'se fabricó en {0} y cuesta más de {1}',
@@ -2778,7 +2754,6 @@ export const INTERFACE = {
   '{0} × {1}%': '{0} × {1}%',
   '{0} × {1}%, because {2}': '{0} × {1}%, porque {2}',
   '{0} × {1}%, on the price {2}': '{0} × {1}%, sobre el precio {2}',
-  '{0}% for {1}': '{0}% para {1}',
   '← Gear Scout': '← Gear Scout',
   // A delivered cost worked out by hand
   'Any cymbal, also one that Gear Scout has not found. It starts with the example of issue #138. Change what you like and press Work it out. Nothing is saved.':
@@ -2790,27 +2765,15 @@ export const INTERFACE = {
     'Vacío cuando no se sabe. Entonces cuenta el país desde donde se envía.',
   IVA: 'IVA',
   'It is an auction': 'Es una subasta',
-  'Only on the price of the cymbal. From {0}: 0% up to {1}, {2}% up to {3}, {4}% above. Anywhere else: {5}%.':
-    'Solo sobre el precio del platillo. De {0}: 0% hasta {1}, {2}% hasta {3}, {4}% arriba. De cualquier otro lugar: {5}%.',
-  'Mexican import tax (tariff)': 'Impuesto de importación de México (arancel)',
-  'None, it is already in the United States.': 'Ninguno, ya está en Estados Unidos.',
-  "Only on Estafeta's fee.": 'Solo sobre la tarifa de Estafeta.',
-  'Origin, taxes and prices': 'Origen, impuestos y precios',
-  'Possible, because it starts outside the United States. Not included.':
-    'Posibles, porque sale de fuera de Estados Unidos. No están incluidos.',
+  'The import tax is only on the price of the cymbal. From {0}: 0% up to {1}, {2}% up to {3}, {4}% above. Anywhere else: {5}%.':
+    'El impuesto de importación es solo sobre el precio del platillo. De {0}: 0% hasta {1}, {2}% hasta {3}, {4}% arriba. De cualquier otro lugar: {5}%.',
   'Price on eBay or the current bid': 'Precio en eBay o puja actual',
   'See every step: origin, tariffs, IVA and prices':
     'Ver cada paso: origen, aranceles, IVA y precios',
-  'Texas sales tax': 'Impuesto sobre ventas de Texas',
   'Total delivered in Mexico': 'Total entregado en México',
-  'United States import duties': 'Impuestos de importación de Estados Unidos',
-  'Where it was made': 'Dónde se fabricó',
   'Where the item is': 'Dónde está el artículo',
   'Work it out': 'Calcularlo',
   'Work out a delivered cost': 'Calcular un costo entregado',
-  'current bid': 'puja actual',
-  'not known, so the country it is sent from counts':
-    'no se sabe, así que cuenta el país desde donde se envía',
   'This find is not a cymbal search, so it gets no cost delivered in Mexico. Search it as cymbals, or work it out by hand.':
     'Este hallazgo no es de una búsqueda de platillos, así que no tiene costo entregado en México. Búscalo como platillos o calcúlalo a mano.',
   'The listing gives no price, so there is nothing to work out yet. Check it again.':
@@ -3004,6 +2967,27 @@ export const INTERFACE = {
   'What you keep': 'Lo que ganas',
   'What you lose': 'Lo que pierdes',
   'The sums in detail': 'Las cuentas en detalle',
+  'From the seller to your door': 'Del vendedor a tu puerta',
+  'Current bid': 'Puja actual',
+  'Texas tax': 'Impuesto de Texas',
+  'Estafeta, Laredo': 'Estafeta, Laredo',
+  'Its fee': 'Su tarifa',
+  'Mexican customs': 'Aduana de México',
+  'Your home': 'Tu casa',
+  'Delivery is in the fee': 'La entrega va en la tarifa',
+  '1. You pay eBay': '1. Pagas a eBay',
+  '2. You pay Estafeta': '2. Pagas a Estafeta',
+  'Every sum': 'Todas las cuentas',
+  'Already checked': 'Ya comprobado',
+  'Where it was made is not known. If not in the United States or Canada, the import tax could be {0}%: {1} more.':
+    'No se sabe dónde se fabricó. Si no fue en Estados Unidos o Canadá, el impuesto de importación podría ser {0}%: {1} más.',
+  'Compare the diameter with the listing. It was not given by you.':
+    'Compara el diámetro con el anuncio. No lo diste tú.',
+  'The weight is estimated, but the size of the box decides the fee.':
+    'El peso es estimado, pero el tamaño de la caja decide la tarifa.',
+  'The weight is estimated, and it changes the fee.': 'El peso es estimado y cambia la tarifa.',
+  'It is an auction, so the total will go up with each bid.':
+    'Es una subasta: el total subirá con cada puja.',
 } as const;
 
 /**

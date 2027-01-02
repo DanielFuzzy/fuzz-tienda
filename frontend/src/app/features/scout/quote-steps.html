@@ -1,34 +1,132 @@
 @let q = quote();
-<section class="panel">
-  <h2>{{ 'Origin, taxes and prices' | t }}</h2>
-  <dl class="facts">
-    <dt>{{ 'Where the item is' | t }}</dt>
-    <dd>{{ q.itemCountry ?? ('not known' | t) }}</dd>
-    <dt>{{ 'Where it was made' | t }}</dt>
-    <dd>
-      {{ q.madeIn ?? ('not known, so the country it is sent from counts' | t) }}
-    </dd>
-    <dt>{{ 'Price' | t }}</dt>
-    <dd>
-      {{ money(q.price) }}
-      @if (q.original; as original) {
-        ({{ formatMoney(original) }})
+<section class="panel" aria-labelledby="route">
+  <h2 id="route">{{ 'From the seller to your door' | t }}</h2>
+  @if (missing(); as sentence) {
+    <p class="notice">{{ sentence }}</p>
+  }
+  <ol class="route">
+    <li class="ebay">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M4 10v10h16V10M3 10l2-6h14l2 6zM10 20v-5h4v5" />
+      </svg>
+      <div>
+        <h3>{{ 'Seller' | t }}{{ q.itemCountry ? ', ' + q.itemCountry : '' }}</h3>
+        <dl>
+          <dt>{{ (q.auction ? 'Current bid' : 'Price') | t }}</dt>
+          <dd>{{ money(q.price) }}</dd>
+          <dt>{{ 'Shipping' | t }}</dt>
+          <dd>{{ q.shipping ? money(q.shipping) : ('not known' | t) }}</dd>
+          <dt>{{ 'Texas tax' | t }}</dt>
+          <dd>{{ money(q.salesTax) }}</dd>
+        </dl>
+      </div>
+    </li>
+    <li class="estafeta">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M3 8l9-5 9 5v8l-9 5-9-5zM3 8l9 5 9-5M12 13v8" />
+      </svg>
+      <div>
+        <h3>{{ 'Estafeta, Laredo' | t }}</h3>
+        <dl>
+          <dt>{{ 'Its fee' | t }}</dt>
+          <dd>{{ money(q.fee) }}</dd>
+        </dl>
+      </div>
+    </li>
+    <li class="estafeta">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM8.5 12l2.5 2.5 4.5-5" />
+      </svg>
+      <div>
+        <h3>{{ 'Mexican customs' | t }}</h3>
+        <dl>
+          <dt>
+            {{ 'Import tax' | t
+            }}{{ q.importTaxPercent === null ? '' : ' ' + q.importTaxPercent + '%' }}
+          </dt>
+          <dd>{{ money(q.importTax) }}</dd>
+          <dt>{{ 'IVA on the fee' | t }}</dt>
+          <dd>{{ money(q.iva) }}</dd>
+        </dl>
+      </div>
+    </li>
+    <li class="home">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M6 9v11h12V9" /></svg>
+      <div>
+        <h3>{{ 'Your home' | t }}</h3>
+        <p>{{ 'Delivery is in the fee' | t }}</p>
+      </div>
+    </li>
+  </ol>
+
+  @if (payments(); as two) {
+    <div class="adds">
+      <p class="ebay">
+        <span>{{ '1. You pay eBay' | t }}</span>
+        <strong>{{ money(two.ebay) }}</strong>
+      </p>
+      <span aria-hidden="true">+</span>
+      <p class="estafeta">
+        <span>{{ '2. You pay Estafeta' | t }}</span>
+        <strong>{{ money(two.estafeta) }}</strong>
+      </p>
+      <span aria-hidden="true">=</span>
+      <p class="home">
+        <span>{{ 'Total delivered in Mexico' | t }}</span>
+        <strong>{{ money(q.total) }}</strong>
+        @if (q.totalInPesos; as pesos) {
+          <small>{{
+            approximately({ amount: round(pesos.amount), currency: pesos.currency }, true)
+          }}</small>
+        }
+      </p>
+    </div>
+  }
+</section>
+
+@if (watch().length) {
+  <section class="panel" aria-labelledby="before">
+    <h2 id="before">{{ 'Before you buy' | t }}</h2>
+    <ul class="watch">
+      @for (text of watch(); track text) {
+        <li><b aria-hidden="true">!</b> {{ text }}</li>
       }
-      @if (q.auction) {
-        · {{ 'current bid' | t }}
-      }
-    </dd>
-    <dt>{{ 'eBay shipping to Laredo' | t }}</dt>
-    <dd>{{ q.shipping ? money(q.shipping) : ('not known' | t) }}</dd>
-    <dt>{{ 'Texas sales tax' | t }}</dt>
-    <dd>{{ q.rates.salesTaxPercent }}% · {{ money(q.salesTax) }}</dd>
-    <dt>{{ "Estafeta's fee, with delivery in Mexico" | t }}</dt>
-    <dd>{{ money(q.fee) }}</dd>
-    <dt>{{ 'Mexican import tax (tariff)' | t }}</dt>
-    <dd>
-      {{ q.importTaxPercent ?? '–' }}% · {{ money(q.importTax) }}
-      <small>{{
-        'Only on the price of the cymbal. From {0}: 0% up to {1}, {2}% up to {3}, {4}% above. Anywhere else: {5}%.'
+    </ul>
+  </section>
+}
+
+<section class="panel more">
+  <details>
+    <summary>{{ 'Every sum' | t }}</summary>
+    <table class="steps">
+      <thead>
+        <tr>
+          <th scope="col">{{ 'Step' | t }}</th>
+          <th scope="col">{{ 'How' | t }}</th>
+          <th scope="col" class="amount">{{ 'Amount' | t }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (step of steps(); track step.name) {
+          <tr [class.sum]="$last && q.status === 'QUOTED'">
+            <th scope="row">{{ step.name }}</th>
+            <td>{{ step.how }}</td>
+            <td class="amount">{{ step.amount }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+    @if (q.totalInPesos; as pesos) {
+      <p>
+        {{
+          'About {0} at the rate of {1}.'
+            | t: formatMoney(pesos) : (q.pesoRateDate | date: 'd MMM y')
+        }}
+      </p>
+    }
+    <p class="muted">
+      {{
+        'The import tax is only on the price of the cymbal. From {0}: 0% up to {1}, {2}% up to {3}, {4}% above. Anywhere else: {5}%.'
           | t
             : q.rates.northAmerica.join(' or ')
             : formatMoney({ amount: q.rates.taxFreeUpTo, currency: 'USD' })
@@ -36,153 +134,63 @@
             : formatMoney({ amount: q.rates.lowerImportTaxUpTo, currency: 'USD' })
             : q.rates.higherImportTaxPercent
             : q.rates.otherImportTaxPercent
-      }}</small>
-    </dd>
-    <dt>{{ 'IVA' | t }}</dt>
-    <dd>
-      {{ q.rates.ivaPercent }}% · {{ money(q.iva) }}
-      <small>{{ "Only on Estafeta's fee." | t }}</small>
-    </dd>
-    <dt>{{ 'United States import duties' | t }}</dt>
-    <dd>
-      {{
-        (q.outsideUs
-          ? 'Possible, because it starts outside the United States. Not included.'
-          : 'None, it is already in the United States.'
-        ) | t
-      }}
-    </dd>
-    <dt class="sum">{{ 'Total delivered in Mexico' | t }}</dt>
-    <dd class="sum">
-      {{ money(q.total) }}
-      @if (q.totalInPesos; as pesos) {
-        · ≈ {{ formatMoney(pesos) }}
-      }
-    </dd>
-  </dl>
-</section>
-
-<section class="panel">
-  <h2>{{ 'How it travels' | t }}</h2>
-  <ol class="route">
-    <li>
-      <strong>{{
-        'The seller sends it to Estafeta in Laredo, Texas ({0})' | t: q.rates.warehouse
-      }}</strong>
-      <span>{{
-        q.shipping
-          ? ('eBay shipping: {0}' | t: money(q.shipping))
-          : ('eBay shipping: not known yet' | t)
-      }}</span>
-      @if (q.outsideUs) {
-        <span class="warn">{{
-          'It starts in {0}: the United States may charge import duties on the way.'
-            | t: q.itemCountry
-        }}</span>
-      }
-    </li>
-    <li>
-      <strong>{{ 'eBay charges Texas sales tax on the purchase' | t }}</strong>
-      <span>{{ '{0}% for {1}' | t: q.rates.salesTaxPercent : q.rates.warehouse }}</span>
-    </li>
-    <li>
-      <strong>{{ 'Estafeta Members imports it into Mexico' | t }}</strong>
-      <span>{{ 'Its fee, the Mexican import tax and IVA on the fee' | t }}</span>
-    </li>
-    <li>
-      <strong>{{ 'Estafeta delivers it to your address in Mexico' | t }}</strong>
-      <span>{{ 'Included in the fee. There are no zones or surcharges.' | t }}</span>
-    </li>
-  </ol>
-</section>
-
-<section class="panel">
-  <h2>{{ 'Step by step' | t }}</h2>
-  @if (missing(); as sentence) {
-    <p class="notice">{{ sentence }}</p>
-  }
-  <table class="steps">
-    <thead>
-      <tr>
-        <th scope="col">{{ 'Step' | t }}</th>
-        <th scope="col">{{ 'How' | t }}</th>
-        <th scope="col" class="amount">{{ 'Amount' | t }}</th>
-      </tr>
-    </thead>
-    <tbody>
-      @for (step of steps(); track step.name) {
-        <tr [class.sum]="$last && q.status === 'QUOTED'">
-          <th scope="row">{{ step.name }}</th>
-          <td>{{ step.how }}</td>
-          <td class="amount">{{ step.amount }}</td>
-        </tr>
-      }
-    </tbody>
-  </table>
-  @if (q.totalInPesos; as pesos) {
-    <p>
-      {{
-        'About {0} at the rate of {1}.' | t: formatMoney(pesos) : (q.pesoRateDate | date: 'd MMM y')
       }}
     </p>
+  </details>
+  <details>
+    <summary>{{ "Estafeta Members' limits" | t }}</summary>
+    <ul class="checks">
+      @for (limit of limits(); track limit.name) {
+        <li [class.bad]="!limit.ok">
+          <span aria-hidden="true">{{ limit.ok ? '✓' : '✗' }}</span>
+          {{ limit.name }}: {{ limit.value }}
+        </li>
+      }
+    </ul>
+  </details>
+  <details>
+    <summary>{{ 'What the calculation assumes' | t }}</summary>
+    <ul>
+      <li>
+        {{
+          "Estafeta Members' rates as checked in {0}."
+            | t: (q.rates.checked + '-01' | date: 'MMMM y')
+        }}
+      </li>
+      <li>
+        {{
+          'The box is the diameter and {0} cm, square, and {1} cm high.'
+            | t: q.rates.boxMarginCm : q.rates.boxHeightCm
+        }}
+      </li>
+      @if (q.rates.salesTaxOnShipping) {
+        <li>{{ 'Sales tax is charged on the shipping too. Not confirmed yet.' | t }}</li>
+      }
+      <li>
+        {{
+          'The import tax follows where it was made. Estafeta has not confirmed whether it follows where it is sent from.'
+            | t
+        }}
+      </li>
+      <li>
+        {{
+          'Estafeta Members is for personal use and excludes resale. Its terms for this use are not checked.'
+            | t
+        }}
+      </li>
+      @if (q.pair) {
+        <li>{{ 'Hi-hats count as a pair.' | t }}</li>
+      }
+    </ul>
+  </details>
+  @if (sure().length) {
+    <details>
+      <summary>{{ 'Already checked' | t }}</summary>
+      <ul class="checks">
+        @for (check of sure(); track check.text) {
+          <li><span aria-hidden="true">✓</span> {{ check.text }}</li>
+        }
+      </ul>
+    </details>
   }
-</section>
-
-<section class="panel">
-  <h2>{{ "Estafeta Members' limits" | t }}</h2>
-  <ul class="checks">
-    @for (limit of limits(); track limit.name) {
-      <li [class.bad]="!limit.ok">
-        <span aria-hidden="true">{{ limit.ok ? '✓' : '✗' }}</span>
-        {{ limit.name }}: {{ limit.value }}
-      </li>
-    }
-  </ul>
-</section>
-
-<section class="panel">
-  <h2>{{ 'Before you buy' | t }}</h2>
-  <ul class="checks">
-    @for (check of checks(); track check.text) {
-      <li [class.warn]="!check.ok">
-        <span aria-hidden="true">{{ check.ok ? '✓' : '!' }}</span>
-        {{ check.text }}
-      </li>
-    }
-  </ul>
-</section>
-
-<section class="panel">
-  <h2>{{ 'What the calculation assumes' | t }}</h2>
-  <ul>
-    <li>
-      {{
-        "Estafeta Members' rates as checked in {0}." | t: (q.rates.checked + '-01' | date: 'MMMM y')
-      }}
-    </li>
-    <li>
-      {{
-        'The box is the diameter and {0} cm, square, and {1} cm high.'
-          | t: q.rates.boxMarginCm : q.rates.boxHeightCm
-      }}
-    </li>
-    @if (q.rates.salesTaxOnShipping) {
-      <li>{{ 'Sales tax is charged on the shipping too. Not confirmed yet.' | t }}</li>
-    }
-    <li>
-      {{
-        'The import tax follows where it was made. Estafeta has not confirmed whether it follows where it is sent from.'
-          | t
-      }}
-    </li>
-    <li>
-      {{
-        'Estafeta Members is for personal use and excludes resale. Its terms for this use are not checked.'
-          | t
-      }}
-    </li>
-    @if (q.pair) {
-      <li>{{ 'Hi-hats count as a pair.' | t }}</li>
-    }
-  </ul>
 </section>
