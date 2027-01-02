@@ -11,13 +11,15 @@ import {
   CONFIDENCES,
   DraftPriceView,
   KnownDraft,
+  PartlyKnown,
   PricedCymbal,
   PricingApi,
   Prospect,
   REASONS,
 } from '../pricing/pricing.api';
 import { ProfitFigures } from '../pricing/profit-figures';
-import { Offer } from './scout.api';
+import { ScanNote } from '../ingestion/scan-note';
+import { CymbalReading, DAMAGES, Offer } from './scout.api';
 
 const LOOK_AGAIN = 4000;
 /** A search ends within minutes. After this, the owner can still look again. */
@@ -50,14 +52,22 @@ export function modelIn(
 
 type Outlook = 'GAIN' | 'UNSURE' | 'LOSS';
 
+/** The cymbal as the server wants it, or null while something is missing. */
+function whole(cymbal: PartlyKnown): PricedCymbal | null {
+  const { manufacturer, productLine, modelName, type, diameterInches, grade, defects } = cymbal;
+  return manufacturer && productLine && modelName && type && diameterInches
+    ? { manufacturer, productLine, modelName, type, diameterInches, grade, defects, paid: null }
+    : null;
+}
+
 /**
- * What a find would leave if the owner bought it and sold it in Mexico. The price is worked out as
- * for a cymbal before it is registered. The owner names the model, because nothing of the listing
- * may go into a price or to an AI.
+ * What a find would leave if the owner bought it and sold it in Mexico. The listing is read by
+ * fixed rules, and the price follows by itself when it names the cymbal. The owner corrects it with
+ * a typed or spoken note, or by hand. The pictures and texts of the listing go to no AI.
  */
 @Component({
   selector: 'cv-find-profit',
-  imports: [PriceEvidence, ProfitFigures, RouterLink, TranslatePipe],
+  imports: [PriceEvidence, ProfitFigures, RouterLink, ScanNote, TranslatePipe],
   templateUrl: './find-profit.html',
   styleUrl: './find-profit.scss',
 })
@@ -77,45 +87,73 @@ export class FindProfit {
   }));
   protected readonly confidences = CONFIDENCES;
   protected readonly reasons = REASONS;
-  protected readonly describeError = describeError;
 
   protected readonly open = signal(false);
+  protected readonly canNote = computed(() => this.latest()?.notes ?? false);
+  protected readonly canSpeak = computed(() => this.latest()?.speech ?? false);
   protected readonly cost = computed(() => this.offer().quote?.totalInPesos ?? null);
 
-  /** What the owner asked before, which is kept under the id of the find. */
+  /** What the owner asked before is kept under the id of the find. */
   private readonly id = computed(() => this.offer().id);
-  protected readonly known = httpResource<KnownDraft>(() =>
-    this.open() ? `/api/draft-prices/${this.id()}` : undefined,
-  );
   protected readonly models = httpResource<CymbalModel[]>(
     () => (this.open() ? '/api/cymbal-models' : undefined),
     { defaultValue: [] },
   );
-  private readonly latest = linkedSignal<KnownDraft | undefined, KnownDraft | null>({
-    source: () => (this.known.hasValue() ? this.known.value() : undefined),
-    computation: (known) => (known?.price ? known : null),
-  });
+  private readonly latest = signal<KnownDraft | null>(null);
   protected readonly view = computed<DraftPriceView | null>(() => this.latest()?.price ?? null);
   protected readonly named = computed(() => this.latest()?.cymbal ?? null);
+  protected readonly reading = signal<CymbalReading | null>(null);
+  /** After a note that still leaves something open. */
+  private readonly noted = signal<PartlyKnown | null>(null);
+  protected readonly begun = signal(false);
   protected readonly renaming = signal(false);
+  protected readonly damages = DAMAGES;
+  protected readonly gradeNames = GRADES as Record<string, string>;
 
-  /** What the form starts with. The owner looks at it before anything is searched. */
-  protected readonly start = computed(() => {
-    const named = this.named();
-    if (named) {
-      return named;
+  protected readonly note = signal('');
+  protected readonly speaking = signal(false);
+
+  /** What is known so far, which the form starts with and a note corrects. */
+  protected readonly start = computed<PartlyKnown>(() => {
+    const known = this.noted() ?? this.named();
+    if (known) {
+      return known;
     }
     const { title, quote } = this.offer();
-    const inches = quote?.diameterInches ?? null;
-    const model = this.models.hasValue() ? modelIn(title, inches, this.models.value()) : null;
-    return {
-      manufacturer: model?.manufacturerName ?? '',
-      productLine: model?.productLine ?? '',
-      modelName: model?.name ?? '',
-      type: model?.type ?? quote?.type ?? '',
-      diameterInches: inches,
-      grade: null,
+    const read = this.reading();
+    const fromListing = read && {
+      manufacturer: read.manufacturer,
+      productLine: read.productLine,
+      modelName: read.modelName,
+      type: read.type,
+      diameterInches: read.diameterInches,
+      grade: read.grade,
+      defects: read.damage.length,
     };
+    const inches = read?.diameterInches ?? quote?.diameterInches ?? null;
+    const own = this.models.hasValue() ? modelIn(title, inches, this.models.value()) : null;
+    if (own && !read?.productLine) {
+      return {
+        manufacturer: own.manufacturerName,
+        productLine: own.productLine,
+        modelName: own.name,
+        type: own.type,
+        diameterInches: inches,
+        grade: read?.grade ?? null,
+        defects: read?.damage.length ?? 0,
+      };
+    }
+    return (
+      fromListing ?? {
+        manufacturer: null,
+        productLine: null,
+        modelName: null,
+        type: quote?.type ?? null,
+        diameterInches: inches,
+        grade: null,
+        defects: 0,
+      }
+    );
   });
   protected readonly makers = computed(() => this.names((model) => model.manufacturerName));
   protected readonly lines = computed(() => this.names((model) => model.productLine));
@@ -193,25 +231,70 @@ export class FindProfit {
     return formatMoney(amount);
   }
 
+  /** Shows what was worked out before, or else reads the listing and goes on by itself. */
+  protected begin(): Promise<void> {
+    this.open.set(true);
+    return this.act(async () => {
+      if (this.begun()) {
+        return;
+      }
+      const known = await this.pricing.knownDraft(this.id());
+      this.latest.set(known);
+      if (!known.price) {
+        this.reading.set(
+          await firstValueFrom(
+            this.http.post<CymbalReading>(
+              `/api/marketwatch/opportunities/${this.id()}/reading`,
+              null,
+            ),
+          ),
+        );
+        const cymbal = whole(this.start());
+        if (cymbal && !this.reading()!.several) {
+          await this.describe(cymbal);
+        }
+      }
+      this.begun.set(true);
+    });
+  }
+
   protected estimate(form: HTMLFormElement): Promise<void> {
     const field = (name: string) =>
       (form.elements.namedItem(name) as HTMLInputElement | HTMLSelectElement).value.trim();
-    const cymbal: PricedCymbal = {
-      manufacturer: field('manufacturer'),
-      productLine: field('productLine'),
-      modelName: field('modelName'),
-      type: field('type'),
-      diameterInches: Number(field('diameter')),
-      grade: field('grade') || null,
-      defects: 0,
-      paid: null,
-    };
+    return this.act(() =>
+      this.describe({
+        manufacturer: field('manufacturer'),
+        productLine: field('productLine'),
+        modelName: field('modelName'),
+        type: field('type'),
+        diameterInches: Number(field('diameter')),
+        grade: field('grade') || null,
+        defects: this.start().defects,
+        paid: null,
+      }),
+    );
+  }
+
+  /** The note is understood first, and the price follows if nothing is missing any more. */
+  protected tell(): Promise<void> {
     return this.act(async () => {
-      const price = await this.pricing.describeDraft(this.id(), cymbal);
-      this.latest.set({ cymbal, price });
-      this.looks.set(0);
-      this.renaming.set(false);
+      const cymbal = await this.pricing.noteOnDraft(this.id(), this.start(), this.note());
+      const ready = whole(cymbal);
+      if (ready) {
+        await this.describe(ready);
+      } else {
+        this.noted.set(cymbal);
+      }
+      this.note.set('');
     });
+  }
+
+  private async describe({ paid, ...cymbal }: PricedCymbal): Promise<void> {
+    const price = await this.pricing.describeDraft(this.id(), { ...cymbal, paid });
+    this.latest.update((known) => ({ notes: false, speech: false, ...known, cymbal, price }));
+    this.noted.set(null);
+    this.looks.set(0);
+    this.renaming.set(false);
   }
 
   protected search(): Promise<void> {
@@ -225,7 +308,7 @@ export class FindProfit {
   private async look(): Promise<void> {
     const id = this.id();
     try {
-      const known = await firstValueFrom(this.http.get<KnownDraft>(`/api/draft-prices/${id}`));
+      const known = await this.pricing.knownDraft(id);
       if (id === this.id() && known.price) {
         this.latest.set(known);
       }

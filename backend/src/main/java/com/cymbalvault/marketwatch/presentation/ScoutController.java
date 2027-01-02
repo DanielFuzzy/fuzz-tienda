@@ -19,6 +19,7 @@ import com.cymbalvault.marketwatch.application.ScoutViews.ProviderView;
 import com.cymbalvault.marketwatch.application.ScoutViews.QuoteView;
 import com.cymbalvault.marketwatch.application.ScoutViews.VerdictsView;
 import com.cymbalvault.marketwatch.domain.BuyingFormat;
+import com.cymbalvault.marketwatch.domain.CymbalReading;
 import com.cymbalvault.marketwatch.domain.DecisionAction;
 import com.cymbalvault.marketwatch.domain.EquipmentCategory;
 import com.cymbalvault.marketwatch.domain.ItemCondition;
@@ -344,6 +345,12 @@ class ScoutController {
   @PostMapping("/quotes")
   QuoteView quote(@RequestBody DescribedCymbal cymbal) {
     return offers.quote(cymbal);
+  }
+
+  /** Which cymbal the listing offers. A post, because it asks the provider again. */
+  @PostMapping("/opportunities/{id}/reading")
+  CymbalReading read(@PathVariable UUID id) {
+    return offers.read(id);
   }
 
   @PostMapping("/opportunities/{id}/refresh")

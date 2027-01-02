@@ -6,6 +6,7 @@ import com.cymbalvault.marketwatch.domain.Destination;
 import com.cymbalvault.marketwatch.domain.DiscoveredOffer;
 import com.cymbalvault.marketwatch.domain.EquipmentCategory;
 import com.cymbalvault.marketwatch.domain.EstafetaRates;
+import com.cymbalvault.marketwatch.domain.ItemDetails;
 import com.cymbalvault.marketwatch.domain.OfferRepository;
 import com.cymbalvault.shared.domain.NotFoundException;
 import com.cymbalvault.shared.domain.RuleViolationException;
@@ -40,9 +41,10 @@ class OfferChecks {
   }
 
   /**
+   * @return what the seller says beyond the listing, which is not stored
    * @throws ProviderException when the provider refuses or can't be reached
    */
-  void check(UUID offerId) {
+  ItemDetails check(UUID offerId) {
     DiscoveredOffer offer = transaction.execute(_ -> offers.find(offerId).orElse(null));
     if (offer == null) {
       throw new NotFoundException("scout_offer_unknown", "Unknown offer " + offerId);
@@ -80,6 +82,7 @@ class OfferChecks {
         offers.addSnapshot(current.id(), lookup.listing(), now);
       }
     });
+    return lookup.details();
   }
 
   /**

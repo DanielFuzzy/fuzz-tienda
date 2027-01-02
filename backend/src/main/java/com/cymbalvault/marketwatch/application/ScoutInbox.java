@@ -9,8 +9,11 @@ import com.cymbalvault.marketwatch.application.ScoutViews.OfferDetail;
 import com.cymbalvault.marketwatch.application.ScoutViews.OfferView;
 import com.cymbalvault.marketwatch.application.ScoutViews.QuoteView;
 import com.cymbalvault.marketwatch.application.ScoutViews.VerdictsView;
+import com.cymbalvault.marketwatch.domain.CymbalReading;
+import com.cymbalvault.marketwatch.domain.CymbalTitle;
 import com.cymbalvault.marketwatch.domain.Decision;
 import com.cymbalvault.marketwatch.domain.DecisionAction;
+import com.cymbalvault.marketwatch.domain.ItemDetails;
 import com.cymbalvault.marketwatch.domain.OfferRepository;
 import com.cymbalvault.marketwatch.domain.Purchase;
 import com.cymbalvault.marketwatch.domain.QuoteCorrection;
@@ -30,6 +33,8 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -39,6 +44,8 @@ import org.springframework.transaction.annotation.Transactional;
  */
 @Service
 public class ScoutInbox implements FindPurchases {
+
+  private static final Logger log = LoggerFactory.getLogger(ScoutInbox.class);
 
   /** What the inbox can show. */
   public enum Shelf {
@@ -283,6 +290,33 @@ public class ScoutInbox implements FindPurchases {
     } catch (ProviderException e) {
       throw new RuleViolationException(e.code(), e.getMessage());
     }
+  }
+
+  /**
+   * Which cymbal a find is, as far as its listing says. Asks the provider for what the seller
+   * filled in, and makes do with the title where that fails. Nothing of it is stored or sent on.
+   */
+  public CymbalReading read(UUID offerId) {
+    ItemDetails details = ItemDetails.NONE;
+    try {
+      details = checks.check(offerId);
+    } catch (ProviderException | RuleViolationException e) {
+      log.info("Only the title of a find could be read: {}", e.getMessage());
+    }
+    OfferRow row = queries.offer(offerId).orElseThrow(ScoutInbox::noOffer);
+    OfferView offer = view(row, clock.instant());
+    if (offer.hidden() || row.offer().listing() == null) {
+      throw new RuleViolationException(
+          "scout_not_readable", "The listing can't be shown any more, so there is nothing to read");
+    }
+    QuoteView quote = offer.quote();
+    return CymbalReading.of(
+        row.offer().listing().title(),
+        details,
+        row.offer().listing().condition(),
+        quote == null
+            ? CymbalTitle.read(row.offer().listing().title())
+            : new CymbalTitle(quote.diameterInches(), quote.type(), !quote.pair()));
   }
 
   private Review current(UUID offerId, long version) {

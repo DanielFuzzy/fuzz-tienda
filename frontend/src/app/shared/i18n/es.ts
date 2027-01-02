@@ -2966,8 +2966,6 @@ export const INTERFACE = {
   When: 'Cuándo',
   'Estimate profit': 'Estimar ganancia',
   'If you buy it and sell it in Mexico': 'Si lo compras y lo vendes en México',
-  'Say exactly which cymbal it is, so that its price in Mexico can be researched. The web is searched once a month for each model, which costs a little.':
-    'Di exactamente qué platillo es, para investigar su precio en México. La web se busca una vez al mes por modelo, y eso cuesta un poco.',
   'Not known': 'No se sabe',
   'You would earn about {0} if it sells for {1}.': 'Ganarías unos {0} si se vende en {1}.',
   'You would earn about {0} if it sells for {1}, but you would lose money at the low price.':
@@ -2988,6 +2986,21 @@ export const INTERFACE = {
   'What the price is based on': 'En qué se basa el precio',
   'An estimate, not a promise. Nobody knows what it will sell for, or when.':
     'Es una estimación, no una promesa. Nadie sabe en cuánto se venderá, ni cuándo.',
+  'Reading the listing…': 'Leyendo el anuncio…',
+  'This seems to be more than one cymbal, so one price would not fit. Say which one to estimate.':
+    'Parece ser más de un platillo, así que un solo precio no serviría. Di cuál quieres estimar.',
+  'The listing does not say everything. Complete what is missing, or say it in the note.':
+    'El anuncio no lo dice todo. Completa lo que falta, o dilo en la nota.',
+  'The seller mentions damage:': 'El vendedor menciona daños:',
+  'Look at the photos before you buy. Nothing was taken off the price for it.':
+    'Mira las fotos antes de comprar. No se descontó nada del precio por eso.',
+  'Something wrong or missing? Write it or say it': '¿Algo está mal o falta? Escríbelo o dilo',
+  'For example: it is a K Custom, 20 inches, with a small crack':
+    'Por ejemplo: es un K Custom de 20 pulgadas, con una grieta pequeña',
+  'The estimate is worked out again with it.': 'La estimación se vuelve a calcular con eso.',
+  'Use this note': 'Usar esta nota',
+  'Working it out…': 'Calculando…',
+  Repair: 'Reparación',
 } as const;
 
 /**
@@ -3347,6 +3360,8 @@ export const SERVER: Readonly<Record<string, string>> = {
   'Wait until the analysis has finished': 'Espera a que termine el análisis',
   'No analysis is running': 'No hay ningún análisis en marcha',
   '{0} could not be reached. Try again later': 'No se pudo acceder a {0}. Inténtalo más tarde',
+  "The listing can't be shown any more, so there is nothing to read":
+    'El anuncio ya no se puede mostrar, así que no hay nada que leer',
   'Speech is not set up. Type the note': 'El dictado no está configurado. Escribe la nota',
   'This kind of recording is not supported': 'Este tipo de grabación no es compatible',
   'The recording is too long': 'La grabación es demasiado larga',

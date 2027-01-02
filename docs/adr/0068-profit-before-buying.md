@@ -1,6 +1,7 @@
 # 68. What a find would earn is estimated before it is bought
 
-Status: accepted, 2027-01-02. Builds on [ADR 0048](0048-an-approved-price-before-registration.md),
+Status: accepted, 2027-01-02, changed by [ADR 0069](0069-finds-describe-themselves.md): the listing is read, and the owner only
+corrects it. Builds on [ADR 0048](0048-an-approved-price-before-registration.md),
 [ADR 0057](0057-what-is-a-good-deal.md) and [ADR 0066](0066-delivered-in-mexico.md). Issue
 [#84](https://github.com/DanielFuzzy/fuzz-tienda/issues/84)
 

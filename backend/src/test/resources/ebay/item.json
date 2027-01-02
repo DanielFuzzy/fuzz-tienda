@@ -1,1 +1,7 @@
-{ "itemId": "v1|110551234567|0", "title": "Zildjian K Custom Dark Crash 18", "price": { "value": "175.00", "currency": "USD" }, "itemWebUrl": "https://www.sandbox.ebay.com/itm/110551234567", "conditionId": "3000", "estimatedAvailabilities": [ { "estimatedAvailabilityStatus": "IN_STOCK" } ] }
+{ "itemId": "v1|110551234567|0", "title": "Zildjian K Custom Dark Crash 18", "price": { "value": "175.00", "currency": "USD" }, "itemWebUrl": "https://www.sandbox.ebay.com/itm/110551234567", "conditionId": "3000", "estimatedAvailabilities": [ { "estimatedAvailabilityStatus": "IN_STOCK" } ],
+  "conditionDescription": "Small crack on the edge",
+  "localizedAspects": [
+    { "type": "STRING", "name": "Brand", "value": "Zildjian" },
+    { "type": "STRING", "name": "Size", "value": "18 in" }
+  ]
+}

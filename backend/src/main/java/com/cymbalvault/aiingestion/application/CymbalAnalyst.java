@@ -130,6 +130,35 @@ public interface CymbalAnalyst {
 
   record PriceFindings(List<FoundPrice> prices) {}
 
+  enum NotedType {
+    CRASH,
+    RIDE,
+    HI_HAT,
+    SPLASH,
+    CHINA,
+    CRASH_RIDE,
+    EFFECTS,
+    BELL,
+    GONG,
+    OTHER,
+    UNKNOWN
+  }
+
+  /**
+   * A cymbal after the owner's note. What the note leaves as it was is empty, UNKNOWN, 0 for the
+   * diameter and -1 for the damage.
+   *
+   * @param defects how many kinds of damage it has
+   */
+  record NotedCymbal(
+      String manufacturer,
+      String productLine,
+      String modelName,
+      NotedType type,
+      double diameterInches,
+      StatedCondition condition,
+      int defects) {}
+
   /** False until the owner has set up an account with the provider. */
   boolean available();
 
@@ -151,6 +180,14 @@ public interface CymbalAnalyst {
    * same ways as {@link #analyze}, but soon.
    */
   Upright upright(SourceFile first, SourceFile second);
+
+  /**
+   * Understands what the owner says about one cymbal. Fails in the same ways as {@link #analyze},
+   * but soon.
+   *
+   * @param cymbal what is known so far, in words
+   */
+  NotedCymbal readNote(String cymbal, String note);
 
   /**
    * Searches the web for what one cymbal of a model weighs. Fails in the same ways as {@link

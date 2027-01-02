@@ -254,7 +254,15 @@ export interface DraftPriceView extends SuggestionView {
 export interface KnownDraft {
   cymbal: Omit<PricedCymbal, 'paid'> | null;
   price: DraftPriceView | null;
+  /** Whether a note can be understood, and whether it can be spoken. */
+  notes: boolean;
+  speech: boolean;
 }
+
+/** A cymbal as far as it is known. Null is unknown. */
+export type PartlyKnown = {
+  [Field in keyof Omit<PricedCymbal, 'paid' | 'defects'>]: PricedCymbal[Field] | null;
+} & { defects: number };
 
 /** What prices would leave of something that isn't bought yet. */
 export interface Prospect {
@@ -347,6 +355,17 @@ export class PricingApi {
   ): Promise<DraftPriceView> {
     return firstValueFrom(
       this.http.post<DraftPriceView>(`/api/draft-prices/${draftId}/decision`, { cymbal, price }),
+    );
+  }
+
+  knownDraft(draftId: string): Promise<KnownDraft> {
+    return firstValueFrom(this.http.get<KnownDraft>(`/api/draft-prices/${draftId}`));
+  }
+
+  /** What the cymbal is after the owner's note. Keeps nothing. */
+  noteOnDraft(draftId: string, cymbal: PartlyKnown, note: string): Promise<PartlyKnown> {
+    return firstValueFrom(
+      this.http.post<PartlyKnown>(`/api/draft-prices/${draftId}/notes`, { ...cymbal, note }),
     );
   }
 

@@ -263,6 +263,8 @@ class EbayBrowseProviderTest {
     assertThat(requests.getLast()).isEqualTo("/buy/browse/v1/item/v1%7C110551234567%7C0");
     assertThat(found.listing().price()).isEqualByComparingTo("175.00");
     assertThat(found.listing().availability()).isEqualTo(Availability.AVAILABLE);
+    assertThat(found.details().aspects()).isEqualTo(Map.of("brand", "Zildjian", "size", "18 in"));
+    assertThat(found.details().conditionNote()).isEqualTo("Small crack on the edge");
 
     answers.add(new Answer(404, "{\"errors\":[{\"errorId\":11001}]}", Map.of()));
     assertThat(ebay.lookup("EBAY_US", "v1|1|0", null).listing()).isNull();

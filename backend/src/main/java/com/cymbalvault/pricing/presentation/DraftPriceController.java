@@ -1,5 +1,7 @@
 package com.cymbalvault.pricing.presentation;
 
+import com.cymbalvault.aiingestion.api.CymbalNotes;
+import com.cymbalvault.aiingestion.api.CymbalNotes.Described;
 import com.cymbalvault.pricing.application.DraftPriceService;
 import com.cymbalvault.pricing.application.DraftPriceService.DraftPriceView;
 import com.cymbalvault.pricing.domain.ModelIdentity;
@@ -9,8 +11,11 @@ import com.cymbalvault.pricing.domain.Profit;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.PositiveOrZero;
+import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.UUID;
@@ -80,10 +85,15 @@ class DraftPriceController {
       String grade,
       int defects) {}
 
-  /** Both are null while nobody has described it. */
-  record KnownResponse(CymbalResponse cymbal, DraftPriceView price) {
+  /**
+   * The cymbal and the price are null while nobody has described it.
+   *
+   * @param notes whether a note can be understood
+   * @param speech whether it can be spoken
+   */
+  record KnownResponse(CymbalResponse cymbal, DraftPriceView price, boolean notes, boolean speech) {
 
-    static KnownResponse of(PriceDraft draft, DraftPriceView price) {
+    static KnownResponse of(PriceDraft draft, DraftPriceView price, CymbalNotes notes) {
       ModelIdentity model = draft.model();
       return new KnownResponse(
           new CymbalResponse(
@@ -94,14 +104,29 @@ class DraftPriceController {
               model.diameterInches(),
               draft.grade(),
               draft.defects()),
-          price);
+          price,
+          notes.available(),
+          notes.listens());
     }
   }
 
-  private final DraftPriceService prices;
+  /** What is known so far, where null is unknown. */
+  record NoteRequest(
+      @Size(max = 120) String manufacturer,
+      @Size(max = 120) String productLine,
+      @Size(max = 120) String modelName,
+      @Size(max = 20) String type,
+      @Positive @Max(80) BigDecimal diameterInches,
+      @Size(max = 20) String grade,
+      @PositiveOrZero @Max(1000) Integer defects,
+      @NotBlank @Size(max = 4000) String note) {}
 
-  DraftPriceController(DraftPriceService prices) {
+  private final DraftPriceService prices;
+  private final CymbalNotes notes;
+
+  DraftPriceController(DraftPriceService prices, CymbalNotes notes) {
     this.prices = prices;
+    this.notes = notes;
   }
 
   /** Starts nothing, unlike describing it. */
@@ -109,8 +134,23 @@ class DraftPriceController {
   KnownResponse known(@PathVariable UUID draftId) {
     return prices
         .known(draftId)
-        .map(each -> KnownResponse.of(each.draft(), each.price()))
-        .orElse(new KnownResponse(null, null));
+        .map(each -> KnownResponse.of(each.draft(), each.price(), notes))
+        .orElse(new KnownResponse(null, null, notes.available(), notes.listens()));
+  }
+
+  /** What the cymbal is after the owner's note. Nothing is kept or searched for yet. */
+  @PostMapping("/notes")
+  Described note(@PathVariable UUID draftId, @Valid @RequestBody NoteRequest request) {
+    return notes.correct(
+        new Described(
+            request.manufacturer(),
+            request.productLine(),
+            request.modelName(),
+            request.type(),
+            request.diameterInches(),
+            request.grade(),
+            request.defects() == null ? 0 : request.defects()),
+        request.note());
   }
 
   /** Can start a search that costs money, but only one for each model and month. */

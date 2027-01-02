@@ -6,6 +6,7 @@ import com.cymbalvault.marketwatch.domain.Availability;
 import com.cymbalvault.marketwatch.domain.BuyingFormat;
 import com.cymbalvault.marketwatch.domain.Destination;
 import com.cymbalvault.marketwatch.domain.ItemCondition;
+import com.cymbalvault.marketwatch.domain.ItemDetails;
 import com.cymbalvault.marketwatch.domain.Listing;
 import com.cymbalvault.marketwatch.domain.SearchCriteria;
 import com.cymbalvault.shared.domain.RuleViolationException;
@@ -41,6 +42,7 @@ public class ScoutProviderStub implements DiscoveryProvider {
 
   public volatile ProviderException failure;
   public volatile Listing lookup;
+  public volatile ItemDetails details = ItemDetails.NONE;
   public volatile Destination deliveredTo;
   public final List<String> cursors = new CopyOnWriteArrayList<>();
 
@@ -51,6 +53,7 @@ public class ScoutProviderStub implements DiscoveryProvider {
     pages.clear();
     failure = null;
     lookup = null;
+    details = ItemDetails.NONE;
     deliveredTo = null;
     cursors.clear();
   }
@@ -149,6 +152,6 @@ public class ScoutProviderStub implements DiscoveryProvider {
     if (failure != null) {
       throw failure;
     }
-    return new Lookup(lookup == null ? null : lookup.shippedTo(deliverTo), 1);
+    return new Lookup(lookup == null ? null : lookup.shippedTo(deliverTo), details, 1);
   }
 }

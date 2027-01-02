@@ -21,15 +21,17 @@ const MAX_LENGTH = 4000;
   selector: 'cv-scan-note',
   imports: [TranslatePipe],
   template: `
-    <label for="scan-note">{{ 'Note for this scan (optional)' | t }}</label>
+    <label [for]="fieldId()">{{ label() ?? ('Note for this scan (optional)' | t) }}</label>
     <div class="field">
       <textarea
-        id="scan-note"
+        [id]="fieldId()"
         rows="3"
-        aria-describedby="scan-note-hint"
+        [attr.aria-describedby]="fieldId() + '-hint'"
         [attr.maxlength]="maxLength"
         [value]="note()"
-        [placeholder]="'For example: all from the seventies, and the big one weighs 2300 g' | t"
+        [placeholder]="
+          example() ?? ('For example: all from the seventies, and the big one weighs 2300 g' | t)
+        "
         (focus)="touched.emit()"
         (input)="note.set($any($event.target).value)"
       ></textarea>
@@ -54,7 +56,7 @@ const MAX_LENGTH = 4000;
         </button>
       }
     </div>
-    <p id="scan-note-hint" class="muted">
+    <p [id]="fieldId() + '-hint'" class="muted">
       <span role="status">
         @switch (phase()) {
           @case ('asking') {
@@ -72,8 +74,9 @@ const MAX_LENGTH = 4000;
         <span class="time">{{ time() }}</span>
       } @else if (phase() === 'idle') {
         {{
-          "What the photos don't show. It counts for all of these cymbals, unless you say which one you mean."
-            | t
+          hint() ??
+            ("What the photos don't show. It counts for all of these cymbals, unless you say which one you mean."
+              | t)
         }}
       }
     </p>
@@ -157,6 +160,11 @@ export class ScanNote implements OnDestroy {
   private readonly http = inject(HttpClient);
 
   readonly note = model('');
+  /** For a note about something else than a scan. */
+  readonly fieldId = input('scan-note');
+  readonly label = input<string>();
+  readonly example = input<string>();
+  readonly hint = input<string>();
   /** Whether the provider can write down speech. */
   readonly listens = input(false);
   /** While somebody speaks, or the text is still on its way. */
