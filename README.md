@@ -151,5 +151,6 @@ into text. With Claude, notes are typed.
 - [Architecture](docs/architecture.md)
 - [Deployment and operation](docs/deployment.md)
 - [Media storage and AWS setup](docs/media-storage.md)
+- [Estafeta Members: fees, import tax and open questions](docs/estafeta-members.md)
 - [Roadmap and open decisions](docs/roadmap.md)
 - [Decision records](docs/adr)
