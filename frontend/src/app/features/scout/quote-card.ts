@@ -52,6 +52,7 @@ export class QuoteCard {
   protected readonly types = CYMBAL_TYPES;
   protected readonly formatMoney = formatMoney;
   protected readonly approximately = approximately;
+  protected readonly round = Math.round;
   protected readonly correcting = signal(false);
   protected readonly missing = computed(() => withoutTotal(this.quote()));
   protected readonly estimated = computed(() => {

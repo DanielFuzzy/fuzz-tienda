@@ -57,7 +57,7 @@ const TABS: Tab[] = ['overview', 'finds', 'searches', 'sources', 'activity'];
     VerdictForm,
   ],
   templateUrl: './scout-page.html',
-  styleUrl: './scout-page.scss',
+  styleUrls: ['./scout-page.scss', './scout-finds.scss'],
 })
 export class ScoutPage {
   private readonly api = inject(ScoutApi);
