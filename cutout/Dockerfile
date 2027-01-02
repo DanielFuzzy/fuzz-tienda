@@ -1,5 +1,5 @@
 # Cuts cymbals out of photos. See docs/adr/0017-cut-out-service.md
-FROM python:3.13-slim
+FROM python:3.15-slim
 # Exists before the next step, which would otherwise create it with the mode of the file: closed.
 WORKDIR /model
 # BiRefNet with a small backbone, MIT licence, converted by the rembg project. Pinned by its checksum.
