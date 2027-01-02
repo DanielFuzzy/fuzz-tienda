@@ -2740,6 +2740,11 @@ export const INTERFACE = {
   'Weight up to {0} kg': 'Peso de hasta {0} kg',
   'What eBay gave for {0}': 'Lo que dio eBay para {0}',
   'What the calculation assumes': 'Lo que supone el cálculo',
+  'The title says that it was made in {0}.': 'El título dice que se fabricó en {0}.',
+  'Where it was made is not known. Made outside the United States and Canada, it may pay {0}% of import tax. Ask the seller.':
+    'No se sabe dónde se fabricó. Si se hizo fuera de Estados Unidos y Canadá, puede pagar {0}% de impuesto de importación. Pregúntale al vendedor.',
+  'it costs up to {0}': 'cuesta hasta {0}',
+  'none for a price this low': 'nada con un precio tan bajo',
   'Where it was made is not known, so the higher import tax counts. Ask the seller.':
     'No se sabe dónde se fabricó, así que cuenta el impuesto de importación más alto. Pregúntale al vendedor.',
   'You gave the diameter.': 'Tú diste el diámetro.',
@@ -2781,12 +2786,12 @@ export const INTERFACE = {
   'Empty to estimate it.': 'Vacío para estimarlo.',
   'Empty to work it out from the diameter.': 'Vacío para calcularla según el diámetro.',
   'Empty when it is not known.': 'Vacío cuando no se sabe.',
-  'Empty when it is not known: the higher import tax counts.':
-    'Vacío cuando no se sabe: cuenta el impuesto de importación más alto.',
+  'Empty when it is not known: above USD 50 the higher import tax counts.':
+    'Vacío cuando no se sabe: arriba de USD 50 cuenta el impuesto de importación más alto.',
   IVA: 'IVA',
   'It is an auction': 'Es una subasta',
-  'Made in {0}: 0% up to {1}, {2}% up to {3}, {4}% above. Anywhere else: {5}%.':
-    'Hecho en {0}: 0% hasta {1}, {2}% hasta {3}, {4}% arriba. En cualquier otro lugar: {5}%.',
+  'Made in {0}: 0% up to {1}, {2}% up to {3}, {4}% above. Anywhere else: {5}%. Not known: 0% up to {1}, {5}% above.':
+    'Hecho en {0}: 0% hasta {1}, {2}% hasta {3}, {4}% arriba. En cualquier otro lugar: {5}%. Si no se sabe: 0% hasta {1}, {5}% arriba.',
   'Mexican import tax (tariff)': 'Impuesto de importación de México (arancel)',
   'None, it is already in the United States.': 'Ninguno, ya está en Estados Unidos.',
   "Only on Estafeta's fee.": 'Solo sobre la tarifa de Estafeta.',

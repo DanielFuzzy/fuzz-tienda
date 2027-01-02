@@ -103,6 +103,29 @@ class DeliveredCostsTest {
   }
 
   @Test
+  void aCheapCymbalWhoseTitleSaysMadeInUsaPaysNoImportTax() {
+    String title = "Zildjian Planet Z 18\" Crash Ride Cymbal – Made in USA – 1610 Grams – Used";
+    QuoteView quote = quote(listing(title, "49.95", "USD", "14.95"), null);
+
+    assertThat(quote.madeIn()).isEqualTo("US");
+    assertThat(quote.madeInFrom()).isEqualTo("TITLE");
+    assertThat(quote.importTax().amount()).isEqualByComparingTo("0");
+    assertThat(quote.total().amount()).isEqualByComparingTo("85.33");
+  }
+
+  @Test
+  void theOwnerKnowsBetterThanTheTitleWhereItWasMade() {
+    QuoteView quote =
+        quote(
+            listing("Zildjian 20\" Ride made in USA", "200.00", "USD", "25.00"),
+            correction(null, null, EXAMPLE_BOX, "TR"));
+
+    assertThat(quote.madeIn()).isEqualTo("TR");
+    assertThat(quote.madeInFrom()).isEqualTo("OWNER");
+    assertThat(quote.importTaxPercent()).isEqualByComparingTo("33.5");
+  }
+
+  @Test
   void shippingForAnotherPlaceIsUnknownAndLeftOut() {
     Listing toMexico =
         listing("Zildjian 20\" A Custom Ride", "200.00", "USD", "25.00")

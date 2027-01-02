@@ -111,7 +111,10 @@ class DeliveredCosts {
     From typeFrom =
         title.type() != null ? From.TITLE : fromSearch.type() != null ? From.SEARCH : From.UNKNOWN;
     boolean pair = "HI_HAT".equals(cymbal.type()) && !cymbal.single();
-    String madeIn = correction == null ? null : correction.madeIn();
+    String inTitle = CymbalTitle.madeIn(listing.title());
+    boolean toldMadeIn = correction != null && correction.madeIn() != null;
+    String madeIn = toldMadeIn ? correction.madeIn() : inTitle;
+    From madeInFrom = toldMadeIn ? From.OWNER : inTitle != null ? From.TITLE : From.UNKNOWN;
     boolean auction =
         listing.buyingFormats().contains(BuyingFormat.AUCTION)
             && !listing.buyingFormats().contains(BuyingFormat.FIXED_PRICE);
@@ -120,7 +123,7 @@ class DeliveredCosts {
     QuoteView.Builder view =
         new QuoteView.Builder()
             .cymbal(diameter, diameterFrom, cymbal.type(), typeFrom, pair)
-            .madeIn(madeIn)
+            .madeIn(madeIn, madeInFrom)
             .flags(auction, outsideUs, listing.itemCountry(), shippingForLaredo)
             .listingShipsTo(listing.shippingTo())
             .correction(correction);
@@ -176,7 +179,16 @@ class DeliveredCosts {
         correction != null && correction.box() != null ? correction.box() : Box.forCymbal(diameter);
     From boxFrom = correction != null && correction.box() != null ? From.OWNER : From.DIAMETER;
 
-    ImportQuote quote = ImportQuote.of(price.get().amount().amount(), shipping, grams, box, madeIn);
+    // Estafeta's table goes by where goods come from, so an unknown origin is only given the
+    // benefit of the doubt when the item is sent from the United States or Canada.
+    String taxedAs =
+        madeIn == null
+                && listing.itemCountry() != null
+                && !EstafetaRates.NORTH_AMERICA.contains(listing.itemCountry())
+            ? listing.itemCountry()
+            : madeIn;
+    ImportQuote quote =
+        ImportQuote.of(price.get().amount().amount(), shipping, grams, box, taxedAs);
     Amount total = quote.total() == null ? null : new Amount(quote.total(), USD);
     Converted mxn =
         total == null ? null : rates.convert(new Money(quote.total(), USD), MXN).orElse(null);

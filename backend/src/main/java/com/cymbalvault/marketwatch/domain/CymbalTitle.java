@@ -4,10 +4,12 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 /**
  * Reads the diameter and the type of a cymbal from words such as the title of a listing or the size
@@ -72,6 +74,35 @@ public record CymbalTitle(BigDecimal diameterInches, String type, boolean single
       Pattern.compile("\\b(top|bottom|single)\\b", Pattern.CASE_INSENSITIVE);
   private static final Pattern PAIR = Pattern.compile("\\bpair\\b", Pattern.CASE_INSENSITIVE);
 
+  /** Where the big makers of cymbals produce, as titles write it. */
+  private static final Map<String, String> COUNTRIES =
+      Map.of(
+          "US", "(?:the\\s+)?(?:u\\.?s\\.?a?\\b\\.?|united\\s+states|america)",
+          "CA", "canada",
+          "TR", "turkey|türkiye|turkiye|turquía|turquia",
+          "CN", "china",
+          "DE", "germany|alemania",
+          "CH", "switzerland|suiza",
+          "IT", "italy|italia",
+          "TW", "taiwan",
+          "JP", "japan|japón|japon");
+
+  private static final Map<String, Pattern> MADE_IN =
+      COUNTRIES.entrySet().stream()
+          .collect(
+              Collectors.toMap(
+                  Map.Entry::getKey,
+                  country ->
+                      Pattern.compile(
+                          "\\b(?:made|hecho|fabricado)\\s+(?:in|en)\\s+(?:"
+                              + country.getValue()
+                              + ")(?![\\p{L}])",
+                          Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE)));
+
+  private static final Pattern NOT_MADE =
+      Pattern.compile(
+          "\\b(?:not|no|never)\\s+(?:made|hecho|fabricado)\\b", Pattern.CASE_INSENSITIVE);
+
   private record Kind(String type, String words) {
 
     boolean names(String word) {
@@ -84,7 +115,7 @@ public record CymbalTitle(BigDecimal diameterInches, String type, boolean single
     if (text == null || text.isBlank()) {
       return NOTHING;
     }
-    String type = type(text);
+    String type = type(withoutOrigin(text));
     boolean single =
         "HI_HAT".equals(type) && ONE_OF_A_PAIR.matcher(text).find() && !PAIR.matcher(text).find();
     return new CymbalTitle(diameter(text, bare), type, single);
@@ -92,6 +123,31 @@ public record CymbalTitle(BigDecimal diameterInches, String type, boolean single
 
   public static CymbalTitle read(String text) {
     return read(text, false);
+  }
+
+  /**
+   * The country that the text names as the one of manufacture, such as US for "Made in USA". Null
+   * when it names none or several. Where the item is, or a brand alone, says nothing about it.
+   */
+  public static String madeIn(String text) {
+    if (text == null || NOT_MADE.matcher(text).find()) {
+      return null;
+    }
+    List<String> named =
+        MADE_IN.entrySet().stream()
+            .filter(country -> country.getValue().matcher(text).find())
+            .map(Map.Entry::getKey)
+            .toList();
+    return named.size() == 1 ? named.getFirst() : null;
+  }
+
+  /** "Made in China" says nothing about the type. */
+  private static String withoutOrigin(String text) {
+    String left = text;
+    for (Pattern origin : MADE_IN.values()) {
+      left = origin.matcher(left).replaceAll(" ");
+    }
+    return left;
   }
 
   /** What is missing here taken from the other, such as the size of the search. */

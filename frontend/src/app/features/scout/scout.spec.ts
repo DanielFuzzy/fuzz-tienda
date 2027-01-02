@@ -96,6 +96,7 @@ const QUOTE: Quote = {
   volumetricKilos: 4.98,
   chargeableKilos: 4.98,
   madeIn: 'US',
+  madeInFrom: 'OWNER',
   auction: false,
   outsideUs: false,
   itemCountry: 'US',
@@ -574,6 +575,22 @@ describe('FindPage', () => {
       'It is an auction: the total uses the current bid and will go up.',
     ]);
     expect(steps(risky)).toHaveLength(2);
+  });
+
+  it('explains why a cheap cymbal pays no import tax', () => {
+    const cheap: Quote = {
+      ...QUOTE,
+      price: { amount: 49.95, currency: 'USD' },
+      importTax: { amount: 0, currency: 'USD' },
+      importTaxPercent: 0,
+      madeInFrom: 'TITLE',
+    };
+    const all = (q: Quote) => JSON.stringify([steps(q), checks(q)]);
+    expect(all(cheap)).toContain('The title says that it was made in US.');
+    const unknown: Quote = { ...cheap, madeIn: null, madeInFrom: 'UNKNOWN' };
+    expect(all(unknown)).toContain('it costs up to $50.00');
+    expect(all(unknown)).toContain('Made outside the United States and Canada, it may pay 33.5%');
+    expect(all(unknown)).not.toContain('so the higher import tax counts');
   });
 });
 

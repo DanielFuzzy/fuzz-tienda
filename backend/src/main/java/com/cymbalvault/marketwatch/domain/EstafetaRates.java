@@ -41,7 +41,10 @@ public final class EstafetaRates {
   /** Made in these countries, goods pay the lower import tax of the free trade agreement. */
   public static final Set<String> NORTH_AMERICA = Set.of("US", "CA");
 
-  /** North American goods worth up to this pay no import tax. */
+  /**
+   * Goods worth up to this pay no import tax. Estafeta's table says so for the United States and
+   * Canada, and its help for any order. Goods known to be made elsewhere still count the tax.
+   */
   public static final BigDecimal TAX_FREE_UP_TO = new BigDecimal("50");
 
   /** North American goods worth up to this pay {@link #LOWER_IMPORT_TAX}, above it more. */
@@ -50,7 +53,7 @@ public final class EstafetaRates {
   public static final BigDecimal LOWER_IMPORT_TAX = new BigDecimal("0.17");
   public static final BigDecimal HIGHER_IMPORT_TAX = new BigDecimal("0.19");
 
-  /** Goods made anywhere else, or where it isn't known where they were made. */
+  /** Goods made anywhere else, and above {@link #TAX_FREE_UP_TO} also where it isn't known. */
   public static final BigDecimal OTHER_IMPORT_TAX = new BigDecimal("0.335");
 
   /** Mexican IVA, charged on Estafeta's fee only. */
